@@ -24,11 +24,13 @@ export type LogoUrl = (pfad: string) => string | null
 
 export function seiteAus(baeckerei: DocumentData, produkte: { id: string; daten: DocumentData }[], logoUrl: LogoUrl = () => null) {
   const logo = baeckerei.auftritt?.logo
+  const symbol = baeckerei.auftritt?.symbol
   return {
     ...auswahl(baeckerei, TEXTE),
     einstellungen: bereinigeEinstellungen(baeckerei.einstellungen),
     kontakt: bereinigeKontakt(baeckerei.kontakt),
     logoUrl: typeof logo === 'string' && logo ? logoUrl(logo) : null,
+    symbolUrl: typeof symbol === 'string' && symbol ? logoUrl(symbol) : null,
     farbe: lesbar(baeckerei.auftritt?.farbe),
     produkte: produkte
       .filter((p) => p.daten.aktiv !== false)

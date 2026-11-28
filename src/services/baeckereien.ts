@@ -7,7 +7,7 @@ import { LEERER_KONTAKT, type Kontakt, type NeueBaeckerei } from '../shared/neue
 import type { BaeckereiSeite } from '../shared/typen'
 import { pruefeSeite } from './pruefeSeite'
 import type { Benachrichtigung } from '../shared/bestellung'
-import { pruefeBenachrichtigung, pruefeStammdaten, type Stammdaten, type VerwalteteBaeckerei } from './pruefeBaeckerei'
+import { pruefeBenachrichtigung, pruefeStammdaten, type Auftritt, type Stammdaten, type VerwalteteBaeckerei } from './pruefeBaeckerei'
 
 /**
  * Die öffentliche Seite einer Bäckerei zu ihrer Adresse. Zwei Einzelabrufe, keine Liste:
@@ -134,7 +134,11 @@ export async function speichereKontakt(id: string, k: Kontakt): Promise<void> {
   await updateDoc(doc(firestore(), 'baeckereien', id), { kontakt: sauber })
 }
 
-function auftrittAus(roh: unknown): { logo: string | null; farbe: string | null } {
+function auftrittAus(roh: unknown): Auftritt {
   const a = (typeof roh === 'object' && roh !== null ? roh : {}) as Record<string, unknown>
-  return { logo: typeof a.logo === 'string' ? a.logo : null, farbe: typeof a.farbe === 'string' && /^#[0-9a-fA-F]{6}$/.test(a.farbe) ? a.farbe : null }
+  return {
+    logo: typeof a.logo === 'string' ? a.logo : null,
+    farbe: typeof a.farbe === 'string' && /^#[0-9a-fA-F]{6}$/.test(a.farbe) ? a.farbe : null,
+    symbol: typeof a.symbol === 'string' ? a.symbol : null,
+  }
 }

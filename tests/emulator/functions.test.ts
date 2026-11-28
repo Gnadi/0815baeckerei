@@ -99,7 +99,7 @@ describe('spiegeleSeite', () => {
 describe('seiteAus', () => {
   it('lässt fehlende Texte weg und macht Einstellungen gültig', () => {
     const s = seiteAus({ name: 'X', mitglieder: { u: 'inhaber' } }, [])
-    expect(Object.keys(s).sort()).toEqual(['einstellungen', 'farbe', 'kontakt', 'logoUrl', 'name', 'produkte'])
+    expect(Object.keys(s).sort()).toEqual(['einstellungen', 'farbe', 'kontakt', 'logoUrl', 'name', 'produkte', 'symbolUrl'])
     expect(s.einstellungen.kapazitaet).toBe(40)
   })
   it('Logo-URL nur aus dem Pfad, Farbe lesbar gemacht', () => {
@@ -107,7 +107,8 @@ describe('seiteAus', () => {
     const s = seiteAus({ name: 'X', auftritt: { logo: 'logos/b1/a.webp', farbe: '#f5d90a' } }, [], url)
     expect(s.logoUrl).toBe('https://speicher.test/logos%2Fb1%2Fa.webp')
     expect(s.farbe).not.toBe('#f5d90a')
-    expect(seiteAus({ name: 'X' }, [], url)).toMatchObject({ logoUrl: null, farbe: null })
+    expect(seiteAus({ name: 'X', auftritt: { logo: 'logos/b1/a.webp', symbol: 'logos/b1/a-symbol.png', farbe: null } }, [], url).symbolUrl).toBe('https://speicher.test/logos%2Fb1%2Fa-symbol.png')
+    expect(seiteAus({ name: 'X' }, [], url)).toMatchObject({ logoUrl: null, symbolUrl: null, farbe: null })
   })
   it('veröffentlicht das Impressum gekürzt, ohne Angaben als null', () => {
     expect(seiteAus({ name: 'X' }, []).kontakt).toBeNull()

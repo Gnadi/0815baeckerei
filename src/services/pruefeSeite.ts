@@ -24,6 +24,7 @@ export function pruefeSeite(id: string, slug: string, roh: unknown): BaeckereiSe
     kontakt: bereinigeKontakt(d.kontakt),
     // Nur http(s)-Adressen, die der Spiegel gebaut hat; alles andere wird kein Bild.
     logoUrl: typeof d.logoUrl === 'string' && /^https?:\/\//.test(d.logoUrl) ? d.logoUrl : null,
+    symbolUrl: typeof d.symbolUrl === 'string' && /^https?:\/\//.test(d.symbolUrl) ? d.symbolUrl : null,
     farbe: lesbar(d.farbe),
     produkte: (Array.isArray(d.produkte) ? d.produkte : [])
       .map((p) => bereinigeProdukt(text(objekt(p).id, text(objekt(p).name)), p))

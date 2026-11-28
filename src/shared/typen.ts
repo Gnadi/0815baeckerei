@@ -78,6 +78,8 @@ export interface BaeckereiSeite {
   kontakt: Kontakt | null
   /** Logo (öffentliche URL) und Akzentfarbe (lesbar gemacht), oder null. */
   logoUrl: string | null
+  /** Quadratisches App-Symbol (PNG, 512 px) aus dem Logo, oder null. */
+  symbolUrl: string | null
   farbe: string | null
 }
 

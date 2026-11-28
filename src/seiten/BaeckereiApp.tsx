@@ -41,6 +41,8 @@ function MitAuftritt({ slug, basis, demo, children }: { slug: string; basis: str
   const [werte, setWerte] = useState<AuftrittWerte>(demo ? { logoUrl: DEMO_BAECKEREI.logoUrl, farbe: DEMO_BAECKEREI.farbe } : { logoUrl: null, farbe: null })
   useEffect(() => {
     if (demo) return
+    // Installiert man den Zettel auf dem Handy, soll er nach der Bäckerei heißen und aussehen.
+    setzeKopf('link[rel="manifest"]', 'href', `/api/manifest?slug=${encodeURIComponent(slug)}`)
     let aktiv = true
     import('../services/baeckereien')
       .then(async ({ ladeBaeckereiSeite, weiterleitungVon }) => {
@@ -53,7 +55,11 @@ function MitAuftritt({ slug, basis, demo, children }: { slug: string; basis: str
           return
         }
         const b = await ladeBaeckereiSeite(slug)
-        if (aktiv && b) setWerte({ logoUrl: b.logoUrl, farbe: b.farbe })
+        if (!aktiv || !b) return
+        setWerte({ logoUrl: b.logoUrl, farbe: b.farbe })
+        // iOS liest Symbol und Titel erst beim „Zum Home-Bildschirm“, also reicht es, sie jetzt zu setzen.
+        setzeKopf('meta[name="apple-mobile-web-app-title"]', 'content', b.name)
+        if (b.symbolUrl) setzeKopf('link[rel="apple-touch-icon"]', 'href', b.symbolUrl)
       })
       .catch(() => {})
     return () => { aktiv = false }
@@ -63,4 +69,20 @@ function MitAuftritt({ slug, basis, demo, children }: { slug: string; basis: str
       <div className="baeckerei" style={werte.farbe ? ({ '--akzent': werte.farbe } as CSSProperties) : undefined}>{children}</div>
     </AuftrittKontext.Provider>
   )
+}
+
+/**
+ * Ändert ein Element im <head> oder legt es an. Im Build fügt vite-plugin-pwa den Manifest-Link
+ * ein, im Dev-Server nicht – dort entsteht er hier.
+ */
+function setzeKopf(selektor: string, attribut: string, wert: string) {
+  let el = document.head.querySelector(selektor)
+  if (!el) {
+    const [, tag, name, art] = selektor.match(/^(\w+)\[(\w+)="([^"]+)"\]$/) ?? []
+    if (!tag) return
+    el = document.createElement(tag)
+    el.setAttribute(name, art)
+    document.head.append(el)
+  }
+  el.setAttribute(attribut, wert)
 }

@@ -11,5 +11,5 @@
     "resolveJsonModule": true,
     "types": ["node"]
   },
-  "include": ["vite.config.ts", "vitest.emulator.config.ts", "tests/emulator", "scripts/seed-emulator.ts"]
+  "include": ["api", "tests/manifest.test.ts", "vite.config.ts", "vitest.emulator.config.ts", "tests/emulator", "scripts/seed-emulator.ts"]
 }

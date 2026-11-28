@@ -78,7 +78,9 @@ Lokal ist die Erweiterung nicht nötig: Die E-Mails liegen in der Emulator-Oberf
 
 Logos liegen in Firebase Storage unter `logos/{baeckereiId}/…` (`storage.rules`): öffentlich lesbar, schreiben
 nur Mitglieder mit dem Recht „Auftritt“, höchstens 1 MB, nur WebP, PNG oder JPEG. Der Browser verkleinert das
-Bild vorher auf 512 px. Ins Bäckerei-Dokument kommt nur der Pfad; die öffentliche URL baut die Spiegel-Function
+Bild vorher auf 512 px und erzeugt daraus das App-Symbol (512 × 512 PNG) für das Manifest der Bäckerei
+(`api/manifest.ts`, eine Vercel Function; sie braucht dieselben `VITE_FIREBASE_*`-Variablen wie der Build).
+Ins Bäckerei-Dokument kommen nur die Pfade; die öffentliche URL baut die Spiegel-Function
 aus dem Bucket. Den Bucket nennt `VITE_FIREBASE_STORAGE_BUCKET`.
 
 Die Storage-Regeln lesen mit `firestore.get` das Bäckerei-Dokument. In einem echten Projekt braucht das beim

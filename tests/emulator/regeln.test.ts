@@ -121,6 +121,11 @@ describe('baeckereien', () => {
     await assertFails(updateDoc(doc(inhaber(), 'baeckereien/b1'), { auftritt: { logo: 'https://boese.example/x.png', farbe: null } }))
     await assertFails(updateDoc(doc(inhaber(), 'baeckereien/b1'), { auftritt: { logo: null, farbe: 'rot' } }))
     await assertFails(updateDoc(doc(inhaber(), 'baeckereien/b1'), { auftritt: { logo: null } }))
+    await assertSucceeds(updateDoc(doc(inhaber(), 'baeckereien/b1'), { auftritt: { logo: 'logos/b1/a.webp', farbe: null, symbol: 'logos/b1/a-symbol.png' } }))
+    await assertSucceeds(updateDoc(doc(inhaber(), 'baeckereien/b1'), { auftritt: { logo: null, farbe: null, symbol: null } }))
+    await assertFails(updateDoc(doc(inhaber(), 'baeckereien/b1'), { auftritt: { logo: null, farbe: null, symbol: 'logos/b1/a.webp' } }))
+    await assertFails(updateDoc(doc(inhaber(), 'baeckereien/b1'), { auftritt: { logo: null, farbe: null, symbol: 'logos/b2/a.png' } }))
+    await assertFails(updateDoc(doc(inhaber(), 'baeckereien/b1'), { auftritt: { logo: null, farbe: null, symbol: null, extra: 1 } }))
     await assertFails(updateDoc(doc(env.authenticatedContext('helfer').firestore(), 'baeckereien/b1'), { auftritt: { logo: null, farbe: '#000000' } }))
   })
   it('Mitglieder stellen die Benachrichtigung ein, aber nur gültig', async () => {

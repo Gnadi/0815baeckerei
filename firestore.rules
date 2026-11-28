@@ -105,8 +105,10 @@ service cloud.firestore {
     // Logo und Farbe. Das Logo ist ein Pfad im eigenen Ordner von Storage (storage.rules);
     // die öffentliche URL baut erst die Spiegel-Function, damit nie eine fremde URL auf den Zettel kommt.
     function gueltigerAuftritt(a, id) {
-      return a is map && a.keys().hasOnly(['logo', 'farbe']) && a.keys().hasAll(['logo', 'farbe'])
+      // symbol (App-Symbol, quadratisch) ist optional: ältere Bäckereien haben es nicht.
+      return a is map && a.keys().hasOnly(['logo', 'farbe', 'symbol']) && a.keys().hasAll(['logo', 'farbe'])
         && (a.logo == null || (a.logo is string && a.logo.matches('^logos/' + id + '/[A-Za-z0-9_-]{1,40}[.](webp|png|jpg)$')))
+        && (a.get('symbol', null) == null || (a.symbol is string && a.symbol.matches('^logos/' + id + '/[A-Za-z0-9_-]{1,40}[.]png$')))
         && (a.farbe == null || (a.farbe is string && a.farbe.matches('^#[0-9a-fA-F]{6}$')));
     }
 

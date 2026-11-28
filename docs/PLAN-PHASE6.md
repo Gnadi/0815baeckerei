@@ -1,6 +1,6 @@
 # Plan Phase 6: Auftritt, Team und Stammdaten
 
-> Stand: November 2026 · abgestimmt; 6a–6e umgesetzt; 6f (App-Symbol) offen. Baut auf Phase 0–5 auf
+> Stand: November 2026 · abgestimmt; 6a–6f umgesetzt. Baut auf Phase 0–5 auf
 > ([PLAN-SAAS.md](PLAN-SAAS.md)); Vorbild für Einladungen ist `functions/membership.js` in 0815memories.
 
 ## Ziel
@@ -104,23 +104,29 @@ Inhaber:in.
   Function sie frei.
 - Hinweis in der Verwaltung: Anmeldungen gelten pro Adresse – nach dem Wechsel einmal neu anmelden.
 
-## 6f · App-Symbol pro Bäckerei (optional)
+## 6f · App-Symbol pro Bäckerei
 
-Ein eigenes Manifest je Subdomain (Name und Logo der Bäckerei), z. B. über eine kleine Vercel-Funktion für
-`/manifest.webmanifest`, die die öffentliche Seite liest. Erst nach 6d sinnvoll; kann auch warten.
+- Beim Hochladen des Logos erzeugt der Browser zusätzlich ein quadratisches **App-Symbol** (512 px, PNG,
+  Logo auf Papier, 56 % der Fläche – passt in die runden Masken von Android). Pfad in `auftritt.symbol`,
+  der Spiegel veröffentlicht `symbolUrl`.
+- **Manifest pro Bäckerei:** `api/manifest.ts` (Vercel Function, im Dev-Server als Middleware) liest
+  `subdomains/` und `baeckereiSeiten/` über die Firestore-REST-Schnittstelle – ohne Anmeldung, also unter
+  denselben Regeln wie der Browser – und liefert Name, Beschreibung, Startadresse und Symbol der Bäckerei.
+  Die Seiten der Bäckerei verweisen darauf (`BaeckereiApp.tsx`), dazu `apple-touch-icon` und
+  `apple-mobile-web-app-title` für iOS. Ohne Symbol oder bei Fehlern gibt es die Semmelpost-Symbole.
 
 ## Datenmodell (neu und geändert)
 
 | Wo | Was | Schreibt |
 |---|---|---|
 | `baeckereien/{id}.kontakt` | Impressum und Kontakt | Inhaber:in (Regeln prüfen) |
-| `baeckereien/{id}.auftritt` | `{ logo: pfad \| null, farbe: '#rrggbb' \| null }` | Inhaber:in (Regeln prüfen) |
+| `baeckereien/{id}.auftritt` | `{ logo: pfad \| null, farbe: '#rrggbb' \| null, symbol?: pfad \| null }` | Inhaber:in (Regeln prüfen) |
 | `baeckereien/{id}.mitglieder` | `{ uid: 'inhaber' \| 'mitarbeit' }` | Functions |
 | `baeckereien/{id}/team/{uid}` | E-Mail, Rolle, seit | Functions |
 | `einladungen/{hash}` | Bäckerei, E-Mail, Rolle, Ablauf, Epoche, benutzt | Functions |
 | `konten/{uid}` | `{ baeckereien: { id: { slug, rolle } } }` | Functions |
 | `subdomains/{alt}` | `{ weiterleitung, bis }` nach einem Wechsel | Function `adresseAendern` |
-| `baeckereiSeiten/{id}` | zusätzlich `kontakt`, `logoUrl`, `farbe` | Spiegel |
+| `baeckereiSeiten/{id}` | zusätzlich `kontakt`, `logoUrl`, `symbolUrl`, `farbe` | Spiegel |
 | Storage `logos/{id}/…` | Logo als WebP | Inhaber:in (Storage-Regeln) |
 
 ## Entscheidungen

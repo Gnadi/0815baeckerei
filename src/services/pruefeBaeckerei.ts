@@ -15,6 +15,13 @@ export interface Stammdaten {
   ueberUns: string
 }
 
+/** Pfade in Storage (Logo, App-Symbol) und Akzentfarbe, wie gespeichert (nicht abgedunkelt). */
+export interface Auftritt {
+  logo: string | null
+  farbe: string | null
+  symbol: string | null
+}
+
 export interface VerwalteteBaeckerei {
   id: string
   slug: string
@@ -23,7 +30,7 @@ export interface VerwalteteBaeckerei {
   benachrichtigung: Benachrichtigung
   kontakt: Kontakt
   /** Logo als Pfad in Storage und Akzentfarbe, wie gespeichert (nicht abgedunkelt). */
-  auftritt: { logo: string | null; farbe: string | null }
+  auftritt: Auftritt
   /** Wie oft die Adresse in den letzten zwölf Monaten geändert wurde. */
   adressWechsel: number
   /** Rolle und Rechte des angemeldeten Kontos bei dieser Bäckerei. */

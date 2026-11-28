@@ -27,6 +27,7 @@ export const DEMO_BAECKEREI: BaeckereiSeite = {
     vorausTage: 5,
   },
   logoUrl: null,
+  symbolUrl: null,
   farbe: '#2f6b4f',
   // Erfunden – auch Firmenbuch und UID.
   kontakt: {

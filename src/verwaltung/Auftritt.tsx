@@ -53,13 +53,13 @@ export function Auftritt({ b, aendere }: { b: VerwalteteBaeckerei; aendere: (tei
                 onChange={(e) => {
                   const datei = e.target.files?.[0]
                   e.target.value = ''
-                  if (datei) tun(async () => { const pfad = await ladeLogoHoch(b.id, datei, b.auftritt); aendere({ auftritt: { ...b.auftritt, logo: pfad } }) }, t('gespeichert'))
+                  if (datei) tun(async () => { aendere({ auftritt: await ladeLogoHoch(b.id, datei, b.auftritt) }) }, t('gespeichert'))
                 }}
               />
             </label>
             {b.auftritt.logo && (
               <button type="button" className="link-knopf gefahr" disabled={laeuft}
-                onClick={() => tun(async () => { await entferneLogo(b.id, b.auftritt); aendere({ auftritt: { ...b.auftritt, logo: null } }) }, t('gespeichert'))}>
+                onClick={() => tun(async () => { aendere({ auftritt: await entferneLogo(b.id, b.auftritt) }) }, t('gespeichert'))}>
                 {t('auftritt.entfernen')}
               </button>
             )}
@@ -87,12 +87,12 @@ export function Auftritt({ b, aendere }: { b: VerwalteteBaeckerei; aendere: (tei
         {dunkler && <p className="feld-hilfe">{t('auftritt.dunkler', { farbe: veroeffentlicht, kontrast: kontrast(farbe, PAPIER).toFixed(1) })}</p>}
         <div className="knopf-reihe">
           <button type="button" className="knopf" disabled={laeuft || !gueltig}
-            onClick={() => tun(async () => { await speichereFarbe(b.id, farbe.toLowerCase(), b.auftritt.logo); aendere({ auftritt: { ...b.auftritt, farbe: farbe.toLowerCase() } }) }, t('gespeichert'))}>
+            onClick={() => tun(async () => { aendere({ auftritt: await speichereFarbe(b.id, farbe.toLowerCase(), b.auftritt) }) }, t('gespeichert'))}>
             {t('stammdaten.speichern')}
           </button>
           {b.auftritt.farbe && (
             <button type="button" className="link-knopf" disabled={laeuft}
-              onClick={() => tun(async () => { await speichereFarbe(b.id, null, b.auftritt.logo); aendere({ auftritt: { ...b.auftritt, farbe: null } }) }, t('gespeichert'))}>
+              onClick={() => tun(async () => { aendere({ auftritt: await speichereFarbe(b.id, null, b.auftritt) }) }, t('gespeichert'))}>
               {t('auftritt.zuruecksetzen')}
             </button>
           )}
