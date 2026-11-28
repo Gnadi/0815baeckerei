@@ -1,5 +1,5 @@
 import { collection, doc, firestore, getDoc, getDocs, query, updateDoc, where } from '../config/firestore'
-import { firebaseFunctions, httpsCallable } from '../config/functions'
+import { firebaseFunctions, httpsCallable, mitAppCheck } from '../config/functions'
 import { LEERE_BELEGUNG, type BestellAenderung, type BestellAnsicht, type BestellEingabe, type BestellStatus, type Belegung } from '../shared/bestellung'
 import { pruefeBestellung, type VerwalteteBestellung } from './pruefeBestellung'
 
@@ -24,6 +24,7 @@ export interface Bestaetigung {
 }
 
 export async function bestellen(eingabe: BestellEingabe): Promise<Bestaetigung> {
+  await mitAppCheck()
   const aufruf = httpsCallable<BestellEingabe, Bestaetigung>(firebaseFunctions(), 'bestellen')
   return (await aufruf(eingabe)).data
 }

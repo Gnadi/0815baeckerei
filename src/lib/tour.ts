@@ -25,9 +25,13 @@ export function routenLinks(adressen: string[]): string[] {
   return links
 }
 
-/** Ein CSV-Feld; Excel im deutschsprachigen Raum erwartet Strichpunkte. */
+/**
+ * Ein CSV-Feld; Excel im deutschsprachigen Raum erwartet Strichpunkte. Texte von Kund:innen,
+ * die mit = + - @ (oder Tab/Zeilenumbruch) beginnen, würde Excel als Formel ausführen
+ * („CSV-Injection“) – ein vorangestelltes Hochkomma macht sie zu Text und bleibt unsichtbar.
+ */
 const feld = (v: string | number) => {
-  const s = String(v)
+  const s = typeof v === 'string' && /^[=+\-@\t\r]/.test(v) ? `'${v}` : String(v)
   return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
 }
 

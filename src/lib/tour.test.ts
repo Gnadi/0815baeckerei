@@ -29,4 +29,10 @@ describe('CSV', () => {
     expect(csv).toContain('"Hund; bellt ""laut"""')
     expect(csv).toContain('4× Semmel;4,40;zahlung.bar;;')
   })
+  it('CSV führt keine Formeln aus Kundentexten aus', () => {
+    const csv = alsCsv([b('1', 'Hauptstraße', '=HYPERLINK("http://boese.test";"x")'), b('2', '@SUM(A1)', '+43 1')], 'Nummer', (k) => k)
+    expect(csv).toContain(`"'=HYPERLINK(""http://boese.test"";""x"")"`)
+    expect(csv).toContain(";'+43 1")
+    expect(csv).not.toMatch(/(^|;)"?[=+@-]/m)
+  })
 })

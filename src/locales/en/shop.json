@@ -187,7 +187,9 @@
     "zu-viele-bestellungen": "There are already three orders with this email for this day.",
     "functions/unavailable": "No connection. Are you online?",
     "functions/internal": "That didn't work. Please try again in a moment.",
-    "abo-schon-da": "You already have a repeat order with this bakery for this weekday. Change it with the link in your email."
+    "abo-schon-da": "You already have a repeat order with this bakery for this weekday. Change it with the link in your email.",
+    "gedrosselt": "We just received a lot of orders from here. Please try again in an hour.",
+    "app-check": "The page couldn't confirm this order comes from a browser. Please reload and try again."
   },
   "bestellung": {
     "titel": "Your order",

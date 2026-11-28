@@ -4,13 +4,14 @@ import { onDocumentWritten } from 'firebase-functions/firestore'
 import { onSchedule } from 'firebase-functions/scheduler'
 import { HttpsError, onCall, type FunctionsErrorCode } from 'firebase-functions/https'
 import { setGlobalOptions } from 'firebase-functions/options'
-import { defineString } from 'firebase-functions/params'
+import { defineBoolean, defineString } from 'firebase-functions/params'
 import { aendereAdresse, raeumeWeiterleitungenAuf } from './adresse'
 import { legeBaeckereiAn } from './anlegen'
 import { aendereAbo, fuehreAbosAus, sieheAbo } from './abo'
 import { aendere, bestelle, erinnere, sieheBestellung, storniere } from './bestellung'
 import { aendereMitglied, entferneMitglied, ladeEin, nimmAn, sieheEinladung, zieheEinladungZurueck, type Anrufer, type TeamErgebnis } from './team'
 import { spiegeleSeite } from './spiegel'
+import { drossle, GRENZEN } from './drossel'
 
 // Alle Functions in Frankfurt, nahe bei den Bäckereien. Die Firestore-Trigger müssen in der
 // Region der Datenbank laufen: Liegt sie woanders (z. B. eur3), ist das hier anzupassen.
@@ -26,6 +27,28 @@ const db = getFirestore()
  */
 const BAECKEREI_URL = defineString('BAECKEREI_URL', { default: 'https://{slug}.semmelpost.at' })
 const urlVon = (slug: string) => BAECKEREI_URL.value().replace('{slug}', slug)
+
+/**
+ * Firebase App Check für die Aufrufe ohne Anmeldung: Ist es eingeschaltet, nimmt bestellen
+ * nur Anfragen aus der echten Seite an (reCAPTCHA Enterprise im Browser), keine Skripte.
+ * Standardmäßig aus, damit Emulator und ein frisches Projekt ohne reCAPTCHA-Schlüssel laufen;
+ * vor dem Start in functions/.env.<projekt> auf true setzen (README, „Vor dem Start“).
+ */
+const APP_CHECK_PFLICHT = defineBoolean('APP_CHECK_PFLICHT', { default: false })
+
+function pruefeAppCheck(anfrage: { app?: unknown }) {
+  if (APP_CHECK_PFLICHT.value() && !anfrage.app) throw new HttpsError('failed-precondition', 'app-check')
+}
+
+/**
+ * Die IP-Adresse für die Drossel. Cloud Functions laufen hinter dem Google-Load-Balancer, der
+ * die Adresse des Gegenübers als letzten Eintrag an X-Forwarded-For anhängt; frühere Einträge
+ * könnte der Aufrufer selbst schicken, deshalb zählt nur der letzte.
+ */
+function ipVon(req: { ip?: string; headers: Record<string, string | string[] | undefined> }): string {
+  const kette = String(req.headers['x-forwarded-for'] ?? '').split(',').map((s) => s.trim()).filter(Boolean)
+  return kette.at(-1) ?? req.ip ?? 'unbekannt'
+}
 
 /**
  * Öffentliche URL eines Logos in Storage. Bucket aus der Projektkonfiguration; im Emulator
@@ -77,6 +100,7 @@ const BESTELL_CODES: Record<string, FunctionsErrorCode> = {
   'abo-schon-da': 'already-exists',
   'zu-wenig': 'resource-exhausted',
   'zu-viele-bestellungen': 'resource-exhausted',
+  gedrosselt: 'resource-exhausted',
 }
 
 /**
@@ -85,6 +109,8 @@ const BESTELL_CODES: Record<string, FunctionsErrorCode> = {
  * Link zum Ansehen und Stornieren, den auch die Bestätigungs-E-Mail enthält.
  */
 export const bestellen = onCall(async (anfrage) => {
+  pruefeAppCheck(anfrage)
+  if (!(await drossle(db, GRENZEN.bestellenJeIp, ipVon(anfrage.rawRequest)))) throw new HttpsError('resource-exhausted', 'gedrosselt')
   const e = await bestelle(db, anfrage.data, { url: urlVon })
   if (!e.ok) throw new HttpsError(BESTELL_CODES[e.grund] ?? 'invalid-argument', e.grund, { produkte: e.produkte ?? [] })
   return { id: e.id, nummer: e.nummer, schluessel: e.token, abo: e.abo ? { id: e.abo.id, schluessel: e.abo.token } : null }
@@ -168,7 +194,14 @@ function teamAntwort<E extends TeamErgebnis | { ok: true } | { ok: false; grund:
   return e
 }
 
-export const einladen = onCall(async (a) => teamAntwort(await ladeEin(db, anruferAus(a.auth), a.data, { url: urlVon })))
+export const einladen = onCall(async (a) => {
+  const anrufer = anruferAus(a.auth)
+  // Jede Einladung ist eine E-Mail an eine frei gewählte Adresse: je Konto und Tag begrenzt.
+  // Gezählt wird je Konto, nicht je Bäckerei – sonst könnte ein fremdes Konto das Kontingent
+  // einer Bäckerei aufbrauchen, ohne dort etwas zu dürfen.
+  if (!(await drossle(db, GRENZEN.einladenJeKonto, anrufer.uid))) throw new HttpsError('resource-exhausted', 'zu-viele-einladungen')
+  return teamAntwort(await ladeEin(db, anrufer, a.data, { url: urlVon }))
+})
 
 /** Vor dem Anmelden: für welche Bäckerei und welche E-Mail die Einladung gilt. */
 export const einladungAnsehen = onCall(async (a) => {

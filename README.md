@@ -92,6 +92,22 @@ Die Function `regelmaessig` läuft alle 15 Minuten (Wiener Zeit, braucht Cloud S
 aus Abos an, sobald deren Liefertag bestellbar ist, und verschickt die Erinnerungen am Vorabend. Im Emulator
 läuft sie nicht von selbst; ihre Logik (`fuehreAbosAus`, `erinnere`) ist in `tests/emulator/` getestet.
 
+## Sicherheit und Missbrauch
+
+- **Berechtigungen** stehen in `firestore.rules` und `storage.rules`, getestet in `tests/emulator/`.
+- **Drossel** (`functions/src/drossel.ts`): höchstens 20 Bestellungen je IP-Adresse und Stunde, 30
+  Einladungs-E-Mails je Konto und Tag. Gespeichert wird nur ein Hash in `drossel/`; die Dokumente tragen
+  `ablauf` – dafür eine **TTL-Richtlinie** auf `drossel.ablauf` anlegen (Firestore → TTL), sonst bleiben sie liegen.
+- **App Check** gegen Bestell-Skripte: in der Firebase-Konsole reCAPTCHA Enterprise einrichten,
+  `VITE_RECAPTCHA_ENTERPRISE_KEY` setzen und danach in `functions/.env.<projekt-id>` `APP_CHECK_PFLICHT=true`.
+  App Check nur für die Functions erzwingen, nicht für Firestore: Das Manifest (`api/manifest.ts`) liest
+  Firestore ohne App Check.
+- **Content-Security-Policy:** `scripts/prerender.mjs` schreibt sie als `<meta>` in `dist/index.html`
+  (mit dem Hash des Inline-Skripts, `scripts/csp.mjs`); `frame-ancestors` und HSTS kommen aus `vercel.json`.
+  Wer neue externe Dienste einbindet, muss sie in `scripts/csp.mjs` eintragen.
+- **Vor dem Start** in der Firebase-Konsole: Schutz vor E-Mail-Aufzählung (Authentication → Einstellungen)
+  einschalten, eine Passwort-Richtlinie setzen und ein Budget mit Warnung anlegen.
+
 ## Aufbau
 
 ```

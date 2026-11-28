@@ -8,4 +8,6 @@ interface ImportMetaEnv {
   readonly VITE_FIREBASE_PROJECT_ID?: string
   readonly VITE_FIREBASE_APP_ID?: string
   readonly VITE_FIREBASE_STORAGE_BUCKET?: string
+  /** reCAPTCHA-Enterprise-Schlüssel für App Check; ohne ihn bleibt App Check aus. */
+  readonly VITE_RECAPTCHA_ENTERPRISE_KEY?: string
 }

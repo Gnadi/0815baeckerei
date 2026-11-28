@@ -283,5 +283,8 @@ describe('alles andere', () => {
   it('ist zu', async () => {
     await assertFails(setDoc(doc(env.authenticatedContext('u1').firestore(), 'bestellungen/x'), { a: 1 }))
     await assertFails(getDoc(doc(env.authenticatedContext('u1').firestore(), 'irgendwas/x')))
+    // Die Drossel (functions/src/drossel.ts) darf niemand lesen oder zurücksetzen.
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'drossel/x')))
+    await assertFails(setDoc(doc(env.authenticatedContext('u1').firestore(), 'drossel/x'), { anzahl: 0 }))
   })
 })

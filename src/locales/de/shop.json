@@ -187,7 +187,9 @@
     "zu-viele-bestellungen": "Mit dieser E-Mail gibt es für diesen Tag schon drei Bestellungen.",
     "functions/unavailable": "Keine Verbindung. Bist du online?",
     "functions/internal": "Das hat nicht geklappt. Bitte versuch es gleich nochmal.",
-    "abo-schon-da": "Für diesen Wochentag hast du bei dieser Bäckerei schon ein Abo. Ändern kannst du es über den Link in der E-Mail."
+    "abo-schon-da": "Für diesen Wochentag hast du bei dieser Bäckerei schon ein Abo. Ändern kannst du es über den Link in der E-Mail.",
+    "gedrosselt": "Von hier kamen gerade sehr viele Bestellungen. Bitte versuch es in einer Stunde nochmal.",
+    "app-check": "Die Seite konnte nicht bestätigen, dass hier ein Browser bestellt. Bitte lad sie neu und versuch es nochmal."
   },
   "bestellung": {
     "titel": "Deine Bestellung",
