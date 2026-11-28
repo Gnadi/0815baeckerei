@@ -70,7 +70,7 @@ Bewusst **anders** als Kaydo:
 | **3 · Bestellen** | Function `bestellen` (prüft gegen die veröffentlichte Seite, zählt Belegung in einer Transaktion, Wiener Zeit), Bestätigungs- und Storno-E-Mails über „Trigger Email“, Seite zum Ansehen/Stornieren per Link mit Schlüssel, Verwaltung „Bestellungen“ mit Status, Backliste und Packzetteln zum Drucken | ✅ erledigt |
 | **4 · Betrieb** | Bestellungen bis zum Bestellschluss ändern (Korb, Fenster, Notiz, Erinnerung) mit Umrechnung der Belegung; E-Mail an die Bäckerei bei neuen, geänderten und stornierten Bestellungen (abschaltbar); Erinnerung am Vorabend (geplante Function alle 15 Minuten, abwählbar); Tour-Ansicht mit Google-Maps-Routen; CSV-Export | ✅ erledigt |
 | **5 · Abo** | Abo beim Bestellen („jeden … wieder“), ohne Konto; geplante Function legt die nächste Bestellung an, sobald der Tag bestellbar ist (kürzt bei Knappheit, fällt bei ausverkauft mit E-Mail aus); Abo-Seite per Link: pausieren bis, fortsetzen, ändern, kündigen (storniert offene, vom Abo angelegte Bestellungen); jede Abo-E-Mail bringt einen frischen Link; Verwaltung „Abos“ mit Summen pro Wochentag | ✅ erledigt |
-| **später** | Logo und Akzentfarbe (braucht Firebase Storage), Manifest pro Bäckerei, Adresse ändern, Mitarbeiter:innen einladen | |
+| **6 · Auftritt, Team, Stammdaten** | Logo und Farbe, Mitarbeiter:innen einladen, Kontakt/Impressum, Adresse ändern – siehe [PLAN-PHASE6.md](PLAN-PHASE6.md) | geplant |
 
 Jede Phase endet mit `npm test`, `npm run test:emulator` und `npm run build`.
 
