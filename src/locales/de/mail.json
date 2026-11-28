@@ -1,0 +1,26 @@
+{
+  "bestaetigung": {
+    "betreff": "Deine Bestellung bei {{baeckerei}} für {{tag}}",
+    "hallo": "Hallo {{name}},",
+    "danke": "danke für deine Bestellung! {{baeckerei}} bringt dein Frühstück am {{tag}} ab {{zeit}} Uhr.",
+    "positionen": "Deine Bestellung {{nummer}}:",
+    "zustellung": "Zustellung",
+    "gratis": "gratis",
+    "gesamt": "Zusammen",
+    "zahlung": "Bezahlt wird an der Tür, {{art}}.",
+    "adresse": "Lieferadresse: {{adresse}}",
+    "hinweis": "Deine Notiz: {{hinweis}}",
+    "ausserhalb": "Deine Adresse liegt außerhalb des üblichen Liefergebiets – die Bäckerei meldet sich, falls sie nicht liefern kann.",
+    "link": "Bestellung ansehen oder stornieren (bis {{schluss}}):"
+  },
+  "storno": {
+    "betreff": "Storniert: deine Bestellung {{nummer}} bei {{baeckerei}}",
+    "kunde": "deine Bestellung {{nummer}} für {{tag}} ist storniert. Du zahlst nichts.",
+    "baeckerei": "{{baeckerei}} hat deine Bestellung {{nummer}} für {{tag}} storniert. Bei Fragen melde dich bitte direkt bei der Bäckerei."
+  },
+  "zahlart": {
+    "bar": "bar",
+    "karte": "mit Karte"
+  },
+  "fuss": "Diese E-Mail kommt von Semmelpost im Auftrag von {{baeckerei}}. Du hast kein Konto bei uns; deine Angaben bekommt nur die Bäckerei."
+}

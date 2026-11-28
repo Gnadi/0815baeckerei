@@ -107,7 +107,7 @@
     "abgeben": "Zettel abgeben",
     "fuer": "für {{tag}}",
     "demo": "Demo – es wird nichts bestellt und nichts verschickt.",
-    "bald": "Vorschau – Bestellungen werden noch nicht abgeschickt."
+    "sendet": "wird abgegeben …"
   },
   "leiste": {
     "stueck_one": "{{count}} Stück",
@@ -133,7 +133,8 @@
     "ablaufLieferung": "Dein Sackerl kommt",
     "kalender": "In den Kalender",
     "kalenderTitel": "Frühstück von {{name}}",
-    "neu": "Neuen Zettel ausfüllen"
+    "neu": "Neuen Zettel ausfüllen",
+    "ansehen": "Bestellung ansehen"
   },
   "gebiet": {
     "titel": "Hierhin liefern wir",
@@ -169,5 +170,41 @@
     "unterwegs": "Lieferung",
     "danach": "Danach"
   },
-  "einrichten": "Wir richten unseren Zettel gerade ein. Schau bald wieder vorbei!"
+  "einrichten": "Wir richten unseren Zettel gerade ein. Schau bald wieder vorbei!",
+  "abgelehnt": {
+    "unbekannt": "Das hat nicht geklappt. Bitte versuch es gleich nochmal.",
+    "eingabe-ungueltig": "Bitte prüf Name, E-Mail und Adresse – da passt etwas nicht.",
+    "korb-leer": "Erst was aussuchen – dann kann der Zettel abgegeben werden.",
+    "baeckerei-fehlt": "Diese Bäckerei nimmt gerade keine Bestellungen an.",
+    "tag-nicht-bestellbar": "Für diesen Tag ist der Zettel inzwischen zu. Bitte wähl einen anderen Liefertag.",
+    "zeit-ungueltig": "Dieses Lieferfenster gibt es nicht mehr. Bitte wähl ein anderes.",
+    "zahlung-ungueltig": "Diese Zahlart geht hier nicht. Bitte wähl „bar“.",
+    "produkt-fehlt": "Ein Gebäck ist nicht mehr auf dem Zettel. Lad die Seite neu und such noch einmal aus.",
+    "zu-wenig": "Von einem Gebäck ist inzwischen nicht mehr genug da – die Mengen oben sind aktualisiert.",
+    "voll": "Für diesen Tag ist leider alles voll. Vielleicht ein anderer Liefertag?",
+    "zu-viele-bestellungen": "Mit dieser E-Mail gibt es für diesen Tag schon drei Bestellungen.",
+    "functions/unavailable": "Keine Verbindung. Bist du online?",
+    "functions/internal": "Das hat nicht geklappt. Bitte versuch es gleich nochmal."
+  },
+  "bestellung": {
+    "titel": "Deine Bestellung",
+    "laden": "Die Bestellung wird geholt …",
+    "fehlt": "Diese Bestellung gibt es nicht – oder der Link ist unvollständig. Nimm am besten den Link aus deiner Bestätigungs-E-Mail.",
+    "status": {
+      "neu": "angenommen",
+      "gepackt": "gepackt",
+      "geliefert": "geliefert",
+      "storniert": "storniert"
+    },
+    "stornieren": "Bestellung stornieren",
+    "stornierenFrage": "Bestellung wirklich stornieren?",
+    "stornierbarBis": "Stornieren geht bis {{schluss}}. Ändern? Einfach stornieren und neu bestellen.",
+    "nichtMehr": "Stornieren geht nicht mehr – bitte melde dich direkt bei der Bäckerei.",
+    "zumZettel": "Zum Zettel",
+    "fehler": {
+      "zu-spaet": "Der Bestellschluss ist vorbei – stornieren geht nicht mehr.",
+      "nicht-gefunden": "Diese Bestellung gibt es nicht.",
+      "schon-geliefert": "Die Bestellung ist schon geliefert."
+    }
+  }
 }

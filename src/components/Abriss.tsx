@@ -1,7 +1,8 @@
 import { m } from 'motion/react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import { useLocale } from '../i18n/useFormat'
-import { datumKurz, datumLang, euro, uhr, wochentag } from '../lib/format'
+import { datumKurz, datumLang, euro, uhr, wochentag } from '../shared/format'
 import type { Lieferdaten } from '../lib/lieferdaten'
 import { backbeginn, bestellschluss, uhrzeit } from '../shared/liefertage'
 import { summen } from '../shared/preise'
@@ -16,6 +17,8 @@ interface Props {
   daten: Lieferdaten
   liefertag: Date
   demo: boolean
+  /** Seite zum Ansehen und Stornieren (mit Schlüssel); nur bei echten Bestellungen. */
+  link?: string
   neu: () => void
 }
 
@@ -33,7 +36,7 @@ function kalender(tag: Date, zeit: string, minuten: number, nummer: string, tite
 }
 
 /** Der abgerissene Abschnitt, den man nach dem Abgeben behält. */
-export function Abriss({ b, nummer, korb, daten, liefertag, demo, neu }: Props) {
+export function Abriss({ b, nummer, korb, daten, liefertag, demo, link, neu }: Props) {
   const { t } = useTranslation('shop')
   const loc = useLocale()
   const e = b.einstellungen
@@ -72,10 +75,11 @@ export function Abriss({ b, nummer, korb, daten, liefertag, demo, neu }: Props) 
       {daten.email && <p className="abriss-mail">{t('abriss.bestaetigung', { email: daten.email })}</p>}
       <div className="abriss-aktionen">
         <a className="knopf" href={kalender(liefertag, daten.zeit, e.fensterMinuten, nummer, t('abriss.kalenderTitel', { name: b.name }))} download="semmelpost.ics">{t('abriss.kalender')}</a>
+        {link && <Link className="knopf leise" to={link}>{t('abriss.ansehen')}</Link>}
         <button type="button" className="knopf leise" onClick={neu}>{t('abriss.neu')}</button>
       </div>
       <Briefmarke className="abriss-marke" />
-      <p className="kleingedruckt">{demo ? t('rechnung.demo') : t('rechnung.bald')}</p>
+      {demo && <p className="kleingedruckt">{t('rechnung.demo')}</p>}
     </m.section>
   )
 }

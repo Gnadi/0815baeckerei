@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import deMail from '../locales/de/mail.json'
+import enMail from '../locales/en/mail.json'
 import { RESSOURCEN } from '.'
 
 // Jeder Text muss in jeder Sprache da sein. Pluralformen (_one/_other) zählen als ein Schlüssel.
@@ -15,4 +17,10 @@ describe('Übersetzungen', () => {
       expect(en).toEqual(de)
     })
   }
+})
+
+// Die E-Mail-Texte gehören nicht ins Browser-Bundle (die Cloud Functions bündeln sie), werden
+// aber genauso geprüft.
+it('mail: Deutsch und Englisch haben dieselben Schlüssel', () => {
+  expect([...new Set(schluessel(enMail))].sort()).toEqual([...new Set(schluessel(deMail))].sort())
 })

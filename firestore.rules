@@ -126,6 +126,29 @@ service cloud.firestore {
       allow list, write: if false;
     }
 
+    // Bestellungen schreibt nur die Function bestellen (ohne Konto, alles geprüft). Mitglieder
+    // der Bäckerei lesen sie und setzen den Status bis „geliefert“; Stornieren geht über die
+    // Function bestellungStornieren, weil es die Belegung wieder freigibt.
+    match /bestellungen/{bestellId} {
+      allow read: if istMitglied(get(/databases/$(database)/documents/baeckereien/$(resource.data.baeckereiId)).data);
+      allow update: if istMitglied(get(/databases/$(database)/documents/baeckereien/$(resource.data.baeckereiId)).data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && resource.data.status in ['neu', 'gepackt', 'geliefert']
+        && request.resource.data.status in ['neu', 'gepackt', 'geliefert'];
+      allow create, delete: if false;
+    }
+
+    // Wie viel für einen Liefertag schon vergeben ist: Zahlen ohne Namen, für den Zettel.
+    match /belegung/{belegungId} {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // E-Mails für die Erweiterung „Trigger Email“; nur Functions schreiben, niemand liest.
+    match /mail/{mailId} {
+      allow read, write: if false;
+    }
+
     // Alles andere ist zu, bis eine Phase es mit Regeln und Tests aufmacht.
     match /{document=**} {
       allow read, write: if false;

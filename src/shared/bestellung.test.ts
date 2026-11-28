@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest'
+import { pruefeBestellEingabe } from './bestellung'
+import { ausSchluessel, tagSchluessel, wandzeit } from './zeit'
+
+describe('wandzeit', () => {
+  it('zeigt die Wiener Uhrzeit, egal wo der Code läuft', () => {
+    // 17:00 UTC ist im November 18:00 in Wien, im Juli 19:00
+    const w = wandzeit(new Date(Date.UTC(2026, 10, 28, 17, 0)))
+    expect([w.getDate(), w.getHours(), w.getMinutes()]).toEqual([28, 18, 0])
+    expect(wandzeit(new Date(Date.UTC(2026, 6, 1, 17, 0))).getHours()).toBe(19)
+  })
+  it('wechselt um Mitternacht Wiener Zeit den Tag', () => {
+    const w = wandzeit(new Date(Date.UTC(2026, 10, 28, 23, 30)))
+    expect(tagSchluessel(w)).toBe('2026-11-29')
+  })
+})
+
+describe('Tagesschlüssel', () => {
+  it('hin und zurück', () => {
+    expect(tagSchluessel(new Date(2026, 0, 5))).toBe('2026-01-05')
+    expect(tagSchluessel(ausSchluessel('2026-11-29')!)).toBe('2026-11-29')
+  })
+  it('lehnt Unsinn ab', () => {
+    for (const s of ['2026-02-30', '29.11.2026', '', 42]) expect(ausSchluessel(s)).toBeNull()
+  })
+})
+
+describe('pruefeBestellEingabe', () => {
+  const gut = {
+    slug: 'kornblume', liefertag: '2026-11-29', sprache: 'de', korb: { semmel: 4, linzer: 0 },
+    daten: { name: ' Anna ', email: 'anna@beispiel.at', telefon: '', strasse: 'Hauptstraße', hausnummer: '3', stock: '', plz: '4020', hinweis: '', zeit: '7:00', zahlung: 'bar', abo: false },
+  }
+  it('nimmt Gültiges, schneidet ab und lässt Nullmengen weg', () => {
+    const e = pruefeBestellEingabe(gut)
+    expect(e.ok).toBe(true)
+    if (!e.ok) return
+    expect(e.wert.daten.name).toBe('Anna')
+    expect(e.wert.korb).toEqual({ semmel: 4 })
+  })
+  it('lehnt Kaputtes ab', () => {
+    expect(pruefeBestellEingabe({ ...gut, korb: {} })).toEqual({ ok: false, grund: 'korb-leer' })
+    expect(pruefeBestellEingabe({ ...gut, korb: { semmel: 1.5 } })).toEqual({ ok: false, grund: 'eingabe-ungueltig' })
+    expect(pruefeBestellEingabe({ ...gut, korb: { semmel: 101 } })).toEqual({ ok: false, grund: 'eingabe-ungueltig' })
+    expect(pruefeBestellEingabe({ ...gut, daten: { ...gut.daten, email: 'keine' } })).toEqual({ ok: false, grund: 'eingabe-ungueltig' })
+    expect(pruefeBestellEingabe({ ...gut, daten: { ...gut.daten, name: '' } })).toEqual({ ok: false, grund: 'eingabe-ungueltig' })
+    expect(pruefeBestellEingabe({ ...gut, daten: { ...gut.daten, zahlung: 'online' } })).toEqual({ ok: false, grund: 'zahlung-ungueltig' })
+    expect(pruefeBestellEingabe(null).ok).toBe(false)
+  })
+})

@@ -1,0 +1,162 @@
+import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useLocale } from '../i18n/useFormat'
+import { Fehler } from '../konto/Fehler'
+import { bestellungStornieren, ladeBestellungen, setzeStatus } from '../services/bestellungen'
+import { fehlerCode } from '../services/konto'
+import type { VerwalteteBaeckerei } from '../services/pruefeBaeckerei'
+import { backliste, nachTour, type VerwalteteBestellung } from '../services/pruefeBestellung'
+import { datumKurz, datumLang, euro } from '../shared/format'
+import type { BestellStatus } from '../shared/bestellung'
+import { tagSchluessel, wandzeit } from '../shared/zeit'
+
+type Ansicht = 'liste' | 'backliste' | 'packzettel'
+const STATUS: Exclude<BestellStatus, 'storniert'>[] = ['neu', 'gepackt', 'geliefert']
+
+/** Liefertage von gestern bis in zwei Wochen – gestern, falls noch etwas nachzutragen ist. */
+function tageZurAuswahl(liefertage: number[]): Date[] {
+  const heute = wandzeit(new Date())
+  heute.setHours(0, 0, 0, 0)
+  const tage: Date[] = []
+  for (let i = -1; i <= 14; i++) {
+    const d = new Date(heute)
+    d.setDate(d.getDate() + i)
+    if (liefertage.includes(d.getDay())) tage.push(d)
+  }
+  return tage
+}
+
+export function Bestellungen({ b }: { b: VerwalteteBaeckerei }) {
+  const { t } = useTranslation('verwaltung')
+  const loc = useLocale()
+  const tage = useMemo(() => tageZurAuswahl(b.einstellungen.liefertage), [b.einstellungen.liefertage])
+  const heute = tagSchluessel(wandzeit(new Date()))
+  const [tag, setTag] = useState(() => (tage.find((d) => tagSchluessel(d) >= heute) ?? tage[0]) ?? null)
+  const [ansicht, setAnsicht] = useState<Ansicht>('liste')
+  const [liste, setListe] = useState<VerwalteteBestellung[] | null>(null)
+  const [fehler, setFehler] = useState<string | null>(null)
+
+  const laden = async (d: Date) => {
+    setListe(null)
+    setFehler(null)
+    try { setListe((await ladeBestellungen(b.id, tagSchluessel(d))).sort(nachTour)) } catch (f) { setFehler(fehlerCode(f)); setListe([]) }
+  }
+
+  // Neu laden, wenn ein anderer Tag gewählt wird; `laden` selbst ändert sich dabei nicht.
+  useEffect(() => { if (tag) laden(tag) }, [tag?.getTime()])
+
+  const offen = (liste ?? []).filter((x) => x.status !== 'storniert')
+  const summe = offen.reduce((s, x) => s + x.gesamt, 0)
+  const stueck = offen.reduce((s, x) => s + x.positionen.reduce((n, p) => n + p.menge, 0), 0)
+
+  const status = async (x: VerwalteteBestellung, neu: Exclude<BestellStatus, 'storniert'>) => {
+    setFehler(null)
+    try {
+      await setzeStatus(x.id, neu)
+      setListe((l) => l?.map((y) => (y.id === x.id ? { ...y, status: neu } : y)) ?? null)
+    } catch (f) { setFehler(fehlerCode(f)) }
+  }
+
+  const stornieren = async (x: VerwalteteBestellung) => {
+    if (!window.confirm(t('bestellungen.stornierenFrage', { nummer: x.nummer, name: x.kunde.name }))) return
+    setFehler(null)
+    try {
+      await bestellungStornieren(x.id)
+      setListe((l) => l?.map((y) => (y.id === x.id ? { ...y, status: 'storniert' } : y)) ?? null)
+    } catch (f) { setFehler(fehlerCode(f)) }
+  }
+
+  if (!tag) return <section className="verwaltung-abschnitt erster"><h2>{t('bestellungen.titel')}</h2><p>{t('bestellungen.keineTage')}</p></section>
+
+  return (
+    <section className="verwaltung-abschnitt erster bestellungen">
+      <h2>{t('bestellungen.titel')}</h2>
+      <div className="chips nicht-drucken" role="group" aria-label={t('bestellungen.tag')}>
+        {tage.map((d) => {
+          const aktiv = tagSchluessel(d) === tagSchluessel(tag)
+          return (
+            <button key={d.getTime()} type="button" className={aktiv ? 'aktiv' : ''} aria-pressed={aktiv} onClick={() => setTag(d)}>
+              {datumKurz(d, loc)}{tagSchluessel(d) === heute ? ` · ${t('bestellungen.heute')}` : ''}
+            </button>
+          )
+        })}
+      </div>
+
+      <h3 className="nur-drucken">{datumLang(tag, loc)}</h3>
+      {liste === null ? <p className="hand kuli">…</p> : (
+        <p className="bestellungen-summe">
+          {t('bestellungen.summe', { count: offen.length, stueck, betrag: euro(summe, loc) })}
+        </p>
+      )}
+
+      <div className="chips nicht-drucken" role="group" aria-label={t('bestellungen.ansicht')}>
+        {(['liste', 'backliste', 'packzettel'] as Ansicht[]).map((a) => (
+          <button key={a} type="button" className={ansicht === a ? 'aktiv' : ''} aria-pressed={ansicht === a} onClick={() => setAnsicht(a)}>
+            {t(`bestellungen.ansichten.${a}`)}
+          </button>
+        ))}
+        <button type="button" className="drucken" onClick={() => window.print()}>{t('bestellungen.drucken')}</button>
+      </div>
+
+      <Fehler code={fehler} />
+
+      {liste && liste.length === 0 && <p className="feld-hilfe">{t('bestellungen.leer')}</p>}
+
+      {liste && liste.length > 0 && ansicht === 'liste' && (
+        <ol className="bestell-liste">
+          {liste.map((x) => (
+            <li key={x.id} className={`bestell-karte status-${x.status}`}>
+              <div className="bestell-kopf">
+                <strong>{x.zeit}</strong> · {x.kunde.name} <span className="bestell-nr">{x.nummer}</span>
+                {x.ausserhalbGebiet && <span className="abzeichen">{t('bestellungen.ausserhalb')}</span>}
+                {x.status === 'storniert' && <span className="abzeichen">{t('bestellungen.status.storniert')}</span>}
+              </div>
+              <p>{x.adresse.strasse} {x.adresse.hausnummer}{x.adresse.stock && `/${x.adresse.stock}`}, {x.adresse.plz}{x.kunde.telefon && ` · ${x.kunde.telefon}`}</p>
+              <p>{x.positionen.map((p) => `${p.menge}× ${p.name}`).join(', ')}</p>
+              <p className="feld-hilfe">
+                {euro(x.gesamt, loc)} · {t(`bestellungen.zahlung.${x.zahlung}`)}{x.hinweis && ` · „${x.hinweis}“`}
+              </p>
+              {x.status !== 'storniert' && (
+                <div className="knopf-reihe">
+                  {STATUS.map((s) => (
+                    <button key={s} type="button" className={`knopf klein ${x.status === s ? '' : 'leise'}`} aria-pressed={x.status === s} onClick={() => status(x, s)}>
+                      {t(`bestellungen.status.${s}`)}
+                    </button>
+                  ))}
+                  {x.status !== 'geliefert' && (
+                    <button type="button" className="link-knopf gefahr" onClick={() => stornieren(x)}>{t('bestellungen.stornieren')}</button>
+                  )}
+                </div>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+
+      {liste && offen.length > 0 && ansicht === 'backliste' && (
+        <table className="backliste">
+          <thead><tr><th>{t('bestellungen.gebaeck')}</th><th>{t('bestellungen.menge')}</th></tr></thead>
+          <tbody>
+            {backliste(offen).map((p) => <tr key={p.id}><td>{p.name}</td><td>{p.menge}</td></tr>)}
+          </tbody>
+          <tfoot><tr><td>{t('bestellungen.zusammen')}</td><td>{stueck}</td></tr></tfoot>
+        </table>
+      )}
+
+      {liste && offen.length > 0 && ansicht === 'packzettel' && (
+        <div className="packzettel-raster">
+          {offen.map((x) => (
+            <article key={x.id} className="packzettel">
+              <header><strong>{x.zeit}</strong><span>{x.nummer}</span></header>
+              <p className="packzettel-name">{x.kunde.name}</p>
+              <p>{x.adresse.strasse} {x.adresse.hausnummer}{x.adresse.stock && `/${x.adresse.stock}`}, {x.adresse.plz}</p>
+              <ul>{x.positionen.map((p) => <li key={p.id}>{p.menge}× {p.name}</li>)}</ul>
+              <p><strong>{euro(x.gesamt, loc)}</strong> · {t(`bestellungen.zahlung.${x.zahlung}`)}</p>
+              {x.hinweis && <p className="packzettel-hinweis">„{x.hinweis}“</p>}
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}

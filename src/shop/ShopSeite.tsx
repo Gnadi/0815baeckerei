@@ -2,15 +2,23 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Briefmarke } from '../components/Marke'
 import { Sprachwahl } from '../components/Sprachwahl'
-import { DEMO_BAECKEREI, DEMO_LETZTES_MAL, demoBelegung, LEERE_BELEGUNG } from '../demo/demoBaeckerei'
+import { DEMO_BAECKEREI, DEMO_LETZTES_MAL, demoBelegung } from '../demo/demoBaeckerei'
+import type { Belegung, BestellEingabe } from '../shared/bestellung'
+import { tagSchluessel } from '../shared/zeit'
 import { plattformUrl } from '../lib/ziel'
 import type { BaeckereiSeite } from '../shared/typen'
 import { Zettel } from './Zettel'
 
 type Zustand = { art: 'laden' } | { art: 'fehlt' } | { art: 'fehler' } | { art: 'da'; b: BaeckereiSeite }
 
-// Bis Phase 3 gibt es keine echten Bestellungen, also ist für echte Bäckereien nichts vergeben.
-const keineBelegung = () => LEERE_BELEGUNG
+// Bestellen, Belegung und Fehlercodes brauchen Firebase; sie werden erst geladen, wenn sie
+// gebraucht werden, damit der Zettel schnell da ist.
+const bestellen = async (eingabe: BestellEingabe) => (await import('../services/bestellungen')).bestellen(eingabe)
+const fehlerCode = (f: unknown) => {
+  const c = (f as { code?: string; message?: string })
+  // Functions melden den Grund als Nachricht (functions/src/index.ts), Netzfehler als Code.
+  return c.code === 'functions/unavailable' || c.code === 'functions/internal' ? c.code : (c.message ?? 'unbekannt')
+}
 
 export function ShopSeite({ slug, demo }: { slug: string; demo: boolean }) {
   const { t } = useTranslation('shop')
@@ -36,7 +44,20 @@ export function ShopSeite({ slug, demo }: { slug: string; demo: boolean }) {
   }, [zustand])
 
   if (zustand.art === 'da') {
-    return <Zettel b={zustand.b} belegung={demo ? demoBelegung : keineBelegung} demo={demo} letztesMalDemo={demo ? DEMO_LETZTES_MAL : undefined} />
+    const b = zustand.b
+    const belegung = demo
+      ? demoBelegung
+      : async (tag: Date): Promise<Belegung> => (await import('../services/bestellungen')).ladeBelegung(b.id, tagSchluessel(tag))
+    return (
+      <Zettel
+        b={b}
+        belegung={belegung}
+        bestellen={demo ? undefined : bestellen}
+        fehlerCode={fehlerCode}
+        demo={demo}
+        letztesMalDemo={demo ? DEMO_LETZTES_MAL : undefined}
+      />
+    )
   }
 
   return (

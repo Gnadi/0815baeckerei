@@ -1,9 +1,11 @@
 import { initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
 import { onDocumentWritten } from 'firebase-functions/firestore'
-import { HttpsError, onCall } from 'firebase-functions/https'
+import { HttpsError, onCall, type FunctionsErrorCode } from 'firebase-functions/https'
 import { setGlobalOptions } from 'firebase-functions/options'
+import { defineString } from 'firebase-functions/params'
 import { legeBaeckereiAn } from './anlegen'
+import { bestelle, sieheBestellung, storniere } from './bestellung'
 import { spiegeleSeite } from './spiegel'
 
 // Alle Functions in Frankfurt, nahe bei den Bäckereien. Die Firestore-Trigger müssen in der
@@ -12,6 +14,14 @@ setGlobalOptions({ region: 'europe-west3', maxInstances: 10 })
 
 initializeApp()
 const db = getFirestore()
+
+/**
+ * Wohin Links in E-Mails führen. Aus der Konfiguration, nie aus der Anfrage: Sonst könnte
+ * jemand Bestätigungen mit einem fremden Link über unseren Absender verschicken.
+ * Im Emulator setzt functions/.env.demo-semmelpost die lokale Adresse.
+ */
+const BAECKEREI_URL = defineString('BAECKEREI_URL', { default: 'https://{slug}.semmelpost.at' })
+const urlVon = (slug: string) => BAECKEREI_URL.value().replace('{slug}', slug)
 
 /**
  * Legt eine Bäckerei mit Adresse an. Nur mit bestätigter E-Mail-Adresse: Über sie läuft das
@@ -35,4 +45,41 @@ export const seiteSpiegeln = onDocumentWritten('baeckereien/{id}', async (ereign
 
 export const seiteSpiegelnProdukt = onDocumentWritten('baeckereien/{id}/produkte/{produktId}', async (ereignis) => {
   await spiegeleSeite(db, ereignis.params.id)
+})
+
+const BESTELL_CODES: Record<string, FunctionsErrorCode> = {
+  'eingabe-ungueltig': 'invalid-argument',
+  'korb-leer': 'invalid-argument',
+  'zahlung-ungueltig': 'invalid-argument',
+  'zeit-ungueltig': 'invalid-argument',
+  'baeckerei-fehlt': 'not-found',
+  'produkt-fehlt': 'failed-precondition',
+  'tag-nicht-bestellbar': 'failed-precondition',
+  voll: 'resource-exhausted',
+  'zu-wenig': 'resource-exhausted',
+  'zu-viele-bestellungen': 'resource-exhausted',
+}
+
+/**
+ * Eine Bestellung vom Zettel, ohne Konto. Alles wird gegen die veröffentlichte Seite
+ * geprüft (functions/src/bestellung.ts). Antwortet mit Nummer und dem Schlüssel für den
+ * Link zum Ansehen und Stornieren, den auch die Bestätigungs-E-Mail enthält.
+ */
+export const bestellen = onCall(async (anfrage) => {
+  const e = await bestelle(db, anfrage.data, { url: urlVon })
+  if (!e.ok) throw new HttpsError(BESTELL_CODES[e.grund] ?? 'invalid-argument', e.grund, { produkte: e.produkte ?? [] })
+  return { id: e.id, nummer: e.nummer, schluessel: e.token }
+})
+
+export const bestellungAnsehen = onCall(async (anfrage) => {
+  const ansicht = await sieheBestellung(db, anfrage.data?.id, anfrage.data?.schluessel)
+  if (!ansicht) throw new HttpsError('not-found', 'nicht-gefunden')
+  return ansicht
+})
+
+/** Mit dem Schlüssel aus der E-Mail (Kundschaft) oder angemeldet als Mitglied der Bäckerei. */
+export const bestellungStornieren = onCall(async (anfrage) => {
+  const e = await storniere(db, anfrage.data?.id, { token: anfrage.data?.schluessel, uid: anfrage.auth?.uid })
+  if (!e.ok) throw new HttpsError(e.grund === 'nicht-gefunden' ? 'not-found' : 'failed-precondition', e.grund)
+  return { ok: true }
 })

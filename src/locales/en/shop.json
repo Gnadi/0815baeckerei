@@ -107,7 +107,7 @@
     "abgeben": "Hand in slip",
     "fuer": "for {{tag}}",
     "demo": "Demo – nothing is ordered and nothing is sent.",
-    "bald": "Preview – orders are not sent yet."
+    "sendet": "handing in …"
   },
   "leiste": {
     "stueck_one": "{{count}} item",
@@ -133,7 +133,8 @@
     "ablaufLieferung": "Your bag arrives",
     "kalender": "Add to calendar",
     "kalenderTitel": "Breakfast from {{name}}",
-    "neu": "Fill in a new slip"
+    "neu": "Fill in a new slip",
+    "ansehen": "View order"
   },
   "gebiet": {
     "titel": "Where we deliver",
@@ -169,5 +170,41 @@
     "unterwegs": "Delivery",
     "danach": "Afterwards"
   },
-  "einrichten": "We're setting up our order slip. Check back soon!"
+  "einrichten": "We're setting up our order slip. Check back soon!",
+  "abgelehnt": {
+    "unbekannt": "That didn't work. Please try again in a moment.",
+    "eingabe-ungueltig": "Please check your name, email and address – something is off.",
+    "korb-leer": "Pick something first – then you can hand in the slip.",
+    "baeckerei-fehlt": "This bakery isn't taking orders right now.",
+    "tag-nicht-bestellbar": "The slip for this day has closed in the meantime. Please choose another delivery day.",
+    "zeit-ungueltig": "This time slot no longer exists. Please choose another one.",
+    "zahlung-ungueltig": "This payment method isn’t available here. Please choose cash.",
+    "produkt-fehlt": "An item is no longer on the slip. Reload the page and choose again.",
+    "zu-wenig": "There’s no longer enough of one item – the amounts above are updated.",
+    "voll": "Sorry, this day is fully booked. Maybe another delivery day?",
+    "zu-viele-bestellungen": "There are already three orders with this email for this day.",
+    "functions/unavailable": "No connection. Are you online?",
+    "functions/internal": "That didn't work. Please try again in a moment."
+  },
+  "bestellung": {
+    "titel": "Your order",
+    "laden": "Fetching your order …",
+    "fehlt": "This order doesn't exist – or the link is incomplete. Best use the link from your confirmation email.",
+    "status": {
+      "neu": "received",
+      "gepackt": "packed",
+      "geliefert": "delivered",
+      "storniert": "cancelled"
+    },
+    "stornieren": "Cancel order",
+    "stornierenFrage": "Really cancel this order?",
+    "stornierbarBis": "You can cancel until {{schluss}}. Want to change it? Cancel and order again.",
+    "nichtMehr": "It can no longer be cancelled here – please contact the bakery directly.",
+    "zumZettel": "Back to the slip",
+    "fehler": {
+      "zu-spaet": "The order deadline has passed – it can no longer be cancelled.",
+      "nicht-gefunden": "This order doesn't exist.",
+      "schon-geliefert": "The order has already been delivered."
+    }
+  }
 }

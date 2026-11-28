@@ -32,7 +32,8 @@
     "label": "Management sections",
     "uebersicht": "Overview",
     "sortiment": "Products",
-    "lieferung": "Delivery"
+    "lieferung": "Delivery",
+    "bestellungen": "Orders"
   },
   "bereit": {
     "titel": "Ready for orders?",
@@ -40,7 +41,7 @@
     "gebiet": "Delivery area entered",
     "tage": "Delivery days and time slots set",
     "alles": "All set – your customers can fill in the slip.",
-    "hinweis": "Orders are not sent yet; that comes next."
+    "hinweis": "You’ll find orders under “Orders”; customers get confirmations by email."
   },
   "gespeichert": "Saved – the slip updates in a few seconds.",
   "sortiment": {
@@ -133,5 +134,37 @@
       "vorausTage": "Please choose 1 to 14 delivery days.",
       "reihenfolge": "The order is off: deadline, then baking, then the first delivery slot."
     }
+  },
+  "bestellungen": {
+    "titel": "Orders",
+    "tag": "Delivery day",
+    "heute": "today",
+    "ansicht": "View",
+    "keineTage": "No delivery days are set up.",
+    "summe_one": "{{count}} order · {{stueck}} items · {{betrag}}",
+    "summe_other": "{{count}} orders · {{stueck}} items · {{betrag}}",
+    "ansichten": {
+      "liste": "List",
+      "backliste": "Baking list",
+      "packzettel": "Packing slips"
+    },
+    "drucken": "Print",
+    "leer": "No orders for this day yet.",
+    "ausserhalb": "outside area",
+    "status": {
+      "neu": "new",
+      "gepackt": "packed",
+      "geliefert": "delivered",
+      "storniert": "cancelled"
+    },
+    "zahlung": {
+      "bar": "cash",
+      "karte": "card"
+    },
+    "stornieren": "Cancel",
+    "stornierenFrage": "Cancel order {{nummer}} from {{name}}? The customer will get an email.",
+    "gebaeck": "Item",
+    "menge": "Qty",
+    "zusammen": "Total"
   }
 }

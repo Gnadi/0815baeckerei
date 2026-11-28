@@ -1,0 +1,165 @@
+import { deleteApp, initializeApp, type App } from 'firebase-admin/app'
+import { getFirestore, type Firestore } from 'firebase-admin/firestore'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { legeBaeckereiAn } from '../../functions/src/anlegen'
+import { bestelle, sieheBestellung, storniere } from '../../functions/src/bestellung'
+
+// Bestellungen gegen den Firestore-Emulator (npm run test:emulator). Die Zeit ist fest:
+// Freitag, 27. November 2026, 11:00 in Wien – Samstag ist noch bestellbar (Schluss Fr 18:00).
+const PROJEKT = 'demo-semmelpost'
+const FREITAG_VORMITTAG = new Date(Date.UTC(2026, 10, 27, 10, 0))
+const FREITAG_ABEND = new Date(Date.UTC(2026, 10, 27, 17, 30)) // 18:30 in Wien
+const URL = (slug: string) => `https://${slug}.semmelpost.test`
+
+let app: App
+let db: Firestore
+let baeckereiId: string
+
+const EINSTELLUNGEN = {
+  liefertage: [0, 1, 2, 3, 4, 5, 6], bestellschluss: { tageVorher: 1, uhrzeit: '18:00' }, backbeginn: '3:00',
+  zeitfenster: ['6:30', '7:00'], fensterMinuten: 30, liefergebuehr: 2, gratisAb: 20, kapazitaet: 3,
+  kartenzahlung: false, liefergebiet: { plz: ['4020'], strassen: [] }, vorausTage: 4,
+}
+
+const daten = (email = 'anna@beispiel.at') => ({
+  name: 'Anna Probe', email, telefon: '', strasse: 'Hauptstraße', hausnummer: '3', stock: '', plz: '4020', hinweis: 'Hund bellt nur', zeit: '7:00', zahlung: 'bar', abo: false,
+})
+const eingabe = (korb: Record<string, number>, mehr: Record<string, unknown> = {}) => ({ slug: 'kornblume', liefertag: '2026-11-28', korb, daten: daten(), sprache: 'de', ...mehr })
+const am = (jetzt: Date) => ({ url: URL, jetzt })
+
+async function leeren() {
+  await fetch(`http://${process.env.FIRESTORE_EMULATOR_HOST}/emulator/v1/projects/${PROJEKT}/databases/(default)/documents`, { method: 'DELETE' })
+}
+
+beforeAll(() => {
+  if (!process.env.FIRESTORE_EMULATOR_HOST) throw new Error('Nur gegen den Emulator: npm run test:emulator')
+  app = initializeApp({ projectId: PROJEKT }, 'bestellung-test')
+  db = getFirestore(app)
+})
+afterAll(async () => { await deleteApp(app) })
+
+beforeEach(async () => {
+  await leeren()
+  const e = await legeBaeckereiAn(db, 'inhaber', { name: 'Backstube Kornblume', ort: 'Linz', slug: 'kornblume', sprache: 'de' })
+  if (!e.ok) throw new Error(e.grund)
+  baeckereiId = e.baeckereiId
+  await db.doc(`baeckereiSeiten/${baeckereiId}`).set({
+    name: 'Backstube Kornblume', slug: 'kornblume', einstellungen: EINSTELLUNGEN,
+    produkte: [
+      { id: 'semmel', name: 'Kaisersemmel', notiz: '', preis: 0.6, form: 'semmel', kontingent: 5, allergene: ['A'] },
+      { id: 'brot', name: 'Bauernbrot', notiz: '', preis: 4.9, form: 'laib', kontingent: 10, allergene: ['A'] },
+    ],
+  })
+})
+
+const belegung = async () => (await db.doc(`belegung/${baeckereiId}_2026-11-28`).get()).data()
+
+describe('bestelle', () => {
+  it('legt Bestellung, Belegung und Bestätigungs-E-Mail an – mit Preisen vom Server', async () => {
+    const e = await bestelle(db, eingabe({ semmel: 4, brot: 1 }), am(FREITAG_VORMITTAG))
+    expect(e).toMatchObject({ ok: true })
+    if (!e.ok) return
+    const b = (await db.doc(`bestellungen/${e.id}`).get()).data()!
+    expect(b).toMatchObject({ baeckereiId, liefertag: '2026-11-28', status: 'neu', zwischensumme: 7.3, lieferung: 2, gesamt: 9.3, zeit: '7:00', ausserhalbGebiet: false, bestellschluss: '2026-11-27T18:00' })
+    expect(b.kunde.email).toBe('anna@beispiel.at')
+    expect(b.zugangHash).not.toBe(e.token)
+    expect(await belegung()).toMatchObject({ bestellungen: 1, stueck: { semmel: 4, brot: 1 } })
+
+    const mails = await db.collection('mail').get()
+    expect(mails.size).toBe(1)
+    const mail = mails.docs[0].data()
+    expect(mail.to).toBe('anna@beispiel.at')
+    expect(mail.message.subject).toContain('Backstube Kornblume')
+    expect(mail.message.text).toContain(`https://kornblume.semmelpost.test/bestellung/${e.id}?k=${e.token}`)
+    expect(mail.message.html).not.toContain('<script')
+  })
+
+  it('markiert Adressen außerhalb des Gebiets, statt abzulehnen', async () => {
+    const e = await bestelle(db, eingabe({ semmel: 1 }, { daten: { ...daten(), plz: '1010' } }), am(FREITAG_VORMITTAG))
+    if (!e.ok) throw new Error(e.grund)
+    expect((await db.doc(`bestellungen/${e.id}`).get()).data()?.ausserhalbGebiet).toBe(true)
+  })
+
+  it('nach dem Bestellschluss nicht mehr für den nächsten Tag', async () => {
+    expect(await bestelle(db, eingabe({ semmel: 1 }), am(FREITAG_ABEND))).toEqual({ ok: false, grund: 'tag-nicht-bestellbar' })
+    expect((await bestelle(db, eingabe({ semmel: 1 }, { liefertag: '2026-11-29' }), am(FREITAG_ABEND))).ok).toBe(true)
+  })
+
+  it('lehnt ab, was nicht auf dem Zettel steht', async () => {
+    expect(await bestelle(db, eingabe({ torte: 1 }), am(FREITAG_VORMITTAG))).toEqual({ ok: false, grund: 'produkt-fehlt', produkte: ['torte'] })
+    expect(await bestelle(db, eingabe({ semmel: 1 }, { daten: { ...daten(), zeit: '5:00' } }), am(FREITAG_VORMITTAG))).toEqual({ ok: false, grund: 'zeit-ungueltig' })
+    expect(await bestelle(db, eingabe({ semmel: 1 }, { daten: { ...daten(), zahlung: 'karte' } }), am(FREITAG_VORMITTAG))).toEqual({ ok: false, grund: 'zahlung-ungueltig' })
+    expect(await bestelle(db, eingabe({ semmel: 1 }, { slug: 'gibtsnicht' }), am(FREITAG_VORMITTAG))).toEqual({ ok: false, grund: 'baeckerei-fehlt' })
+  })
+
+  it('hält Kontingent und Kapazität ein', async () => {
+    expect(await bestelle(db, eingabe({ semmel: 6 }), am(FREITAG_VORMITTAG))).toEqual({ ok: false, grund: 'zu-wenig', produkte: ['semmel'] })
+    for (const email of ['a@x.at', 'b@x.at', 'c@x.at']) {
+      expect((await bestelle(db, eingabe({ brot: 1 }, { daten: daten(email) }), am(FREITAG_VORMITTAG))).ok).toBe(true)
+    }
+    expect(await bestelle(db, eingabe({ brot: 1 }, { daten: daten('d@x.at') }), am(FREITAG_VORMITTAG))).toEqual({ ok: false, grund: 'voll' })
+  })
+
+  it('verkauft das letzte Gebäck auch bei gleichzeitigen Bestellungen nur einmal', async () => {
+    const ergebnisse = await Promise.all(['a@x.at', 'b@x.at', 'c@x.at'].map((email) =>
+      bestelle(db, eingabe({ semmel: 2 }, { daten: daten(email) }), am(FREITAG_VORMITTAG))))
+    expect(ergebnisse.filter((e) => e.ok)).toHaveLength(2)
+    expect((await belegung())?.stueck.semmel).toBe(4)
+  })
+
+  it('höchstens drei offene Bestellungen pro E-Mail und Tag', async () => {
+    await db.doc(`baeckereiSeiten/${baeckereiId}`).update({ 'einstellungen.kapazitaet': 10 })
+    const ids: string[] = []
+    for (let i = 0; i < 3; i++) {
+      const e = await bestelle(db, eingabe({ brot: 1 }), am(FREITAG_VORMITTAG))
+      if (e.ok) ids.push(e.id)
+    }
+    expect(await bestelle(db, eingabe({ brot: 1 }, { daten: daten('ANNA@beispiel.at') }), am(FREITAG_VORMITTAG))).toEqual({ ok: false, grund: 'zu-viele-bestellungen' })
+    await storniere(db, ids[0], { uid: 'inhaber' }, FREITAG_VORMITTAG)
+    expect((await bestelle(db, eingabe({ brot: 1 }), am(FREITAG_VORMITTAG))).ok).toBe(true)
+  })
+})
+
+describe('sieheBestellung', () => {
+  it('nur mit dem richtigen Schlüssel, ohne interne Felder', async () => {
+    const e = await bestelle(db, eingabe({ semmel: 2 }), am(FREITAG_VORMITTAG))
+    if (!e.ok) throw new Error(e.grund)
+    const a = await sieheBestellung(db, e.id, e.token, FREITAG_VORMITTAG)
+    expect(a).toMatchObject({ nummer: e.nummer, status: 'neu', stornierbar: true, gesamt: 3.2 })
+    expect(a).not.toHaveProperty('zugangHash')
+    expect(a).not.toHaveProperty('kunde')
+    expect(await sieheBestellung(db, e.id, 'falsch', FREITAG_VORMITTAG)).toBeNull()
+    expect(await sieheBestellung(db, 'gibtsnicht', e.token, FREITAG_VORMITTAG)).toBeNull()
+    expect((await sieheBestellung(db, e.id, e.token, FREITAG_ABEND))?.stornierbar).toBe(false)
+  })
+})
+
+describe('storniere', () => {
+  it('Kundschaft bis zum Bestellschluss; gibt Plätze frei und schickt eine E-Mail', async () => {
+    const e = await bestelle(db, eingabe({ semmel: 3 }), am(FREITAG_VORMITTAG))
+    if (!e.ok) throw new Error(e.grund)
+    expect(await storniere(db, e.id, { token: e.token }, FREITAG_VORMITTAG)).toEqual({ ok: true })
+    expect((await db.doc(`bestellungen/${e.id}`).get()).data()).toMatchObject({ status: 'storniert', storniertVon: 'kunde' })
+    expect(await belegung()).toMatchObject({ bestellungen: 0, stueck: { semmel: 0 } })
+    const betreffe = (await db.collection('mail').get()).docs.map((d) => d.data().message.subject)
+    expect(betreffe.some((b: string) => b.startsWith('Storniert'))).toBe(true)
+    expect(await storniere(db, e.id, { token: e.token }, FREITAG_VORMITTAG)).toEqual({ ok: true })
+    expect((await belegung())?.bestellungen).toBe(0)
+  })
+
+  it('nach dem Bestellschluss nur noch die Bäckerei', async () => {
+    const e = await bestelle(db, eingabe({ semmel: 1 }), am(FREITAG_VORMITTAG))
+    if (!e.ok) throw new Error(e.grund)
+    expect(await storniere(db, e.id, { token: e.token }, FREITAG_ABEND)).toEqual({ ok: false, grund: 'zu-spaet' })
+    expect(await storniere(db, e.id, { uid: 'fremd' }, FREITAG_ABEND)).toEqual({ ok: false, grund: 'nicht-gefunden' })
+    expect(await storniere(db, e.id, { token: 'falsch' }, FREITAG_ABEND)).toEqual({ ok: false, grund: 'nicht-gefunden' })
+    expect(await storniere(db, e.id, { uid: 'inhaber' }, FREITAG_ABEND)).toEqual({ ok: true })
+  })
+
+  it('Geliefertes bleibt geliefert', async () => {
+    const e = await bestelle(db, eingabe({ semmel: 1 }), am(FREITAG_VORMITTAG))
+    if (!e.ok) throw new Error(e.grund)
+    await db.doc(`bestellungen/${e.id}`).update({ status: 'geliefert' })
+    expect(await storniere(db, e.id, { uid: 'inhaber' }, FREITAG_ABEND)).toEqual({ ok: false, grund: 'schon-geliefert' })
+  })
+})

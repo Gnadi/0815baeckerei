@@ -32,7 +32,8 @@
     "label": "Bereiche der Verwaltung",
     "uebersicht": "Übersicht",
     "sortiment": "Sortiment",
-    "lieferung": "Lieferung"
+    "lieferung": "Lieferung",
+    "bestellungen": "Bestellungen"
   },
   "bereit": {
     "titel": "Bereit für Bestellungen?",
@@ -40,7 +41,7 @@
     "gebiet": "Liefergebiet eingetragen",
     "tage": "Liefertage und Lieferfenster festgelegt",
     "alles": "Alles da – deine Kundschaft kann den Zettel ausfüllen.",
-    "hinweis": "Bestellungen werden noch nicht abgeschickt; das kommt als Nächstes."
+    "hinweis": "Bestellungen siehst du unter „Bestellungen“; Bestätigungen gehen per E-Mail an die Kundschaft."
   },
   "gespeichert": "Gespeichert – der Zettel ist in ein paar Sekunden aktuell.",
   "sortiment": {
@@ -133,5 +134,37 @@
       "vorausTage": "Bitte 1 bis 14 Liefertage.",
       "reihenfolge": "Die Reihenfolge stimmt nicht: Bestellschluss, dann Backstube, dann erstes Lieferfenster."
     }
+  },
+  "bestellungen": {
+    "titel": "Bestellungen",
+    "tag": "Liefertag",
+    "heute": "heute",
+    "ansicht": "Ansicht",
+    "keineTage": "Es sind keine Liefertage eingestellt.",
+    "summe_one": "{{count}} Bestellung · {{stueck}} Stück · {{betrag}}",
+    "summe_other": "{{count}} Bestellungen · {{stueck}} Stück · {{betrag}}",
+    "ansichten": {
+      "liste": "Liste",
+      "backliste": "Backliste",
+      "packzettel": "Packzettel"
+    },
+    "drucken": "Drucken",
+    "leer": "Für diesen Tag gibt es noch keine Bestellungen.",
+    "ausserhalb": "außerhalb",
+    "status": {
+      "neu": "neu",
+      "gepackt": "gepackt",
+      "geliefert": "geliefert",
+      "storniert": "storniert"
+    },
+    "zahlung": {
+      "bar": "bar",
+      "karte": "Karte"
+    },
+    "stornieren": "Stornieren",
+    "stornierenFrage": "Bestellung {{nummer}} von {{name}} stornieren? Die Kundschaft bekommt eine E-Mail.",
+    "gebaeck": "Gebäck",
+    "menge": "Stück",
+    "zusammen": "Zusammen"
   }
 }

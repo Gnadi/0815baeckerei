@@ -1,16 +1,10 @@
+import type { Belegung } from '../shared/bestellung'
 import { bestellschluss } from '../shared/liefertage'
 import type { Warenkorb } from '../shared/typen'
 import { DEMO_BAECKEREI } from './demoDaten'
 
 export { DEMO_BAECKEREI }
 
-/** Was für einen Liefertag schon vergeben ist: Bestellungen (Sackerl) und Stück pro Produkt. */
-export interface Belegung {
-  bestellungen: number
-  stueck: Record<string, number>
-}
-
-export const LEERE_BELEGUNG: Belegung = { bestellungen: 0, stueck: {} }
 
 // Anteil, den ein Produkt bis zum Bestellschluss erreicht – die Zimtschnecke ist am Ende aus.
 const ENDSTAND: Record<string, number> = { semmel: 0.6, dinkel: 0.5, brezel: 0.85, flesserl: 0.4, bauernbrot: 0.65, zopf: 0.8, linzer: 0.55, zimt: 1 }

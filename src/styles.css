@@ -394,3 +394,39 @@ a.reiter-tab { text-decoration: none; }
   .feld-reihe.zweispaltig { flex-direction: column; gap: 18px; }
   .landing-gebaeck svg { width: 64px; height: 45px; }
 }
+
+/* Bestellungen in der Verwaltung */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button { border: 1px solid #b9ad99; background: none; border-radius: 999px; padding: 5px 13px; font-size: .85rem; color: #5b5248; min-height: 34px; }
+.chips button.aktiv { background: var(--tusche); color: var(--papier); border-color: var(--tusche); }
+.chips button.drucken { margin-left: auto; border-style: dashed; }
+.bestellungen-summe { font-weight: 600; }
+.bestell-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.bestell-karte { border: 1px solid var(--linie); border-left: 4px solid var(--kuli); padding: 10px 14px; background: rgba(255,255,255,.4); display: grid; gap: 4px; }
+.bestell-karte p { margin: 0; }
+.bestell-karte.status-gepackt { border-left-color: var(--kruste); }
+.bestell-karte.status-geliefert { border-left-color: #2f7a3b; opacity: .75; }
+.bestell-karte.status-storniert { border-left-color: var(--stempel); opacity: .55; }
+.bestell-kopf { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 8px; }
+.bestell-nr { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--grau); font-size: .85rem; }
+.backliste { border-collapse: collapse; width: 100%; max-width: 420px; }
+.backliste th, .backliste td { text-align: left; padding: 6px 8px; border-bottom: 1px dashed var(--linie); }
+.backliste td:last-child, .backliste th:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.backliste tfoot td { font-weight: 600; border-top: 1.5px solid var(--tusche); border-bottom: 0; }
+.packzettel-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.packzettel { border: 1.5px dashed var(--tusche); padding: 10px 12px; break-inside: avoid; page-break-inside: avoid; }
+.packzettel header { display: flex; justify-content: space-between; font-size: 1.1rem; }
+.packzettel p, .packzettel ul { margin: 4px 0; }
+.packzettel ul { padding-left: 18px; }
+.packzettel-name { font-family: var(--hand); font-size: 1.3rem; color: var(--kuli); }
+.packzettel-hinweis { font-style: italic; }
+.bestellung-ansicht .bestellung-stempel { align-self: flex-start; }
+.nur-drucken { display: none; }
+
+@media print {
+  body { background: #fff; }
+  .reiter, .fuss, .formular-kopf, .nicht-drucken, .klebestreifen, .knopf-reihe, .offline { display: none !important; }
+  .nur-drucken { display: block; }
+  .zettel, .zettel.formular.breit { box-shadow: none; background: #fff; padding: 0; max-width: none; transform: none !important; }
+  .tisch { padding: 0; max-width: none; }
+}

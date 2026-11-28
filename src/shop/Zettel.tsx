@@ -15,14 +15,15 @@ import { Sprachwahl } from '../components/Sprachwahl'
 import { Stempel } from '../components/Stempel'
 import { Zahl } from '../components/Zahl'
 import { ZEITPUNKTE, Zeitmaschine } from '../components/Zeitmaschine'
-import type { Belegung } from '../demo/demoBaeckerei'
+import { LEERE_BELEGUNG, type BestellEingabe, type Belegung } from '../shared/bestellung'
 import { useLocale } from '../i18n/useFormat'
-import { datumKurz, datumLang, euro, restzeit, uhr, wochentag, wochentagKurz } from '../lib/format'
+import { datumKurz, datumLang, euro, restzeit, uhr, wochentag, wochentagKurz } from '../shared/format'
 import { leereLieferdaten, liesGemerkt, merke, type Lieferdaten } from '../lib/lieferdaten'
 import { plattformUrl } from '../lib/ziel'
 import { backbeginn, bestellschluss, lieferzeit, naechsteLiefertage, tagesStand, type Phase } from '../shared/liefertage'
 import { bestellnummer, summen } from '../shared/preise'
 import type { BaeckereiSeite, Warenkorb } from '../shared/typen'
+import { tagSchluessel } from '../shared/zeit'
 
 function useJetzt(intervallMs = 30_000) {
   const [jetzt, setJetzt] = useState(() => new Date())
@@ -33,18 +34,31 @@ function useJetzt(intervallMs = 30_000) {
   return jetzt
 }
 
-type Stand = { art: 'zettel' } | { art: 'abgegeben'; nummer: string; korb: Warenkorb; daten: Lieferdaten; liefertag: Date }
+type Stand =
+  | { art: 'zettel' }
+  | { art: 'abgegeben'; nummer: string; korb: Warenkorb; daten: Lieferdaten; liefertag: Date; link?: string }
+
+/** Was die Function `bestellen` zurückgibt; ohne sie (Demo) bleibt alles im Browser. */
+export interface Bestaetigt {
+  id: string
+  nummer: string
+  schluessel: string
+}
 
 interface Props {
   b: BaeckereiSeite
-  /** Was für einen Liefertag schon vergeben ist. */
-  belegung: (liefertag: Date, jetzt: Date) => Belegung
+  /** Was für einen Liefertag schon vergeben ist (Demo: sofort, sonst aus Firestore). */
+  belegung: (liefertag: Date, jetzt: Date) => Belegung | Promise<Belegung>
+  /** Schickt die Bestellung ab. Fehlt sie, ist es die Demo: nichts verlässt den Browser. */
+  bestellen?: (eingabe: BestellEingabe) => Promise<Bestaetigt>
+  /** Fehlercode einer abgelehnten Bestellung (siehe services/konto.ts fehlerCode). */
+  fehlerCode?: (fehler: unknown) => string
   /** Demo: Zeitmaschine zeigen, „wie letztes Mal“ vorbelegen. */
   demo: boolean
   letztesMalDemo?: Warenkorb
 }
 
-export function Zettel({ b, belegung, demo, letztesMalDemo }: Props) {
+export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDemo }: Props) {
   const { t } = useTranslation('shop')
   const { t: tc } = useTranslation('common')
   const { t: tv } = useTranslation('verwaltung')
@@ -70,6 +84,25 @@ export function Zettel({ b, belegung, demo, letztesMalDemo }: Props) {
   const [merken, setMerken] = useState(true)
   const [stand, setStand] = useState<Stand>({ art: 'zettel' })
   const [hinweis, setHinweis] = useState(false)
+  const [sendet, setSendet] = useState(false)
+  const [abgelehnt, setAbgelehnt] = useState<string | null>(null)
+  const [beleg, setBeleg] = useState<Belegung>(LEERE_BELEGUNG)
+  const [neuLaden, setNeuLaden] = useState(0)
+
+  // Die Belegung des gewählten Liefertags; in der Demo hängt sie an der Zeitmaschine.
+  const tagText = liefertag ? tagSchluessel(liefertag) : ''
+  const demoZeit = demo ? jetzt.getTime() : 0
+  useEffect(() => {
+    if (!liefertag) return
+    let aktiv = true
+    Promise.resolve(belegung(liefertag, jetzt))
+      .then((x) => { if (aktiv) setBeleg(x) })
+      .catch((f: unknown) => console.error('Belegung nicht geladen', f))
+    return () => { aktiv = false }
+    // liefertag und jetzt stecken in tagText und demoZeit; neu laden nach einer Ablehnung.
+    // `belegung` fehlt absichtlich: ShopSeite erzeugt sie bei jedem Rendern neu, für dieselbe
+    // Bäckerei liefert sie aber dasselbe – sonst würde sie endlos neu laden.
+  }, [tagText, demoZeit, neuLaden])
 
   const setzeMenge = (id: string, menge: number) =>
     setKorb((k) => {
@@ -81,19 +114,34 @@ export function Zettel({ b, belegung, demo, letztesMalDemo }: Props) {
   const setze = <K extends keyof Lieferdaten>(k: K, v: Lieferdaten[K]) => setDaten((d) => ({ ...d, [k]: v }))
 
   const s = summen(korb, b.produkte, e)
-  const beleg = liefertag ? belegung(liefertag, jetzt) : { bestellungen: 0, stueck: {} }
-
-  const abgeben = (ev: FormEvent) => {
+  const abgeben = async (ev: FormEvent) => {
     ev.preventDefault()
-    if (!liefertag) return
+    if (!liefertag || sendet) return
     if (s.stueck === 0) {
       setHinweis(true)
       document.getElementById('was')?.scrollIntoView({ behavior: 'smooth' })
       return
     }
-    if (!demo) merke(b.slug, korb, merken ? daten : null)
-    setStand({ art: 'abgegeben', nummer: bestellnummer(), korb, daten, liefertag })
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    setAbgelehnt(null)
+    if (!bestellen) {
+      setStand({ art: 'abgegeben', nummer: bestellnummer(), korb, daten, liefertag })
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+      return
+    }
+    setSendet(true)
+    try {
+      const sprache = loc.startsWith('en') ? 'en' : 'de'
+      const ok = await bestellen({ slug: b.slug, liefertag: tagSchluessel(liefertag), korb, daten, sprache })
+      merke(b.slug, korb, merken ? daten : null)
+      setStand({ art: 'abgegeben', nummer: ok.nummer, korb, daten, liefertag, link: `/bestellung/${ok.id}?k=${encodeURIComponent(ok.schluessel)}` })
+      setNeuLaden((n) => n + 1)
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    } catch (f) {
+      setAbgelehnt(fehlerCode ? fehlerCode(f) : 'unbekannt')
+      setNeuLaden((n) => n + 1)
+    } finally {
+      setSendet(false)
+    }
   }
 
   const neu = () => {
@@ -242,7 +290,7 @@ export function Zettel({ b, belegung, demo, letztesMalDemo }: Props) {
                 <div className="abschnitt-kopf">
                   <h2><span className="nr">2</span> {t('wohin.titel')}</h2>
                 </div>
-                <Lieferung d={daten} setze={setze} e={e} wochentag={tagName} merken={merken} setzeMerken={setMerken} />
+                <Lieferung d={daten} setze={setze} e={e} wochentag={tagName} merken={merken} setzeMerken={setMerken} aboMoeglich={demo} />
               </section>
 
               <section className="abschnitt-zettel rechnung">
@@ -252,16 +300,19 @@ export function Zettel({ b, belegung, demo, letztesMalDemo }: Props) {
                   <dd>{s.stueck > 0 && s.lieferung === 0 ? t('rechnung.gratis') : <Zahl wert={s.lieferung} />}</dd>
                   <dt className="gesamt">{t('rechnung.gesamt')}</dt><dd className="gesamt hand kuli"><Zahl wert={s.gesamt} /></dd>
                 </dl>
-                <m.button type="submit" className="abgeben" whileTap={{ scale: 0.97 }}>
-                  {t('rechnung.abgeben')}
+                <m.button type="submit" className="abgeben" whileTap={{ scale: 0.97 }} disabled={sendet} aria-busy={sendet}>
+                  {sendet ? t('rechnung.sendet') : t('rechnung.abgeben')}
                   <small>{t('rechnung.fuer', { tag: datumKurz(liefertag, loc) })}</small>
                 </m.button>
-                <p className="kleingedruckt">{demo ? t('rechnung.demo') : t('rechnung.bald')}</p>
+                {abgelehnt && (
+                  <p className="fehlermeldung" role="alert">{t(`abgelehnt.${abgelehnt}`, { defaultValue: t('abgelehnt.unbekannt') })}</p>
+                )}
+                {demo && <p className="kleingedruckt">{t('rechnung.demo')}</p>}
               </section>
               <div className="perforation" aria-hidden />
             </m.form>
           ) : (
-            <Abriss key="abriss" b={b} nummer={stand.nummer} korb={stand.korb} daten={stand.daten} liefertag={stand.liefertag} demo={demo} neu={neu} />
+            <Abriss key="abriss" b={b} nummer={stand.nummer} korb={stand.korb} daten={stand.daten} liefertag={stand.liefertag} demo={demo} link={stand.link} neu={neu} />
           )}
         </AnimatePresence>
 

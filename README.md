@@ -5,9 +5,9 @@ mit Hauszustellung: Jede Bäckerei bekommt ihre eigene Adresse (`kornblume.semme
 bestellt ohne Konto bis zum Bestellschluss am Vorabend und bezahlt an der Tür.
 
 - Konzept und Entscheidungen: [docs/KONZEPT.md](docs/KONZEPT.md)
-- Umsetzungsplan und Stand: [docs/PLAN-SAAS.md](docs/PLAN-SAAS.md) – **Phase 0 bis 2 sind fertig**:
-  Bäckereien registrieren sich, bekommen ihre Adresse und pflegen Stammdaten, Sortiment und Lieferung.
-  Bestellungen werden noch nicht abgeschickt.
+- Umsetzungsplan und Stand: [docs/PLAN-SAAS.md](docs/PLAN-SAAS.md) – **Phase 0 bis 3 sind fertig**:
+  Bäckereien registrieren sich, pflegen Sortiment und Lieferung, ihre Kundschaft bestellt ohne Konto und
+  bekommt eine Bestätigung per E-Mail; die Bäckerei sieht Bestellungen, Backliste und Packzettel.
 - Hinweise für Coding-Agents: [AGENTS.md](AGENTS.md)
 
 ## Loslegen
@@ -36,13 +36,31 @@ den Bestätigungslink findest du in der Emulator-Oberfläche (http://localhost:4
 | `semmelpost.at/anmelden` | führt zur Verwaltung unter der eigenen Adresse |
 | `semmelpost.at/demo` | Demo-Bäckerei ohne Firebase, mit Zeitmaschine |
 | `<slug>.semmelpost.at/` | Frühstückszettel der Bäckerei |
+| `<slug>.semmelpost.at/bestellung/<id>?k=…` | Bestellung ansehen und stornieren (Link aus der Bestätigungs-E-Mail) |
 | `<slug>.semmelpost.at/verwaltung` | Anmeldung, Übersicht und Stammdaten der Bäckerei |
+| `<slug>.semmelpost.at/verwaltung/bestellungen` | Bestellungen pro Liefertag, Backliste, Packzettel zum Drucken |
 | `<slug>.semmelpost.at/verwaltung/sortiment` | Sortiment |
 | `<slug>.semmelpost.at/verwaltung/lieferung` | Liefertage, Bestellschluss, Lieferfenster, Gebiet, Gebühren |
 | `…/b/<slug>/…` | dasselbe ohne Subdomain (lokal, Vercel-Vorschauen) |
 
 Die Hauptdomain kommt aus `VITE_HAUPTDOMAIN` (Standard `semmelpost.at`). Für Subdomains braucht Vercel eine
 Wildcard-Domain `*.semmelpost.at` – das geht nur mit den Vercel-Nameservern.
+
+## E-Mails (Firebase „Trigger Email“)
+
+Bestätigungen und Stornos schreiben die Functions als Dokument in die Collection `mail/`
+(`functions/src/mail.ts`). Verschickt werden sie von der offiziellen Firebase-Erweiterung
+**Trigger Email from Firestore** (`firebase/firestore-send-email`):
+
+1. Einen SMTP-Dienst wählen (z. B. Brevo, Postmark, Mailgun) und die Absenderdomain dort bestätigen (SPF/DKIM).
+2. `firebase ext:install firebase/firestore-send-email` (oder in der Firebase-Konsole unter *Extensions*):
+   - *Email documents collection*: `mail`
+   - *SMTP connection URI* bzw. Passwort: aus dem SMTP-Dienst (das Passwort landet im Secret Manager)
+   - *Default FROM address*: z. B. `Semmelpost <bestellung@semmelpost.at>`
+3. Die Functions-Variable `BAECKEREI_URL` steht standardmäßig auf `https://{slug}.semmelpost.at`
+   (Links in den E-Mails). Nur bei einer anderen Domain in `functions/.env.<projekt-id>` überschreiben.
+
+Lokal ist die Erweiterung nicht nötig: Die E-Mails liegen in der Emulator-Oberfläche unter Firestore → `mail`.
 
 ## Aufbau
 

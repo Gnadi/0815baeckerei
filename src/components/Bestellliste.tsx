@@ -1,7 +1,7 @@
 import { AnimatePresence, m } from 'motion/react'
 import { useTranslation } from 'react-i18next'
 import { useLocale } from '../i18n/useFormat'
-import { euro } from '../lib/format'
+import { euro } from '../shared/format'
 import type { Produkt, Warenkorb } from '../shared/typen'
 import { Gebaeck } from './Gebaeck'
 import { Stempel } from './Stempel'

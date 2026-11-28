@@ -1,5 +1,5 @@
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing'
-import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc } from 'firebase/firestore'
+import { collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, updateDoc, where } from 'firebase/firestore'
 import { readFileSync } from 'node:fs'
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
 
@@ -138,6 +138,49 @@ describe('konten', () => {
     await assertFails(getDoc(doc(env.authenticatedContext('fremd').firestore(), 'konten/inhaber')))
     await assertFails(setDoc(doc(env.authenticatedContext('fremd').firestore(), 'konten/fremd'), { baeckereiId: 'b1' }))
     await assertFails(getDocs(collection(inhaber, 'konten')))
+  })
+})
+
+describe('bestellungen', () => {
+  const inhaber = () => env.authenticatedContext('inhaber').firestore()
+  const fremd = () => env.authenticatedContext('fremd').firestore()
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'bestellungen/o1'), { baeckereiId: 'b1', liefertag: '2026-11-28', status: 'neu', gesamt: 9.3, kunde: { name: 'Anna', email: 'a@x.at' } })
+      await setDoc(doc(ctx.firestore(), 'belegung/b1_2026-11-28'), { bestellungen: 1, stueck: { semmel: 4 } })
+    })
+  })
+
+  it('Mitglieder lesen die Bestellungen ihrer Bäckerei, auch als Abfrage', async () => {
+    await assertSucceeds(getDoc(doc(inhaber(), 'bestellungen/o1')))
+    await assertSucceeds(getDocs(query(collection(inhaber(), 'bestellungen'), where('baeckereiId', '==', 'b1'), where('liefertag', '==', '2026-11-28'))))
+  })
+  it('sonst niemand', async () => {
+    await assertFails(getDoc(doc(fremd(), 'bestellungen/o1')))
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'bestellungen/o1')))
+    await assertFails(getDocs(collection(inhaber(), 'bestellungen')))
+    await assertFails(getDocs(query(collection(fremd(), 'bestellungen'), where('baeckereiId', '==', 'b1'))))
+  })
+  it('Mitglieder setzen den Status bis „geliefert“, sonst nichts', async () => {
+    await assertSucceeds(updateDoc(doc(inhaber(), 'bestellungen/o1'), { status: 'gepackt' }))
+    await assertSucceeds(updateDoc(doc(inhaber(), 'bestellungen/o1'), { status: 'geliefert' }))
+    await assertFails(updateDoc(doc(inhaber(), 'bestellungen/o1'), { status: 'storniert' }))
+    await assertFails(updateDoc(doc(inhaber(), 'bestellungen/o1'), { gesamt: 0 }))
+    await assertFails(updateDoc(doc(fremd(), 'bestellungen/o1'), { status: 'gepackt' }))
+  })
+  it('anlegen und löschen nur über die Function', async () => {
+    await assertFails(setDoc(doc(env.unauthenticatedContext().firestore(), 'bestellungen/o2'), { baeckereiId: 'b1', status: 'neu' }))
+    await assertFails(setDoc(doc(inhaber(), 'bestellungen/o2'), { baeckereiId: 'b1', status: 'neu' }))
+    await assertFails(deleteDoc(doc(inhaber(), 'bestellungen/o1')))
+  })
+  it('Belegung ist einzeln öffentlich lesbar, aber nicht schreibbar', async () => {
+    await assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(), 'belegung/b1_2026-11-28')))
+    await assertFails(getDocs(collection(env.unauthenticatedContext().firestore(), 'belegung')))
+    await assertFails(setDoc(doc(inhaber(), 'belegung/b1_2026-11-28'), { bestellungen: 0 }))
+  })
+  it('E-Mails sind zu', async () => {
+    await assertFails(setDoc(doc(inhaber(), 'mail/m1'), { to: 'x@y.at' }))
+    await assertFails(getDocs(collection(inhaber(), 'mail')))
   })
 })
 

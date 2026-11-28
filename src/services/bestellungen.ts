@@ -1,0 +1,48 @@
+import { collection, doc, firestore, getDoc, getDocs, query, updateDoc, where } from '../config/firestore'
+import { firebaseFunctions, httpsCallable } from '../config/functions'
+import { LEERE_BELEGUNG, type BestellAnsicht, type BestellEingabe, type BestellStatus, type Belegung } from '../shared/bestellung'
+import { pruefeBestellung, type VerwalteteBestellung } from './pruefeBestellung'
+
+// Bestellungen. Anlegen, Ansehen und Stornieren laufen über Functions (ohne Konto, mit dem
+// Schlüssel aus der E-Mail); die Bäckerei liest ihre Bestellungen direkt und setzt den Status.
+
+/** Was für einen Liefertag schon vergeben ist. Fehlt das Dokument, ist noch nichts vergeben. */
+export async function ladeBelegung(baeckereiId: string, tag: string): Promise<Belegung> {
+  const d = await getDoc(doc(firestore(), 'belegung', `${baeckereiId}_${tag}`))
+  if (!d.exists()) return LEERE_BELEGUNG
+  const roh = d.data()
+  const stueck: Record<string, number> = {}
+  for (const [id, n] of Object.entries(roh.stueck ?? {})) if (typeof n === 'number') stueck[id] = n
+  return { bestellungen: typeof roh.bestellungen === 'number' ? roh.bestellungen : 0, stueck }
+}
+
+export interface Bestaetigung {
+  id: string
+  nummer: string
+  schluessel: string
+}
+
+export async function bestellen(eingabe: BestellEingabe): Promise<Bestaetigung> {
+  const aufruf = httpsCallable<BestellEingabe, Bestaetigung>(firebaseFunctions(), 'bestellen')
+  return (await aufruf(eingabe)).data
+}
+
+export async function bestellungAnsehen(id: string, schluessel: string): Promise<BestellAnsicht> {
+  const aufruf = httpsCallable<{ id: string; schluessel: string }, BestellAnsicht>(firebaseFunctions(), 'bestellungAnsehen')
+  return (await aufruf({ id, schluessel })).data
+}
+
+/** Ohne Schlüssel storniert die angemeldete Bäckerei. */
+export async function bestellungStornieren(id: string, schluessel?: string): Promise<void> {
+  const aufruf = httpsCallable<{ id: string; schluessel?: string }, { ok: true }>(firebaseFunctions(), 'bestellungStornieren')
+  await aufruf({ id, schluessel })
+}
+
+export async function ladeBestellungen(baeckereiId: string, tag: string): Promise<VerwalteteBestellung[]> {
+  const q = query(collection(firestore(), 'bestellungen'), where('baeckereiId', '==', baeckereiId), where('liefertag', '==', tag))
+  return (await getDocs(q)).docs.map((d) => pruefeBestellung(d.id, d.data()))
+}
+
+export async function setzeStatus(id: string, status: Exclude<BestellStatus, 'storniert'>): Promise<void> {
+  await updateDoc(doc(firestore(), 'bestellungen', id), { status })
+}

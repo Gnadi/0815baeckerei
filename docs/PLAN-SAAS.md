@@ -1,7 +1,7 @@
 # Plan: Vom Radlbäckerin-Mockup zur Semmelpost
 
 > Stand: November 2026. Was und warum: [KONZEPT.md](KONZEPT.md). Vorbild für Architektur und Regeln ist
-> **0815memories (Kaydo)**. **Phase 0 bis 2 sind umgesetzt**, Phase 3 (Bestellen) ist als Nächstes dran.
+> **0815memories (Kaydo)**. **Phase 0 bis 3 sind umgesetzt**, Phase 4 (Betrieb) ist als Nächstes dran.
 
 ## 1. Ziel
 
@@ -55,9 +55,10 @@ Bewusst **anders** als Kaydo:
 | `baeckereien/{id}` | Stammdaten, `mitglieder`, `inhaberUid`, Einstellungen – die Quelle für den Spiegel | Function (anlegen), Mitglieder (Stammdaten) | ✅ |
 | `baeckereiSeiten/{id}` | öffentlicher Teil (Typ `BaeckereiSeite`), Allowlist in `functions/src/spiegel.ts` | Function `seiteSpiegeln` | ✅ |
 | `baeckereien/{id}/produkte/{pid}` | Sortiment mit `reihenfolge`, `aktiv` | Mitglieder | ✅ |
-| `bestellungen/{id}` | `baeckereiId`, Liefertag, Positionen mit Preis, Adresse, Zeitfenster, Zahlart, Status | Function / Bäckerei (Status) | 3 |
+| `bestellungen/{id}` | `baeckereiId`, Liefertag, Positionen mit Preis, Kunde, Adresse, Zeitfenster, Zahlart, Status, Hash des Zugangsschlüssels | Function `bestellen` / Mitglieder (Status bis „geliefert“) | ✅ |
 | `abos/{id}` | Korb, Wochentag, pausiert bis, Hash des Verwaltungs-Links | Function | 5 |
-| `belegung/{baeckereiId_datum}` | vergebene Sackerl und Stück pro Produkt, öffentlich lesbar | Function | 3 |
+| `belegung/{baeckereiId_datum}` | vergebene Sackerl und Stück pro Produkt, öffentlich lesbar | Functions `bestellen`, `bestellungStornieren` | ✅ |
+| `mail/{id}` | E-Mails für die Erweiterung „Trigger Email“ | Functions | ✅ |
 
 ## 5. Phasen
 
@@ -66,8 +67,8 @@ Bewusst **anders** als Kaydo:
 | **0 · Fundament** | Rebranding, i18n de/en, Mandanten-Routing (Subdomain, `/b/<slug>`, `/demo`), Zettel aus Einstellungen statt Konstanten, Firestore Lite + Emulator, Regeln + Regeltests, Seed, `dev:local`, Vercel-Rewrites, neue Icons | ✅ erledigt |
 | **1 · Mandanten & Login** | Registrierung in drei Schritten, Function `baeckereiAnlegen` (Adresse, Bäckerei, Konto in einer Transaktion), Trigger `seiteSpiegeln`, Regeln für Bäckereien und Konten, Anmeldung und Passwort-Reset in `/verwaltung`, Stammdaten bearbeiten | ✅ erledigt |
 | **2 · Sortiment & Einstellungen** | Verwaltung mit Reitern: Sortiment (anlegen, bearbeiten, pausieren, sortieren, Allergene), Lieferung (Liefertage, Bestellschluss, Backstube, Lieferfenster, Gebühren, Kapazität, Kartenzahlung, Liefergebiet) mit Vorschau, Bereitschafts-Check; Regeln prüfen Produkte und Einstellungen, der Spiegel bereinigt sie | ✅ erledigt |
-| **3 · Bestellen** | Function `bestellen`, Belegung, Bestätigungs-E-Mail mit Link, Bestellübersicht | als Nächstes |
-| **4 · Betrieb** | Back-, Pack-, Tourliste (druckbar), Status, Storno | |
+| **3 · Bestellen** | Function `bestellen` (prüft gegen die veröffentlichte Seite, zählt Belegung in einer Transaktion, Wiener Zeit), Bestätigungs- und Storno-E-Mails über „Trigger Email“, Seite zum Ansehen/Stornieren per Link mit Schlüssel, Verwaltung „Bestellungen“ mit Status, Backliste und Packzetteln zum Drucken | ✅ erledigt |
+| **4 · Betrieb** | Tour-Ansicht mit Karte/Navigation, Erinnerung am Vorabend, Mail an die Bäckerei bei neuen Bestellungen, Bestellungen ändern statt stornieren + neu, Export (CSV) | als Nächstes |
 | **5 · Abo** | Abos ohne Konto, Pausieren per Link, automatische Bestellungen pro Liefertag | |
 | **später** | Logo und Akzentfarbe (braucht Firebase Storage), Manifest pro Bäckerei, Adresse ändern, Mitarbeiter:innen einladen | |
 
@@ -80,10 +81,13 @@ Jede Phase endet mit `npm test`, `npm run test:emulator` und `npm run build`.
 - **Eine Anmeldung pro Adresse:** Firebase merkt sich die Anmeldung pro Origin. Wer auf der Hauptdomain
   registriert, meldet sich unter der Adresse der Bäckerei noch einmal an. Ein Single Sign-on über Subdomains
   bräuchte eigene Session-Cookies – vorerst nicht.
-- Bäckerei und Konto löschen (DSGVO) – mit Phase 3, wenn es Bestellungen gibt.
+- Bäckerei und Konto löschen (DSGVO); Bestellungen nach einer Frist löschen (z. B. 90 Tage nach dem Liefertag).
+- **Missbrauch vor dem Start:** `bestellen` ist ohne Konto aufrufbar. Grenzen gibt es (Kapazität, Kontingente,
+  drei offene Bestellungen pro E-Mail und Tag); vor dem öffentlichen Start zusätzlich **Firebase App Check**
+  einschalten (`enforceAppCheck`), damit nur der echte Zettel bestellen kann.
+- Zeitzone: alle Bäckereien rechnen in `Europe/Vienna` (`src/shared/zeit.ts`); pro Bäckerei einstellbar, wenn nötig.
 
 - Echte Domain registrieren und auf Vercel mit Wildcard (`*.semmelpost.at`) einrichten – braucht Vercel-Nameserver.
 - Firebase-Projekt anlegen (Blaze-Tarif für Functions in `europe-west3`).
-- E-Mail-Versand für Phase 3 wählen (z. B. Firebase-Erweiterung „Trigger Email“ mit einem SMTP-Dienst).
-- Zeitzone: `src/shared/liefertage.ts` rechnet in Ortszeit. Die Functions laufen in UTC und müssen vorher in
-  die Zeitzone der Bäckerei (`Europe/Vienna`) umrechnen.
+- E-Mail-Versand: Firebase-Erweiterung „Trigger Email“ mit einem SMTP-Dienst einrichten (siehe README).
+

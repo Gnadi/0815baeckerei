@@ -1,7 +1,7 @@
 import { animate, useMotionValue, useTransform, m } from 'motion/react'
 import { useEffect } from 'react'
 import { useLocale } from '../i18n/useFormat'
-import { euro } from '../lib/format'
+import { euro } from '../shared/format'
 
 /** Euro-Betrag, der weich zum neuen Wert hochzählt. */
 export function Zahl({ wert }: { wert: number }) {

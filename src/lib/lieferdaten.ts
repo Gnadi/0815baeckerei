@@ -1,18 +1,7 @@
-import type { Einstellungen, Warenkorb, Zahlart } from '../shared/typen'
+import type { Lieferdaten } from '../shared/bestellung'
+import type { Einstellungen, Warenkorb } from '../shared/typen'
 
-export interface Lieferdaten {
-  name: string
-  email: string
-  telefon: string
-  strasse: string
-  hausnummer: string
-  stock: string
-  plz: string
-  hinweis: string
-  zeit: string
-  zahlung: Zahlart
-  abo: boolean
-}
+export { imGebiet, type Lieferdaten } from '../shared/bestellung'
 
 export function leereLieferdaten(e: Einstellungen): Lieferdaten {
   return {
@@ -23,19 +12,6 @@ export function leereLieferdaten(e: Einstellungen): Lieferdaten {
     zahlung: 'bar',
     abo: false,
   }
-}
-
-const normal = (s: string) => s.trim().toLowerCase().replace(/str\.?(?=\s|$)/, 'straße')
-
-/**
- * Liegt die Adresse im Liefergebiet? Nur ein Hinweis, keine Sperre: die Bäckerei
- * entscheidet am Ende selbst. Ohne Straßenliste zählt nur die Postleitzahl.
- */
-export function imGebiet(d: Pick<Lieferdaten, 'strasse' | 'plz'>, gebiet: Einstellungen['liefergebiet']): boolean {
-  if (gebiet.plz.length > 0 && d.plz && !gebiet.plz.includes(d.plz.trim())) return false
-  if (gebiet.strassen.length === 0) return true
-  const s = normal(d.strasse)
-  return gebiet.strassen.some((r) => s.startsWith(normal(r)))
 }
 
 // Ohne Kundenkonto merkt sich der Browser die letzte Bestellung – pro Bäckerei und nur

@@ -1,7 +1,7 @@
 import { m } from 'motion/react'
 import { useTranslation } from 'react-i18next'
 import { useLocale } from '../i18n/useFormat'
-import { tagMonat, wochentagKurz } from '../lib/format'
+import { tagMonat, wochentagKurz } from '../shared/format'
 
 /** Registerreiter oben am Zettel: für welchen Liefertag wird bestellt? */
 export function LiefertagReiter({ tage, gewaehlt, waehle }: { tage: Date[]; gewaehlt: number; waehle: (i: number) => void }) {

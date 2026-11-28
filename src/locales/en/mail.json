@@ -1,0 +1,26 @@
+{
+  "bestaetigung": {
+    "betreff": "Your order from {{baeckerei}} for {{tag}}",
+    "hallo": "Hello {{name}},",
+    "danke": "thanks for your order! {{baeckerei}} will bring your breakfast on {{tag}} from {{zeit}}.",
+    "positionen": "Your order {{nummer}}:",
+    "zustellung": "Delivery",
+    "gratis": "free",
+    "gesamt": "Total",
+    "zahlung": "You pay at the door, {{art}}.",
+    "adresse": "Delivery address: {{adresse}}",
+    "hinweis": "Your note: {{hinweis}}",
+    "ausserhalb": "Your address is outside the usual delivery area – the bakery will get in touch if they can't deliver.",
+    "link": "View or cancel your order (until {{schluss}}):"
+  },
+  "storno": {
+    "betreff": "Cancelled: your order {{nummer}} from {{baeckerei}}",
+    "kunde": "your order {{nummer}} for {{tag}} is cancelled. You won't pay anything.",
+    "baeckerei": "{{baeckerei}} has cancelled your order {{nummer}} for {{tag}}. If you have questions, please contact the bakery directly."
+  },
+  "zahlart": {
+    "bar": "in cash",
+    "karte": "by card"
+  },
+  "fuss": "This email comes from Semmelpost on behalf of {{baeckerei}}. You don't have an account with us; only the bakery receives your details."
+}
