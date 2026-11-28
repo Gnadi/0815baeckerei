@@ -5,10 +5,10 @@ mit Hauszustellung: Jede Bäckerei bekommt ihre eigene Adresse (`kornblume.semme
 bestellt ohne Konto bis zum Bestellschluss am Vorabend und bezahlt an der Tür.
 
 - Konzept und Entscheidungen: [docs/KONZEPT.md](docs/KONZEPT.md)
-- Umsetzungsplan und Stand: [docs/PLAN-SAAS.md](docs/PLAN-SAAS.md) – **Phase 0 bis 4 sind fertig**:
-  Bäckereien registrieren sich, pflegen Sortiment und Lieferung, ihre Kundschaft bestellt ohne Konto,
-  ändert oder storniert per Link und wird am Vorabend erinnert; die Bäckerei bekommt E-Mails zu Bestellungen
-  und hat Bestellliste, Tour, Backliste, Packzettel und CSV-Export.
+- Umsetzungsplan und Stand: [docs/PLAN-SAAS.md](docs/PLAN-SAAS.md) – **Phase 0 bis 5 sind fertig**:
+  Bäckereien registrieren sich, pflegen Sortiment und Lieferung, ihre Kundschaft bestellt ohne Konto –
+  auch als Abo –, ändert, storniert oder pausiert per Link und wird am Vorabend erinnert; die Bäckerei
+  bekommt E-Mails zu Bestellungen und hat Bestellliste, Tour, Backliste, Packzettel, CSV-Export und Abos.
 - Hinweise für Coding-Agents: [AGENTS.md](AGENTS.md)
 
 ## Loslegen
@@ -38,7 +38,9 @@ den Bestätigungslink findest du in der Emulator-Oberfläche (http://localhost:4
 | `semmelpost.at/demo` | Demo-Bäckerei ohne Firebase, mit Zeitmaschine |
 | `<slug>.semmelpost.at/` | Frühstückszettel der Bäckerei |
 | `<slug>.semmelpost.at/bestellung/<id>?k=…` | Bestellung ansehen, ändern, stornieren (Link aus der Bestätigungs-E-Mail) |
-| `<slug>.semmelpost.at/verwaltung` | Anmeldung, Übersicht und Stammdaten der Bäckerei |
+| `<slug>.semmelpost.at/abo/<id>?k=…` | Abo ansehen, pausieren, fortsetzen, ändern, kündigen (Link aus jeder Abo-E-Mail) |
+| `<slug>.semmelpost.at/verwaltung` | Anmeldung, Übersicht, Benachrichtigungen und Stammdaten der Bäckerei |
+| `<slug>.semmelpost.at/verwaltung/abos` | laufende und pausierte Abos mit Summen pro Wochentag |
 | `<slug>.semmelpost.at/verwaltung/bestellungen` | Bestellungen pro Liefertag: Liste, Tour, Backliste, Packzettel, Drucken, CSV |
 | `<slug>.semmelpost.at/verwaltung/sortiment` | Sortiment |
 | `<slug>.semmelpost.at/verwaltung/lieferung` | Liefertage, Bestellschluss, Lieferfenster, Gebiet, Gebühren |
@@ -63,6 +65,12 @@ Functions als Dokument in die Collection `mail/`
    (Links in den E-Mails). Nur bei einer anderen Domain in `functions/.env.<projekt-id>` überschreiben.
 
 Lokal ist die Erweiterung nicht nötig: Die E-Mails liegen in der Emulator-Oberfläche unter Firestore → `mail`.
+
+## Geplante Arbeit
+
+Die Function `regelmaessig` läuft alle 15 Minuten (Wiener Zeit, braucht Cloud Scheduler): Sie legt Bestellungen
+aus Abos an, sobald deren Liefertag bestellbar ist, und verschickt die Erinnerungen am Vorabend. Im Emulator
+läuft sie nicht von selbst; ihre Logik (`fuehreAbosAus`, `erinnere`) ist in `tests/emulator/` getestet.
 
 ## Aufbau
 

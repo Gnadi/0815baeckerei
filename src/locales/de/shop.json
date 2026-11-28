@@ -94,8 +94,8 @@
     "zahlen": "Bezahlen an der Tür",
     "bar": "bar",
     "karte": "mit Karte",
-    "abo": "Jeden {{tag}} wieder so – bis ich's abbestelle.",
-    "aboHilfe": "Pausieren und abbestellen über den Link in der Bestätigung, ganz ohne Konto.",
+    "abo": "Jeden {{tag}} wieder so – bis ich kündige.",
+    "aboHilfe": "Pausieren, ändern und kündigen über den Link in der E-Mail, ganz ohne Konto.",
     "merken": "Adresse auf diesem Gerät merken",
     "erinnern": "Am Vorabend per E-Mail erinnern"
   },
@@ -135,7 +135,8 @@
     "kalender": "In den Kalender",
     "kalenderTitel": "Frühstück von {{name}}",
     "neu": "Neuen Zettel ausfüllen",
-    "ansehen": "Bestellung ansehen"
+    "ansehen": "Bestellung ansehen",
+    "aboVerwalten": "Abo verwalten"
   },
   "gebiet": {
     "titel": "Hierhin liefern wir",
@@ -185,7 +186,8 @@
     "voll": "Für diesen Tag ist leider alles voll. Vielleicht ein anderer Liefertag?",
     "zu-viele-bestellungen": "Mit dieser E-Mail gibt es für diesen Tag schon drei Bestellungen.",
     "functions/unavailable": "Keine Verbindung. Bist du online?",
-    "functions/internal": "Das hat nicht geklappt. Bitte versuch es gleich nochmal."
+    "functions/internal": "Das hat nicht geklappt. Bitte versuch es gleich nochmal.",
+    "abo-schon-da": "Für diesen Wochentag hast du bei dieser Bäckerei schon ein Abo. Ändern kannst du es über den Link in der E-Mail."
   },
   "bestellung": {
     "titel": "Deine Bestellung",
@@ -212,6 +214,40 @@
     "abbrechen": "Abbrechen",
     "geaendert": "Geändert – die Bestätigung ist per E-Mail unterwegs.",
     "zeit": "Lieferfenster",
-    "hinweis": "Notiz für die Zustellung"
+    "hinweis": "Notiz für die Zustellung",
+    "ausAbo": "Diese Bestellung kommt aus deinem Abo. Ändern oder stornieren betrifft nur diesen Tag."
+  },
+  "abo": {
+    "titel": "Dein Abo",
+    "laden": "Das Abo wird geholt …",
+    "fehlt": "Dieses Abo gibt es nicht – oder der Link ist unvollständig. Nimm am besten den Link aus deiner letzten Abo-E-Mail.",
+    "jeden": "Jeden {{tag}}",
+    "wannWert": "jeden {{tag}} ab {{uhr}}",
+    "status": {
+      "aktiv": "läuft",
+      "pausiert": "pausiert",
+      "pausiertBis": "pausiert bis {{bis}}",
+      "gekuendigt": "gekündigt"
+    },
+    "kommende": "Angelegt",
+    "nochKeine": "noch keine – die nächste Bestellung wird angelegt, sobald der Tag bestellbar ist.",
+    "hinweisBestellungen": "Jede Bestellung aus dem Abo bekommt ihre eigene E-Mail; einzelne Tage änderst oder stornierst du dort.",
+    "pausieren": "Pausieren",
+    "pausierenBis": "Pausieren bis einschließlich",
+    "pausierenHilfe": "Schon angelegte Bestellungen in dieser Zeit werden storniert, solange sie noch zu ändern sind.",
+    "fortsetzen": "Fortsetzen",
+    "aendern": "Abo ändern",
+    "aendernHilfe": "Das gilt ab der nächsten Bestellung, die aus dem Abo angelegt wird.",
+    "kuendigen": "Kündigen",
+    "kuendigenFrage": "Abo wirklich kündigen? Bestellungen, die das Abo schon angelegt hat, werden storniert, solange sie noch zu ändern sind.",
+    "pausiert": "Pausiert – die Bestätigung ist per E-Mail unterwegs.",
+    "fortgesetzt": "Das Abo läuft wieder.",
+    "geaendert": "Geändert – gilt ab der nächsten Bestellung.",
+    "gekuendigt": "Gekündigt. Danke fürs Mitessen!",
+    "fehler": {
+      "gekuendigt": "Dieses Abo ist schon gekündigt.",
+      "eingabe-ungueltig": "Das Datum passt nicht – höchstens ein Jahr im Voraus.",
+      "nicht-gefunden": "Dieses Abo gibt es nicht."
+    }
   }
 }

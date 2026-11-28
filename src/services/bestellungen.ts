@@ -20,6 +20,7 @@ export interface Bestaetigung {
   id: string
   nummer: string
   schluessel: string
+  abo: { id: string; schluessel: string } | null
 }
 
 export async function bestellen(eingabe: BestellEingabe): Promise<Bestaetigung> {

@@ -396,6 +396,8 @@ a.reiter-tab { text-decoration: none; }
 }
 
 /* Bestellungen in der Verwaltung */
+.abo-tag h3 { font-family: var(--hand); color: var(--kuli); font-size: 1.4rem; margin: 8px 0 4px; }
+.abo-tag > p { margin: 0 0 8px; }
 .tour { display: grid; gap: 18px; }
 .tour-fenster h3 { font-family: var(--hand); color: var(--kuli); font-size: 1.4rem; margin: 0 0 6px; }
 .tour-halte { margin: 0 0 8px; padding-left: 22px; display: grid; gap: 6px; }
@@ -426,7 +428,7 @@ a.reiter-tab { text-decoration: none; }
 .packzettel ul { padding-left: 18px; }
 .packzettel-name { font-family: var(--hand); font-size: 1.3rem; color: var(--kuli); }
 .packzettel-hinweis { font-style: italic; }
-.bestellung-ansicht .bestellung-stempel { align-self: flex-start; }
+.bestellung-stempel { align-self: flex-start; margin-bottom: 10px; }
 .nur-drucken { display: none; }
 
 @media print {

@@ -95,7 +95,7 @@
     "bar": "cash",
     "karte": "by card",
     "abo": "The same every {{tag}} – until I cancel.",
-    "aboHilfe": "Pause or cancel with the link in your confirmation, no account needed.",
+    "aboHilfe": "Pause, change or cancel with the link in your email, no account needed.",
     "merken": "Remember my address on this device",
     "erinnern": "Remind me by email the evening before"
   },
@@ -135,7 +135,8 @@
     "kalender": "Add to calendar",
     "kalenderTitel": "Breakfast from {{name}}",
     "neu": "Fill in a new slip",
-    "ansehen": "View order"
+    "ansehen": "View order",
+    "aboVerwalten": "Manage repeat order"
   },
   "gebiet": {
     "titel": "Where we deliver",
@@ -185,7 +186,8 @@
     "voll": "Sorry, this day is fully booked. Maybe another delivery day?",
     "zu-viele-bestellungen": "There are already three orders with this email for this day.",
     "functions/unavailable": "No connection. Are you online?",
-    "functions/internal": "That didn't work. Please try again in a moment."
+    "functions/internal": "That didn't work. Please try again in a moment.",
+    "abo-schon-da": "You already have a repeat order with this bakery for this weekday. Change it with the link in your email."
   },
   "bestellung": {
     "titel": "Your order",
@@ -212,6 +214,40 @@
     "abbrechen": "Cancel",
     "geaendert": "Changed – the confirmation is on its way by email.",
     "zeit": "Delivery slot",
-    "hinweis": "Note for delivery"
+    "hinweis": "Note for delivery",
+    "ausAbo": "This order comes from your repeat order. Changing or cancelling only affects this day."
+  },
+  "abo": {
+    "titel": "Your repeat order",
+    "laden": "Fetching your repeat order …",
+    "fehlt": "This repeat order doesn't exist – or the link is incomplete. Best use the link from your latest email about it.",
+    "jeden": "Every {{tag}}",
+    "wannWert": "every {{tag}} from {{uhr}}",
+    "status": {
+      "aktiv": "running",
+      "pausiert": "paused",
+      "pausiertBis": "paused until {{bis}}",
+      "gekuendigt": "cancelled"
+    },
+    "kommende": "Placed",
+    "nochKeine": "none yet – the next order is placed as soon as the day can be ordered.",
+    "hinweisBestellungen": "Each order from your repeat order gets its own email; change or cancel single days there.",
+    "pausieren": "Pause",
+    "pausierenBis": "Pause up to and including",
+    "pausierenHilfe": "Orders already placed in this period are cancelled while they can still be changed.",
+    "fortsetzen": "Resume",
+    "aendern": "Change repeat order",
+    "aendernHilfe": "This applies from the next order placed from your repeat order.",
+    "kuendigen": "Cancel",
+    "kuendigenFrage": "Really cancel your repeat order? Orders it has already placed are cancelled while they can still be changed.",
+    "pausiert": "Paused – the confirmation is on its way by email.",
+    "fortgesetzt": "Your repeat order is running again.",
+    "geaendert": "Changed – applies from the next order.",
+    "gekuendigt": "Cancelled. Thanks for eating with us!",
+    "fehler": {
+      "gekuendigt": "This repeat order is already cancelled.",
+      "eingabe-ungueltig": "The date doesn't work – at most one year ahead.",
+      "nicht-gefunden": "This repeat order doesn't exist."
+    }
   }
 }

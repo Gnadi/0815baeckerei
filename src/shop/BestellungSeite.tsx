@@ -107,6 +107,7 @@ export default function BestellungSeite({ slug }: { slug: string }) {
         </dl>
         {fehler && <p className="fehlermeldung" role="alert">{t(`bestellung.fehler.${fehler}`, { defaultValue: t('abgelehnt.unbekannt') })}</p>}
         {geaendert && <p className="erfolg" role="status">{t('bestellung.geaendert')}</p>}
+        {ansicht.abo && <p className="feld-hilfe">{t('bestellung.ausAbo')}</p>}
         <div className="knopf-reihe">
           {ansicht.stornierbar && (
             <button type="button" className="knopf" onClick={() => { setGeaendert(false); setBearbeiten(true) }}>{t('bestellung.aendern')}</button>

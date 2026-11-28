@@ -36,13 +36,14 @@ function useJetzt(intervallMs = 30_000) {
 
 type Stand =
   | { art: 'zettel' }
-  | { art: 'abgegeben'; nummer: string; korb: Warenkorb; daten: Lieferdaten; liefertag: Date; link?: string }
+  | { art: 'abgegeben'; nummer: string; korb: Warenkorb; daten: Lieferdaten; liefertag: Date; link?: string; aboLink?: string }
 
 /** Was die Function `bestellen` zurückgibt; ohne sie (Demo) bleibt alles im Browser. */
 export interface Bestaetigt {
   id: string
   nummer: string
   schluessel: string
+  abo?: { id: string; schluessel: string } | null
 }
 
 interface Props {
@@ -133,7 +134,7 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
       const sprache = loc.startsWith('en') ? 'en' : 'de'
       const ok = await bestellen({ slug: b.slug, liefertag: tagSchluessel(liefertag), korb, daten, sprache })
       merke(b.slug, korb, merken ? daten : null)
-      setStand({ art: 'abgegeben', nummer: ok.nummer, korb, daten, liefertag, link: `/bestellung/${ok.id}?k=${encodeURIComponent(ok.schluessel)}` })
+      setStand({ art: 'abgegeben', nummer: ok.nummer, korb, daten, liefertag, link: `/bestellung/${ok.id}?k=${encodeURIComponent(ok.schluessel)}`, aboLink: ok.abo ? `/abo/${ok.abo.id}?k=${encodeURIComponent(ok.abo.schluessel)}` : undefined })
       setNeuLaden((n) => n + 1)
       window.scrollTo({ top: 0, behavior: 'smooth' })
     } catch (f) {
@@ -290,7 +291,7 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
                 <div className="abschnitt-kopf">
                   <h2><span className="nr">2</span> {t('wohin.titel')}</h2>
                 </div>
-                <Lieferung d={daten} setze={setze} e={e} wochentag={tagName} merken={merken} setzeMerken={setMerken} aboMoeglich={demo} />
+                <Lieferung d={daten} setze={setze} e={e} wochentag={tagName} merken={merken} setzeMerken={setMerken} />
               </section>
 
               <section className="abschnitt-zettel rechnung">
@@ -312,7 +313,7 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
               <div className="perforation" aria-hidden />
             </m.form>
           ) : (
-            <Abriss key="abriss" b={b} nummer={stand.nummer} korb={stand.korb} daten={stand.daten} liefertag={stand.liefertag} demo={demo} link={stand.link} neu={neu} />
+            <Abriss key="abriss" b={b} nummer={stand.nummer} korb={stand.korb} daten={stand.daten} liefertag={stand.liefertag} demo={demo} link={stand.link} aboLink={stand.aboLink} neu={neu} />
           )}
         </AnimatePresence>
 

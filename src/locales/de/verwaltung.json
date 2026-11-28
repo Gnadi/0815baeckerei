@@ -33,7 +33,8 @@
     "uebersicht": "Übersicht",
     "sortiment": "Sortiment",
     "lieferung": "Lieferung",
-    "bestellungen": "Bestellungen"
+    "bestellungen": "Bestellungen",
+    "abos": "Abos"
   },
   "bereit": {
     "titel": "Bereit für Bestellungen?",
@@ -180,5 +181,14 @@
     "bestellungen": "Bei neuen, geänderten und stornierten Bestellungen eine E-Mail schicken",
     "speichern": "Speichern",
     "ungueltig": "Diese E-Mail-Adresse sieht nicht richtig aus."
+  },
+  "abos": {
+    "titel": "Abos",
+    "summe_one": "{{count}} laufendes Abo · {{pausiert}} pausiert",
+    "summe_other": "{{count}} laufende Abos · {{pausiert}} pausiert",
+    "hinweis": "Bestellungen aus Abos werden angelegt, sobald der Liefertag bestellbar ist, und stehen dann unter „Bestellungen“. Pausieren und kündigen kann nur die Kundschaft über ihren Link.",
+    "leer": "Noch keine Abos.",
+    "pausiert": "pausiert",
+    "pausiertBis": "pausiert bis {{bis}}"
   }
 }

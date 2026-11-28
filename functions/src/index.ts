@@ -6,6 +6,7 @@ import { HttpsError, onCall, type FunctionsErrorCode } from 'firebase-functions/
 import { setGlobalOptions } from 'firebase-functions/options'
 import { defineString } from 'firebase-functions/params'
 import { legeBaeckereiAn } from './anlegen'
+import { aendereAbo, fuehreAbosAus, sieheAbo } from './abo'
 import { aendere, bestelle, erinnere, sieheBestellung, storniere } from './bestellung'
 import { spiegeleSeite } from './spiegel'
 
@@ -59,6 +60,7 @@ const BESTELL_CODES: Record<string, FunctionsErrorCode> = {
   'zu-spaet': 'failed-precondition',
   'nicht-gefunden': 'not-found',
   voll: 'resource-exhausted',
+  'abo-schon-da': 'already-exists',
   'zu-wenig': 'resource-exhausted',
   'zu-viele-bestellungen': 'resource-exhausted',
 }
@@ -71,7 +73,7 @@ const BESTELL_CODES: Record<string, FunctionsErrorCode> = {
 export const bestellen = onCall(async (anfrage) => {
   const e = await bestelle(db, anfrage.data, { url: urlVon })
   if (!e.ok) throw new HttpsError(BESTELL_CODES[e.grund] ?? 'invalid-argument', e.grund, { produkte: e.produkte ?? [] })
-  return { id: e.id, nummer: e.nummer, schluessel: e.token }
+  return { id: e.id, nummer: e.nummer, schluessel: e.token, abo: e.abo ? { id: e.abo.id, schluessel: e.abo.token } : null }
 })
 
 export const bestellungAnsehen = onCall(async (anfrage) => {
@@ -95,10 +97,26 @@ export const bestellungAendern = onCall(async (anfrage) => {
 })
 
 /**
- * Regelmäßige Arbeit in Wiener Zeit: Erinnerungen am Vorabend verschicken. Alle 15 Minuten,
- * damit sie kurz nach dem Bestellschluss bzw. ab 17 Uhr ankommen.
+ * Regelmäßige Arbeit in Wiener Zeit, alle 15 Minuten: Bestellungen aus Abos anlegen, sobald
+ * ihr Liefertag bestellbar ist, und Erinnerungen am Vorabend verschicken (kurz nach dem
+ * Bestellschluss bzw. ab 17 Uhr). Abos zuerst, damit ihre Bestellungen mit erinnert werden.
  */
 export const regelmaessig = onSchedule({ schedule: 'every 15 minutes', timeZone: 'Europe/Vienna' }, async () => {
+  const abos = await fuehreAbosAus(db, { url: urlVon })
+  if (abos.angelegt || abos.gekuerzt || abos.ausgefallen) console.log('Abos', abos)
   const erinnert = await erinnere(db)
   if (erinnert) console.log(`Erinnerungen verschickt: ${erinnert}`)
+})
+
+export const aboAnsehen = onCall(async (anfrage) => {
+  const ansicht = await sieheAbo(db, anfrage.data?.id, anfrage.data?.schluessel)
+  if (!ansicht) throw new HttpsError('not-found', 'nicht-gefunden')
+  return ansicht
+})
+
+/** Pausieren, fortsetzen, ändern oder kündigen – mit dem Schlüssel aus einer Abo-E-Mail. */
+export const aboAendern = onCall(async (anfrage) => {
+  const e = await aendereAbo(db, anfrage.data?.id, anfrage.data?.schluessel, anfrage.data?.aktion, { url: urlVon })
+  if (!e.ok) throw new HttpsError(e.grund === 'nicht-gefunden' ? 'not-found' : 'failed-precondition', e.grund)
+  return { ok: true }
 })

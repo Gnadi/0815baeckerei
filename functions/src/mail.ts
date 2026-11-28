@@ -1,6 +1,6 @@
 import deTexte from '../../src/locales/de/mail.json'
 import enTexte from '../../src/locales/en/mail.json'
-import { datumLang, euro, locale } from '../../src/shared/format'
+import { datumKurz, datumLang, euro, locale, wochentag } from '../../src/shared/format'
 
 // E-Mails gehen über die Firebase-Erweiterung „Trigger Email“ (firestore-send-email): Ein
 // Dokument in `mail/` wird verschickt. Absender und SMTP-Zugang stehen in der Erweiterung,
@@ -48,8 +48,15 @@ function zusammensetzen(to: string, betreff: string, zeilen: (string | { link: s
 
 const adresseText = (a: MailBestellung['adresse']) => `${a.strasse} ${a.hausnummer}${a.stock ? `/${a.stock}` : ''}, ${a.plz}`
 
-/** Bestätigung einer neuen oder geänderten Bestellung an die Kundschaft. */
-export function bestaetigungsMail(b: MailBestellung, link: string, schluss: string, art: 'neu' | 'geaendert' = 'neu'): Mail {
+/**
+ * Bestätigung einer neuen, geänderten oder aus einem Abo angelegten Bestellung. `abo` hängt
+ * den Link zum Abo an (neues Abo oder aus dem Abo angelegt); `gekuerzt` sagt, dass das Abo
+ * nicht alles bekommen hat.
+ */
+export function bestaetigungsMail(
+  b: MailBestellung, link: string, schluss: string, art: 'neu' | 'geaendert' | 'abo' = 'neu',
+  abo?: { link: string; gekuerzt?: boolean },
+): Mail {
   const t = TEXTE[b.sprache]
   const loc = locale(b.sprache)
   const tag = datumLang(b.liefertag, loc)
@@ -61,10 +68,14 @@ export function bestaetigungsMail(b: MailBestellung, link: string, schluss: stri
     `${t.bestaetigung.zustellung}: ${b.lieferung === 0 ? t.bestaetigung.gratis : euro(b.lieferung, loc)}`,
     `${t.bestaetigung.gesamt}: ${euro(b.gesamt, loc)}`,
   ].join('\n')
-  const betreff = art === 'neu' ? t.bestaetigung.betreff : t.aenderung.betreff
+  const betreff = { neu: t.bestaetigung.betreff, geaendert: t.aenderung.betreff, abo: t.abo.bestellungBetreff }[art]
+  const danke = { neu: t.bestaetigung.danke, geaendert: t.aenderung.danke, abo: t.abo.bestellungDanke }[art]
+  const aboTeil = abo
+    ? [...(abo.gekuerzt ? [t.abo.gekuerzt] : []), art === 'neu' ? ersetze(t.abo.bestaetigung, { ...w, wochentag: wochentag(b.liefertag, loc) }) : t.abo.verwalten, { link: abo.link }]
+    : []
   return zusammensetzen(b.kunde.email, ersetze(betreff, w), [
     ersetze(t.bestaetigung.hallo, w),
-    ersetze(art === 'neu' ? t.bestaetigung.danke : t.aenderung.danke, w),
+    ersetze(danke, w),
     positionen,
     ersetze(t.bestaetigung.zahlung, { art: t.zahlart[b.zahlung] }),
     ersetze(t.bestaetigung.adresse, { adresse }),
@@ -72,6 +83,31 @@ export function bestaetigungsMail(b: MailBestellung, link: string, schluss: stri
     ...(b.ausserhalbGebiet ? [t.bestaetigung.ausserhalb] : []),
     ersetze(t.bestaetigung.link, w),
     { link },
+    ...aboTeil,
+    ersetze(t.fuss, w),
+  ])
+}
+
+type AboMailArt = 'pausiert' | 'fortgesetzt' | 'geaendert' | 'gekuendigt' | 'ausgefallen'
+
+/** Nachrichten rund ums Abo: Bestätigung einer Aktion oder „diesmal ausverkauft“. */
+export function aboMail(
+  a: { baeckereiName: string; sprache: 'de' | 'en'; kunde: { name: string; email: string }; wochentag: number },
+  art: AboMailArt, werte: { tag?: Date; bis?: Date; link?: string },
+): Mail {
+  const t = TEXTE[a.sprache]
+  const loc = locale(a.sprache)
+  // Ein Datum mit dem richtigen Wochentag, nur für seinen Namen (1. November 2026 war ein Sonntag).
+  const w = {
+    baeckerei: a.baeckereiName, name: a.kunde.name,
+    wochentag: wochentag(new Date(2026, 10, 1 + a.wochentag), loc),
+    tag: werte.tag ? datumLang(werte.tag, loc) : '', bis: werte.bis ? datumKurz(werte.bis, loc) : '',
+  }
+  const betreff = art === 'ausgefallen' ? t.abo.ausgefallenBetreff : t.abo.betreff
+  return zusammensetzen(a.kunde.email, ersetze(betreff, w), [
+    ersetze(t.bestaetigung.hallo, w),
+    ersetze(t.abo[art], w),
+    ...(werte.link ? [t.abo.verwalten, { link: werte.link }] : []),
     ersetze(t.fuss, w),
   ])
 }

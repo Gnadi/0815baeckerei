@@ -4,6 +4,7 @@ import { Link, Navigate, Route, Routes, useLocation } from 'react-router'
 import { Seitenblatt } from '../konto/Seitenblatt'
 import { abmelden } from '../services/konto'
 import type { VerwalteteBaeckerei } from '../services/pruefeBaeckerei'
+import { Abos } from './Abos'
 import { Bestellungen } from './Bestellungen'
 import { LieferEinstellungen } from './LieferEinstellungen'
 import { Sortiment } from './Sortiment'
@@ -12,6 +13,7 @@ import { Uebersicht } from './Uebersicht'
 const BEREICHE = [
   { pfad: '', schluessel: 'uebersicht' },
   { pfad: 'bestellungen', schluessel: 'bestellungen' },
+  { pfad: 'abos', schluessel: 'abos' },
   { pfad: 'sortiment', schluessel: 'sortiment' },
   { pfad: 'lieferung', schluessel: 'lieferung' },
 ] as const
@@ -60,6 +62,7 @@ export function Rahmen({ start, email }: { start: VerwalteteBaeckerei; email: st
       <Routes>
         <Route index element={<Uebersicht b={b} aendere={aendere} />} />
         <Route path="bestellungen" element={<Bestellungen b={b} />} />
+        <Route path="abos" element={<Abos b={b} />} />
         <Route path="sortiment" element={<Sortiment b={b} aendere={aendere} />} />
         <Route path="lieferung" element={<LieferEinstellungen b={b} aendere={aendere} />} />
         <Route path="*" element={<Navigate to="/verwaltung" replace />} />

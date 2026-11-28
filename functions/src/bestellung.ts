@@ -20,6 +20,7 @@ import { SEITEN } from './spiegel'
 
 export const BESTELLUNGEN = 'bestellungen'
 export const BELEGUNG = 'belegung'
+export const ABOS = 'abos'
 
 /** Ein Dokument pro Bäckerei und Liefertag: wie viele Sackerl und wie viel Stück vergeben sind. */
 export const belegungsId = (baeckereiId: string, tag: string) => `${baeckereiId}_${tag}`
@@ -117,6 +118,7 @@ const korbAus = (positionen: unknown): Warenkorb =>
   Object.fromEntries((Array.isArray(positionen) ? positionen : []).map((p: { id: string; menge: number }) => [p.id, p.menge]))
 
 const verwaltungsLink = (u: Umgebung, slug: string) => `${u.url(slug)}/verwaltung/bestellungen`
+export const aboLink = (u: Umgebung, slug: string, id: string, token: string) => `${u.url(slug)}/abo/${id}?k=${token}`
 
 /**
  * Legt eine geprüfte Bestellung an: Bestellung, Belegung, Bestätigung an die Kundschaft,
@@ -124,7 +126,11 @@ const verwaltungsLink = (u: Umgebung, slug: string) => `${u.url(slug)}/verwaltun
  */
 export function schreibeBestellung(
   tx: Transaction, db: Firestore, k: Kontext, u: Umgebung,
-  b: { tag: Date; korb: Warenkorb; daten: Lieferdaten; sprache: 'de' | 'en'; token: string; aboId?: string },
+  b: {
+    tag: Date; korb: Warenkorb; daten: Lieferdaten; sprache: 'de' | 'en'; token: string
+    /** Gehört zu diesem Abo; `aboToken` ergibt einen frischen Link zum Abo in der E-Mail. */
+    abo?: { id: string; token: string; neu: boolean; gekuerzt?: boolean }
+  },
 ): { id: string; nummer: string } {
   const tagText = tagSchluessel(b.tag)
   const s = summen(b.korb, [...k.produkte.values()], k.e)
@@ -151,8 +157,11 @@ export function schreibeBestellung(
     hinweis: d.hinweis,
     zeit: d.zeit,
     zahlung: d.zahlung,
-    abo: !!b.aboId,
-    aboId: b.aboId ?? null,
+    abo: !!b.abo,
+    aboId: b.abo?.id ?? null,
+    // Vom Abo angelegt (nicht die Bestellung, mit der das Abo entstand): nur solche
+    // storniert das Abo beim Pausieren und Kündigen mit.
+    ausAbo: !!b.abo && !b.abo.neu,
     erinnern: d.erinnern,
     // Wer keine Erinnerung will, gilt als erinnert – so lädt erinnere() die Bestellung gar nicht erst.
     erinnert: !d.erinnern,
@@ -168,6 +177,8 @@ export function schreibeBestellung(
     { ...bestellung, liefertag: b.tag },
     `${u.url(k.slug)}/bestellung/${ref.id}?k=${b.token}`,
     `${datumKurz(schluss, loc)} ${uhr(schluss, loc)}`,
+    b.abo && !b.abo.neu ? 'abo' : 'neu',
+    b.abo ? { link: aboLink(u, k.slug, b.abo.id, b.abo.token), gekuerzt: b.abo.gekuerzt } : undefined,
   ))
   if (k.melden) {
     tx.set(db.collection(MAIL).doc(), baeckereiMail(k.melden.an, k.melden.sprache, 'neu', { ...bestellung, liefertag: b.tag }, verwaltungsLink(u, k.slug)))
@@ -176,7 +187,7 @@ export function schreibeBestellung(
 }
 
 export type BestellErgebnis =
-  | { ok: true; id: string; nummer: string; token: string }
+  | { ok: true; id: string; nummer: string; token: string; abo?: { id: string; token: string } }
   | { ok: false; grund: BestellAblehnung; produkte?: string[] }
 
 /** Eine Bestellung vom Zettel. */
@@ -195,9 +206,12 @@ export async function bestelle(db: Firestore, roh: unknown, u: Umgebung): Promis
     const adresse = await tx.get(db.collection(SUBDOMAINS).doc(slug))
     const baeckereiId = adresse.exists ? adresse.data()?.baeckereiId : null
     if (typeof baeckereiId !== 'string') return { ok: false, grund: 'baeckerei-fehlt' }
-    const [k, gleicheEmail] = await Promise.all([
+    const [k, gleicheEmail, gleichesAbo] = await Promise.all([
       ladeKontext(tx, db, baeckereiId, tagText),
       tx.get(db.collection(BESTELLUNGEN).where('baeckereiId', '==', baeckereiId).where('liefertag', '==', tagText).where('kunde.email', '==', email)),
+      daten.abo
+        ? tx.get(db.collection(ABOS).where('baeckereiId', '==', baeckereiId).where('kunde.email', '==', email).where('wochentag', '==', tag.getDay()))
+        : Promise.resolve(null),
     ])
     if (!k) return { ok: false, grund: 'baeckerei-fehlt' }
 
@@ -212,8 +226,28 @@ export async function bestelle(db: Firestore, roh: unknown, u: Umgebung): Promis
       return { ok: false, grund: 'zu-viele-bestellungen' }
     }
 
-    const { id, nummer } = schreibeBestellung(tx, db, k, u, { tag, korb, daten, sprache, token })
-    return { ok: true, id, nummer, token }
+    // Ein Abo pro E-Mail, Bäckerei und Wochentag; ändern geht über den Link des bestehenden.
+    if (gleichesAbo?.docs.some((d) => d.data().status !== 'gekuendigt')) return { ok: false, grund: 'abo-schon-da' }
+
+    const abo = daten.abo ? { id: db.collection(ABOS).doc().id, token: (u.token ?? neuerSchluessel)(), neu: true } : undefined
+    const { id, nummer } = schreibeBestellung(tx, db, k, u, { tag, korb, daten, sprache, token, abo })
+    if (abo) {
+      tx.set(db.collection(ABOS).doc(abo.id), {
+        baeckereiId, slug: k.slug, baeckereiName: k.name,
+        wochentag: tag.getDay(),
+        korb,
+        positionen: positionenAus(k, korb).map(({ id: pid, name, menge }) => ({ id: pid, name, menge })),
+        kunde: { name: daten.name, email, telefon: daten.telefon },
+        adresse: { strasse: daten.strasse, hausnummer: daten.hausnummer, stock: daten.stock, plz: daten.plz },
+        hinweis: daten.hinweis, zeit: daten.zeit, zahlung: daten.zahlung, erinnern: daten.erinnern,
+        sprache, status: 'aktiv', pausiertBis: null,
+        // Der zuletzt erledigte Liefertag: bis hierher gibt es nichts mehr anzulegen.
+        letzterTag: tagText,
+        zugangHashes: [hash(abo.token)],
+        erstelltAm: u.jetzt ?? new Date(),
+      })
+    }
+    return { ok: true, id, nummer, token, abo: abo ? { id: abo.id, token: abo.token } : undefined }
   })
 }
 
@@ -297,7 +331,7 @@ export type StornoErgebnis = { ok: true } | { ok: false; grund: 'nicht-gefunden'
  * Mitglied, per `uid`) bis zur Lieferung. Zweimal stornieren ist kein Fehler.
  */
 export async function storniere(
-  db: Firestore, id: unknown, wer: { token?: unknown; uid?: string }, jetzt = new Date(), u?: Umgebung,
+  db: Firestore, id: unknown, wer: { token?: unknown; uid?: string; imAuftragDesAbos?: boolean }, jetzt = new Date(), u?: Umgebung,
 ): Promise<StornoErgebnis> {
   if (typeof id !== 'string' || !id || id.length > 100) return { ok: false, grund: 'nicht-gefunden' }
   const ref = db.collection(BESTELLUNGEN).doc(id)
@@ -307,7 +341,8 @@ export async function storniere(
     const k = await ladeKontext(tx, db, String(d.baeckereiId), String(d.liefertag))
 
     let von: 'kunde' | 'baeckerei'
-    if (mitSchluessel(d, wer.token)) {
+    // Pausieren oder Kündigen eines Abos storniert dessen offene Bestellungen – wie die Kundschaft.
+    if (mitSchluessel(d, wer.token) || wer.imAuftragDesAbos) {
       von = 'kunde'
     } else if (wer.uid) {
       const b = await tx.get(db.collection(BAECKEREIEN).doc(String(d.baeckereiId)))

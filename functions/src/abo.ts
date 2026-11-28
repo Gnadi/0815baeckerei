@@ -1,0 +1,208 @@
+import type { DocumentData, Firestore } from 'firebase-admin/firestore'
+import { MAX_ABO_SCHLUESSEL, type AboAktion, type AboAnsicht, type AboStatus } from '../../src/shared/abo'
+import { pruefeKorb, type Lieferdaten } from '../../src/shared/bestellung'
+import { bereinigeEinstellungen } from '../../src/shared/bereinigen'
+import { naechsteLiefertage } from '../../src/shared/liefertage'
+import type { Warenkorb, Wochentag } from '../../src/shared/typen'
+import { ausSchluessel, tagSchluessel, wandzeit } from '../../src/shared/zeit'
+import { aboMail, MAIL } from './mail'
+import {
+  ABOS, BESTELLUNGEN, gleich, hash, ladeKontext, neuerSchluessel, schreibeBestellung, storniere,
+  type Umgebung,
+} from './bestellung'
+import { SEITEN } from './spiegel'
+
+// Abos ohne Konto (Phase 5). Angelegt werden sie in bestelle(); hier werden sie ausgeführt
+// (regelmäßige Function) und über den Link mit Schlüssel verwaltet. Wie überall: Firestore
+// kommt als Parameter, damit tests/emulator/ das mit seiner eigenen Kopie prüfen kann.
+
+function mitAboSchluessel(d: DocumentData, token: unknown): boolean {
+  if (typeof token !== 'string' || token.length > 200 || !Array.isArray(d.zugangHashes)) return false
+  const h = hash(token)
+  return d.zugangHashes.some((x: unknown) => typeof x === 'string' && gleich(x, h))
+}
+
+/** Hängt einen neuen Schlüssel an und behält nur die letzten MAX_ABO_SCHLUESSEL. */
+const mitNeuemSchluessel = (d: DocumentData, token: string) =>
+  [...(Array.isArray(d.zugangHashes) ? d.zugangHashes : []), hash(token)].slice(-MAX_ABO_SCHLUESSEL)
+
+const kundeAus = (d: DocumentData) => ({
+  baeckereiName: String(d.baeckereiName ?? ''), sprache: (d.sprache === 'en' ? 'en' : 'de') as 'de' | 'en',
+  kunde: { name: String(d.kunde?.name ?? ''), email: String(d.kunde?.email ?? '') }, wochentag: Number(d.wochentag),
+})
+
+async function kommende(db: Firestore, id: string, heute: string) {
+  const liste = await db.collection(BESTELLUNGEN).where('aboId', '==', id).get()
+  return liste.docs
+    .map((x) => x.data())
+    .filter((x) => String(x.liefertag) >= heute && x.status !== 'storniert')
+    .map((x) => ({ liefertag: String(x.liefertag), nummer: String(x.nummer), status: String(x.status) }))
+    .sort((a, b) => a.liefertag.localeCompare(b.liefertag))
+}
+
+export async function sieheAbo(db: Firestore, id: unknown, token: unknown, jetzt = new Date()): Promise<AboAnsicht | null> {
+  if (typeof id !== 'string' || !id || id.length > 100) return null
+  const d = (await db.collection(ABOS).doc(id).get()).data()
+  if (!d || !mitAboSchluessel(d, token)) return null
+  return {
+    baeckereiName: d.baeckereiName, wochentag: d.wochentag as Wochentag, status: d.status as AboStatus,
+    pausiertBis: d.pausiertBis ?? null, positionen: d.positionen ?? [], zeit: d.zeit, hinweis: d.hinweis ?? '',
+    erinnern: d.erinnern !== false, zahlung: d.zahlung, name: d.kunde?.name ?? '', adresse: d.adresse,
+    kommende: await kommende(db, id, tagSchluessel(wandzeit(jetzt))),
+  }
+}
+
+export type AboErgebnis = { ok: true } | { ok: false; grund: 'nicht-gefunden' | 'eingabe-ungueltig' | 'gekuendigt' | 'produkt-fehlt' | 'zeit-ungueltig' }
+
+/**
+ * Pausieren (bis einschließlich eines Liefertags), fortsetzen, ändern oder kündigen.
+ * Pausieren und Kündigen stornieren schon angelegte Bestellungen, die noch zu ändern sind.
+ */
+export async function aendereAbo(db: Firestore, id: unknown, token: unknown, aktion: unknown, u: Umgebung): Promise<AboErgebnis> {
+  if (typeof id !== 'string' || !id || id.length > 100) return { ok: false, grund: 'nicht-gefunden' }
+  const a = (typeof aktion === 'object' && aktion !== null ? aktion : {}) as AboAktion
+  const jetzt = u.jetzt ?? new Date()
+  const ref = db.collection(ABOS).doc(id)
+
+  const ergebnis = await db.runTransaction(async (tx): Promise<AboErgebnis & { storniereBis?: string }> => {
+    const d = (await tx.get(ref)).data()
+    if (!d || !mitAboSchluessel(d, token)) return { ok: false, grund: 'nicht-gefunden' }
+    if (d.status === 'gekuendigt') return { ok: false, grund: 'gekuendigt' }
+    const neuerToken = (u.token ?? neuerSchluessel)()
+    const link = `${u.url(String(d.slug))}/abo/${id}?k=${neuerToken}`
+    const k = kundeAus(d)
+
+    if (a.art === 'pausieren') {
+      const bis = ausSchluessel(a.bis)
+      const heute = tagSchluessel(wandzeit(jetzt))
+      if (!bis || a.bis < heute || a.bis > tagSchluessel(new Date(wandzeit(jetzt).getTime() + 366 * 86_400_000))) {
+        return { ok: false, grund: 'eingabe-ungueltig' }
+      }
+      tx.update(ref, { status: 'pausiert', pausiertBis: a.bis, zugangHashes: mitNeuemSchluessel(d, neuerToken) })
+      tx.set(db.collection(MAIL).doc(), aboMail(k, 'pausiert', { bis, link }))
+      return { ok: true, storniereBis: a.bis }
+    }
+    if (a.art === 'fortsetzen') {
+      tx.update(ref, { status: 'aktiv', pausiertBis: null, zugangHashes: mitNeuemSchluessel(d, neuerToken) })
+      tx.set(db.collection(MAIL).doc(), aboMail(k, 'fortgesetzt', { link }))
+      return { ok: true }
+    }
+    if (a.art === 'kuendigen') {
+      tx.update(ref, { status: 'gekuendigt', gekuendigtAm: jetzt })
+      tx.set(db.collection(MAIL).doc(), aboMail(k, 'gekuendigt', {}))
+      return { ok: true, storniereBis: '9999-12-31' }
+    }
+    if (a.art === 'aendern') {
+      const korb = pruefeKorb(a.korb)
+      const hinweis = typeof a.hinweis === 'string' ? a.hinweis.trim() : ''
+      if (!korb || typeof a.zeit !== 'string' || hinweis.length > 200) return { ok: false, grund: 'eingabe-ungueltig' }
+      const seite = (await tx.get(db.collection(SEITEN).doc(String(d.baeckereiId)))).data() ?? {}
+      const e = bereinigeEinstellungen(seite.einstellungen)
+      const produkte = new Map<string, { name: string }>((Array.isArray(seite.produkte) ? seite.produkte : []).map((p: DocumentData) => [String(p.id), { name: String(p.name) }]))
+      if (Object.keys(korb).some((pid) => !produkte.has(pid))) return { ok: false, grund: 'produkt-fehlt' }
+      if (!e.zeitfenster.includes(a.zeit)) return { ok: false, grund: 'zeit-ungueltig' }
+      tx.update(ref, {
+        korb, zeit: a.zeit, hinweis, erinnern: a.erinnern !== false,
+        positionen: Object.entries(korb).map(([pid, menge]) => ({ id: pid, name: produkte.get(pid)!.name, menge })),
+        zugangHashes: mitNeuemSchluessel(d, neuerToken),
+      })
+      tx.set(db.collection(MAIL).doc(), aboMail(k, 'geaendert', { link }))
+      return { ok: true }
+    }
+    return { ok: false, grund: 'eingabe-ungueltig' }
+  })
+
+  // Offene Bestellungen, die das Abo angelegt hat, im betroffenen Zeitraum stornieren – jede in
+  // ihrer eigenen Transaktion; was schon geschlossen oder gepackt ist, bleibt (storniere sagt
+  // dann „zu-spaet“). Die Bestellung, mit der das Abo entstand, hat ihren eigenen Link.
+  if (ergebnis.ok && ergebnis.storniereBis) {
+    const heute = tagSchluessel(wandzeit(jetzt))
+    const offen = await db.collection(BESTELLUNGEN).where('aboId', '==', id).where('status', '==', 'neu').get()
+    for (const b of offen.docs) {
+      if (b.data().ausAbo !== true) continue
+      const tag = String(b.data().liefertag)
+      if (tag >= heute && tag <= ergebnis.storniereBis) await storniere(db, b.id, { imAuftragDesAbos: true }, jetzt, u)
+    }
+  }
+  return ergebnis.ok ? { ok: true } : ergebnis
+}
+
+export type AboLauf = 'angelegt' | 'gekuerzt' | 'ausgefallen' | 'pausiert' | 'nichts'
+
+/**
+ * Legt für ein Abo die nächste fällige Bestellung an: der erste bestellbare Liefertag mit dem
+ * Wochentag des Abos nach dem zuletzt erledigten. Was nicht mehr auf dem Zettel steht, fällt
+ * weg; ist von etwas zu wenig da, gibt es so viel, wie übrig ist. Bleibt nichts oder ist der
+ * Tag voll, fällt die Lieferung diesmal aus (mit E-Mail). Pausierte Tage werden übersprungen.
+ */
+export async function fuehreAboAus(db: Firestore, id: string, u: Umgebung): Promise<AboLauf> {
+  const ref = db.collection(ABOS).doc(id)
+  const jetzt = wandzeit(u.jetzt ?? new Date())
+  return db.runTransaction(async (tx): Promise<AboLauf> => {
+    const d = (await tx.get(ref)).data()
+    if (!d || d.status === 'gekuendigt') return 'nichts'
+    const seite = (await tx.get(db.collection(SEITEN).doc(String(d.baeckereiId)))).data()
+    if (!seite) return 'nichts'
+    const e = bereinigeEinstellungen(seite.einstellungen)
+    const tag = naechsteLiefertage(jetzt, e, e.vorausTage)
+      .find((t) => t.getDay() === d.wochentag && tagSchluessel(t) > String(d.letzterTag ?? ''))
+    if (!tag) return 'nichts'
+    const tagText = tagSchluessel(tag)
+
+    if (d.status === 'pausiert' && d.pausiertBis && tagText <= String(d.pausiertBis)) {
+      tx.update(ref, { letzterTag: tagText })
+      return 'pausiert'
+    }
+    const k = await ladeKontext(tx, db, String(d.baeckereiId), tagText)
+    if (!k) return 'nichts'
+
+    const gewuenscht: Warenkorb = pruefeKorb(d.korb) ?? {}
+    const korb: Warenkorb = {}
+    for (const [pid, menge] of Object.entries(gewuenscht)) {
+      const p = k.produkte.get(pid)
+      if (!p) continue
+      const frei = Math.max(0, p.kontingent - (k.stueck[pid] ?? 0))
+      if (frei > 0) korb[pid] = Math.min(menge, frei)
+    }
+    const gekuerzt = Object.entries(gewuenscht).some(([pid, menge]) => (korb[pid] ?? 0) < menge)
+    const status = d.status === 'pausiert' ? { status: 'aktiv', pausiertBis: null } : {}
+
+    if (Object.keys(korb).length === 0 || k.bestellungenBisher >= k.e.kapazitaet) {
+      tx.update(ref, { letzterTag: tagText, ...status })
+      tx.set(db.collection(MAIL).doc(), aboMail(kundeAus(d), 'ausgefallen', { tag }))
+      return 'ausgefallen'
+    }
+
+    const daten: Lieferdaten = {
+      name: d.kunde.name, email: d.kunde.email, telefon: d.kunde.telefon ?? '',
+      strasse: d.adresse.strasse, hausnummer: d.adresse.hausnummer, stock: d.adresse.stock ?? '', plz: d.adresse.plz,
+      hinweis: d.hinweis ?? '',
+      // Gibt es das Lieferfenster oder die Kartenzahlung nicht mehr, nimm das nächstbeste.
+      zeit: k.e.zeitfenster.includes(d.zeit) ? d.zeit : k.e.zeitfenster[0],
+      zahlung: d.zahlung === 'karte' && k.e.kartenzahlung ? 'karte' : 'bar',
+      abo: true, erinnern: d.erinnern !== false,
+    }
+    const aboToken = (u.token ?? neuerSchluessel)()
+    schreibeBestellung(tx, db, k, u, {
+      tag, korb, daten, sprache: d.sprache === 'en' ? 'en' : 'de', token: (u.token ?? neuerSchluessel)(),
+      abo: { id, token: aboToken, neu: false, gekuerzt },
+    })
+    tx.update(ref, { letzterTag: tagText, zugangHashes: mitNeuemSchluessel(d, aboToken), ...status })
+    return gekuerzt ? 'gekuerzt' : 'angelegt'
+  })
+}
+
+/** Alle laufenden Abos einmal durchgehen; jedes in seiner eigenen Transaktion. */
+export async function fuehreAbosAus(db: Firestore, u: Umgebung): Promise<Record<AboLauf, number>> {
+  const zaehler: Record<AboLauf, number> = { angelegt: 0, gekuerzt: 0, ausgefallen: 0, pausiert: 0, nichts: 0 }
+  const laufend = await db.collection(ABOS).where('status', 'in', ['aktiv', 'pausiert']).get()
+  for (const a of laufend.docs) {
+    try {
+      zaehler[await fuehreAboAus(db, a.id, u)]++
+    } catch (f) {
+      // Ein kaputtes Abo darf die anderen nicht aufhalten.
+      console.error(`Abo ${a.id} nicht ausgeführt`, f)
+    }
+  }
+  return zaehler
+}

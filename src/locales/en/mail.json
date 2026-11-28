@@ -41,5 +41,19 @@
     "abo": "This order belongs to a repeat order.",
     "link": "All orders for this day:",
     "fuss": "You can switch off these notifications in management under “Overview”."
+  },
+  "abo": {
+    "bestaetigung": "Your repeat order: every {{wochentag}} {{baeckerei}} will bring you the same order. Pause, change or cancel it here:",
+    "bestellungBetreff": "From your repeat order: {{baeckerei}} for {{tag}}",
+    "bestellungDanke": "your order for {{tag}} has been placed from your repeat order. {{baeckerei}} will bring it from {{zeit}}.",
+    "gekuerzt": "Some items were running low – the amounts above are smaller accordingly.",
+    "verwalten": "Pause, change or cancel your repeat order:",
+    "ausgefallenBetreff": "No delivery this time: {{tag}}",
+    "ausgefallen": "for {{tag}} {{baeckerei}} was already sold out – nothing will come this time, and you won't pay anything. Your repeat order continues.",
+    "betreff": "Your repeat order from {{baeckerei}}",
+    "pausiert": "your repeat order for every {{wochentag}} is paused until {{bis}}. It continues by itself afterwards.",
+    "fortgesetzt": "your repeat order for every {{wochentag}} is running again.",
+    "geaendert": "your repeat order for every {{wochentag}} has been changed. This applies from the next order that is placed.",
+    "gekuendigt": "your repeat order for every {{wochentag}} is cancelled. Open orders from it that could still be changed have been cancelled."
   }
 }

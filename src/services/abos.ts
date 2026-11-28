@@ -1,0 +1,56 @@
+import { collection, firestore, getDocs, query, where } from '../config/firestore'
+import { firebaseFunctions, httpsCallable } from '../config/functions'
+import type { AboAktion, AboAnsicht, AboStatus } from '../shared/abo'
+import type { Wochentag } from '../shared/typen'
+
+// Abos: die Kundschaft verwaltet ihres über Functions mit dem Schlüssel aus der E-Mail,
+// die Bäckerei liest ihre Abos direkt (zum Planen).
+
+export async function aboAnsehen(id: string, schluessel: string): Promise<AboAnsicht> {
+  const aufruf = httpsCallable<{ id: string; schluessel: string }, AboAnsicht>(firebaseFunctions(), 'aboAnsehen')
+  return (await aufruf({ id, schluessel })).data
+}
+
+export async function aboAendern(id: string, schluessel: string, aktion: AboAktion): Promise<void> {
+  const aufruf = httpsCallable<{ id: string; schluessel: string; aktion: AboAktion }, { ok: true }>(firebaseFunctions(), 'aboAendern')
+  await aufruf({ id, schluessel, aktion })
+}
+
+export interface VerwaltetesAbo {
+  id: string
+  wochentag: Wochentag
+  status: AboStatus
+  pausiertBis: string | null
+  positionen: { id: string; name: string; menge: number }[]
+  zeit: string
+  name: string
+  adresse: { strasse: string; hausnummer: string; stock: string; plz: string }
+}
+
+const text = (v: unknown) => (typeof v === 'string' ? v : '')
+const objekt = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {})
+
+export function pruefeAbo(id: string, roh: unknown): VerwaltetesAbo {
+  const d = objekt(roh)
+  const a = objekt(d.adresse)
+  const w = Number(d.wochentag)
+  return {
+    id,
+    wochentag: (Number.isInteger(w) && w >= 0 && w <= 6 ? w : 0) as Wochentag,
+    status: d.status === 'pausiert' || d.status === 'gekuendigt' ? d.status : 'aktiv',
+    pausiertBis: typeof d.pausiertBis === 'string' ? d.pausiertBis : null,
+    positionen: (Array.isArray(d.positionen) ? d.positionen : []).map((p) => {
+      const o = objekt(p)
+      return { id: text(o.id), name: text(o.name), menge: typeof o.menge === 'number' ? o.menge : 0 }
+    }),
+    zeit: text(d.zeit),
+    name: text(objekt(d.kunde).name),
+    adresse: { strasse: text(a.strasse), hausnummer: text(a.hausnummer), stock: text(a.stock), plz: text(a.plz) },
+  }
+}
+
+/** Laufende und pausierte Abos einer Bäckerei; gekündigte interessieren beim Planen nicht. */
+export async function ladeAbos(baeckereiId: string): Promise<VerwaltetesAbo[]> {
+  const q = query(collection(firestore(), 'abos'), where('baeckereiId', '==', baeckereiId))
+  return (await getDocs(q)).docs.map((d) => pruefeAbo(d.id, d.data())).filter((a) => a.status !== 'gekuendigt')
+}

@@ -12,11 +12,9 @@ interface Props {
   wochentag: string
   merken: boolean
   setzeMerken: (an: boolean) => void
-  /** Abos gibt es erst, wenn Phase 5 sie wirklich wiederholt; bis dahin nur in der Demo. */
-  aboMoeglich: boolean
 }
 
-export function Lieferung({ d, setze, e, wochentag, merken, setzeMerken, aboMoeglich }: Props) {
+export function Lieferung({ d, setze, e, wochentag, merken, setzeMerken }: Props) {
   const { t } = useTranslation('shop')
   const gebiet = e.liefergebiet
   const zahlarten: Zahlart[] = e.kartenzahlung ? ['bar', 'karte'] : ['bar']
@@ -108,13 +106,11 @@ export function Lieferung({ d, setze, e, wochentag, merken, setzeMerken, aboMoeg
         </div>
       </fieldset>
 
-      {aboMoeglich && (
-        <label className="ankreuzen">
-          <input type="checkbox" checked={d.abo} onChange={(ev) => setze('abo', ev.target.checked)} />
-          <Haken an={d.abo} />
-          <span>{t('wohin.abo', { tag: wochentag })} <em>{t('wohin.aboHilfe')}</em></span>
-        </label>
-      )}
+      <label className="ankreuzen">
+        <input type="checkbox" checked={d.abo} onChange={(ev) => setze('abo', ev.target.checked)} />
+        <Haken an={d.abo} />
+        <span>{t('wohin.abo', { tag: wochentag })} <em>{t('wohin.aboHilfe')}</em></span>
+      </label>
       <label className="ankreuzen">
         <input type="checkbox" checked={d.erinnern} onChange={(ev) => setze('erinnern', ev.target.checked)} />
         <Haken an={d.erinnern} />

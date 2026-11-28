@@ -7,6 +7,8 @@ import { ShopSeite } from '../shop/ShopSeite'
 const Verwaltung = lazy(() => import('../verwaltung/Verwaltung'))
 // Die Seite hinter dem Link in der Bestätigungs-E-Mail.
 const BestellungSeite = lazy(() => import('../shop/BestellungSeite'))
+// Die Seite hinter dem Abo-Link.
+const AboSeite = lazy(() => import('../shop/AboSeite'))
 
 /** Alles unter der Adresse einer Bäckerei: der Zettel unter /, die Verwaltung unter /verwaltung. */
 export default function BaeckereiApp({ ziel }: { ziel: Extract<Ziel, { art: 'baeckerei' }> }) {
@@ -16,6 +18,7 @@ export default function BaeckereiApp({ ziel }: { ziel: Extract<Ziel, { art: 'bae
       {/* Die Demo hat keine Verwaltung: sie läuft ohne Firebase. */}
       <Route path="/verwaltung/*" element={ziel.demo ? <Navigate to="/" replace /> : <Suspense fallback={null}><Verwaltung slug={ziel.slug} /></Suspense>} />
       <Route path="/bestellung/:id" element={ziel.demo ? <Navigate to="/" replace /> : <Suspense fallback={null}><BestellungSeite slug={ziel.slug} /></Suspense>} />
+      <Route path="/abo/:id" element={ziel.demo ? <Navigate to="/" replace /> : <Suspense fallback={null}><AboSeite slug={ziel.slug} /></Suspense>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )

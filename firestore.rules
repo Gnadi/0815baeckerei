@@ -148,6 +148,13 @@ service cloud.firestore {
       allow create, delete: if false;
     }
 
+    // Abos ohne Konto: angelegt und verwaltet nur über Functions (Link mit Schlüssel).
+    // Die Bäckerei sieht ihre Abos zum Planen.
+    match /abos/{aboId} {
+      allow read: if istMitglied(get(/databases/$(database)/documents/baeckereien/$(resource.data.baeckereiId)).data);
+      allow write: if false;
+    }
+
     // Wie viel für einen Liefertag schon vergeben ist: Zahlen ohne Namen, für den Zettel.
     match /belegung/{belegungId} {
       allow get: if true;

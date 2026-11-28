@@ -1,7 +1,7 @@
 # Plan: Vom Radlbäckerin-Mockup zur Semmelpost
 
 > Stand: November 2026. Was und warum: [KONZEPT.md](KONZEPT.md). Vorbild für Architektur und Regeln ist
-> **0815memories (Kaydo)**. **Phase 0 bis 4 sind umgesetzt**, Phase 5 (Abo) ist als Nächstes dran.
+> **0815memories (Kaydo)**. **Phase 0 bis 5 sind umgesetzt.** Offen sind die Punkte unter „später“ und die Vorbereitung des Starts (Abschnitt 6).
 
 ## 1. Ziel
 
@@ -56,7 +56,7 @@ Bewusst **anders** als Kaydo:
 | `baeckereiSeiten/{id}` | öffentlicher Teil (Typ `BaeckereiSeite`), Allowlist in `functions/src/spiegel.ts` | Function `seiteSpiegeln` | ✅ |
 | `baeckereien/{id}/produkte/{pid}` | Sortiment mit `reihenfolge`, `aktiv` | Mitglieder | ✅ |
 | `bestellungen/{id}` | `baeckereiId`, Liefertag, Positionen mit Preis, Kunde, Adresse, Zeitfenster, Zahlart, Status, Hash des Zugangsschlüssels | Function `bestellen` / Mitglieder (Status bis „geliefert“) | ✅ |
-| `abos/{id}` | Korb, Wochentag, pausiert bis, Hash des Verwaltungs-Links | Function | 5 |
+| `abos/{id}` | Korb, Wochentag, Kunde, Adresse, Fenster, Status, pausiert bis, zuletzt erledigter Liefertag, Hashes der letzten zehn Links | Functions `bestellen`, `aboAendern`, `regelmaessig` | ✅ |
 | `belegung/{baeckereiId_datum}` | vergebene Sackerl und Stück pro Produkt, öffentlich lesbar | Functions `bestellen`, `bestellungStornieren` | ✅ |
 | `mail/{id}` | E-Mails für die Erweiterung „Trigger Email“ | Functions | ✅ |
 
@@ -69,7 +69,7 @@ Bewusst **anders** als Kaydo:
 | **2 · Sortiment & Einstellungen** | Verwaltung mit Reitern: Sortiment (anlegen, bearbeiten, pausieren, sortieren, Allergene), Lieferung (Liefertage, Bestellschluss, Backstube, Lieferfenster, Gebühren, Kapazität, Kartenzahlung, Liefergebiet) mit Vorschau, Bereitschafts-Check; Regeln prüfen Produkte und Einstellungen, der Spiegel bereinigt sie | ✅ erledigt |
 | **3 · Bestellen** | Function `bestellen` (prüft gegen die veröffentlichte Seite, zählt Belegung in einer Transaktion, Wiener Zeit), Bestätigungs- und Storno-E-Mails über „Trigger Email“, Seite zum Ansehen/Stornieren per Link mit Schlüssel, Verwaltung „Bestellungen“ mit Status, Backliste und Packzetteln zum Drucken | ✅ erledigt |
 | **4 · Betrieb** | Bestellungen bis zum Bestellschluss ändern (Korb, Fenster, Notiz, Erinnerung) mit Umrechnung der Belegung; E-Mail an die Bäckerei bei neuen, geänderten und stornierten Bestellungen (abschaltbar); Erinnerung am Vorabend (geplante Function alle 15 Minuten, abwählbar); Tour-Ansicht mit Google-Maps-Routen; CSV-Export | ✅ erledigt |
-| **5 · Abo** | Abos ohne Konto, Pausieren per Link, automatische Bestellungen pro Liefertag | |
+| **5 · Abo** | Abo beim Bestellen („jeden … wieder“), ohne Konto; geplante Function legt die nächste Bestellung an, sobald der Tag bestellbar ist (kürzt bei Knappheit, fällt bei ausverkauft mit E-Mail aus); Abo-Seite per Link: pausieren bis, fortsetzen, ändern, kündigen (storniert offene, vom Abo angelegte Bestellungen); jede Abo-E-Mail bringt einen frischen Link; Verwaltung „Abos“ mit Summen pro Wochentag | ✅ erledigt |
 | **später** | Logo und Akzentfarbe (braucht Firebase Storage), Manifest pro Bäckerei, Adresse ändern, Mitarbeiter:innen einladen | |
 
 Jede Phase endet mit `npm test`, `npm run test:emulator` und `npm run build`.

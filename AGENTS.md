@@ -24,8 +24,8 @@ Firestore-Abfragen oder an `functions/` zusätzlich `npm run test:emulator` und 
   Test in `tests/emulator/regeln.test.ts`. Was eine Function schreibt (Adressen, öffentliche Seiten, Bestellungen), darf der
   Browser nicht schreiben.
 - **Was nur eine Function schreiben darf, schreibt nur sie:** `subdomains/`, `konten/`, `baeckereiSeiten/`,
-  das Anlegen von `baeckereien/` und deren `mitglieder`, `bestellungen/` (außer dem Status), `belegung/`, `mail/`.
-  Die Logik liegt in eigenen Modulen (`functions/src/anlegen.ts`, `spiegel.ts`, `bestellung.ts`), die Firestore
+  das Anlegen von `baeckereien/` und deren `mitglieder`, `bestellungen/` (außer dem Status), `belegung/`, `abos/`, `mail/`.
+  Die Logik liegt in eigenen Modulen (`functions/src/anlegen.ts`, `spiegel.ts`, `bestellung.ts`, `abo.ts`), die Firestore
   als Parameter bekommen und nichts aus firebase-admin zur Laufzeit importieren – so testet `tests/emulator/`
   sie mit seiner eigenen Kopie.
 - **Bestellungen prüft der Server gegen die veröffentlichte Seite** (`baeckereiSeiten/`), nie gegen Angaben aus
@@ -33,6 +33,10 @@ Firestore-Abfragen oder an `functions/` zusätzlich `npm run test:emulator` und 
 - **Zeit:** Die Functions laufen in UTC. Alles, was mit Liefertagen rechnet, bekommt `wandzeit(jetzt)`
   (`src/shared/zeit.ts`), nicht `new Date()`.
 - **Links in E-Mails** kommen aus der Function-Variable `BAECKEREI_URL`, nie aus der Anfrage.
+- **Schlüssel in Links** (Bestellung, Abo) werden nur als SHA-256-Hash gespeichert und mit `gleich()` (zeitkonstant)
+  verglichen. Ein Abo behält die Hashes der letzten zehn Links; jede Abo-E-Mail bringt einen neuen mit.
+- **Abo-Aktionen betreffen nur Bestellungen mit `ausAbo: true`** – die Bestellung, mit der ein Abo entstand,
+  hat ihren eigenen Link und bleibt beim Pausieren und Kündigen stehen.
 - **E-Mail-Texte** stehen in `src/locales/*/mail.json` (gleiche Schlüssel, ein Test prüft das) und werden in
   die Functions gebündelt, nicht in den Browser.
 - **Neue öffentliche Felder** einer Bäckerei gehören ausdrücklich in die Allowlist in `functions/src/spiegel.ts`.

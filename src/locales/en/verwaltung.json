@@ -33,7 +33,8 @@
     "uebersicht": "Overview",
     "sortiment": "Products",
     "lieferung": "Delivery",
-    "bestellungen": "Orders"
+    "bestellungen": "Orders",
+    "abos": "Repeat orders"
   },
   "bereit": {
     "titel": "Ready for orders?",
@@ -180,5 +181,14 @@
     "bestellungen": "Send an email for new, changed and cancelled orders",
     "speichern": "Save",
     "ungueltig": "This email address doesn't look right."
+  },
+  "abos": {
+    "titel": "Repeat orders",
+    "summe_one": "{{count}} running repeat order · {{pausiert}} paused",
+    "summe_other": "{{count}} running repeat orders · {{pausiert}} paused",
+    "hinweis": "Orders from repeat orders are placed as soon as the delivery day can be ordered and then appear under “Orders”. Only customers can pause or cancel them, with their link.",
+    "leer": "No repeat orders yet.",
+    "pausiert": "paused",
+    "pausiertBis": "paused until {{bis}}"
   }
 }

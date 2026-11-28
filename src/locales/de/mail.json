@@ -41,5 +41,19 @@
     "abo": "Diese Bestellung gehört zu einem Abo.",
     "link": "Alle Bestellungen für diesen Tag:",
     "fuss": "Diese Benachrichtigung schaltet ihr in der Verwaltung unter „Übersicht“ ab."
+  },
+  "abo": {
+    "bestaetigung": "Dein Abo: Jeden {{wochentag}} bringt dir {{baeckerei}} dieselbe Bestellung. Pausieren, ändern oder kündigen kannst du hier:",
+    "bestellungBetreff": "Aus deinem Abo: Bestellung bei {{baeckerei}} für {{tag}}",
+    "bestellungDanke": "aus deinem Abo ist deine Bestellung für {{tag}} angelegt. {{baeckerei}} bringt sie ab {{zeit}} Uhr.",
+    "gekuerzt": "Von manchem war nicht mehr genug da – die Mengen oben sind entsprechend kleiner.",
+    "verwalten": "Dein Abo pausieren, ändern oder kündigen:",
+    "ausgefallenBetreff": "Diesmal ohne Lieferung: {{tag}}",
+    "ausgefallen": "für {{tag}} war bei {{baeckerei}} leider schon alles ausverkauft – diesmal kommt nichts, und du zahlst nichts. Dein Abo läuft weiter.",
+    "betreff": "Dein Abo bei {{baeckerei}}",
+    "pausiert": "dein Abo für jeden {{wochentag}} ist bis {{bis}} pausiert. Danach geht es von selbst weiter.",
+    "fortgesetzt": "dein Abo für jeden {{wochentag}} läuft wieder.",
+    "geaendert": "dein Abo für jeden {{wochentag}} ist geändert. Das gilt ab der nächsten Bestellung, die angelegt wird.",
+    "gekuendigt": "dein Abo für jeden {{wochentag}} ist gekündigt. Offene Bestellungen daraus, die noch zu ändern waren, sind storniert."
   }
 }
