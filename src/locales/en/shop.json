@@ -161,7 +161,8 @@
     "zahlenKarte": "You pay at the door, in cash or by card."
   },
   "fuss": {
-    "plattform": "Order page by <a>Semmelpost</a>"
+    "plattform": "Order page by <a>Semmelpost</a>",
+    "verwaltung": "For the bakery: sign in"
   },
   "zeitmaschine": {
     "label": "Demo · show the timeline:",

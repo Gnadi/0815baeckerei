@@ -1,21 +1,40 @@
 import i18next, { type i18n } from 'i18next'
 import { initReactI18next } from 'react-i18next'
 import deCommon from '../locales/de/common.json'
-import deKonto from '../locales/de/konto.json'
 import deLanding from '../locales/de/landing.json'
 import deShop from '../locales/de/shop.json'
-import deVerwaltung from '../locales/de/verwaltung.json'
 import enCommon from '../locales/en/common.json'
-import enKonto from '../locales/en/konto.json'
 import enLanding from '../locales/en/landing.json'
 import enShop from '../locales/en/shop.json'
-import enVerwaltung from '../locales/en/verwaltung.json'
 
-// Die Texte sind klein genug, um sie mitzuliefern: kein Nachladen, kein Flackern,
-// und die vorgerenderte Startseite braucht sie ohnehin sofort.
+// Was Kund:innen und die Startseite brauchen, ist gleich dabei: kein Nachladen, kein Flackern,
+// und die vorgerenderte Startseite braucht es sofort. Konto und Verwaltung (gut die Hälfte
+// aller Texte) kommen erst mit ihren Seiten (mitTexten), Kund:innen laden sie nie.
 export const RESSOURCEN = {
-  de: { common: deCommon, konto: deKonto, landing: deLanding, shop: deShop, verwaltung: deVerwaltung },
-  en: { common: enCommon, konto: enKonto, landing: enLanding, shop: enShop, verwaltung: enVerwaltung },
+  de: { common: deCommon, landing: deLanding, shop: deShop },
+  en: { common: enCommon, landing: enLanding, shop: enShop },
+}
+
+const NACHGELADEN = {
+  konto: () => Promise.all([import('../locales/de/konto.json'), import('../locales/en/konto.json')]),
+  verwaltung: () => Promise.all([import('../locales/de/verwaltung.json'), import('../locales/en/verwaltung.json')]),
+}
+export type NachgeladenerBereich = keyof typeof NACHGELADEN
+
+let instanz: i18n | null = null
+
+/**
+ * Lädt eine Seite zusammen mit ihren Texten, für React.lazy:
+ * `lazy(() => mitTexten(['konto'], () => import('../konto/Registrieren')))`.
+ * Erst wenn beides da ist, wird die Seite gezeigt – also nie mit fehlenden Texten.
+ */
+export async function mitTexten<T>(bereiche: NachgeladenerBereich[], seite: () => Promise<T>): Promise<T> {
+  const [modul] = await Promise.all([seite(), ...bereiche.map(async (ns) => {
+    const [de, en] = await NACHGELADEN[ns]()
+    instanz?.addResourceBundle('de', ns, de.default, true, true)
+    instanz?.addResourceBundle('en', ns, en.default, true, true)
+  })])
+  return modul
 }
 
 export const SPRACHEN = ['de', 'en'] as const
@@ -32,11 +51,12 @@ export function erstelleI18n(sprache: Sprache = 'de'): i18n {
     lng: sprache,
     fallbackLng: 'de',
     supportedLngs: [...SPRACHEN],
-    ns: ['common', 'konto', 'landing', 'shop', 'verwaltung'],
+    ns: ['common', 'landing', 'shop'],
     defaultNS: 'common',
     interpolation: { escapeValue: false },
     initAsync: false,
   })
+  instanz = inst
   return inst
 }
 

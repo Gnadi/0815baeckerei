@@ -3,7 +3,7 @@ import { MAX_ABO_SCHLUESSEL, type AboAktion, type AboAnsicht, type AboStatus } f
 import { pruefeKorb, type Lieferdaten } from '../../src/shared/bestellung'
 import { bereinigeEinstellungen } from '../../src/shared/bereinigen'
 import { naechsteLiefertage } from '../../src/shared/liefertage'
-import type { Warenkorb, Wochentag } from '../../src/shared/typen'
+import type { Einstellungen, Warenkorb, Wochentag } from '../../src/shared/typen'
 import { ausSchluessel, tagSchluessel, wandzeit } from '../../src/shared/zeit'
 import { aboMail, MAIL } from './mail'
 import {
@@ -133,6 +133,11 @@ export async function aendereAbo(db: Firestore, id: unknown, token: unknown, akt
 
 export type AboLauf = 'angelegt' | 'gekuerzt' | 'ausgefallen' | 'pausiert' | 'nichts'
 
+/** Der nächste bestellbare Liefertag des Abos nach dem zuletzt erledigten, oder undefined. */
+function faelligerTag(jetzt: Date, e: Einstellungen, d: DocumentData): Date | undefined {
+  return naechsteLiefertage(jetzt, e, e.vorausTage).find((t) => t.getDay() === d.wochentag && tagSchluessel(t) > String(d.letzterTag ?? ''))
+}
+
 /**
  * Legt für ein Abo die nächste fällige Bestellung an: der erste bestellbare Liefertag mit dem
  * Wochentag des Abos nach dem zuletzt erledigten. Was nicht mehr auf dem Zettel steht, fällt
@@ -147,9 +152,7 @@ export async function fuehreAboAus(db: Firestore, id: string, u: Umgebung): Prom
     if (!d || d.status === 'gekuendigt') return 'nichts'
     const seite = (await tx.get(db.collection(SEITEN).doc(String(d.baeckereiId)))).data()
     if (!seite) return 'nichts'
-    const e = bereinigeEinstellungen(seite.einstellungen)
-    const tag = naechsteLiefertage(jetzt, e, e.vorausTage)
-      .find((t) => t.getDay() === d.wochentag && tagSchluessel(t) > String(d.letzterTag ?? ''))
+    const tag = faelligerTag(jetzt, bereinigeEinstellungen(seite.einstellungen), d)
     if (!tag) return 'nichts'
     const tagText = tagSchluessel(tag)
 
@@ -196,12 +199,28 @@ export async function fuehreAboAus(db: Firestore, id: string, u: Umgebung): Prom
   })
 }
 
-/** Alle laufenden Abos einmal durchgehen; jedes in seiner eigenen Transaktion. */
+/**
+ * Alle laufenden Abos einmal durchgehen; jedes fällige in seiner eigenen Transaktion. Die Function
+ * läuft alle 15 Minuten, und meist ist kein Abo fällig: Deshalb wird erst ohne Transaktion
+ * nachgesehen, mit einer gelesenen Seite je Bäckerei statt je Abo. Die Transaktion prüft
+ * danach alles noch einmal – die Vorauswahl spart nur Arbeit, sie entscheidet nichts.
+ */
 export async function fuehreAbosAus(db: Firestore, u: Umgebung): Promise<Record<AboLauf, number>> {
   const zaehler: Record<AboLauf, number> = { angelegt: 0, gekuerzt: 0, ausgefallen: 0, pausiert: 0, nichts: 0 }
+  const jetzt = wandzeit(u.jetzt ?? new Date())
   const laufend = await db.collection(ABOS).where('status', 'in', ['aktiv', 'pausiert']).get()
+  const seiten = new Map<string, Promise<Einstellungen | null>>()
+  const einstellungenVon = (id: string) => {
+    if (!seiten.has(id)) seiten.set(id, db.collection(SEITEN).doc(id).get().then((s) => (s.exists ? bereinigeEinstellungen(s.data()?.einstellungen) : null)))
+    return seiten.get(id)!
+  }
   for (const a of laufend.docs) {
     try {
+      const e = await einstellungenVon(String(a.data().baeckereiId))
+      if (!e || !faelligerTag(jetzt, e, a.data())) {
+        zaehler.nichts++
+        continue
+      }
       zaehler[await fuehreAboAus(db, a.id, u)]++
     } catch (f) {
       // Ein kaputtes Abo darf die anderen nicht aufhalten.

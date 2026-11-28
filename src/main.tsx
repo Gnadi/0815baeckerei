@@ -23,6 +23,9 @@ merkeSprache(sprache)
 let seite: ReactNode
 let basis = ''
 if (ziel.art === 'baeckerei') {
+  // Die Seite der Bäckerei schon anfragen, während der Zettel noch lädt: Firestore und die
+  // Oberfläche laden so gleichzeitig statt nacheinander (ladeBaeckereiSeite merkt sich die Antwort).
+  if (!ziel.demo) import('./services/baeckereien').then((s) => s.ladeBaeckereiSeite(ziel.slug)).catch(() => {})
   const { default: BaeckereiApp } = await import('./seiten/BaeckereiApp')
   seite = <BaeckereiApp ziel={ziel} />
   basis = ziel.basis

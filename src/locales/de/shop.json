@@ -161,7 +161,8 @@
     "zahlenKarte": "Bezahlt wird an der Tür, bar oder mit Karte."
   },
   "fuss": {
-    "plattform": "Bestellseite von <a>Semmelpost</a>"
+    "plattform": "Bestellseite von <a>Semmelpost</a>",
+    "verwaltung": "Für die Bäckerei: Anmelden"
   },
   "zeitmaschine": {
     "label": "Demo · Ablauf vorführen:",

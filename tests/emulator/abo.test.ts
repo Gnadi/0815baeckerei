@@ -130,6 +130,9 @@ describe('Abo ausführen', () => {
   it('fuehreAbosAus geht alle laufenden Abos durch', async () => {
     await mitAbo()
     expect(await fuehreAbosAus(db, am(DI_1))).toMatchObject({ angelegt: 1 })
+    // Gleich danach ist nichts mehr fällig: kein zweiter Durchlauf legt etwas an.
+    expect(await fuehreAbosAus(db, am(DI_1))).toMatchObject({ angelegt: 0, nichts: 1 })
+    expect((await db.collection('bestellungen').where('ausAbo', '==', true).get()).size).toBe(1)
   })
 })
 

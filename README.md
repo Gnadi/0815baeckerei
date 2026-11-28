@@ -134,4 +134,8 @@ scripts/       dev:local, Seed für den Emulator, Vorrendern, Schriften zuschnei
 - **Schriften** liegen zugeschnitten in `src/fonts` (Newsreader und Shantell Sans, nur Latein + deutsche Zeichen).
   Neu erzeugen mit `scripts/schriften-zuschneiden.sh`.
 - **Firebase** lädt nur auf Bäckerei-Seiten, und dort nur Firestore Lite. Motion wird schlank geladen (`LazyMotion`).
+- **Zettel:** Das Skript in `index.html` baut auf Bäckerei-Adressen schon die Verbindung zu Firestore auf, und
+  `main.tsx` fragt die Seite der Bäckerei an, während der Zettel noch lädt.
+- **Texte:** Konto und Verwaltung (gut die Hälfte aller Texte) kommen erst mit ihren Seiten (`mitTexten` in
+  `src/i18n/index.ts`); Kund:innen laden sie nie.
 - **PWA:** installierbar, offline nutzbar, mit Install- und Offline-Hinweis.

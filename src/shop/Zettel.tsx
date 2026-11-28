@@ -62,7 +62,6 @@ interface Props {
 export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDemo }: Props) {
   const { t } = useTranslation('shop')
   const { t: tc } = useTranslation('common')
-  const { t: tv } = useTranslation('verwaltung')
   const loc = useLocale()
   const e = b.einstellungen
 
@@ -160,7 +159,7 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
       <Sprachwahl />
       <p className="kleingedruckt">
         <Link to="/impressum">{t('impressum.link')}</Link>
-        {!demo && <> · <Link to="/verwaltung">{tv('fuerBaeckerei')}</Link></>}
+        {!demo && <> · <Link to="/verwaltung">{t('fuss.verwaltung')}</Link></>}
       </p>
       {demo && <Zeitmaschine aktiv={zeitId} waehle={(id) => { setZeitId(id); setTagIndex(0) }} />}
     </footer>
