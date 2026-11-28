@@ -1,0 +1,40 @@
+# Dieselben Prüfungen wie vor jedem Commit (AGENTS.md), bei jedem Push und Pull Request.
+# Nur gegen die Emulatoren (Projekt demo-semmelpost) – kein echtes Firebase-Projekt, keine Geheimnisse.
+name: Prüfen
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            functions/package-lock.json
+      # Die Firestore- und Storage-Emulatoren brauchen Java.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm ci --prefix functions
+      - name: Unit-Tests
+        run: npm test
+      - name: Typprüfung, Build, Vorrendern
+        run: npm run build
+      - name: Functions typprüfen und bündeln
+        run: npm --prefix functions run build
+      # Ohne Proxy laufen hier auch die beiden Storage-Tests, die in der Cloud-Sandbox übersprungen werden.
+      - name: Regeln und Functions gegen die Emulatoren
+        run: npm run test:emulator

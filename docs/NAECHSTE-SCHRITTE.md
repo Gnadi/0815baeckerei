@@ -1,0 +1,73 @@
+# Nächste Schritte nach Phase 6
+
+> Stand: November 2026. Phase 0–6 sind umgesetzt ([PLAN-SAAS.md](PLAN-SAAS.md), [PLAN-PHASE6.md](PLAN-PHASE6.md)).
+> Hier steht, was vor dem Start und danach noch ansteht – aus einer Recherche zu Recht und Betrieb und aus dem
+> Security- und Performance-Review. Rechtliche Punkte sind **keine Rechtsberatung**; sie zeigen, wo eine
+> Fachstelle (WKO, Datenschutzbehörde, Anwält:in) gefragt werden sollte.
+
+## 1. Vor dem Start (muss)
+
+### Recht und Datenschutz
+
+| Punkt | Warum | Wer |
+|---|---|---|
+| **Auftragsverarbeitungsvertrag (AVV)** zwischen Semmelpost und jeder Bäckerei | Die Bäckerei ist Verantwortliche für die Daten ihrer Kundschaft, Semmelpost verarbeitet sie in ihrem Auftrag. Nach Art. 28 DSGVO braucht es dafür einen Vertrag mit Mindestinhalt (Weisungen, Unterauftragsverarbeiter wie Google/Firebase und der SMTP-Dienst, Löschung, Kontrollrechte). Beim Registrieren zustimmen lassen. | Semmelpost (Vorlage prüfen lassen) |
+| **Datenschutzerklärung** für Kund:innen auf jedem Zettel, für Bäckereien auf der Plattform | Informationspflicht Art. 13 DSGVO; Firebase-Dienste (Region europe-west3), E-Mail-Versand, App Check/reCAPTCHA nennen. | Semmelpost, Bäckerei ergänzt Kontakt |
+| **Löschfristen** für Bestellungen und Abos | Heute bleiben Namen, Adressen und E-Mails unbegrenzt gespeichert. Vorschlag: Bestellungen 13 Monate nach dem Liefertag anonymisieren, gekündigte Abos nach 3 Monaten löschen – als Schritt in der Function `regelmaessig`. Die Frist sollte vorher festgelegt werden (Aufbewahrungspflichten der Bäckerei liegen in ihrer Kasse, nicht hier). | Entscheidung, dann Umsetzung |
+| **Allergene vor der Bestellung** | Beim Verkauf im Fernabsatz müssen die Pflichtangaben, darunter die Allergene, vor Abschluss des Kaufs vorliegen (Art. 14 LMIV). Der Zettel zeigt die Buchstaben je Gebäck samt Legende – das passt. Für lose Backwaren regelt Österreich die Allergeninformation in einer eigenen Verordnung; ob dort für den Online-Verkauf etwas anderes gilt, bei der WKO klären. | Klären; Bäckereien in der Verwaltung darauf hinweisen |
+| **Beleg an der Tür** | Bezahlt wird bar oder mit Karte an der Tür. Die Registrierkassen- und Belegerteilungspflicht (§§ 131b, 132a BAO) trifft die Bäckerei; die Ausnahmen (z. B. für mobilen Verkauf) stehen im Erlass des BMF. Semmelpost stellt keine Belege aus – ein Hinweis in der Verwaltung und in den Nutzungsbedingungen reicht. | Hinweis einbauen, Bäckerei klärt mit Steuerberatung |
+| **Nutzungsbedingungen** für Bäckereien | Kostenlos, ohne Gewähr für Verfügbarkeit, Pflichten der Bäckerei (Impressum, Allergene, Belege). | Semmelpost |
+
+### Einrichtung des Firebase-Projekts
+
+Steht ausführlicher in der [README](../README.md) („Sicherheit und Missbrauch“, „E-Mails“, „Logos“):
+
+1. **App Check** mit reCAPTCHA Enterprise, dann `APP_CHECK_PFLICHT=true` – nur für die Functions erzwingen.
+2. **TTL-Richtlinie** auf `drossel.ablauf`.
+3. **Authentication:** Schutz vor E-Mail-Aufzählung, Passwort-Richtlinie; Vorlagen der Auth-E-Mails auf Deutsch.
+4. **Trigger Email** mit SMTP-Dienst; für die Absenderdomain **SPF, DKIM und DMARC** einrichten – große Postfächer
+   (Gmail, Yahoo) nehmen sonst E-Mails nur noch als Spam oder gar nicht an.
+5. **Budget mit Warnung** und **Point-in-Time-Recovery** bzw. tägliche Sicherung für Firestore.
+6. **Vercel:** Wildcard-Domain `*.semmelpost.at` (Vercel-Nameserver), Umgebungsvariablen `VITE_FIREBASE_*` auch für
+   die Function `api/manifest`.
+7. Ein **echter Durchlauf** gegen ein Testprojekt: Logo über die Oberfläche hochladen (in der Cloud-Sandbox nicht
+   prüfbar, siehe AGENTS.md), Firestore-Trigger `seiteSpiegeln`, geplante Function `regelmaessig`.
+
+## 2. Bald nach dem Start (sollte)
+
+- **Schließtage und Betriebsurlaub.** Heute kennt der Zettel nur Liefertage je Wochentag. Eine Liste geschlossener
+  Tage (Feiertage, Urlaub) in den Einstellungen; der Zettel überspringt sie, Abos fallen an diesen Tagen mit E-Mail
+  aus (wie heute bei vollem Tag). Österreichische Feiertage könnten vorgeschlagen werden.
+- **Hinweise in der Verwaltung** zu Allergenen und Belegpflicht (siehe oben), am besten in der Bereitschafts-Liste.
+- **Fehlerüberwachung:** Logs der Functions mit Alarm bei Fehlern (Cloud Logging, Error Reporting); im Browser
+  ein einfacher Fehler-Endpunkt oder Sentry – dann aber in die CSP (`scripts/csp.mjs`) eintragen.
+- **CI** läuft mit `.github/workflows/pruefen.yml` (Unit-Tests, Build, Emulator-Tests). Als Nächstes die
+  Browser-Durchläufe aus der Entwicklung als Playwright-Tests ins Repository holen.
+
+## 3. Technische Schulden aus den Reviews (kann)
+
+| Punkt | Aufwand | Nutzen |
+|---|---|---|
+| `domMax` → `domAnimation` in Motion: Das große Paket wird nur für die gleitende Reiter-Markierung (`layoutId`) gebraucht. Mit einer CSS-Animation dafür spart der Zettel ~40 KB JS. | klein | mittel |
+| Zwei Firestore-Abfragen nacheinander beim Öffnen des Zettels (`subdomains/` → `baeckereiSeiten/`). Der Spiegel könnte zusätzlich eine Kopie unter der Adresse schreiben; beim Adresswechsel müsste sie mitziehen. | mittel | mittel (mobil ~100–200 ms) |
+| Die regelmäßige Function liest alle laufenden Abos alle 15 Minuten. Ab einigen tausend Abos: Feld `naechsterTag` speichern und nur fällige abfragen. | mittel | erst bei Wachstum |
+| Storage hat kein Mengenlimit je Bäckerei; verwaiste Logos (Abbruch zwischen Hochladen und Speichern) bleiben liegen. Aufräumen in `regelmaessig` (Dateien, die in keinem `auftritt` stehen). | klein | klein |
+| Die Drossel zählt je IP-Adresse; IPv6-Adressen wechseln leicht. Besser je /64-Präfix zählen. App Check ist der eigentliche Schutz. | klein | klein |
+
+## 4. Produkt (Ideen)
+
+- Übersicht für die Bäckerei: Bestellungen und Umsatz je Woche, beliebteste Gebäcke.
+- „Wieder bestellen“ in der Bestätigungs-E-Mail (Link mit vorausgefülltem Zettel, ohne Konto).
+- Gutscheine oder Stammkunden-Rabatt – nur, wenn es ohne Online-Zahlung bleibt.
+- Mehrere Lieferrouten je Tag (Fahrer:innen) mit eigener Tourliste.
+
+## Quellen
+
+- LMIV im Fernabsatz, Allergene vor Vertragsschluss: [IT-Recht Kanzlei – Lebensmittel online richtig kennzeichnen](https://www.it-recht-kanzlei.de/lebensmittel-online-richtig-kennzeichnen.html),
+  [IT-Recht Kanzlei – Allergenkennzeichnung](https://www.it-recht-kanzlei.de/allergenkennzeichnung-lebensmittel.html),
+  [WKO – Lebensmittelkennzeichnung](https://www.wko.at/oe/handel/lebensmittelhandel/lebensmittelkennzeichnung.pdf)
+- Auftragsverarbeitung: [e-recht24 – Auftragsverarbeitung nach DSGVO](https://www.e-recht24.de/artikel/datenschutz/10807-auftragsverarbeitung-dsgvo-fuer-webseitenbetreiber.html),
+  [ULD – Praxisreihe Auftragsverarbeitung](https://www.datenschutzzentrum.de/uploads/praxisreihe/PR3_Auftragsverarbeitung_2024.pdf),
+  [IT-Recht Kanzlei – AV-Vertrag](https://www.it-recht-kanzlei.de/av-vertrag-datendrittverarbeitung.html)
+- Registrierkasse und Belegerteilung: [BMF Findok – Erlass zur Registrierkassen- und Belegerteilungspflicht](https://findok.bmf.gv.at/findok/iwg/84/84065/84065.1.pdf),
+  [WKO Lebensmittelgewerbe – Unternehmerrecht](https://www.wko.at/gewerbe-handwerk/lebensmittelgewerbe/unternehmerrecht)
