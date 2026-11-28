@@ -37,7 +37,8 @@
     "fertigAnmelden": "Unter deiner Adresse meldest du dich noch einmal an – jede Bäckerei hat ihre eigene Anmeldung.",
     "zurVerwaltung": "Zur Verwaltung",
     "zumZettel": "Zum Zettel",
-    "schonBaeckerei": "Zu diesem Konto gehört schon eine Bäckerei:"
+    "schonBaeckerei": "Zu diesem Konto gehört schon eine Bäckerei:",
+    "wunsch": "Ihr sichert euch {{adresse}}."
   },
   "anmelden": {
     "titel": "Anmelden",

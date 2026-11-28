@@ -310,6 +310,14 @@ html[data-ziel] .vorab-zettel { display: block; max-width: 728px; height: 85vh; 
 .landing-stempel { font-size: 1rem; }
 .landing-adresse { font-size: clamp(1.3rem, 4.5vw, 1.9rem); margin: 22px 0 0; transform: rotate(-1.5deg); overflow-wrap: anywhere; }
 .landing-domain { color: var(--tusche); font-family: var(--druck); font-style: italic; }
+.adress-pruefer { margin-top: 26px; max-width: 34rem; }
+.pruefer-zeile { display: flex; gap: 10px; align-items: stretch; }
+.pruefer-zeile input { flex: 1; min-width: 0; }
+.pruefer-zeile .knopf { white-space: nowrap; }
+.pruefer-stand { min-height: 1.5em; }
+.pruefer-stand > * + * { margin-top: 10px; }
+.pruefer-vorschlaege { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+@media (max-width: 480px) { .pruefer-zeile { flex-direction: column; } }
 .landing-aktionen { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
 .knopf.gesperrt { opacity: .55; cursor: default; gap: 6px; }
 .knopf small { font-weight: 400; }

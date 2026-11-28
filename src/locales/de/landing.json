@@ -5,7 +5,6 @@
   "unterzeile": "Semmelpost ist die Bestellseite für Bäckereien, die frühmorgens zustellen. Eure Kundschaft bestellt bis zum Vorabend unter eurer eigenen Adresse – ohne Konto, bezahlt wird an der Tür.",
   "adresse": "deine-baeckerei",
   "demo": "Demo-Bäckerei ansehen",
-  "anlegen": "Bäckerei anlegen",
   "kostenlos": "kostenlos",
   "schritte": {
     "titel": "So funktioniert's",
@@ -25,5 +24,20 @@
     "text": "Nichts. Keine Grundgebühr, keine Provision pro Bestellung. Das Geld geht an der Tür direkt an euch."
   },
   "fuss": "Semmelpost · Frühstück vom Bäcker an die Haustür",
-  "anmelden": "Anmelden"
+  "anmelden": "Anmelden",
+  "pruefer": {
+    "name": "Wie heißt eure Bäckerei?",
+    "beispiel": "z. B. Backstube Kornblume",
+    "pruefen": "Adresse prüfen",
+    "laeuft": "Prüfe …",
+    "adresseLabel": "Eure Adresse",
+    "frei": "{{adresse}} ist noch frei.",
+    "sichern": "Adresse sichern",
+    "sichernHilfe": "Konto anlegen, E-Mail bestätigen, Bäckerei anlegen – die Adresse gehört euch, sobald die Bäckerei angelegt ist.",
+    "vergeben": "{{adresse}} ist leider schon vergeben.",
+    "vorschlaege": "Noch frei:",
+    "reserviert": "Diese Adresse ist für Semmelpost reserviert. Probiert einen anderen Namen.",
+    "ungueltig": "Daraus wird keine Adresse – bitte mindestens zwei Buchstaben oder Ziffern.",
+    "fehler": "Das hat nicht geklappt. Seid ihr online? Bitte nochmal versuchen."
+  }
 }

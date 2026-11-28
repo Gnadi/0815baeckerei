@@ -4,7 +4,7 @@ import { Gebaeck, KrakelFilter } from '../components/Gebaeck'
 import { Marke } from '../components/Marke'
 import { Sprachwahl } from '../components/Sprachwahl'
 import { Stempel } from '../components/Stempel'
-import { HAUPTDOMAIN } from '../lib/ziel'
+import { AdressPruefer } from './AdressPruefer'
 
 // Wird beim Build vorgerendert (src/entry-server.tsx): beim Rendern kein window, document oder Speicher.
 export default function Landing() {
@@ -27,12 +27,9 @@ export default function Landing() {
           </div>
           <h1>{t('titel')}</h1>
           <p className="unterzeile">{t('unterzeile')}</p>
-          <p className="landing-adresse hand kuli" aria-hidden>
-            {t('adresse')}<span className="landing-domain">.{HAUPTDOMAIN}</span>
-          </p>
+          <AdressPruefer />
           <div className="landing-aktionen">
-            <a className="knopf" href="/demo">{t('demo')}</a>
-            <a className="knopf leise" href="/registrieren">{t('anlegen')}</a>
+            <a className="knopf leise" href="/demo">{t('demo')}</a>
             <a className="link-knopf" href="/anmelden">{t('anmelden')}</a>
           </div>
           <div className="landing-gebaeck" aria-hidden>

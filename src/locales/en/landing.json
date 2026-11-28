@@ -5,7 +5,6 @@
   "unterzeile": "Semmelpost is the order page for bakeries that deliver early in the morning. Your customers order until the evening before at your own address – no account, payment at the door.",
   "adresse": "your-bakery",
   "demo": "See the demo bakery",
-  "anlegen": "Set up your bakery",
   "kostenlos": "free",
   "schritte": {
     "titel": "How it works",
@@ -25,5 +24,20 @@
     "text": "Nothing. No monthly fee, no commission per order. The money goes straight to you at the door."
   },
   "fuss": "Semmelpost · Breakfast from the bakery to your door",
-  "anmelden": "Sign in"
+  "anmelden": "Sign in",
+  "pruefer": {
+    "name": "What's your bakery called?",
+    "beispiel": "e.g. Backstube Kornblume",
+    "pruefen": "Check address",
+    "laeuft": "Checking …",
+    "adresseLabel": "Your address",
+    "frei": "{{adresse}} is still available.",
+    "sichern": "Claim this address",
+    "sichernHilfe": "Create an account, confirm your email, set up the bakery – the address is yours once the bakery exists.",
+    "vergeben": "Sorry, {{adresse}} is already taken.",
+    "vorschlaege": "Still available:",
+    "reserviert": "This address is reserved for Semmelpost. Try another name.",
+    "ungueltig": "That doesn't make an address – please use at least two letters or digits.",
+    "fehler": "That didn't work. Are you online? Please try again."
+  }
 }

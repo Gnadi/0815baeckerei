@@ -37,7 +37,8 @@
     "fertigAnmelden": "Sign in once more at your address – every bakery has its own sign-in.",
     "zurVerwaltung": "Go to management",
     "zumZettel": "See the slip",
-    "schonBaeckerei": "This account already has a bakery:"
+    "schonBaeckerei": "This account already has a bakery:",
+    "wunsch": "You're claiming {{adresse}}."
   },
   "anmelden": {
     "titel": "Sign in",

@@ -5,6 +5,7 @@ import { adresseFrei, baeckereiAnlegen, eigeneBaeckerei } from '../services/baec
 import { abmelden, bestaetigungSenden, fehlerCode, registrieren, setzeMailSprache } from '../services/konto'
 import { pruefeNeueBaeckerei } from '../shared/neueBaeckerei'
 import { istReserviert, istSlug, slugAus } from '../shared/subdomain'
+import { leseWunsch, vergissWunsch } from '../lib/wunsch'
 import { AnmeldeFormular } from './AnmeldeFormular'
 import { Fehler } from './Fehler'
 import { Seitenblatt } from './Seitenblatt'
@@ -88,6 +89,7 @@ export function KontoSchritt({ kopf, vorgabeEmail = '' }: { kopf?: ReactNode; vo
           <p className="schritt">{t('registrieren.schritt', { nr: 1 })}</p>
           <h1>{t('registrieren.titel')}</h1>
           <p className="unterzeile">{t('registrieren.kontoText')}</p>
+          <WunschZeile />
         </>
       )}
       <label className="feld">
@@ -108,6 +110,14 @@ export function KontoSchritt({ kopf, vorgabeEmail = '' }: { kopf?: ReactNode; vo
   )
 }
 
+/** Die auf der Startseite geprüfte Adresse, damit man sieht, wofür man sich gerade anmeldet. */
+function WunschZeile() {
+  const { t } = useTranslation('konto')
+  const [wunsch] = useState(leseWunsch)
+  if (!wunsch) return null
+  return <p className="hand kuli">{t('registrieren.wunsch', { adresse: `${wunsch.slug}.${HAUPTDOMAIN}` })}</p>
+}
+
 /** Schritt 2: E-Mail bestätigen; prüft alle paar Sekunden von selbst. */
 export function BestaetigenSchritt({ email, pruefen }: { email: string; pruefen: () => Promise<boolean> }) {
   const { t, i18n } = useTranslation('konto')
@@ -125,6 +135,7 @@ export function BestaetigenSchritt({ email, pruefen }: { email: string; pruefen:
       <p className="schritt">{t('registrieren.schritt', { nr: 2 })}</p>
       <h1>{t('registrieren.bestaetigenTitel')}</h1>
       <p className="unterzeile"><Trans t={t} i18nKey="registrieren.bestaetigenText" values={{ email }} components={{ b: <strong /> }} /></p>
+      <WunschZeile />
       {hinweis && <p className={hinweis === 'gesendet' ? 'erfolg' : 'hand kuli'}>{t(`registrieren.${hinweis}`)}</p>}
       <Fehler code={fehler} />
       <div className="knopf-reihe">
@@ -150,10 +161,12 @@ type AdressStand = 'leer' | 'pruefen' | 'frei' | 'vergeben' | 'ungueltig' | 'res
 
 function BaeckereiSchritt({ fertig }: { fertig: (slug: string) => void }) {
   const { t, i18n } = useTranslation('konto')
-  const [name, setName] = useState('')
+  // Was auf der Startseite geprüft wurde, steht schon drin (src/lib/wunsch.ts).
+  const [wunsch] = useState(leseWunsch)
+  const [name, setName] = useState(wunsch?.name ?? '')
   const [ort, setOrt] = useState('')
-  const [slug, setSlug] = useState('')
-  const [slugSelbst, setSlugSelbst] = useState(false)
+  const [slug, setSlug] = useState(wunsch?.slug ?? '')
+  const [slugSelbst, setSlugSelbst] = useState(!!wunsch && wunsch.slug !== slugAus(wunsch.name))
   const [sprache, setSprache] = useState<'de' | 'en'>(i18n.language === 'en' ? 'en' : 'de')
   const [adresse, setAdresse] = useState<AdressStand>('leer')
   const [fehler, setFehler] = useState<string | null>(null)
@@ -182,6 +195,7 @@ function BaeckereiSchritt({ fertig }: { fertig: (slug: string) => void }) {
     setLaeuft(true)
     try {
       const { slug: vergeben } = await baeckereiAnlegen(geprueft.wert)
+      vergissWunsch()
       fertig(vergeben)
     } catch (f) {
       setFehler(fehlerCode(f))
