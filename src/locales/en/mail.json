@@ -55,5 +55,6 @@
     "fortgesetzt": "your repeat order for every {{wochentag}} is running again.",
     "geaendert": "your repeat order for every {{wochentag}} has been changed. This applies from the next order that is placed.",
     "gekuendigt": "your repeat order for every {{wochentag}} is cancelled. Open orders from it that could still be changed have been cancelled."
-  }
+  },
+  "fragen": "Questions? {{kontakt}}"
 }

@@ -102,6 +102,16 @@ service cloud.firestore {
         && (n.email == '' || n.email.matches('^[^\\s@]+@[^\\s@]+[.][^\\s@]+$'));
     }
 
+    // Impressum und Kontakt: dieselben Grenzen wie GRENZEN_KONTAKT in src/shared/neueBaeckerei.ts.
+    function gueltigerKontakt(k) {
+      let felder = ['firma', 'strasse', 'plz', 'ort', 'telefon', 'email', 'uid', 'firmenbuch', 'behoerde'];
+      return k is map && k.keys().hasOnly(felder) && k.keys().hasAll(felder)
+        && text(k, 'firma', 0, 120) && text(k, 'strasse', 0, 100) && text(k, 'plz', 0, 10)
+        && text(k, 'ort', 0, 80) && text(k, 'telefon', 0, 40) && text(k, 'email', 0, 120)
+        && text(k, 'uid', 0, 20) && text(k, 'firmenbuch', 0, 40) && text(k, 'behoerde', 0, 200)
+        && (k.email == '' || k.email.matches('^[^\\s@]+@[^\\s@]+[.][^\\s@]+$'));
+    }
+
     // Dieselben Grenzen wie GRENZEN in src/shared/neueBaeckerei.ts.
     function gueltigeStammdaten(d) {
       return text(d, 'name', 2, 80)
@@ -136,10 +146,11 @@ service cloud.firestore {
       // Einstellungen „lieferung“.
       allow update: if istMitglied(resource.data)
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['name', 'ort', 'sprache', 'gruss', 'unterschrift', 'ueberUns', 'einstellungen', 'benachrichtigung'])
+             .hasOnly(['name', 'ort', 'sprache', 'gruss', 'unterschrift', 'ueberUns', 'einstellungen', 'benachrichtigung', 'kontakt'])
         && gueltigeStammdaten(request.resource.data)
-        && (!geaendert(['name', 'ort', 'sprache', 'gruss', 'unterschrift', 'ueberUns', 'benachrichtigung'])
+        && (!geaendert(['name', 'ort', 'sprache', 'gruss', 'unterschrift', 'ueberUns', 'benachrichtigung', 'kontakt'])
             || hatRecht(resource.data, 'stammdaten'))
+        && (!geaendert(['kontakt']) || gueltigerKontakt(request.resource.data.kontakt))
         && (!geaendert(['benachrichtigung']) || gueltigeBenachrichtigung(request.resource.data.benachrichtigung))
         && (!geaendert(['einstellungen'])
             || (hatRecht(resource.data, 'lieferung') && gueltigeEinstellungen(request.resource.data.einstellungen)));

@@ -1,3 +1,4 @@
+import { GRENZEN_KONTAKT, LEERER_KONTAKT, type Kontakt } from './neueBaeckerei'
 import { ALLERGENE, FORMEN, type Allergen, type Einstellungen, type GebaeckForm, type Produkt, type Wochentag } from './typen'
 
 // Aus Firestore kommt Ungetipptes. Diese Funktionen machen daraus immer etwas Gültiges:
@@ -57,4 +58,12 @@ export function bereinigeProdukt(id: string, roh: unknown): Produkt | null {
     kontingent: Math.max(0, Math.round(zahl(p.kontingent, 0))),
     allergene: texte(p.allergene).filter((a): a is Allergen => (ALLERGENE as readonly string[]).includes(a)),
   }
+}
+
+/** Kontakt und Impressum: nur Text, auf die Grenzen gekürzt; ohne Angaben null. */
+export function bereinigeKontakt(roh: unknown): Kontakt | null {
+  const k = objekt(roh)
+  const ergebnis = { ...LEERER_KONTAKT }
+  for (const [feld, max] of Object.entries(GRENZEN_KONTAKT) as [keyof Kontakt, number][]) ergebnis[feld] = text(k[feld]).trim().slice(0, max)
+  return Object.values(ergebnis).some(Boolean) ? ergebnis : null
 }

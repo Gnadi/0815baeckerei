@@ -26,6 +26,12 @@ export const DEMO_BAECKEREI: BaeckereiSeite = {
     liefergebiet: { plz: ['4020', '4040'], strassen: [] },
     vorausTage: 5,
   },
+  // Erfunden – auch Firmenbuch und UID.
+  kontakt: {
+    firma: 'Backstube Kornblume e.U.', strasse: 'Kornblumengasse 1', plz: '4020', ort: 'Linz',
+    telefon: '+43 732 000 000', email: 'hallo@kornblume.test', uid: 'ATU00000000', firmenbuch: 'FN 000000 x',
+    behoerde: 'Mitglied der Wirtschaftskammer Oberösterreich, Landesinnung der Lebensmittelgewerbe. Gewerbebehörde: Magistrat Linz.',
+  },
   produkte: [
     { id: 'semmel', name: 'Kaisersemmel', notiz: 'handgeschlagen, resch', preis: 0.6, form: 'semmel', kontingent: 160, allergene: ['A'] },
     { id: 'dinkel', name: 'Dinkelweckerl', notiz: 'mit Sonnenblumenkernen', preis: 0.9, form: 'dinkel', kontingent: 80, allergene: ['A'] },

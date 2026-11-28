@@ -4,7 +4,7 @@ import {
   imGebiet, pruefeBestellEingabe, pruefeKorb,
   type BestellAblehnung, type BestellAnsicht, type BestellStatus, type Lieferdaten,
 } from '../../src/shared/bestellung'
-import { bereinigeEinstellungen, bereinigeProdukt } from '../../src/shared/bereinigen'
+import { bereinigeEinstellungen, bereinigeKontakt, bereinigeProdukt } from '../../src/shared/bereinigen'
 import { datumKurz, locale, uhr } from '../../src/shared/format'
 import { bestellschluss, gleicherTag, naechsteLiefertage } from '../../src/shared/liefertage'
 import { bestellnummer, summen } from '../../src/shared/preise'
@@ -61,8 +61,16 @@ export interface Kontext {
   belegungRef: DocumentReference
   bestellungenBisher: number
   stueck: Record<string, number>
+  /** Telefon und E-Mail aus dem Impressum – für Rückfragen in E-Mails. */
+  kontakt: { telefon: string; email: string } | null
   /** E-Mail der Bäckerei für Benachrichtigungen, oder null. */
   melden: { an: string; sprache: 'de' | 'en' } | null
+}
+
+/** Nur Telefon und E-Mail; null, wenn beides fehlt. */
+export function kontaktFuerMails(roh: unknown): { telefon: string; email: string } | null {
+  const k = bereinigeKontakt(roh)
+  return k && (k.telefon || k.email) ? { telefon: k.telefon, email: k.email } : null
 }
 
 /** Liest Seite, Belegung und Benachrichtigung – nur lesen, damit die Transaktion danach schreiben darf. */
@@ -83,6 +91,7 @@ export async function ladeKontext(tx: Transaction, db: Firestore, baeckereiId: s
     slug: typeof seite.slug === 'string' ? seite.slug : String(b.slug ?? ''),
     name: typeof seite.name === 'string' ? seite.name : String(b.name ?? ''),
     e: bereinigeEinstellungen(seite.einstellungen),
+    kontakt: kontaktFuerMails(seite.kontakt),
     produkte: new Map(
       (Array.isArray(seite.produkte) ? seite.produkte : [])
         .map((p: DocumentData) => bereinigeProdukt(String(p?.id ?? ''), p))
@@ -167,6 +176,8 @@ export function schreibeBestellung(
     // Wer keine Erinnerung will, gilt als erinnert – so lädt erinnere() die Bestellung gar nicht erst.
     erinnert: !d.erinnern,
     ausserhalbGebiet: !imGebiet(d, k.e.liefergebiet),
+    // Für spätere E-Mails ohne Kontext (Erinnerung, Storno): wie man die Bäckerei erreicht.
+    kontakt: k.kontakt,
     sprache: b.sprache,
     zugangHash: hash(b.token),
     erstelltAm: u.jetzt ?? new Date(),
@@ -241,6 +252,7 @@ export async function bestelle(db: Firestore, roh: unknown, u: Umgebung): Promis
         kunde: { name: daten.name, email, telefon: daten.telefon },
         adresse: { strasse: daten.strasse, hausnummer: daten.hausnummer, stock: daten.stock, plz: daten.plz },
         hinweis: daten.hinweis, zeit: daten.zeit, zahlung: daten.zahlung, erinnern: daten.erinnern,
+        kontakt: k.kontakt,
         sprache, status: 'aktiv', pausiertBis: null,
         // Der zuletzt erledigte Liefertag: bis hierher gibt es nichts mehr anzulegen.
         letzterTag: tagText,
@@ -364,7 +376,7 @@ export async function storniere(
     }
     tx.update(ref, { status: 'storniert', storniertVon: von, storniertAm: jetzt })
     const tag = ausSchluessel(d.liefertag) ?? new Date()
-    tx.set(db.collection(MAIL).doc(), stornoMail({ nummer: d.nummer, baeckereiName: d.baeckereiName, sprache: d.sprache === 'en' ? 'en' : 'de', liefertag: tag, kunde: d.kunde }, von))
+    tx.set(db.collection(MAIL).doc(), stornoMail({ nummer: d.nummer, baeckereiName: d.baeckereiName, sprache: d.sprache === 'en' ? 'en' : 'de', liefertag: tag, kunde: d.kunde, kontakt: k?.kontakt ?? d.kontakt ?? null }, von))
     if (von === 'kunde' && k?.melden && u) {
       tx.set(db.collection(MAIL).doc(), baeckereiMail(k.melden.an, k.melden.sprache, 'storniert', { ...d, liefertag: tag } as Parameters<typeof baeckereiMail>[3], verwaltungsLink(u, k.slug)))
     }

@@ -1,4 +1,4 @@
-import { bereinigeEinstellungen, bereinigeProdukt } from '../shared/bereinigen'
+import { bereinigeEinstellungen, bereinigeKontakt, bereinigeProdukt } from '../shared/bereinigen'
 import type { BaeckereiSeite, Produkt } from '../shared/typen'
 
 // Was aus Firestore kommt, ist nicht getippt. Fehlende oder falsche Felder bekommen einen
@@ -20,6 +20,7 @@ export function pruefeSeite(id: string, slug: string, roh: unknown): BaeckereiSe
     unterschrift: text(d.unterschrift, text(d.name, slug)),
     ueberUns: text(d.ueberUns),
     einstellungen: bereinigeEinstellungen(d.einstellungen),
+    kontakt: bereinigeKontakt(d.kontakt),
     produkte: (Array.isArray(d.produkte) ? d.produkte : [])
       .map((p) => bereinigeProdukt(text(objekt(p).id, text(objekt(p).name)), p))
       .filter((p): p is Produkt => p !== null),

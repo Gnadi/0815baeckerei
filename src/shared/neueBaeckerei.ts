@@ -48,3 +48,30 @@ export const STANDARD_EINSTELLUNGEN: Einstellungen = {
   liefergebiet: { plz: [], strassen: [] },
   vorausTage: 4,
 }
+
+/**
+ * Kontakt und Impressum einer Bäckerei (ECG § 5): öffentlich auf /impressum und in E-Mails.
+ * Dieselben Grenzen prüft firestore.rules (gueltigerKontakt).
+ */
+export const GRENZEN_KONTAKT = {
+  firma: 120, strasse: 100, plz: 10, ort: 80, telefon: 40, email: 120, uid: 20, firmenbuch: 40, behoerde: 200,
+} as const
+
+export type Kontakt = Record<keyof typeof GRENZEN_KONTAKT, string>
+
+export const LEERER_KONTAKT: Kontakt = { firma: '', strasse: '', plz: '', ort: '', telefon: '', email: '', uid: '', firmenbuch: '', behoerde: '' }
+
+const KONTAKT_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+/** Welches Feld nicht passt, oder null. Leere Felder sind erlaubt; Pflicht ist erst beim Start. */
+export function pruefeKontakt(k: Kontakt): keyof Kontakt | null {
+  for (const [feld, max] of Object.entries(GRENZEN_KONTAKT) as [keyof Kontakt, number][]) {
+    if (typeof k[feld] !== 'string' || k[feld].length > max) return feld
+  }
+  if (k.email && !KONTAKT_EMAIL.test(k.email)) return 'email'
+  return null
+}
+
+/** Was ein Impressum mindestens braucht: wer, wo, wie erreichbar. */
+export const kontaktVollstaendig = (k: Kontakt | null) =>
+  !!k && !!k.firma.trim() && !!k.strasse.trim() && !!k.plz.trim() && !!k.ort.trim() && !!k.email.trim()

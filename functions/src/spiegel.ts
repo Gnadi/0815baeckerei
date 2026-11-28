@@ -1,5 +1,5 @@
 import type { DocumentData, Firestore } from 'firebase-admin/firestore'
-import { bereinigeEinstellungen, bereinigeProdukt } from '../../src/shared/bereinigen'
+import { bereinigeEinstellungen, bereinigeKontakt, bereinigeProdukt } from '../../src/shared/bereinigen'
 import { MAX_PRODUKTE } from '../../src/shared/pruefen'
 import type { Produkt } from '../../src/shared/typen'
 import { BAECKEREIEN } from './anlegen'
@@ -22,6 +22,7 @@ export function seiteAus(baeckerei: DocumentData, produkte: { id: string; daten:
   return {
     ...auswahl(baeckerei, TEXTE),
     einstellungen: bereinigeEinstellungen(baeckerei.einstellungen),
+    kontakt: bereinigeKontakt(baeckerei.kontakt),
     produkte: produkte
       .filter((p) => p.daten.aktiv !== false)
       .map((p) => bereinigeProdukt(p.id, p.daten))

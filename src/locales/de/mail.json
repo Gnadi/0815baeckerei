@@ -55,5 +55,6 @@
     "fortgesetzt": "dein Abo für jeden {{wochentag}} läuft wieder.",
     "geaendert": "dein Abo für jeden {{wochentag}} ist geändert. Das gilt ab der nächsten Bestellung, die angelegt wird.",
     "gekuendigt": "dein Abo für jeden {{wochentag}} ist gekündigt. Offene Bestellungen daraus, die noch zu ändern waren, sind storniert."
-  }
+  },
+  "fragen": "Fragen? {{kontakt}}"
 }

@@ -249,5 +249,17 @@
       "eingabe-ungueltig": "The date doesn't work – at most one year ahead.",
       "nicht-gefunden": "This repeat order doesn't exist."
     }
+  },
+  "impressum": {
+    "titel": "Legal notice",
+    "link": "Legal notice",
+    "firma": "Operator",
+    "anschrift": "Address",
+    "kontakt": "Contact",
+    "uid": "VAT no.",
+    "firmenbuch": "Company register",
+    "behoerde": "Chamber and authority",
+    "fehlt": "The bakery hasn't filled in its legal notice yet.",
+    "plattform": "Semmelpost provides this order page; the bakery is responsible for its products and delivery."
   }
 }

@@ -29,6 +29,7 @@ const mitNeuemSchluessel = (d: DocumentData, token: string) =>
 const kundeAus = (d: DocumentData) => ({
   baeckereiName: String(d.baeckereiName ?? ''), sprache: (d.sprache === 'en' ? 'en' : 'de') as 'de' | 'en',
   kunde: { name: String(d.kunde?.name ?? ''), email: String(d.kunde?.email ?? '') }, wochentag: Number(d.wochentag),
+  kontakt: d.kontakt ?? null,
 })
 
 async function kommende(db: Firestore, id: string, heute: string) {
@@ -187,7 +188,7 @@ export async function fuehreAboAus(db: Firestore, id: string, u: Umgebung): Prom
       tag, korb, daten, sprache: d.sprache === 'en' ? 'en' : 'de', token: (u.token ?? neuerSchluessel)(),
       abo: { id, token: aboToken, neu: false, gekuerzt },
     })
-    tx.update(ref, { letzterTag: tagText, zugangHashes: mitNeuemSchluessel(d, aboToken), ...status })
+    tx.update(ref, { letzterTag: tagText, zugangHashes: mitNeuemSchluessel(d, aboToken), kontakt: k.kontakt, ...status })
     return gekuerzt ? 'gekuerzt' : 'angelegt'
   })
 }

@@ -158,7 +158,10 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
         <Trans t={t} i18nKey="fuss.plattform" components={{ a: <a href={typeof window === 'undefined' ? '/' : plattformUrl(window.location)} /> }} />
       </p>
       <Sprachwahl />
-      {!demo && <p className="kleingedruckt"><Link to="/verwaltung">{tv('fuerBaeckerei')}</Link></p>}
+      <p className="kleingedruckt">
+        <Link to="/impressum">{t('impressum.link')}</Link>
+        {!demo && <> · <Link to="/verwaltung">{tv('fuerBaeckerei')}</Link></>}
+      </p>
       {demo && <Zeitmaschine aktiv={zeitId} waehle={(id) => { setZeitId(id); setTagIndex(0) }} />}
     </footer>
   )

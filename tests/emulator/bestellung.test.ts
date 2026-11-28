@@ -195,6 +195,25 @@ describe('Benachrichtigung der Bäckerei', () => {
   })
 })
 
+describe('Kontakt der Bäckerei in E-Mails', () => {
+  it('Antworten gehen an die Bäckerei, und die E-Mail nennt Telefon und Adresse', async () => {
+    await db.doc(`baeckereiSeiten/${baeckereiId}`).update({ kontakt: { firma: 'Kornblume e.U.', telefon: '+43 732 000', email: 'hallo@kornblume.test' } })
+    const e = await bestelle(db, eingabe({ semmel: 1 }), am(FREITAG_VORMITTAG))
+    if (!e.ok) throw new Error(e.grund)
+    const mail = (await db.collection('mail').where('to', '==', 'anna@beispiel.at').get()).docs[0].data()
+    expect(mail.replyTo).toBe('hallo@kornblume.test')
+    expect(mail.message.text).toContain('Fragen? +43 732 000 · hallo@kornblume.test')
+    await storniere(db, e.id, { token: e.token }, FREITAG_VORMITTAG)
+    const storno = (await db.collection('mail').where('to', '==', 'anna@beispiel.at').get()).docs.map((d) => d.data()).find((m) => m.message.subject.startsWith('Storniert'))
+    expect(storno?.replyTo).toBe('hallo@kornblume.test')
+  })
+  it('ohne Kontakt kein replyTo', async () => {
+    await bestelle(db, eingabe({ semmel: 1 }), am(FREITAG_VORMITTAG))
+    const mail = (await db.collection('mail').where('to', '==', 'anna@beispiel.at').get()).docs[0].data()
+    expect(mail).not.toHaveProperty('replyTo')
+  })
+})
+
 describe('aendere', () => {
   it('tauscht Mengen, Fenster und Notiz und rechnet die Belegung um', async () => {
     const e = await bestelle(db, eingabe({ semmel: 4 }), am(FREITAG_VORMITTAG))

@@ -102,6 +102,17 @@ describe('baeckereien', () => {
     const { kapazitaet: _k, ...ohneKapazitaet } = EINSTELLUNGEN
     await assertFails(updateDoc(doc(inhaber(), 'baeckereien/b1'), { einstellungen: ohneKapazitaet }))
   })
+  it('Impressum: nur vollständig und mit gültiger E-Mail', async () => {
+    const k = { firma: 'Kornblume e.U.', strasse: 'Gasse 1', plz: '4020', ort: 'Linz', telefon: '', email: 'hallo@kornblume.test', uid: '', firmenbuch: '', behoerde: '' }
+    await assertSucceeds(updateDoc(doc(inhaber(), 'baeckereien/b1'), { kontakt: k }))
+    await assertFails(updateDoc(doc(inhaber(), 'baeckereien/b1'), { kontakt: { ...k, email: 'kaputt' } }))
+    await assertFails(updateDoc(doc(inhaber(), 'baeckereien/b1'), { kontakt: { ...k, firma: 'x'.repeat(121) } }))
+    const { uid: _u, ...ohneUid } = k
+    await assertFails(updateDoc(doc(inhaber(), 'baeckereien/b1'), { kontakt: ohneUid }))
+    await assertFails(updateDoc(doc(inhaber(), 'baeckereien/b1'), { kontakt: { ...k, geheim: 'x' } }))
+    // Mit echter Änderung: Dieselben Daten noch einmal zu schreiben, ändert nichts und ist erlaubt.
+    await assertFails(updateDoc(doc(env.authenticatedContext('helfer').firestore(), 'baeckereien/b1'), { kontakt: { ...k, telefon: '0732 1' } }))
+  })
   it('Mitglieder stellen die Benachrichtigung ein, aber nur gültig', async () => {
     await assertSucceeds(updateDoc(doc(inhaber(), 'baeckereien/b1'), { benachrichtigung: { email: 'backstube@kornblume.test', bestellungen: true } }))
     await assertSucceeds(updateDoc(doc(inhaber(), 'baeckereien/b1'), { benachrichtigung: { email: '', bestellungen: false } }))

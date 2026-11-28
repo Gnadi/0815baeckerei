@@ -42,7 +42,8 @@
     "gebiet": "Liefergebiet eingetragen",
     "tage": "Liefertage und Lieferfenster festgelegt",
     "alles": "Alles da – deine Kundschaft kann den Zettel ausfüllen.",
-    "hinweis": "Bestellungen siehst du unter „Bestellungen“; Bestätigungen gehen per E-Mail an die Kundschaft."
+    "hinweis": "Bestellungen siehst du unter „Bestellungen“; Bestätigungen gehen per E-Mail an die Kundschaft.",
+    "impressum": "Impressum ausgefüllt"
   },
   "gespeichert": "Gespeichert – der Zettel ist in ein paar Sekunden aktuell.",
   "sortiment": {
@@ -194,5 +195,20 @@
   "rolle": {
     "inhaber": "Inhaber:in",
     "mitarbeit": "Mitarbeit"
+  },
+  "kontakt": {
+    "titel": "Kontakt und Impressum",
+    "hilfe": "Steht im Impressum eures Zettels und in den E-Mails an eure Kundschaft; Antworten auf diese E-Mails gehen an eure E-Mail-Adresse. Pflicht für das Impressum: Firmenwortlaut, Anschrift und E-Mail.",
+    "firma": "Firmenwortlaut bzw. Name",
+    "strasse": "Straße und Hausnummer",
+    "plz": "PLZ",
+    "ort": "Ort",
+    "telefon": "Telefon",
+    "email": "E-Mail",
+    "uid": "UID-Nummer (falls vorhanden)",
+    "firmenbuch": "Firmenbuchnummer (falls eingetragen)",
+    "behoerde": "Kammer, Gewerbebehörde, Aufsicht",
+    "behoerdeBeispiel": "z. B. Mitglied der WKO Oberösterreich, Gewerbebehörde: Magistrat Linz",
+    "ungueltig": "Bitte prüfe das Feld „{{feld}}“."
   }
 }

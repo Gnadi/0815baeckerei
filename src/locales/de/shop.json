@@ -249,5 +249,17 @@
       "eingabe-ungueltig": "Das Datum passt nicht – höchstens ein Jahr im Voraus.",
       "nicht-gefunden": "Dieses Abo gibt es nicht."
     }
+  },
+  "impressum": {
+    "titel": "Impressum",
+    "link": "Impressum",
+    "firma": "Betreiber:in",
+    "anschrift": "Anschrift",
+    "kontakt": "Kontakt",
+    "uid": "UID",
+    "firmenbuch": "Firmenbuch",
+    "behoerde": "Kammer und Behörde",
+    "fehlt": "Die Bäckerei hat ihr Impressum noch nicht ausgefüllt.",
+    "plattform": "Die Bestellseite stellt Semmelpost zur Verfügung; für Angebot und Lieferung ist die Bäckerei verantwortlich."
   }
 }

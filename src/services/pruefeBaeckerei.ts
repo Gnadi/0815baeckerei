@@ -1,5 +1,6 @@
 import type { Benachrichtigung } from '../shared/bestellung'
 import type { Mitgliedschaft } from '../shared/rechte'
+import type { Kontakt } from '../shared/neueBaeckerei'
 import type { Einstellungen } from '../shared/typen'
 
 // Die Stammdaten einer Bäckerei aus `baeckereien/{id}`, wie die Verwaltung sie zeigt.
@@ -20,6 +21,7 @@ export interface VerwalteteBaeckerei {
   stammdaten: Stammdaten
   einstellungen: Einstellungen
   benachrichtigung: Benachrichtigung
+  kontakt: Kontakt
   /** Rolle und Rechte des angemeldeten Kontos bei dieser Bäckerei. */
   mitgliedschaft: Mitgliedschaft
   /** Produkte, die gerade auf dem Zettel stehen (aus der öffentlichen Seite). */

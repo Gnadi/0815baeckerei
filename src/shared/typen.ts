@@ -1,3 +1,5 @@
+import type { Kontakt } from './neueBaeckerei'
+
 // Datenformen, die Browser und Cloud Functions gemeinsam nutzen.
 // Dieser Ordner importiert nichts aus React, Firebase oder dem Browser.
 
@@ -72,6 +74,8 @@ export interface BaeckereiSeite {
   ueberUns: string
   einstellungen: Einstellungen
   produkte: Produkt[]
+  /** Impressum und Kontakt, oder null, solange nichts eingetragen ist. */
+  kontakt: Kontakt | null
 }
 
 export type Warenkorb = Record<string, number>

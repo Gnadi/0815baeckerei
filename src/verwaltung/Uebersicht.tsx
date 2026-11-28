@@ -3,12 +3,12 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Fehler } from '../konto/Fehler'
 import { adresseVon } from '../lib/ziel'
-import { speichereBenachrichtigung, speichereStammdaten } from '../services/baeckereien'
+import { speichereBenachrichtigung, speichereKontakt, speichereStammdaten } from '../services/baeckereien'
 import { fehlerCode } from '../services/konto'
 import type { Stammdaten, VerwalteteBaeckerei } from '../services/pruefeBaeckerei'
 import type { Benachrichtigung } from '../shared/bestellung'
 import { Haken } from '../components/Kreis'
-import { GRENZEN } from '../shared/neueBaeckerei'
+import { GRENZEN, GRENZEN_KONTAKT, kontaktVollstaendig, pruefeKontakt, type Kontakt } from '../shared/neueBaeckerei'
 import { darf } from '../shared/rechte'
 
 interface Props {
@@ -23,6 +23,7 @@ export function Uebersicht({ b, aendere }: Props) {
     { ok: b.produktAnzahl > 0, text: t('bereit.sortiment'), zu: '/verwaltung/sortiment' },
     { ok: e.liefertage.length > 0 && e.zeitfenster.length > 0, text: t('bereit.tage'), zu: '/verwaltung/lieferung' },
     { ok: e.liefergebiet.plz.length > 0 || e.liefergebiet.strassen.length > 0, text: t('bereit.gebiet'), zu: '/verwaltung/lieferung' },
+    { ok: kontaktVollstaendig(b.kontakt), text: t('bereit.impressum'), zu: '/verwaltung#kontakt' },
   ]
   const alles = punkte.every((p) => p.ok)
 
@@ -52,6 +53,7 @@ export function Uebersicht({ b, aendere }: Props) {
         <>
           <BenachrichtigungFormular b={b} gespeichert={(n) => aendere({ benachrichtigung: n })} />
           <StammdatenFormular b={b} gespeichert={(s) => aendere({ stammdaten: s })} />
+          <KontaktFormular b={b} gespeichert={(k) => aendere({ kontakt: k })} />
         </>
       )}
     </>
@@ -171,6 +173,70 @@ function BenachrichtigungFormular({ b, gespeichert }: { b: VerwalteteBaeckerei; 
       {stand === 'gespeichert' && <p className="erfolg" role="status">{t('gespeichert')}</p>}
       <div className="knopf-reihe">
         <button type="submit" className="knopf" disabled={stand === 'laeuft'}>{t('benachrichtigung.speichern')}</button>
+      </div>
+    </form>
+  )
+}
+
+const KONTAKT_FELDER: { feld: keyof Kontakt; breit?: boolean; typ?: string; auto?: string }[] = [
+  { feld: 'firma', breit: true, auto: 'organization' },
+  { feld: 'strasse', breit: true, auto: 'street-address' },
+  { feld: 'plz', auto: 'postal-code' },
+  { feld: 'ort', auto: 'address-level2' },
+  { feld: 'telefon', typ: 'tel', auto: 'tel' },
+  { feld: 'email', typ: 'email', auto: 'email' },
+  { feld: 'uid' },
+  { feld: 'firmenbuch' },
+]
+
+/** Kontakt und Impressum (ECG § 5): öffentlich auf /impressum und in E-Mails an die Kundschaft. */
+function KontaktFormular({ b, gespeichert }: { b: VerwalteteBaeckerei; gespeichert: (k: Kontakt) => void }) {
+  const { t } = useTranslation('verwaltung')
+  const [k, setK] = useState<Kontakt>(b.kontakt)
+  const [fehler, setFehler] = useState<string | null>(null)
+  const [stand, setStand] = useState<'bereit' | 'laeuft' | 'gespeichert'>('bereit')
+  const setze = (feld: keyof Kontakt, wert: string) => { setK((alt) => ({ ...alt, [feld]: wert })); setStand('bereit') }
+
+  const absenden = async (e: FormEvent) => {
+    e.preventDefault()
+    setFehler(null)
+    const sauber = Object.fromEntries(Object.entries(k).map(([f, v]) => [f, v.trim()])) as Kontakt
+    const feld = pruefeKontakt(sauber)
+    if (feld) return setFehler(feld)
+    setStand('laeuft')
+    try {
+      await speichereKontakt(b.id, sauber)
+      setK(sauber)
+      gespeichert(sauber)
+      setStand('gespeichert')
+    } catch (f) {
+      setFehler(fehlerCode(f))
+      setStand('bereit')
+    }
+  }
+
+  return (
+    <form id="kontakt" className="verwaltung-abschnitt" onSubmit={absenden}>
+      <h2>{t('kontakt.titel')}</h2>
+      <p className="feld-hilfe">{t('kontakt.hilfe')}</p>
+      <div className="kontakt-raster">
+        {KONTAKT_FELDER.map(({ feld, breit, typ, auto }) => (
+          <label key={feld} className={`feld ${breit ? 'ganz' : ''}`}>
+            <span>{t(`kontakt.${feld}`)}</span>
+            <input type={typ ?? 'text'} autoComplete={auto ?? 'off'} maxLength={GRENZEN_KONTAKT[feld]} value={k[feld]} onChange={(e) => setze(feld, e.target.value)} />
+          </label>
+        ))}
+        <label className="feld ganz">
+          <span>{t('kontakt.behoerde')}</span>
+          <textarea rows={2} maxLength={GRENZEN_KONTAKT.behoerde} value={k.behoerde} onChange={(e) => setze('behoerde', e.target.value)} placeholder={t('kontakt.behoerdeBeispiel')} />
+        </label>
+      </div>
+      {fehler && (fehler in GRENZEN_KONTAKT
+        ? <p className="fehlermeldung" role="alert">{t('kontakt.ungueltig', { feld: t(`kontakt.${fehler}`) })}</p>
+        : <Fehler code={fehler} />)}
+      {stand === 'gespeichert' && <p className="erfolg" role="status">{t('gespeichert')}</p>}
+      <div className="knopf-reihe">
+        <button type="submit" className="knopf" disabled={stand === 'laeuft'}>{t('stammdaten.speichern')}</button>
       </div>
     </form>
   )

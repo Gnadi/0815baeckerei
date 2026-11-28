@@ -1,7 +1,7 @@
 import { doc, firestore, getDoc, updateDoc } from '../config/firestore'
-import { bereinigeEinstellungen } from '../shared/bereinigen'
+import { bereinigeEinstellungen, bereinigeKontakt } from '../shared/bereinigen'
 import { kontoBaeckereien, mitgliedschaftAus } from '../shared/rechte'
-import type { NeueBaeckerei } from '../shared/neueBaeckerei'
+import { LEERER_KONTAKT, type Kontakt, type NeueBaeckerei } from '../shared/neueBaeckerei'
 import type { BaeckereiSeite } from '../shared/typen'
 import { pruefeSeite } from './pruefeSeite'
 import type { Benachrichtigung } from '../shared/bestellung'
@@ -64,7 +64,7 @@ export async function ladeVerwaltung(slug: string, uid: string): Promise<Verwalt
     const produkte = seite.exists() && Array.isArray(seite.data().produkte) ? seite.data().produkte.length : 0
     const mitgliedschaft = mitgliedschaftAus(d, uid)
     if (!mitgliedschaft) return { art: 'fremd' }
-    return { art: 'da', baeckerei: { id, slug, stammdaten: pruefeStammdaten(d), einstellungen: bereinigeEinstellungen(d.einstellungen), benachrichtigung: pruefeBenachrichtigung(d.benachrichtigung), mitgliedschaft, produktAnzahl: produkte } }
+    return { art: 'da', baeckerei: { id, slug, stammdaten: pruefeStammdaten(d), einstellungen: bereinigeEinstellungen(d.einstellungen), benachrichtigung: pruefeBenachrichtigung(d.benachrichtigung), kontakt: bereinigeKontakt(d.kontakt) ?? LEERER_KONTAKT, mitgliedschaft, produktAnzahl: produkte } }
   } catch (fehler) {
     if ((fehler as { code?: string }).code === 'permission-denied') return { art: 'fremd' }
     throw fehler
@@ -77,4 +77,9 @@ export async function speichereStammdaten(id: string, s: Stammdaten): Promise<vo
 
 export async function speichereBenachrichtigung(id: string, b: Benachrichtigung): Promise<void> {
   await updateDoc(doc(firestore(), 'baeckereien', id), { benachrichtigung: { email: b.email.trim(), bestellungen: b.bestellungen } })
+}
+
+export async function speichereKontakt(id: string, k: Kontakt): Promise<void> {
+  const sauber = Object.fromEntries(Object.entries(k).map(([f, v]) => [f, v.trim()])) as Kontakt
+  await updateDoc(doc(firestore(), 'baeckereien', id), { kontakt: sauber })
 }

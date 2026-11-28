@@ -99,8 +99,14 @@ describe('spiegeleSeite', () => {
 describe('seiteAus', () => {
   it('lässt fehlende Texte weg und macht Einstellungen gültig', () => {
     const s = seiteAus({ name: 'X', mitglieder: { u: 'inhaber' } }, [])
-    expect(Object.keys(s).sort()).toEqual(['einstellungen', 'name', 'produkte'])
+    expect(Object.keys(s).sort()).toEqual(['einstellungen', 'kontakt', 'name', 'produkte'])
     expect(s.einstellungen.kapazitaet).toBe(40)
+  })
+  it('veröffentlicht das Impressum gekürzt, ohne Angaben als null', () => {
+    expect(seiteAus({ name: 'X' }, []).kontakt).toBeNull()
+    expect(seiteAus({ name: 'X', kontakt: { firma: ' Kornblume ', email: 'a@b.at', geheim: 'nein' } }, []).kontakt).toEqual({
+      firma: 'Kornblume', strasse: '', plz: '', ort: '', telefon: '', email: 'a@b.at', uid: '', firmenbuch: '', behoerde: '',
+    })
   })
   it('lässt kaputte Produkte und Bereiche weg', () => {
     const s = seiteAus({ name: 'X', einstellungen: { zeitfenster: ['7:00', 'nie'] } }, [

@@ -30,12 +30,29 @@ export interface MailBestellung {
   gesamt: number
   zahlung: 'bar' | 'karte'
   ausserhalbGebiet: boolean
+  kontakt?: MailKontakt | null
+}
+
+/** Wie die Kundschaft die Bäckerei erreicht – aus ihrem Impressum. */
+export interface MailKontakt {
+  telefon: string
+  email: string
 }
 
 interface Mail {
   to: string
+  /** Antworten gehen an die Bäckerei, nicht an den Absender von Semmelpost. */
+  replyTo?: string
   message: { subject: string; text: string; html: string }
 }
+
+/** „Fragen? +43 … · hallo@…“ – nur, wenn die Bäckerei etwas eingetragen hat. */
+function fragen(t: Texte, kontakt?: MailKontakt | null): string[] {
+  const teile = [kontakt?.telefon, kontakt?.email].filter(Boolean)
+  return teile.length ? [ersetze(t.fragen, { kontakt: teile.join(' · ') })] : []
+}
+
+const mitAntwort = (m: Mail, kontakt?: MailKontakt | null): Mail => (kontakt?.email ? { ...m, replyTo: kontakt.email } : m)
 
 /** Ein Absatz pro Zeile; im HTML wird alles Eingegebene maskiert. */
 function zusammensetzen(to: string, betreff: string, zeilen: (string | { link: string })[]): Mail {
@@ -73,7 +90,7 @@ export function bestaetigungsMail(
   const aboTeil = abo
     ? [...(abo.gekuerzt ? [t.abo.gekuerzt] : []), art === 'neu' ? ersetze(t.abo.bestaetigung, { ...w, wochentag: wochentag(b.liefertag, loc) }) : t.abo.verwalten, { link: abo.link }]
     : []
-  return zusammensetzen(b.kunde.email, ersetze(betreff, w), [
+  return mitAntwort(zusammensetzen(b.kunde.email, ersetze(betreff, w), [
     ersetze(t.bestaetigung.hallo, w),
     ersetze(danke, w),
     positionen,
@@ -84,15 +101,16 @@ export function bestaetigungsMail(
     ersetze(t.bestaetigung.link, w),
     { link },
     ...aboTeil,
+    ...fragen(t, b.kontakt),
     ersetze(t.fuss, w),
-  ])
+  ]), b.kontakt)
 }
 
 type AboMailArt = 'pausiert' | 'fortgesetzt' | 'geaendert' | 'gekuendigt' | 'ausgefallen'
 
 /** Nachrichten rund ums Abo: Bestätigung einer Aktion oder „diesmal ausverkauft“. */
 export function aboMail(
-  a: { baeckereiName: string; sprache: 'de' | 'en'; kunde: { name: string; email: string }; wochentag: number },
+  a: { baeckereiName: string; sprache: 'de' | 'en'; kunde: { name: string; email: string }; wochentag: number; kontakt?: MailKontakt | null },
   art: AboMailArt, werte: { tag?: Date; bis?: Date; link?: string },
 ): Mail {
   const t = TEXTE[a.sprache]
@@ -104,38 +122,41 @@ export function aboMail(
     tag: werte.tag ? datumLang(werte.tag, loc) : '', bis: werte.bis ? datumKurz(werte.bis, loc) : '',
   }
   const betreff = art === 'ausgefallen' ? t.abo.ausgefallenBetreff : t.abo.betreff
-  return zusammensetzen(a.kunde.email, ersetze(betreff, w), [
+  return mitAntwort(zusammensetzen(a.kunde.email, ersetze(betreff, w), [
     ersetze(t.bestaetigung.hallo, w),
     ersetze(t.abo[art], w),
     ...(werte.link ? [t.abo.verwalten, { link: werte.link }] : []),
+    ...fragen(t, a.kontakt),
     ersetze(t.fuss, w),
-  ])
+  ]), a.kontakt)
 }
 
-export function stornoMail(b: Pick<MailBestellung, 'nummer' | 'baeckereiName' | 'sprache' | 'liefertag' | 'kunde'>, von: 'kunde' | 'baeckerei'): Mail {
+export function stornoMail(b: Pick<MailBestellung, 'nummer' | 'baeckereiName' | 'sprache' | 'liefertag' | 'kunde' | 'kontakt'>, von: 'kunde' | 'baeckerei'): Mail {
   const t = TEXTE[b.sprache]
   const w = { baeckerei: b.baeckereiName, tag: datumLang(b.liefertag, locale(b.sprache)), nummer: b.nummer, name: b.kunde.name }
-  return zusammensetzen(b.kunde.email, ersetze(t.storno.betreff, w), [
+  return mitAntwort(zusammensetzen(b.kunde.email, ersetze(t.storno.betreff, w), [
     ersetze(t.bestaetigung.hallo, w),
     ersetze(von === 'kunde' ? t.storno.kunde : t.storno.baeckerei, w),
+    ...fragen(t, b.kontakt),
     ersetze(t.fuss, w),
-  ])
+  ]), b.kontakt)
 }
 
 /** Am Vorabend: „morgen kommt dein Frühstück“. Ohne Link – ändern geht dann nicht mehr. */
-export function erinnerungsMail(b: Pick<MailBestellung, 'baeckereiName' | 'sprache' | 'liefertag' | 'zeit' | 'kunde' | 'positionen' | 'gesamt' | 'zahlung' | 'adresse' | 'nummer'>): Mail {
+export function erinnerungsMail(b: Pick<MailBestellung, 'baeckereiName' | 'sprache' | 'liefertag' | 'zeit' | 'kunde' | 'positionen' | 'gesamt' | 'zahlung' | 'adresse' | 'nummer' | 'kontakt'>): Mail {
   const t = TEXTE[b.sprache]
   const loc = locale(b.sprache)
   const w = { baeckerei: b.baeckereiName, tag: datumLang(b.liefertag, loc), zeit: b.zeit, name: b.kunde.name, nummer: b.nummer }
-  return zusammensetzen(b.kunde.email, ersetze(t.erinnerung.betreff, w), [
+  return mitAntwort(zusammensetzen(b.kunde.email, ersetze(t.erinnerung.betreff, w), [
     ersetze(t.bestaetigung.hallo, w),
     ersetze(t.erinnerung.text, w),
     [ersetze(t.bestaetigung.positionen, w), ...b.positionen.map((p) => `${p.menge}× ${p.name}`), `${t.bestaetigung.gesamt}: ${euro(b.gesamt, loc)}`].join('\n'),
     ersetze(t.bestaetigung.zahlung, { art: t.zahlart[b.zahlung] }),
     ersetze(t.bestaetigung.adresse, { adresse: adresseText(b.adresse) }),
     t.erinnerung.abbestellen,
+    ...fragen(t, b.kontakt),
     ersetze(t.fuss, w),
-  ])
+  ]), b.kontakt)
 }
 
 /**

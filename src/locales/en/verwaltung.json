@@ -42,7 +42,8 @@
     "gebiet": "Delivery area entered",
     "tage": "Delivery days and time slots set",
     "alles": "All set – your customers can fill in the slip.",
-    "hinweis": "You’ll find orders under “Orders”; customers get confirmations by email."
+    "hinweis": "You’ll find orders under “Orders”; customers get confirmations by email.",
+    "impressum": "Legal notice filled in"
   },
   "gespeichert": "Saved – the slip updates in a few seconds.",
   "sortiment": {
@@ -194,5 +195,20 @@
   "rolle": {
     "inhaber": "Owner",
     "mitarbeit": "Staff"
+  },
+  "kontakt": {
+    "titel": "Contact and legal notice",
+    "hilfe": "Shown in the legal notice of your slip and in emails to your customers; replies to those emails go to your email address. Required for the legal notice: company name, address and email.",
+    "firma": "Company or trading name",
+    "strasse": "Street and number",
+    "plz": "Postcode",
+    "ort": "Town",
+    "telefon": "Phone",
+    "email": "Email",
+    "uid": "VAT number (if any)",
+    "firmenbuch": "Company register number (if registered)",
+    "behoerde": "Chamber, trade authority, supervision",
+    "behoerdeBeispiel": "e.g. member of the Upper Austrian Chamber of Commerce, trade authority: Linz city council",
+    "ungueltig": "Please check the field “{{feld}}”."
   }
 }
