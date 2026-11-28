@@ -5,6 +5,7 @@ import { onSchedule } from 'firebase-functions/scheduler'
 import { HttpsError, onCall, type FunctionsErrorCode } from 'firebase-functions/https'
 import { setGlobalOptions } from 'firebase-functions/options'
 import { defineString } from 'firebase-functions/params'
+import { aendereAdresse, raeumeWeiterleitungenAuf } from './adresse'
 import { legeBaeckereiAn } from './anlegen'
 import { aendereAbo, fuehreAbosAus, sieheAbo } from './abo'
 import { aendere, bestelle, erinnere, sieheBestellung, storniere } from './bestellung'
@@ -119,6 +120,8 @@ export const regelmaessig = onSchedule({ schedule: 'every 15 minutes', timeZone:
   if (abos.angelegt || abos.gekuerzt || abos.ausgefallen) console.log('Abos', abos)
   const erinnert = await erinnere(db)
   if (erinnert) console.log(`Erinnerungen verschickt: ${erinnert}`)
+  const frei = await raeumeWeiterleitungenAuf(db)
+  if (frei) console.log(`Weiterleitungen abgelaufen: ${frei}`)
 })
 
 export const aboAnsehen = onCall(async (anfrage) => {
@@ -144,6 +147,11 @@ const TEAM_CODES: Record<string, FunctionsErrorCode> = {
   'email-nicht-bestaetigt': 'failed-precondition',
   'letzte-inhaberin': 'failed-precondition',
   'nicht-gefunden': 'not-found',
+  'adresse-ungueltig': 'invalid-argument',
+  'adresse-reserviert': 'invalid-argument',
+  'adresse-vergeben': 'already-exists',
+  'gleiche-adresse': 'invalid-argument',
+  'zu-oft': 'resource-exhausted',
 }
 
 /** Wer ruft auf, aus dem geprüften Token. Ohne Anmeldung gibt es für das Team nichts. */
@@ -152,8 +160,11 @@ function anruferAus(auth: { uid: string; token: { email?: string; email_verified
   return { uid: auth.uid, email: String(auth.token.email ?? ''), bestaetigt: auth.token.email_verified === true }
 }
 
-function teamAntwort<T>(e: TeamErgebnis<T>) {
-  if (!e.ok) throw new HttpsError(TEAM_CODES[e.grund] ?? 'invalid-argument', e.grund)
+function teamAntwort<E extends TeamErgebnis | { ok: true } | { ok: false; grund: string }>(e: E) {
+  if (!e.ok) {
+    const grund = (e as { grund: string }).grund
+    throw new HttpsError(TEAM_CODES[grund] ?? 'invalid-argument', grund)
+  }
   return e
 }
 
@@ -170,3 +181,6 @@ export const einladungAnnehmen = onCall(async (a) => teamAntwort(await nimmAn(db
 export const mitgliedAendern = onCall(async (a) => teamAntwort(await aendereMitglied(db, anruferAus(a.auth), a.data)))
 export const mitgliedEntfernen = onCall(async (a) => teamAntwort(await entferneMitglied(db, anruferAus(a.auth), a.data)))
 export const einladungZurueckziehen = onCall(async (a) => teamAntwort(await zieheEinladungZurueck(db, anruferAus(a.auth), a.data)))
+
+/** Neue Adresse (nur Inhaber:innen); die alte leitet zwölf Monate weiter. */
+export const adresseAendern = onCall(async (a) => teamAntwort(await aendereAdresse(db, anruferAus(a.auth), a.data)))

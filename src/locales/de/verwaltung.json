@@ -270,5 +270,16 @@
       "zu-gross": "Das Bild ist zu groß.",
       "unlesbar": "Dieses Bild konnte nicht gelesen werden."
     }
+  },
+  "adresse": {
+    "titel": "Adresse ändern",
+    "jetzt": "Euer Zettel liegt unter",
+    "neu": "Neue Adresse",
+    "hilfe_one": "Die alte Adresse leitet danach zwölf Monate lang weiter, auch Links aus alten E-Mails. So lange kann sie niemand anderer bekommen. Noch {{count}} Wechsel in den nächsten zwölf Monaten möglich.",
+    "hilfe_other": "Die alte Adresse leitet danach zwölf Monate lang weiter, auch Links aus alten E-Mails. So lange kann sie niemand anderer bekommen. Noch {{count}} Wechsel in den nächsten zwölf Monaten möglich.",
+    "eigene": "Das ist eine frühere Adresse von euch – ihr könnt sie zurückholen.",
+    "gleich": "Das ist schon eure Adresse.",
+    "aendern": "Adresse ändern",
+    "frage": "Adresse von {{alt}} auf {{neu}} ändern?\n\nDie alte Adresse leitet zwölf Monate weiter. Flyer und Aushänge bitte erneuern. Danach meldet ihr euch unter der neuen Adresse einmal neu an."
   }
 }

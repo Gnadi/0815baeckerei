@@ -70,8 +70,10 @@ export async function aendereAbo(db: Firestore, id: unknown, token: unknown, akt
     const d = (await tx.get(ref)).data()
     if (!d || !mitAboSchluessel(d, token)) return { ok: false, grund: 'nicht-gefunden' }
     if (d.status === 'gekuendigt') return { ok: false, grund: 'gekuendigt' }
+    // Die Adresse der Bäckerei kann sich seit dem Anlegen geändert haben: Links nennen die heutige.
+    const slug = (await tx.get(db.collection(SEITEN).doc(String(d.baeckereiId)))).data()?.slug ?? d.slug
     const neuerToken = (u.token ?? neuerSchluessel)()
-    const link = `${u.url(String(d.slug))}/abo/${id}?k=${neuerToken}`
+    const link = `${u.url(String(slug))}/abo/${id}?k=${neuerToken}`
     const k = kundeAus(d)
 
     if (a.art === 'pausieren') {

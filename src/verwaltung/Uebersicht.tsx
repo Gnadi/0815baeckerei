@@ -1,9 +1,9 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Fehler } from '../konto/Fehler'
-import { adresseVon } from '../lib/ziel'
-import { speichereBenachrichtigung, speichereKontakt, speichereStammdaten } from '../services/baeckereien'
+import { adresseVon, baeckereiUrl, HAUPTDOMAIN } from '../lib/ziel'
+import { adresseFuer, aendereAdresse, speichereBenachrichtigung, speichereKontakt, speichereStammdaten } from '../services/baeckereien'
 import { mitgliedEntfernen } from '../services/team'
 import { fehlerCode } from '../services/konto'
 import type { Stammdaten, VerwalteteBaeckerei } from '../services/pruefeBaeckerei'
@@ -11,6 +11,8 @@ import type { Benachrichtigung } from '../shared/bestellung'
 import { Haken } from '../components/Kreis'
 import { GRENZEN, GRENZEN_KONTAKT, kontaktVollstaendig, pruefeKontakt, type Kontakt } from '../shared/neueBaeckerei'
 import { darf } from '../shared/rechte'
+import { ADRESS_WECHSEL } from '../shared/adresse'
+import { istReserviert, istSlug } from '../shared/subdomain'
 
 interface Props {
   b: VerwalteteBaeckerei
@@ -59,6 +61,7 @@ export function Uebersicht({ b, aendere, uid }: Props) {
           <KontaktFormular b={b} gespeichert={(k) => aendere({ kontakt: k })} />
         </>
       )}
+      {darf(b.mitgliedschaft, 'adresse') && <AdresseFormular b={b} />}
     </>
   )
 }
@@ -265,5 +268,89 @@ function Verlassen({ b, uid }: { b: VerwalteteBaeckerei; uid: string }) {
         {t('team.verlassen')}
       </button>
     </section>
+  )
+}
+
+type AdressStand = 'leer' | 'pruefen' | 'frei' | 'eigene' | 'vergeben' | 'ungueltig' | 'reserviert' | 'gleich'
+
+/**
+ * Neue Adresse für die Bäckerei (nur Inhaber:innen). Die alte leitet zwölf Monate weiter;
+ * danach geht es unter der neuen Adresse weiter – dort einmal neu anmelden, weil die
+ * Anmeldung im Browser pro Adresse gilt.
+ */
+function AdresseFormular({ b }: { b: VerwalteteBaeckerei }) {
+  const { t } = useTranslation('verwaltung')
+  const { t: tk } = useTranslation('konto')
+  const [slug, setSlug] = useState('')
+  const [stand, setStand] = useState<AdressStand>('leer')
+  const [fehler, setFehler] = useState<string | null>(null)
+  const [laeuft, setLaeuft] = useState(false)
+  const uebrig = Math.max(0, ADRESS_WECHSEL - b.adressWechsel)
+
+  useEffect(() => {
+    const s = slug.trim()
+    if (!s) return setStand('leer')
+    if (s === b.slug) return setStand('gleich')
+    if (!istSlug(s)) return setStand('ungueltig')
+    if (istReserviert(s)) return setStand('reserviert')
+    setStand('pruefen')
+    let aktiv = true
+    const zeit = setTimeout(() => {
+      adresseFuer(s, b.id).then((x) => { if (aktiv) setStand(x) }).catch(() => { if (aktiv) setStand('leer') })
+    }, 400)
+    return () => { aktiv = false; clearTimeout(zeit) }
+  }, [slug, b.slug, b.id])
+
+  const absenden = async (e: FormEvent) => {
+    e.preventDefault()
+    setFehler(null)
+    const neu = slug.trim()
+    if (!window.confirm(t('adresse.frage', { alt: adresseVon(b.slug), neu: adresseVon(neu) }))) return
+    setLaeuft(true)
+    try {
+      const vergeben = await aendereAdresse(b.id, neu)
+      window.location.assign(baeckereiUrl(vergeben, '/verwaltung', window.location))
+    } catch (f) {
+      setFehler(fehlerCode(f))
+      setLaeuft(false)
+    }
+  }
+
+  const text: Partial<Record<AdressStand, string>> = {
+    pruefen: tk('registrieren.adressePruefen'),
+    frei: tk('registrieren.adresseFrei'),
+    eigene: t('adresse.eigene'),
+    vergeben: tk('registrieren.adresseVergeben'),
+    ungueltig: tk('fehler.adresse-ungueltig'),
+    reserviert: tk('fehler.adresse-reserviert'),
+    gleich: t('adresse.gleich'),
+  }
+
+  return (
+    <form id="adresse" className="verwaltung-abschnitt" onSubmit={absenden}>
+      <h2>{t('adresse.titel')}</h2>
+      <p>{t('adresse.jetzt')} <strong className="hand kuli">{adresseVon(b.slug)}</strong></p>
+      <p className="feld-hilfe">{t('adresse.hilfe', { count: uebrig })}</p>
+      <label className="feld">
+        <span>{t('adresse.neu')}</span>
+        <span className="feld-suffix">
+          <input
+            value={slug}
+            onChange={(e) => setSlug(e.target.value.toLowerCase())}
+            disabled={uebrig === 0}
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            aria-describedby="adresse-neu-stand"
+          />
+          <span>.{HAUPTDOMAIN}</span>
+        </span>
+        <small id="adresse-neu-stand" className={`feld-hilfe adresse-${stand === 'eigene' ? 'frei' : stand}`} aria-live="polite">{text[stand] ?? ''}</small>
+      </label>
+      <Fehler code={fehler} />
+      <div className="knopf-reihe">
+        <button type="submit" className="knopf" disabled={laeuft || uebrig === 0 || (stand !== 'frei' && stand !== 'eigene')}>{t('adresse.aendern')}</button>
+      </div>
+    </form>
   )
 }

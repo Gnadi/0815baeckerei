@@ -71,7 +71,9 @@
     "schon-eine-baeckerei": "This account already has a bakery.",
     "email-nicht-bestaetigt": "Please confirm your email address first.",
     "falsche-email": "This invitation is for a different email address.",
-    "einladung-ungueltig": "This invitation is no longer valid."
+    "einladung-ungueltig": "This invitation is no longer valid.",
+    "gleiche-adresse": "This is already your address.",
+    "zu-oft": "The address has already been changed three times in the last twelve months."
   },
   "einladung": {
     "titel": "Invitation to the team",

@@ -33,6 +33,9 @@ Firestore-Abfragen oder an `functions/` zusätzlich `npm run test:emulator` und 
 - **Zeit:** Die Functions laufen in UTC. Alles, was mit Liefertagen rechnet, bekommt `wandzeit(jetzt)`
   (`src/shared/zeit.ts`), nicht `new Date()`.
 - **Links in E-Mails** kommen aus der Function-Variable `BAECKEREI_URL`, nie aus der Anfrage.
+- **Die Adresse einer Bäckerei kann sich ändern** (`functions/src/adresse.ts`). Links in E-Mails nehmen den
+  `slug` der öffentlichen Seite, nicht den in einer Bestellung oder einem Abo gespeicherten. Alte Adressen
+  leiten zwölf Monate weiter (`subdomains/{alt}.weiterleitung`, der Browser folgt in `BaeckereiApp.tsx`).
 - **Schlüssel in Links** (Bestellung, Abo) werden nur als SHA-256-Hash gespeichert und mit `gleich()` (zeitkonstant)
   verglichen. Ein Abo behält die Hashes der letzten zehn Links; jede Abo-E-Mail bringt einen neuen mit.
 - **Abo-Aktionen betreffen nur Bestellungen mit `ausAbo: true`** – die Bestellung, mit der ein Abo entstand,

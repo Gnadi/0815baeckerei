@@ -1,6 +1,8 @@
 import { doc, firestore, getDoc, updateDoc } from '../config/firestore'
 import { bereinigeEinstellungen, bereinigeKontakt } from '../shared/bereinigen'
 import { kontoBaeckereien, mitgliedschaftAus } from '../shared/rechte'
+import { istSlug } from '../shared/subdomain'
+import { wechselImJahr } from '../shared/adresse'
 import { LEERER_KONTAKT, type Kontakt, type NeueBaeckerei } from '../shared/neueBaeckerei'
 import type { BaeckereiSeite } from '../shared/typen'
 import { pruefeSeite } from './pruefeSeite'
@@ -35,15 +37,50 @@ async function holeBaeckereiSeite(slug: string): Promise<BaeckereiSeite | null> 
   return pruefeSeite(id, slug, seite.data())
 }
 
-async function baeckereiIdZu(slug: string): Promise<string | null> {
-  const adresse = await getDoc(doc(firestore(), 'subdomains', slug))
-  const id = adresse.exists() ? adresse.data().baeckereiId : null
-  return typeof id === 'string' ? id : null
+type Adresse = { baeckereiId: string | null; weiterleitung: string | null }
+
+/** `subdomains/{slug}`: zu welcher Bäckerei, und ob die Adresse nach einem Wechsel weiterleitet. */
+function adresse(slug: string): Promise<Adresse> {
+  const alt = adressCache.get(slug)
+  if (alt) return alt
+  const neu = getDoc(doc(firestore(), 'subdomains', slug)).then((a): Adresse => {
+    const d = a.exists() ? a.data() : {}
+    return {
+      baeckereiId: typeof d.baeckereiId === 'string' ? d.baeckereiId : null,
+      weiterleitung: typeof d.weiterleitung === 'string' && istSlug(d.weiterleitung) ? d.weiterleitung : null,
+    }
+  })
+  adressCache.set(slug, neu)
+  neu.catch(() => adressCache.delete(slug))
+  return neu
 }
+const adressCache = new Map<string, Promise<Adresse>>()
+
+const baeckereiIdZu = async (slug: string) => (await adresse(slug)).baeckereiId
+
+/** Die neue Adresse, wenn diese nur noch weiterleitet, sonst null. */
+export const weiterleitungVon = async (slug: string) => (await adresse(slug)).weiterleitung
 
 /** Nur ein Hinweis fürs Formular – vergeben wird die Adresse von der Function. */
 export async function adresseFrei(slug: string): Promise<boolean> {
   return !(await getDoc(doc(firestore(), 'subdomains', slug))).exists()
+}
+
+/**
+ * Wie adresseFrei, aber aus Sicht einer Bäckerei: Eine eigene frühere Adresse, die noch
+ * weiterleitet, kann sie zurückholen.
+ */
+export async function adresseFuer(slug: string, baeckereiId: string): Promise<'frei' | 'vergeben' | 'eigene'> {
+  const a = await getDoc(doc(firestore(), 'subdomains', slug))
+  if (!a.exists()) return 'frei'
+  return a.data().baeckereiId === baeckereiId && typeof a.data().weiterleitung === 'string' ? 'eigene' : 'vergeben'
+}
+
+/** Neue Adresse über die Function adresseAendern (nur Inhaber:innen). */
+export async function aendereAdresse(baeckereiId: string, slug: string): Promise<string> {
+  const { firebaseFunctions, httpsCallable } = await import('../config/functions')
+  const aendern = httpsCallable<{ baeckereiId: string; slug: string }, { slug: string }>(firebaseFunctions(), 'adresseAendern')
+  return (await aendern({ baeckereiId, slug })).data.slug
 }
 
 /** Die Bäckerei, die das angemeldete Konto gegründet hat (Inhaber:in), oder null. */
@@ -77,7 +114,7 @@ export async function ladeVerwaltung(slug: string, uid: string): Promise<Verwalt
     const produkte = seite.exists() && Array.isArray(seite.data().produkte) ? seite.data().produkte.length : 0
     const mitgliedschaft = mitgliedschaftAus(d, uid)
     if (!mitgliedschaft) return { art: 'fremd' }
-    return { art: 'da', baeckerei: { id, slug, stammdaten: pruefeStammdaten(d), einstellungen: bereinigeEinstellungen(d.einstellungen), benachrichtigung: pruefeBenachrichtigung(d.benachrichtigung), kontakt: bereinigeKontakt(d.kontakt) ?? LEERER_KONTAKT, auftritt: auftrittAus(d.auftritt), mitgliedschaft, produktAnzahl: produkte } }
+    return { art: 'da', baeckerei: { id, slug, stammdaten: pruefeStammdaten(d), einstellungen: bereinigeEinstellungen(d.einstellungen), benachrichtigung: pruefeBenachrichtigung(d.benachrichtigung), kontakt: bereinigeKontakt(d.kontakt) ?? LEERER_KONTAKT, auftritt: auftrittAus(d.auftritt), adressWechsel: wechselImJahr(d.adressWechsel, new Date()).length, mitgliedschaft, produktAnzahl: produkte } }
   } catch (fehler) {
     if ((fehler as { code?: string }).code === 'permission-denied') return { art: 'fremd' }
     throw fehler

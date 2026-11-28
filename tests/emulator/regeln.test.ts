@@ -86,6 +86,7 @@ describe('baeckereien', () => {
   it('Mitglieder, Adresse und Inhaber:in ändert der Browser nicht', async () => {
     await assertFails(updateDoc(doc(inhaber(), 'baeckereien/b1'), { mitglieder: { inhaber: 'inhaber', fremd: 'inhaber' } }))
     await assertFails(updateDoc(doc(inhaber(), 'baeckereien/b1'), { slug: 'andere' }))
+    await assertFails(updateDoc(doc(inhaber(), 'baeckereien/b1'), { adressWechsel: [] }))
     await assertFails(updateDoc(doc(inhaber(), 'baeckereien/b1'), { inhaberUid: 'fremd' }))
   })
   it('Mitglieder ändern gültige Einstellungen', async () => {

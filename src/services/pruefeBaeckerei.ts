@@ -24,6 +24,8 @@ export interface VerwalteteBaeckerei {
   kontakt: Kontakt
   /** Logo als Pfad in Storage und Akzentfarbe, wie gespeichert (nicht abgedunkelt). */
   auftritt: { logo: string | null; farbe: string | null }
+  /** Wie oft die Adresse in den letzten zwölf Monaten geändert wurde. */
+  adressWechsel: number
   /** Rolle und Rechte des angemeldeten Kontos bei dieser Bäckerei. */
   mitgliedschaft: Mitgliedschaft
   /** Produkte, die gerade auf dem Zettel stehen (aus der öffentlichen Seite). */

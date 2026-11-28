@@ -270,5 +270,16 @@
       "zu-gross": "The image is too large.",
       "unlesbar": "This image couldn't be read."
     }
+  },
+  "adresse": {
+    "titel": "Change address",
+    "jetzt": "Your order sheet is at",
+    "neu": "New address",
+    "hilfe_one": "The old address then redirects for twelve months, including links in old e-mails. Nobody else can take it during that time. {{count}} more change possible in the next twelve months.",
+    "hilfe_other": "The old address then redirects for twelve months, including links in old e-mails. Nobody else can take it during that time. {{count}} more changes possible in the next twelve months.",
+    "eigene": "This is one of your earlier addresses – you can take it back.",
+    "gleich": "This is already your address.",
+    "aendern": "Change address",
+    "frage": "Change the address from {{alt}} to {{neu}}?\n\nThe old address redirects for twelve months. Please update flyers and notices. Afterwards, sign in once more at the new address."
   }
 }

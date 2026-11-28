@@ -71,7 +71,9 @@
     "schon-eine-baeckerei": "Zu diesem Konto gehört schon eine Bäckerei.",
     "email-nicht-bestaetigt": "Bitte bestätige zuerst deine E-Mail-Adresse.",
     "falsche-email": "Diese Einladung gilt für eine andere E-Mail-Adresse.",
-    "einladung-ungueltig": "Diese Einladung gilt nicht mehr."
+    "einladung-ungueltig": "Diese Einladung gilt nicht mehr.",
+    "gleiche-adresse": "Das ist schon eure Adresse.",
+    "zu-oft": "Die Adresse wurde in den letzten zwölf Monaten schon dreimal geändert."
   },
   "einladung": {
     "titel": "Einladung ins Team",

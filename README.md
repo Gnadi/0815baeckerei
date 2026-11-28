@@ -50,6 +50,10 @@ den Bestätigungslink findest du in der Emulator-Oberfläche (http://localhost:4
 | `<slug>.semmelpost.at/impressum` | Impressum der Bäckerei |
 | `…/b/<slug>/…` | dasselbe ohne Subdomain (lokal, Vercel-Vorschauen) |
 
+Inhaber:innen können die Adresse in der Verwaltung ändern (höchstens dreimal in zwölf Monaten). Die alte
+Adresse leitet danach zwölf Monate lang mit Pfad und Schlüssel weiter und bleibt so lange für andere belegt;
+die regelmäßige Function gibt sie danach frei.
+
 Die Hauptdomain kommt aus `VITE_HAUPTDOMAIN` (Standard `semmelpost.at`). Für Subdomains braucht Vercel eine
 Wildcard-Domain `*.semmelpost.at` – das geht nur mit den Vercel-Nameservern.
 
