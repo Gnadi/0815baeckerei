@@ -96,7 +96,8 @@
     "karte": "mit Karte",
     "abo": "Jeden {{tag}} wieder so – bis ich's abbestelle.",
     "aboHilfe": "Pausieren und abbestellen über den Link in der Bestätigung, ganz ohne Konto.",
-    "merken": "Adresse auf diesem Gerät merken"
+    "merken": "Adresse auf diesem Gerät merken",
+    "erinnern": "Am Vorabend per E-Mail erinnern"
   },
   "rechnung": {
     "gebaeck": "Gebäck",
@@ -198,13 +199,19 @@
     },
     "stornieren": "Bestellung stornieren",
     "stornierenFrage": "Bestellung wirklich stornieren?",
-    "stornierbarBis": "Stornieren geht bis {{schluss}}. Ändern? Einfach stornieren und neu bestellen.",
+    "stornierbarBis": "Ändern und stornieren geht bis {{schluss}}.",
     "nichtMehr": "Stornieren geht nicht mehr – bitte melde dich direkt bei der Bäckerei.",
     "zumZettel": "Zum Zettel",
     "fehler": {
       "zu-spaet": "Der Bestellschluss ist vorbei – stornieren geht nicht mehr.",
       "nicht-gefunden": "Diese Bestellung gibt es nicht.",
       "schon-geliefert": "Die Bestellung ist schon geliefert."
-    }
+    },
+    "aendern": "Bestellung ändern",
+    "speichern": "Änderung speichern",
+    "abbrechen": "Abbrechen",
+    "geaendert": "Geändert – die Bestätigung ist per E-Mail unterwegs.",
+    "zeit": "Lieferfenster",
+    "hinweis": "Notiz für die Zustellung"
   }
 }

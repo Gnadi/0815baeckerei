@@ -9,8 +9,9 @@ import { backliste, nachTour, type VerwalteteBestellung } from '../services/prue
 import { datumKurz, datumLang, euro } from '../shared/format'
 import type { BestellStatus } from '../shared/bestellung'
 import { tagSchluessel, wandzeit } from '../shared/zeit'
+import { alsCsv, kartenAdresse, kartenLink, routenLinks } from '../lib/tour'
 
-type Ansicht = 'liste' | 'backliste' | 'packzettel'
+type Ansicht = 'liste' | 'tour' | 'backliste' | 'packzettel'
 const STATUS: Exclude<BestellStatus, 'storniert'>[] = ['neu', 'gepackt', 'geliefert']
 
 /** Liefertage von gestern bis in zwei Wochen – gestern, falls noch etwas nachzutragen ist. */
@@ -66,6 +67,16 @@ export function Bestellungen({ b }: { b: VerwalteteBaeckerei }) {
     } catch (f) { setFehler(fehlerCode(f)) }
   }
 
+  const csvSpeichern = (l: VerwalteteBestellung[], tagText: string) => {
+    const csv = alsCsv(l, t('bestellungen.spalten'), (k) => t(`bestellungen.${k}`))
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `bestellungen-${b.slug}-${tagText}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
   if (!tag) return <section className="verwaltung-abschnitt erster"><h2>{t('bestellungen.titel')}</h2><p>{t('bestellungen.keineTage')}</p></section>
 
   return (
@@ -90,12 +101,13 @@ export function Bestellungen({ b }: { b: VerwalteteBaeckerei }) {
       )}
 
       <div className="chips nicht-drucken" role="group" aria-label={t('bestellungen.ansicht')}>
-        {(['liste', 'backliste', 'packzettel'] as Ansicht[]).map((a) => (
+        {(['liste', 'tour', 'backliste', 'packzettel'] as Ansicht[]).map((a) => (
           <button key={a} type="button" className={ansicht === a ? 'aktiv' : ''} aria-pressed={ansicht === a} onClick={() => setAnsicht(a)}>
             {t(`bestellungen.ansichten.${a}`)}
           </button>
         ))}
         <button type="button" className="drucken" onClick={() => window.print()}>{t('bestellungen.drucken')}</button>
+        <button type="button" className="drucken" disabled={!liste?.length} onClick={() => liste && csvSpeichern(liste, tagSchluessel(tag))}>{t('bestellungen.csv')}</button>
       </div>
 
       <Fehler code={fehler} />
@@ -141,6 +153,36 @@ export function Bestellungen({ b }: { b: VerwalteteBaeckerei }) {
           </tbody>
           <tfoot><tr><td>{t('bestellungen.zusammen')}</td><td>{stueck}</td></tr></tfoot>
         </table>
+      )}
+
+      {liste && offen.length > 0 && ansicht === 'tour' && (
+        <div className="tour">
+          {[...new Set(offen.map((x) => x.zeit))].map((zeit) => {
+            const halte = offen.filter((x) => x.zeit === zeit)
+            return (
+              <section key={zeit} className="tour-fenster">
+                <h3>{zeit}</h3>
+                <ol className="tour-halte">
+                  {halte.map((x) => (
+                    <li key={x.id}>
+                      <strong>{x.adresse.strasse} {x.adresse.hausnummer}{x.adresse.stock && `/${x.adresse.stock}`}</strong>, {x.adresse.plz} · {x.kunde.name}
+                      {x.hinweis && <em> · „{x.hinweis}“</em>}
+                      {' '}<a className="nicht-drucken" href={kartenLink(kartenAdresse(x, b.stammdaten.ort))} target="_blank" rel="noreferrer">{t('bestellungen.karte')}</a>
+                    </li>
+                  ))}
+                </ol>
+                <p className="nicht-drucken">
+                  {routenLinks(halte.map((x) => kartenAdresse(x, b.stammdaten.ort))).map((link, i, alle) => (
+                    <a key={link} className="knopf klein leise" href={link} target="_blank" rel="noreferrer">
+                      {t('bestellungen.route')}{alle.length > 1 ? ` (${i + 1}/${alle.length})` : ''}
+                    </a>
+                  ))}
+                </p>
+              </section>
+            )
+          })}
+          <p className="feld-hilfe nicht-drucken">{t('bestellungen.tourHinweis')}</p>
+        </div>
       )}
 
       {liste && offen.length > 0 && ansicht === 'packzettel' && (

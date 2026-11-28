@@ -3,7 +3,8 @@ import { bereinigeEinstellungen } from '../shared/bereinigen'
 import type { NeueBaeckerei } from '../shared/neueBaeckerei'
 import type { BaeckereiSeite } from '../shared/typen'
 import { pruefeSeite } from './pruefeSeite'
-import { pruefeStammdaten, type Stammdaten, type VerwalteteBaeckerei } from './pruefeBaeckerei'
+import type { Benachrichtigung } from '../shared/bestellung'
+import { pruefeBenachrichtigung, pruefeStammdaten, type Stammdaten, type VerwalteteBaeckerei } from './pruefeBaeckerei'
 
 /**
  * Die öffentliche Seite einer Bäckerei zu ihrer Adresse. Zwei Einzelabrufe, keine Liste:
@@ -61,7 +62,7 @@ export async function ladeVerwaltung(slug: string, uid: string): Promise<Verwalt
     const seite = await getDoc(doc(firestore(), 'baeckereiSeiten', id))
     const produkte = seite.exists() && Array.isArray(seite.data().produkte) ? seite.data().produkte.length : 0
     const rolle = typeof d.mitglieder?.[uid] === 'string' ? d.mitglieder[uid] : 'mitglied'
-    return { art: 'da', baeckerei: { id, slug, stammdaten: pruefeStammdaten(d), einstellungen: bereinigeEinstellungen(d.einstellungen), rolle, produktAnzahl: produkte } }
+    return { art: 'da', baeckerei: { id, slug, stammdaten: pruefeStammdaten(d), einstellungen: bereinigeEinstellungen(d.einstellungen), benachrichtigung: pruefeBenachrichtigung(d.benachrichtigung), rolle, produktAnzahl: produkte } }
   } catch (fehler) {
     if ((fehler as { code?: string }).code === 'permission-denied') return { art: 'fremd' }
     throw fehler
@@ -70,4 +71,8 @@ export async function ladeVerwaltung(slug: string, uid: string): Promise<Verwalt
 
 export async function speichereStammdaten(id: string, s: Stammdaten): Promise<void> {
   await updateDoc(doc(firestore(), 'baeckereien', id), { ...s })
+}
+
+export async function speichereBenachrichtigung(id: string, b: Benachrichtigung): Promise<void> {
+  await updateDoc(doc(firestore(), 'baeckereien', id), { benachrichtigung: { email: b.email.trim(), bestellungen: b.bestellungen } })
 }

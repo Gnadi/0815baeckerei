@@ -1,11 +1,12 @@
 import { initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
 import { onDocumentWritten } from 'firebase-functions/firestore'
+import { onSchedule } from 'firebase-functions/scheduler'
 import { HttpsError, onCall, type FunctionsErrorCode } from 'firebase-functions/https'
 import { setGlobalOptions } from 'firebase-functions/options'
 import { defineString } from 'firebase-functions/params'
 import { legeBaeckereiAn } from './anlegen'
-import { bestelle, sieheBestellung, storniere } from './bestellung'
+import { aendere, bestelle, erinnere, sieheBestellung, storniere } from './bestellung'
 import { spiegeleSeite } from './spiegel'
 
 // Alle Functions in Frankfurt, nahe bei den Bäckereien. Die Firestore-Trigger müssen in der
@@ -31,7 +32,7 @@ const urlVon = (slug: string) => BAECKEREI_URL.value().replace('{slug}', slug)
 export const baeckereiAnlegen = onCall(async (anfrage) => {
   if (!anfrage.auth) throw new HttpsError('unauthenticated', 'nicht-angemeldet')
   if (anfrage.auth.token.email_verified !== true) throw new HttpsError('failed-precondition', 'email-nicht-bestaetigt')
-  const ergebnis = await legeBaeckereiAn(db, anfrage.auth.uid, anfrage.data)
+  const ergebnis = await legeBaeckereiAn(db, anfrage.auth.uid, anfrage.data, new Date(), String(anfrage.auth.token.email ?? ''))
   if (!ergebnis.ok) {
     const code = ergebnis.grund === 'adresse-vergeben' || ergebnis.grund === 'schon-eine-baeckerei' ? 'already-exists' : 'invalid-argument'
     throw new HttpsError(code, ergebnis.grund)
@@ -55,6 +56,8 @@ const BESTELL_CODES: Record<string, FunctionsErrorCode> = {
   'baeckerei-fehlt': 'not-found',
   'produkt-fehlt': 'failed-precondition',
   'tag-nicht-bestellbar': 'failed-precondition',
+  'zu-spaet': 'failed-precondition',
+  'nicht-gefunden': 'not-found',
   voll: 'resource-exhausted',
   'zu-wenig': 'resource-exhausted',
   'zu-viele-bestellungen': 'resource-exhausted',
@@ -79,7 +82,23 @@ export const bestellungAnsehen = onCall(async (anfrage) => {
 
 /** Mit dem Schlüssel aus der E-Mail (Kundschaft) oder angemeldet als Mitglied der Bäckerei. */
 export const bestellungStornieren = onCall(async (anfrage) => {
-  const e = await storniere(db, anfrage.data?.id, { token: anfrage.data?.schluessel, uid: anfrage.auth?.uid })
+  const e = await storniere(db, anfrage.data?.id, { token: anfrage.data?.schluessel, uid: anfrage.auth?.uid }, new Date(), { url: urlVon })
   if (!e.ok) throw new HttpsError(e.grund === 'nicht-gefunden' ? 'not-found' : 'failed-precondition', e.grund)
   return { ok: true }
+})
+
+/** Korb, Lieferfenster, Notiz und Erinnerung ändern – mit dem Schlüssel aus der E-Mail, bis zum Bestellschluss. */
+export const bestellungAendern = onCall(async (anfrage) => {
+  const e = await aendere(db, anfrage.data?.id, anfrage.data?.schluessel, anfrage.data?.aenderung, { url: urlVon })
+  if (!e.ok) throw new HttpsError(BESTELL_CODES[e.grund] ?? 'invalid-argument', e.grund, { produkte: e.produkte ?? [] })
+  return { ok: true }
+})
+
+/**
+ * Regelmäßige Arbeit in Wiener Zeit: Erinnerungen am Vorabend verschicken. Alle 15 Minuten,
+ * damit sie kurz nach dem Bestellschluss bzw. ab 17 Uhr ankommen.
+ */
+export const regelmaessig = onSchedule({ schedule: 'every 15 minutes', timeZone: 'Europe/Vienna' }, async () => {
+  const erinnert = await erinnere(db)
+  if (erinnert) console.log(`Erinnerungen verschickt: ${erinnert}`)
 })

@@ -116,6 +116,11 @@ export function Lieferung({ d, setze, e, wochentag, merken, setzeMerken, aboMoeg
         </label>
       )}
       <label className="ankreuzen">
+        <input type="checkbox" checked={d.erinnern} onChange={(ev) => setze('erinnern', ev.target.checked)} />
+        <Haken an={d.erinnern} />
+        <span>{t('wohin.erinnern')}</span>
+      </label>
+      <label className="ankreuzen">
         <input type="checkbox" checked={merken} onChange={(ev) => setzeMerken(ev.target.checked)} />
         <Haken an={merken} />
         <span>{t('wohin.merken')}</span>

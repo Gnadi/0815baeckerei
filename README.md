@@ -5,9 +5,10 @@ mit Hauszustellung: Jede Bäckerei bekommt ihre eigene Adresse (`kornblume.semme
 bestellt ohne Konto bis zum Bestellschluss am Vorabend und bezahlt an der Tür.
 
 - Konzept und Entscheidungen: [docs/KONZEPT.md](docs/KONZEPT.md)
-- Umsetzungsplan und Stand: [docs/PLAN-SAAS.md](docs/PLAN-SAAS.md) – **Phase 0 bis 3 sind fertig**:
-  Bäckereien registrieren sich, pflegen Sortiment und Lieferung, ihre Kundschaft bestellt ohne Konto und
-  bekommt eine Bestätigung per E-Mail; die Bäckerei sieht Bestellungen, Backliste und Packzettel.
+- Umsetzungsplan und Stand: [docs/PLAN-SAAS.md](docs/PLAN-SAAS.md) – **Phase 0 bis 4 sind fertig**:
+  Bäckereien registrieren sich, pflegen Sortiment und Lieferung, ihre Kundschaft bestellt ohne Konto,
+  ändert oder storniert per Link und wird am Vorabend erinnert; die Bäckerei bekommt E-Mails zu Bestellungen
+  und hat Bestellliste, Tour, Backliste, Packzettel und CSV-Export.
 - Hinweise für Coding-Agents: [AGENTS.md](AGENTS.md)
 
 ## Loslegen
@@ -36,9 +37,9 @@ den Bestätigungslink findest du in der Emulator-Oberfläche (http://localhost:4
 | `semmelpost.at/anmelden` | führt zur Verwaltung unter der eigenen Adresse |
 | `semmelpost.at/demo` | Demo-Bäckerei ohne Firebase, mit Zeitmaschine |
 | `<slug>.semmelpost.at/` | Frühstückszettel der Bäckerei |
-| `<slug>.semmelpost.at/bestellung/<id>?k=…` | Bestellung ansehen und stornieren (Link aus der Bestätigungs-E-Mail) |
+| `<slug>.semmelpost.at/bestellung/<id>?k=…` | Bestellung ansehen, ändern, stornieren (Link aus der Bestätigungs-E-Mail) |
 | `<slug>.semmelpost.at/verwaltung` | Anmeldung, Übersicht und Stammdaten der Bäckerei |
-| `<slug>.semmelpost.at/verwaltung/bestellungen` | Bestellungen pro Liefertag, Backliste, Packzettel zum Drucken |
+| `<slug>.semmelpost.at/verwaltung/bestellungen` | Bestellungen pro Liefertag: Liste, Tour, Backliste, Packzettel, Drucken, CSV |
 | `<slug>.semmelpost.at/verwaltung/sortiment` | Sortiment |
 | `<slug>.semmelpost.at/verwaltung/lieferung` | Liefertage, Bestellschluss, Lieferfenster, Gebiet, Gebühren |
 | `…/b/<slug>/…` | dasselbe ohne Subdomain (lokal, Vercel-Vorschauen) |
@@ -48,7 +49,8 @@ Wildcard-Domain `*.semmelpost.at` – das geht nur mit den Vercel-Nameservern.
 
 ## E-Mails (Firebase „Trigger Email“)
 
-Bestätigungen und Stornos schreiben die Functions als Dokument in die Collection `mail/`
+Bestätigungen, Änderungen, Stornos, Erinnerungen am Vorabend und Nachrichten an die Bäckerei schreiben die
+Functions als Dokument in die Collection `mail/`
 (`functions/src/mail.ts`). Verschickt werden sie von der offiziellen Firebase-Erweiterung
 **Trigger Email from Firestore** (`firebase/firestore-send-email`):
 

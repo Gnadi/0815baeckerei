@@ -15,7 +15,7 @@ export default function BaeckereiApp({ ziel }: { ziel: Extract<Ziel, { art: 'bae
       <Route path="/" element={<ShopSeite slug={ziel.slug} demo={ziel.demo} />} />
       {/* Die Demo hat keine Verwaltung: sie läuft ohne Firebase. */}
       <Route path="/verwaltung/*" element={ziel.demo ? <Navigate to="/" replace /> : <Suspense fallback={null}><Verwaltung slug={ziel.slug} /></Suspense>} />
-      <Route path="/bestellung/:id" element={ziel.demo ? <Navigate to="/" replace /> : <Suspense fallback={null}><BestellungSeite /></Suspense>} />
+      <Route path="/bestellung/:id" element={ziel.demo ? <Navigate to="/" replace /> : <Suspense fallback={null}><BestellungSeite slug={ziel.slug} /></Suspense>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )

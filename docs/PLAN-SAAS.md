@@ -1,7 +1,7 @@
 # Plan: Vom Radlbäckerin-Mockup zur Semmelpost
 
 > Stand: November 2026. Was und warum: [KONZEPT.md](KONZEPT.md). Vorbild für Architektur und Regeln ist
-> **0815memories (Kaydo)**. **Phase 0 bis 3 sind umgesetzt**, Phase 4 (Betrieb) ist als Nächstes dran.
+> **0815memories (Kaydo)**. **Phase 0 bis 4 sind umgesetzt**, Phase 5 (Abo) ist als Nächstes dran.
 
 ## 1. Ziel
 
@@ -68,7 +68,7 @@ Bewusst **anders** als Kaydo:
 | **1 · Mandanten & Login** | Registrierung in drei Schritten, Function `baeckereiAnlegen` (Adresse, Bäckerei, Konto in einer Transaktion), Trigger `seiteSpiegeln`, Regeln für Bäckereien und Konten, Anmeldung und Passwort-Reset in `/verwaltung`, Stammdaten bearbeiten | ✅ erledigt |
 | **2 · Sortiment & Einstellungen** | Verwaltung mit Reitern: Sortiment (anlegen, bearbeiten, pausieren, sortieren, Allergene), Lieferung (Liefertage, Bestellschluss, Backstube, Lieferfenster, Gebühren, Kapazität, Kartenzahlung, Liefergebiet) mit Vorschau, Bereitschafts-Check; Regeln prüfen Produkte und Einstellungen, der Spiegel bereinigt sie | ✅ erledigt |
 | **3 · Bestellen** | Function `bestellen` (prüft gegen die veröffentlichte Seite, zählt Belegung in einer Transaktion, Wiener Zeit), Bestätigungs- und Storno-E-Mails über „Trigger Email“, Seite zum Ansehen/Stornieren per Link mit Schlüssel, Verwaltung „Bestellungen“ mit Status, Backliste und Packzetteln zum Drucken | ✅ erledigt |
-| **4 · Betrieb** | Tour-Ansicht mit Karte/Navigation, Erinnerung am Vorabend, Mail an die Bäckerei bei neuen Bestellungen, Bestellungen ändern statt stornieren + neu, Export (CSV) | als Nächstes |
+| **4 · Betrieb** | Bestellungen bis zum Bestellschluss ändern (Korb, Fenster, Notiz, Erinnerung) mit Umrechnung der Belegung; E-Mail an die Bäckerei bei neuen, geänderten und stornierten Bestellungen (abschaltbar); Erinnerung am Vorabend (geplante Function alle 15 Minuten, abwählbar); Tour-Ansicht mit Google-Maps-Routen; CSV-Export | ✅ erledigt |
 | **5 · Abo** | Abos ohne Konto, Pausieren per Link, automatische Bestellungen pro Liefertag | |
 | **später** | Logo und Akzentfarbe (braucht Firebase Storage), Manifest pro Bäckerei, Adresse ändern, Mitarbeiter:innen einladen | |
 
@@ -90,4 +90,6 @@ Jede Phase endet mit `npm test`, `npm run test:emulator` und `npm run build`.
 - Echte Domain registrieren und auf Vercel mit Wildcard (`*.semmelpost.at`) einrichten – braucht Vercel-Nameserver.
 - Firebase-Projekt anlegen (Blaze-Tarif für Functions in `europe-west3`).
 - E-Mail-Versand: Firebase-Erweiterung „Trigger Email“ mit einem SMTP-Dienst einrichten (siehe README).
+- Geplante Functions (`regelmaessig`) brauchen Cloud Scheduler; im Emulator laufen sie nicht von selbst –
+  `erinnere()` ist in `tests/emulator/bestellung.test.ts` getestet.
 

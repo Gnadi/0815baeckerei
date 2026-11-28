@@ -2,7 +2,7 @@ import { deleteApp, initializeApp, type App } from 'firebase-admin/app'
 import { getFirestore, type Firestore } from 'firebase-admin/firestore'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { legeBaeckereiAn } from '../../functions/src/anlegen'
-import { bestelle, sieheBestellung, storniere } from '../../functions/src/bestellung'
+import { aendere, bestelle, erinnere, sieheBestellung, storniere } from '../../functions/src/bestellung'
 
 // Bestellungen gegen den Firestore-Emulator (npm run test:emulator). Die Zeit ist fest:
 // Freitag, 27. November 2026, 11:00 in Wien – Samstag ist noch bestellbar (Schluss Fr 18:00).
@@ -40,7 +40,7 @@ afterAll(async () => { await deleteApp(app) })
 
 beforeEach(async () => {
   await leeren()
-  const e = await legeBaeckereiAn(db, 'inhaber', { name: 'Backstube Kornblume', ort: 'Linz', slug: 'kornblume', sprache: 'de' })
+  const e = await legeBaeckereiAn(db, 'inhaber', { name: 'Backstube Kornblume', ort: 'Linz', slug: 'kornblume', sprache: 'de' }, new Date(), 'backstube@kornblume.test')
   if (!e.ok) throw new Error(e.grund)
   baeckereiId = e.baeckereiId
   await db.doc(`baeckereiSeiten/${baeckereiId}`).set({
@@ -66,8 +66,10 @@ describe('bestelle', () => {
     expect(await belegung()).toMatchObject({ bestellungen: 1, stueck: { semmel: 4, brot: 1 } })
 
     const mails = await db.collection('mail').get()
-    expect(mails.size).toBe(1)
-    const mail = mails.docs[0].data()
+    expect(mails.size).toBe(2)
+    const an = mails.docs.map((d) => d.data().to).sort()
+    expect(an).toEqual(['anna@beispiel.at', 'backstube@kornblume.test'])
+    const mail = mails.docs.map((d) => d.data()).find((m) => m.to === 'anna@beispiel.at')!
     expect(mail.to).toBe('anna@beispiel.at')
     expect(mail.message.subject).toContain('Backstube Kornblume')
     expect(mail.message.text).toContain(`https://kornblume.semmelpost.test/bestellung/${e.id}?k=${e.token}`)
@@ -161,5 +163,74 @@ describe('storniere', () => {
     if (!e.ok) throw new Error(e.grund)
     await db.doc(`bestellungen/${e.id}`).update({ status: 'geliefert' })
     expect(await storniere(db, e.id, { uid: 'inhaber' }, FREITAG_ABEND)).toEqual({ ok: false, grund: 'schon-geliefert' })
+  })
+})
+
+const mailsAn = async (to: string) => (await db.collection('mail').where('to', '==', to).get()).docs.map((d) => d.data().message.subject as string)
+
+describe('Benachrichtigung der Bäckerei', () => {
+  it('nur wenn eingeschaltet', async () => {
+    await db.doc(`baeckereien/${baeckereiId}`).update({ benachrichtigung: { email: 'backstube@kornblume.test', bestellungen: false } })
+    await bestelle(db, eingabe({ semmel: 1 }), am(FREITAG_VORMITTAG))
+    expect(await mailsAn('backstube@kornblume.test')).toEqual([])
+  })
+  it('bei Storno durch die Kundschaft, nicht bei eigenem', async () => {
+    const e = await bestelle(db, eingabe({ semmel: 1 }), am(FREITAG_VORMITTAG))
+    if (!e.ok) throw new Error(e.grund)
+    await storniere(db, e.id, { token: e.token }, FREITAG_VORMITTAG, { url: URL })
+    const f = await bestelle(db, eingabe({ semmel: 1 }, { daten: daten('b@x.at') }), am(FREITAG_VORMITTAG))
+    if (!f.ok) throw new Error(f.grund)
+    await storniere(db, f.id, { uid: 'inhaber' }, FREITAG_VORMITTAG, { url: URL })
+    const betreffe = await mailsAn('backstube@kornblume.test')
+    expect(betreffe.filter((b) => b.startsWith('Neue Bestellung'))).toHaveLength(2)
+    expect(betreffe.filter((b) => b.startsWith('Storniert'))).toHaveLength(1)
+  })
+})
+
+describe('aendere', () => {
+  it('tauscht Mengen, Fenster und Notiz und rechnet die Belegung um', async () => {
+    const e = await bestelle(db, eingabe({ semmel: 4 }), am(FREITAG_VORMITTAG))
+    if (!e.ok) throw new Error(e.grund)
+    expect(await aendere(db, e.id, e.token, { korb: { semmel: 1, brot: 2 }, zeit: '6:30', hinweis: 'Bitte läuten', erinnern: false }, am(FREITAG_VORMITTAG))).toEqual({ ok: true })
+    const b = (await db.doc(`bestellungen/${e.id}`).get()).data()!
+    expect(b).toMatchObject({ zeit: '6:30', hinweis: 'Bitte läuten', zwischensumme: 10.4, lieferung: 2, erinnern: false, erinnert: true })
+    expect(await belegung()).toMatchObject({ bestellungen: 1, stueck: { semmel: 1, brot: 2 } })
+    expect((await mailsAn('anna@beispiel.at')).some((x) => x.startsWith('Geändert'))).toBe(true)
+    expect((await mailsAn('backstube@kornblume.test')).some((x) => x.startsWith('Geändert'))).toBe(true)
+  })
+  it('die eigenen Mengen zählen beim Prüfen nicht doppelt', async () => {
+    const e = await bestelle(db, eingabe({ semmel: 5 }), am(FREITAG_VORMITTAG))
+    if (!e.ok) throw new Error(e.grund)
+    expect((await aendere(db, e.id, e.token, { korb: { semmel: 5 }, zeit: '7:00', hinweis: '' }, am(FREITAG_VORMITTAG))).ok).toBe(true)
+    expect(await aendere(db, e.id, e.token, { korb: { semmel: 6 }, zeit: '7:00', hinweis: '' }, am(FREITAG_VORMITTAG))).toEqual({ ok: false, grund: 'zu-wenig', produkte: ['semmel'] })
+  })
+  it('nur mit Schlüssel, nur bis zum Bestellschluss, nur gültige Fenster', async () => {
+    const e = await bestelle(db, eingabe({ semmel: 1 }), am(FREITAG_VORMITTAG))
+    if (!e.ok) throw new Error(e.grund)
+    const aenderung = { korb: { semmel: 2 }, zeit: '7:00', hinweis: '' }
+    expect(await aendere(db, e.id, 'falsch', aenderung, am(FREITAG_VORMITTAG))).toEqual({ ok: false, grund: 'nicht-gefunden' })
+    expect(await aendere(db, e.id, e.token, aenderung, am(FREITAG_ABEND))).toEqual({ ok: false, grund: 'zu-spaet' })
+    expect(await aendere(db, e.id, e.token, { ...aenderung, zeit: '5:00' }, am(FREITAG_VORMITTAG))).toEqual({ ok: false, grund: 'zeit-ungueltig' })
+    expect(await aendere(db, e.id, e.token, { ...aenderung, korb: {} }, am(FREITAG_VORMITTAG))).toEqual({ ok: false, grund: 'korb-leer' })
+  })
+})
+
+describe('erinnere', () => {
+  const FREITAG_16 = new Date(Date.UTC(2026, 10, 27, 15, 0)) // 16:00 Wien
+  const FREITAG_1830 = FREITAG_ABEND
+
+  it('am Vorabend nach dem Bestellschluss, einmal, nur wer es will', async () => {
+    const a = await bestelle(db, eingabe({ semmel: 1 }), am(FREITAG_VORMITTAG))
+    const b = await bestelle(db, eingabe({ semmel: 1 }, { daten: { ...daten('b@x.at'), erinnern: false } }), am(FREITAG_VORMITTAG))
+    const c = await bestelle(db, eingabe({ semmel: 1 }, { daten: daten('c@x.at') }), am(FREITAG_VORMITTAG))
+    if (!a.ok || !b.ok || !c.ok) throw new Error('Bestellung fehlgeschlagen')
+    await storniere(db, c.id, { token: c.token }, FREITAG_VORMITTAG)
+
+    expect(await erinnere(db, FREITAG_16)).toBe(0)
+    expect(await erinnere(db, FREITAG_1830)).toBe(1)
+    expect(await erinnere(db, FREITAG_1830)).toBe(0)
+    const betreffe = await mailsAn('anna@beispiel.at')
+    expect(betreffe.filter((x) => x.startsWith('Morgen früh'))).toHaveLength(1)
+    expect(await mailsAn('b@x.at')).toEqual(expect.not.arrayContaining([expect.stringMatching(/^Morgen/)]))
   })
 })

@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest'
+import { pruefeBestellung } from '../services/pruefeBestellung'
+import { alsCsv, kartenAdresse, routenLinks } from './tour'
+
+const b = (nr: string, strasse: string, hinweis = '') => pruefeBestellung(nr, {
+  nummer: nr, status: 'neu', zeit: '7:00', kunde: { name: 'Anna', email: 'a@x.at' }, adresse: { strasse, hausnummer: '3', plz: '4020' },
+  hinweis, positionen: [{ id: 's', name: 'Semmel', preis: 0.6, menge: 4 }], gesamt: 4.4, zahlung: 'bar',
+})
+
+describe('Tour', () => {
+  it('Adresse mit Ort', () => expect(kartenAdresse(b('1', 'Hauptstraße'), 'Linz')).toBe('Hauptstraße 3, 4020 Linz'))
+  it('teilt lange Touren in Etappen zu zehn Halten', () => {
+    const links = routenLinks(Array.from({ length: 12 }, (_, i) => `Gasse ${i}`))
+    expect(links).toHaveLength(2)
+    const erste = new URL(links[0]).searchParams
+    expect(erste.get('destination')).toBe('Gasse 9')
+    expect(erste.get('waypoints')?.split('|')).toHaveLength(9)
+    expect(new URL(links[1]).searchParams.get('destination')).toBe('Gasse 11')
+  })
+  it('ein Halt braucht keine Zwischenziele', () => {
+    expect(new URL(routenLinks(['A'])[0]).searchParams.has('waypoints')).toBe(false)
+  })
+})
+
+describe('CSV', () => {
+  it('Strichpunkte, BOM und maskierte Felder', () => {
+    const csv = alsCsv([b('1', 'Hauptstraße', 'Hund; bellt "laut"')], 'Nummer;Status', (k) => k)
+    expect(csv.startsWith('﻿Nummer;Status\r\n1;status.neu;7:00;Anna;')).toBe(true)
+    expect(csv).toContain('"Hund; bellt ""laut"""')
+    expect(csv).toContain('4× Semmel;4,40;zahlung.bar;;')
+  })
+})

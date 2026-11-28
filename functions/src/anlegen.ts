@@ -20,7 +20,7 @@ export type AnlegenErgebnis =
  * Registrierungen gleichzeitig dieselbe wollen. `konten/{uid}` hält ein Konto bei einer
  * Bäckerei; mehrere Bäckereien pro Konto sind (noch) nicht vorgesehen.
  */
-export async function legeBaeckereiAn(db: Firestore, uid: string, roh: unknown, jetzt = new Date()): Promise<AnlegenErgebnis> {
+export async function legeBaeckereiAn(db: Firestore, uid: string, roh: unknown, jetzt = new Date(), email = ''): Promise<AnlegenErgebnis> {
   const geprueft = pruefeNeueBaeckerei(roh)
   if (!geprueft.ok) return geprueft
   const { name, ort, slug, sprache } = geprueft.wert
@@ -45,6 +45,8 @@ export async function legeBaeckereiAn(db: Firestore, uid: string, roh: unknown, 
       unterschrift: name,
       ueberUns: '',
       einstellungen: STANDARD_EINSTELLUNGEN,
+      // Neue Bestellungen gehen anfangs an die (bestätigte) Adresse des Kontos.
+      benachrichtigung: { email, bestellungen: email !== '' },
       erstelltAm: jetzt,
     })
     tx.set(adresse, { baeckereiId: baeckerei.id, vergebenAm: jetzt })

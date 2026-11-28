@@ -22,5 +22,24 @@
     "bar": "in cash",
     "karte": "by card"
   },
-  "fuss": "This email comes from Semmelpost on behalf of {{baeckerei}}. You don't have an account with us; only the bakery receives your details."
+  "fuss": "This email comes from Semmelpost on behalf of {{baeckerei}}. You don't have an account with us; only the bakery receives your details.",
+  "aenderung": {
+    "betreff": "Changed: your order from {{baeckerei}} for {{tag}}",
+    "danke": "your order has been changed. This is what {{baeckerei}} will bring on {{tag}} from {{zeit}}:"
+  },
+  "erinnerung": {
+    "betreff": "Tomorrow morning: your breakfast from {{baeckerei}}",
+    "text": "tomorrow, {{tag}}, {{baeckerei}} will bring your breakfast to your door from {{zeit}}.",
+    "abbestellen": "You get this reminder because you ticked it when ordering."
+  },
+  "baeckerei": {
+    "neu": "New order {{nummer}} for {{tag}}",
+    "geaendert": "Changed: order {{nummer}} for {{tag}}",
+    "storniert": "Cancelled: order {{nummer}} for {{tag}}",
+    "zeile": "{{name}}, {{adresse}} – from {{zeit}}, {{betrag}} ({{art}})",
+    "ausserhalb": "Note: the address is outside your delivery area.",
+    "abo": "This order belongs to a repeat order.",
+    "link": "All orders for this day:",
+    "fuss": "You can switch off these notifications in management under “Overview”."
+  }
 }

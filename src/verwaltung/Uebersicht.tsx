@@ -3,9 +3,11 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Fehler } from '../konto/Fehler'
 import { adresseVon } from '../lib/ziel'
-import { speichereStammdaten } from '../services/baeckereien'
+import { speichereBenachrichtigung, speichereStammdaten } from '../services/baeckereien'
 import { fehlerCode } from '../services/konto'
 import type { Stammdaten, VerwalteteBaeckerei } from '../services/pruefeBaeckerei'
+import type { Benachrichtigung } from '../shared/bestellung'
+import { Haken } from '../components/Kreis'
 import { GRENZEN } from '../shared/neueBaeckerei'
 
 interface Props {
@@ -45,6 +47,7 @@ export function Uebersicht({ b, aendere }: Props) {
         <p className="feld-hilfe">{t('bereit.hinweis')}</p>
       </section>
 
+      <BenachrichtigungFormular b={b} gespeichert={(n) => aendere({ benachrichtigung: n })} />
       <StammdatenFormular b={b} gespeichert={(s) => aendere({ stammdaten: s })} />
     </>
   )
@@ -118,6 +121,51 @@ function StammdatenFormular({ b, gespeichert }: { b: VerwalteteBaeckerei; gespei
       {stand === 'gespeichert' && <p className="erfolg" role="status">{t('gespeichert')}</p>}
       <div className="knopf-reihe">
         <button type="submit" className="knopf" disabled={stand === 'laeuft'}>{t('stammdaten.speichern')}</button>
+      </div>
+    </form>
+  )
+}
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+function BenachrichtigungFormular({ b, gespeichert }: { b: VerwalteteBaeckerei; gespeichert: (n: Benachrichtigung) => void }) {
+  const { t } = useTranslation('verwaltung')
+  const [n, setN] = useState<Benachrichtigung>(b.benachrichtigung)
+  const [fehler, setFehler] = useState<string | null>(null)
+  const [stand, setStand] = useState<'bereit' | 'laeuft' | 'gespeichert'>('bereit')
+
+  const absenden = async (e: FormEvent) => {
+    e.preventDefault()
+    setFehler(null)
+    const email = n.email.trim()
+    if ((email || n.bestellungen) && !EMAIL.test(email)) return setFehler('ungueltig')
+    setStand('laeuft')
+    try {
+      await speichereBenachrichtigung(b.id, { ...n, email })
+      gespeichert({ ...n, email })
+      setStand('gespeichert')
+    } catch (f) {
+      setFehler(fehlerCode(f))
+      setStand('bereit')
+    }
+  }
+
+  return (
+    <form className="verwaltung-abschnitt" onSubmit={absenden}>
+      <h2>{t('benachrichtigung.titel')}</h2>
+      <label className="ankreuzen">
+        <input type="checkbox" checked={n.bestellungen} onChange={(e) => { setN({ ...n, bestellungen: e.target.checked }); setStand('bereit') }} />
+        <Haken an={n.bestellungen} />
+        <span>{t('benachrichtigung.bestellungen')}</span>
+      </label>
+      <label className="feld">
+        <span>{t('benachrichtigung.email')}</span>
+        <input type="email" maxLength={120} value={n.email} onChange={(e) => { setN({ ...n, email: e.target.value }); setStand('bereit') }} />
+      </label>
+      {fehler === 'ungueltig' ? <p className="fehlermeldung" role="alert">{t('benachrichtigung.ungueltig')}</p> : <Fehler code={fehler} />}
+      {stand === 'gespeichert' && <p className="erfolg" role="status">{t('gespeichert')}</p>}
+      <div className="knopf-reihe">
+        <button type="submit" className="knopf" disabled={stand === 'laeuft'}>{t('benachrichtigung.speichern')}</button>
       </div>
     </form>
   )

@@ -73,6 +73,14 @@ service cloud.firestore {
         && p.aktiv is bool;
     }
 
+    // Wohin die Bäckerei Nachrichten über Bestellungen bekommt (src/shared/bestellung.ts).
+    function gueltigeBenachrichtigung(n) {
+      return n is map && n.keys().hasOnly(['email', 'bestellungen']) && n.keys().hasAll(['email', 'bestellungen'])
+        && n.bestellungen is bool
+        && n.email is string && n.email.size() <= 120
+        && (n.email == '' || n.email.matches('^[^\\s@]+@[^\\s@]+[.][^\\s@]+$'));
+    }
+
     // Dieselben Grenzen wie GRENZEN in src/shared/neueBaeckerei.ts.
     function gueltigeStammdaten(d) {
       return text(d, 'name', 2, 80)
@@ -105,8 +113,10 @@ service cloud.firestore {
       allow get: if istMitglied(resource.data);
       allow update: if istMitglied(resource.data)
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['name', 'ort', 'sprache', 'gruss', 'unterschrift', 'ueberUns', 'einstellungen'])
+             .hasOnly(['name', 'ort', 'sprache', 'gruss', 'unterschrift', 'ueberUns', 'einstellungen', 'benachrichtigung'])
         && gueltigeStammdaten(request.resource.data)
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['benachrichtigung'])
+            || gueltigeBenachrichtigung(request.resource.data.benachrichtigung))
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['einstellungen'])
             || gueltigeEinstellungen(request.resource.data.einstellungen));
       allow list, create, delete: if false;

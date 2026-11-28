@@ -146,7 +146,8 @@
     "ansichten": {
       "liste": "Liste",
       "backliste": "Backliste",
-      "packzettel": "Packzettel"
+      "packzettel": "Packzettel",
+      "tour": "Tour"
     },
     "drucken": "Drucken",
     "leer": "Für diesen Tag gibt es noch keine Bestellungen.",
@@ -165,6 +166,19 @@
     "stornierenFrage": "Bestellung {{nummer}} von {{name}} stornieren? Die Kundschaft bekommt eine E-Mail.",
     "gebaeck": "Gebäck",
     "menge": "Stück",
-    "zusammen": "Zusammen"
+    "zusammen": "Zusammen",
+    "csv": "CSV",
+    "route": "Route in Google Maps",
+    "karte": "Karte",
+    "tourHinweis": "Die Links öffnen Google Maps; dabei geht die Adresse an Google.",
+    "halt": "Halt {{n}}",
+    "spalten": "Nummer;Status;Lieferfenster;Name;E-Mail;Telefon;Straße;Nr.;Stock/Tür;PLZ;Notiz;Bestellung;Summe;Zahlung;Außerhalb;Abo"
+  },
+  "benachrichtigung": {
+    "titel": "Benachrichtigungen",
+    "email": "E-Mail für Benachrichtigungen",
+    "bestellungen": "Bei neuen, geänderten und stornierten Bestellungen eine E-Mail schicken",
+    "speichern": "Speichern",
+    "ungueltig": "Diese E-Mail-Adresse sieht nicht richtig aus."
   }
 }

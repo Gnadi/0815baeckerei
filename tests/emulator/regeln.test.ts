@@ -101,6 +101,13 @@ describe('baeckereien', () => {
     const { kapazitaet: _k, ...ohneKapazitaet } = EINSTELLUNGEN
     await assertFails(updateDoc(doc(inhaber(), 'baeckereien/b1'), { einstellungen: ohneKapazitaet }))
   })
+  it('Mitglieder stellen die Benachrichtigung ein, aber nur gültig', async () => {
+    await assertSucceeds(updateDoc(doc(inhaber(), 'baeckereien/b1'), { benachrichtigung: { email: 'backstube@kornblume.test', bestellungen: true } }))
+    await assertSucceeds(updateDoc(doc(inhaber(), 'baeckereien/b1'), { benachrichtigung: { email: '', bestellungen: false } }))
+    await assertFails(updateDoc(doc(inhaber(), 'baeckereien/b1'), { benachrichtigung: { email: 'keine-adresse', bestellungen: true } }))
+    await assertFails(updateDoc(doc(inhaber(), 'baeckereien/b1'), { benachrichtigung: { email: 'a@b.at', bestellungen: 'ja' } }))
+    await assertFails(updateDoc(doc(inhaber(), 'baeckereien/b1'), { benachrichtigung: { email: 'a@b.at', bestellungen: true, mehr: 1 } }))
+  })
   it('Fremde ändern nichts', async () => {
     await assertFails(updateDoc(doc(fremd(), 'baeckereien/b1'), { gruss: 'Übernommen' }))
   })

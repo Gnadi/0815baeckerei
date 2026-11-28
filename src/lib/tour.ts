@@ -1,0 +1,47 @@
+import type { VerwalteteBestellung } from '../services/pruefeBestellung'
+
+// Tour und Export für die Verwaltung. Reine Funktionen, damit sie testbar sind.
+
+/** „Hauptstraße 3, 4020 Linz“ – so findet ein Kartendienst die Adresse. */
+export const kartenAdresse = (b: VerwalteteBestellung, ort: string) =>
+  `${b.adresse.strasse} ${b.adresse.hausnummer}, ${b.adresse.plz}${ort ? ` ${ort}` : ''}`
+
+export const kartenLink = (adresse: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(adresse)}`
+
+/** Google Maps nimmt höchstens neun Zwischenziele; längere Touren werden in Etappen geteilt. */
+export const HALTE_PRO_ROUTE = 10
+
+/** Routen-Links für die Adressen in dieser Reihenfolge; Start ist der eigene Standort. */
+export function routenLinks(adressen: string[]): string[] {
+  const links: string[] = []
+  for (let i = 0; i < adressen.length; i += HALTE_PRO_ROUTE) {
+    const teil = adressen.slice(i, i + HALTE_PRO_ROUTE)
+    const ziel = teil[teil.length - 1]
+    const zwischen = teil.slice(0, -1)
+    const q = new URLSearchParams({ api: '1', destination: ziel, travelmode: 'driving' })
+    if (zwischen.length) q.set('waypoints', zwischen.join('|'))
+    links.push(`https://www.google.com/maps/dir/?${q.toString()}`)
+  }
+  return links
+}
+
+/** Ein CSV-Feld; Excel im deutschsprachigen Raum erwartet Strichpunkte. */
+const feld = (v: string | number) => {
+  const s = String(v)
+  return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
+}
+
+/**
+ * CSV der Bestellungen eines Tages. `kopf` ist die übersetzte Kopfzeile (Strichpunkte),
+ * `text` übersetzt Status und Zahlart. Mit BOM, damit Excel die Umlaute richtig liest.
+ */
+export function alsCsv(liste: VerwalteteBestellung[], kopf: string, text: (schluessel: string) => string): string {
+  const zeilen = liste.map((b) => [
+    b.nummer, text(`status.${b.status}`), b.zeit, b.kunde.name, b.kunde.email, b.kunde.telefon,
+    b.adresse.strasse, b.adresse.hausnummer, b.adresse.stock, b.adresse.plz, b.hinweis,
+    b.positionen.map((p) => `${p.menge}× ${p.name}`).join(', '),
+    b.gesamt.toFixed(2).replace('.', ','), text(`zahlung.${b.zahlung}`),
+    b.ausserhalbGebiet ? 'x' : '', b.abo ? 'x' : '',
+  ].map(feld).join(';'))
+  return '﻿' + [kopf, ...zeilen].join('\r\n') + '\r\n'
+}

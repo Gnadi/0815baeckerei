@@ -146,7 +146,8 @@
     "ansichten": {
       "liste": "List",
       "backliste": "Baking list",
-      "packzettel": "Packing slips"
+      "packzettel": "Packing slips",
+      "tour": "Route"
     },
     "drucken": "Print",
     "leer": "No orders for this day yet.",
@@ -165,6 +166,19 @@
     "stornierenFrage": "Cancel order {{nummer}} from {{name}}? The customer will get an email.",
     "gebaeck": "Item",
     "menge": "Qty",
-    "zusammen": "Total"
+    "zusammen": "Total",
+    "csv": "CSV",
+    "route": "Route in Google Maps",
+    "karte": "Map",
+    "tourHinweis": "The links open Google Maps; the address is sent to Google.",
+    "halt": "Stop {{n}}",
+    "spalten": "Number;Status;Time slot;Name;Email;Phone;Street;No.;Flat;Postcode;Note;Order;Total;Payment;Outside area;Repeat"
+  },
+  "benachrichtigung": {
+    "titel": "Notifications",
+    "email": "Email for notifications",
+    "bestellungen": "Send an email for new, changed and cancelled orders",
+    "speichern": "Save",
+    "ungueltig": "This email address doesn't look right."
   }
 }

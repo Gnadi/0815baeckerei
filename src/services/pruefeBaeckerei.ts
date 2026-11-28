@@ -1,3 +1,4 @@
+import type { Benachrichtigung } from '../shared/bestellung'
 import type { Einstellungen } from '../shared/typen'
 
 // Die Stammdaten einer Bäckerei aus `baeckereien/{id}`, wie die Verwaltung sie zeigt.
@@ -17,6 +18,7 @@ export interface VerwalteteBaeckerei {
   slug: string
   stammdaten: Stammdaten
   einstellungen: Einstellungen
+  benachrichtigung: Benachrichtigung
   rolle: string
   /** Produkte, die gerade auf dem Zettel stehen (aus der öffentlichen Seite). */
   produktAnzahl: number
@@ -34,4 +36,9 @@ export function pruefeStammdaten(roh: unknown): Stammdaten {
     unterschrift: text(d.unterschrift),
     ueberUns: text(d.ueberUns),
   }
+}
+
+export function pruefeBenachrichtigung(roh: unknown): Benachrichtigung {
+  const d = (typeof roh === 'object' && roh !== null ? roh : {}) as Record<string, unknown>
+  return { email: text(d.email), bestellungen: d.bestellungen === true }
 }

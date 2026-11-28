@@ -1,6 +1,6 @@
 import { collection, doc, firestore, getDoc, getDocs, query, updateDoc, where } from '../config/firestore'
 import { firebaseFunctions, httpsCallable } from '../config/functions'
-import { LEERE_BELEGUNG, type BestellAnsicht, type BestellEingabe, type BestellStatus, type Belegung } from '../shared/bestellung'
+import { LEERE_BELEGUNG, type BestellAenderung, type BestellAnsicht, type BestellEingabe, type BestellStatus, type Belegung } from '../shared/bestellung'
 import { pruefeBestellung, type VerwalteteBestellung } from './pruefeBestellung'
 
 // Bestellungen. Anlegen, Ansehen und Stornieren laufen über Functions (ohne Konto, mit dem
@@ -30,6 +30,11 @@ export async function bestellen(eingabe: BestellEingabe): Promise<Bestaetigung> 
 export async function bestellungAnsehen(id: string, schluessel: string): Promise<BestellAnsicht> {
   const aufruf = httpsCallable<{ id: string; schluessel: string }, BestellAnsicht>(firebaseFunctions(), 'bestellungAnsehen')
   return (await aufruf({ id, schluessel })).data
+}
+
+export async function bestellungAendern(id: string, schluessel: string, aenderung: BestellAenderung): Promise<void> {
+  const aufruf = httpsCallable<{ id: string; schluessel: string; aenderung: BestellAenderung }, { ok: true }>(firebaseFunctions(), 'bestellungAendern')
+  await aufruf({ id, schluessel, aenderung })
 }
 
 /** Ohne Schlüssel storniert die angemeldete Bäckerei. */

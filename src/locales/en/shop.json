@@ -96,7 +96,8 @@
     "karte": "by card",
     "abo": "The same every {{tag}} – until I cancel.",
     "aboHilfe": "Pause or cancel with the link in your confirmation, no account needed.",
-    "merken": "Remember my address on this device"
+    "merken": "Remember my address on this device",
+    "erinnern": "Remind me by email the evening before"
   },
   "rechnung": {
     "gebaeck": "Bakes",
@@ -198,13 +199,19 @@
     },
     "stornieren": "Cancel order",
     "stornierenFrage": "Really cancel this order?",
-    "stornierbarBis": "You can cancel until {{schluss}}. Want to change it? Cancel and order again.",
+    "stornierbarBis": "You can change or cancel until {{schluss}}.",
     "nichtMehr": "It can no longer be cancelled here – please contact the bakery directly.",
     "zumZettel": "Back to the slip",
     "fehler": {
       "zu-spaet": "The order deadline has passed – it can no longer be cancelled.",
       "nicht-gefunden": "This order doesn't exist.",
       "schon-geliefert": "The order has already been delivered."
-    }
+    },
+    "aendern": "Change order",
+    "speichern": "Save changes",
+    "abbrechen": "Cancel",
+    "geaendert": "Changed – the confirmation is on its way by email.",
+    "zeit": "Delivery slot",
+    "hinweis": "Note for delivery"
   }
 }

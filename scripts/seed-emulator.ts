@@ -62,7 +62,10 @@ const { id: _id, slug: _slug, produkte, ...seite } = DEMO_BAECKEREI
 const uid = await konto()
 const gruss = 'Willkommen im Emulator! Diese Bäckerei kommt aus scripts/seed-emulator.ts.'
 
-await schreibe(`baeckereien/${ID}`, { ...seite, gruss, slug: SLUG, inhaberUid: uid, mitglieder: { [uid]: 'inhaber' }, erstelltAm: new Date() })
+await schreibe(`baeckereien/${ID}`, {
+  ...seite, gruss, slug: SLUG, inhaberUid: uid, mitglieder: { [uid]: 'inhaber' },
+  benachrichtigung: { email: DEMO_KONTO.email, bestellungen: true }, erstelltAm: new Date(),
+})
 for (const [i, { id, ...p }] of produkte.entries()) await schreibe(`baeckereien/${ID}/produkte/${id}`, { ...p, reihenfolge: i + 1, aktiv: true })
 await schreibe(`subdomains/${SLUG}`, { baeckereiId: ID, vergebenAm: new Date() })
 await schreibe(`konten/${uid}`, { baeckereiId: ID, slug: SLUG, rolle: 'inhaber' })

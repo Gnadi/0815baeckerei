@@ -15,6 +15,8 @@ export interface Lieferdaten {
   zeit: string
   zahlung: Zahlart
   abo: boolean
+  /** Erinnerung am Vorabend per E-Mail; abwählbar. */
+  erinnern: boolean
 }
 
 export interface BestellEingabe {
@@ -33,6 +35,7 @@ export const STATUS_DER_BAECKEREI: BestellStatus[] = ['neu', 'gepackt', 'geliefe
 export type BestellAblehnung =
   | 'eingabe-ungueltig' | 'korb-leer' | 'baeckerei-fehlt' | 'tag-nicht-bestellbar' | 'zeit-ungueltig'
   | 'zahlung-ungueltig' | 'produkt-fehlt' | 'zu-wenig' | 'voll' | 'zu-viele-bestellungen'
+  | 'nicht-gefunden' | 'zu-spaet'
 
 /** Längen der Lieferdaten. Die Function prüft sie; firestore.rules schreibt Bestellungen nie selbst. */
 export const GRENZEN_LIEFERDATEN = {
@@ -42,6 +45,25 @@ export const GRENZEN_LIEFERDATEN = {
 
 /** Höchstmenge eines Gebäcks pro Bestellung – darüber ruft man besser an. */
 export const MAX_MENGE = 100
+
+/** Ein Warenkorb aus dem Browser: nur ganze Mengen von 1 bis MAX_MENGE, Nullen fallen weg. */
+export function pruefeKorb(roh: unknown): Warenkorb | null {
+  if (typeof roh !== 'object' || roh === null) return null
+  const korb: Warenkorb = {}
+  for (const [id, menge] of Object.entries(roh)) {
+    if (typeof menge !== 'number' || !Number.isInteger(menge) || menge < 0 || menge > MAX_MENGE || id.length > 100) return null
+    if (menge > 0) korb[id] = menge
+  }
+  return Object.keys(korb).length ? korb : null
+}
+
+/** Was die Kundschaft an einer Bestellung bis zum Bestellschluss ändern darf. */
+export interface BestellAenderung {
+  korb: Warenkorb
+  zeit: string
+  hinweis: string
+  erinnern: boolean
+}
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -61,12 +83,11 @@ export function pruefeBestellEingabe(roh: unknown): { ok: true; wert: BestellEin
   if (typeof d.slug !== 'string' || typeof d.liefertag !== 'string' || typeof l.zeit !== 'string') return { ok: false, grund: 'eingabe-ungueltig' }
   if (l.zahlung !== 'bar' && l.zahlung !== 'karte') return { ok: false, grund: 'zahlung-ungueltig' }
 
-  const korb: Warenkorb = {}
-  for (const [id, menge] of Object.entries(korbRoh)) {
-    if (typeof menge !== 'number' || !Number.isInteger(menge) || menge < 0 || menge > MAX_MENGE || id.length > 100) return { ok: false, grund: 'eingabe-ungueltig' }
-    if (menge > 0) korb[id] = menge
+  const korb = pruefeKorb(korbRoh)
+  if (!korb) {
+    const leer = Object.values(korbRoh).every((m) => m === 0)
+    return { ok: false, grund: leer ? 'korb-leer' : 'eingabe-ungueltig' }
   }
-  if (Object.keys(korb).length === 0) return { ok: false, grund: 'korb-leer' }
 
   return {
     ok: true,
@@ -74,7 +95,7 @@ export function pruefeBestellEingabe(roh: unknown): { ok: true; wert: BestellEin
       slug: d.slug,
       liefertag: d.liefertag,
       korb,
-      daten: { ...daten, zeit: l.zeit, zahlung: l.zahlung, abo: l.abo === true },
+      daten: { ...daten, zeit: l.zeit, zahlung: l.zahlung, abo: l.abo === true, erinnern: l.erinnern !== false },
       sprache: d.sprache === 'en' ? 'en' : 'de',
     },
   }
@@ -118,5 +139,16 @@ export interface BestellAnsicht {
   hinweis: string
   /** "2026-11-27T18:00", Wanduhr der Bäckerei */
   bestellschluss: string
+  /** Bis zum Bestellschluss und solange nichts gepackt ist: ändern und stornieren. */
   stornierbar: boolean
+  erinnern: boolean
+  /** Gehört zu einem Abo (Phase 5) – dann gibt es dort auch einen Link. */
+  abo: boolean
+}
+
+/** Benachrichtigungen der Bäckerei (in `baeckereien/{id}`). */
+export interface Benachrichtigung {
+  email: string
+  /** E-Mail bei neuen, geänderten und von der Kundschaft stornierten Bestellungen. */
+  bestellungen: boolean
 }

@@ -22,5 +22,24 @@
     "bar": "bar",
     "karte": "mit Karte"
   },
-  "fuss": "Diese E-Mail kommt von Semmelpost im Auftrag von {{baeckerei}}. Du hast kein Konto bei uns; deine Angaben bekommt nur die Bäckerei."
+  "fuss": "Diese E-Mail kommt von Semmelpost im Auftrag von {{baeckerei}}. Du hast kein Konto bei uns; deine Angaben bekommt nur die Bäckerei.",
+  "aenderung": {
+    "betreff": "Geändert: deine Bestellung bei {{baeckerei}} für {{tag}}",
+    "danke": "deine Bestellung ist geändert. So bringt dir {{baeckerei}} dein Frühstück am {{tag}} ab {{zeit}} Uhr:"
+  },
+  "erinnerung": {
+    "betreff": "Morgen früh: dein Frühstück von {{baeckerei}}",
+    "text": "morgen, {{tag}}, bringt dir {{baeckerei}} ab {{zeit}} Uhr dein Frühstück an die Tür.",
+    "abbestellen": "Du bekommst diese Erinnerung, weil du sie beim Bestellen angehakt hast."
+  },
+  "baeckerei": {
+    "neu": "Neue Bestellung {{nummer}} für {{tag}}",
+    "geaendert": "Geändert: Bestellung {{nummer}} für {{tag}}",
+    "storniert": "Storniert: Bestellung {{nummer}} für {{tag}}",
+    "zeile": "{{name}}, {{adresse}} – ab {{zeit}} Uhr, {{betrag}} ({{art}})",
+    "ausserhalb": "Achtung: Die Adresse liegt außerhalb eures Liefergebiets.",
+    "abo": "Diese Bestellung gehört zu einem Abo.",
+    "link": "Alle Bestellungen für diesen Tag:",
+    "fuss": "Diese Benachrichtigung schaltet ihr in der Verwaltung unter „Übersicht“ ab."
+  }
 }

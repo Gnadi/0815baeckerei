@@ -1,14 +1,17 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
-import type { DocumentData, Firestore } from 'firebase-admin/firestore'
-import { pruefeBestellEingabe, imGebiet, type BestellAblehnung, type BestellAnsicht, type BestellStatus } from '../../src/shared/bestellung'
+import type { DocumentData, DocumentReference, Firestore, Transaction } from 'firebase-admin/firestore'
+import {
+  imGebiet, pruefeBestellEingabe, pruefeKorb,
+  type BestellAblehnung, type BestellAnsicht, type BestellStatus, type Lieferdaten,
+} from '../../src/shared/bestellung'
 import { bereinigeEinstellungen, bereinigeProdukt } from '../../src/shared/bereinigen'
 import { datumKurz, locale, uhr } from '../../src/shared/format'
 import { bestellschluss, gleicherTag, naechsteLiefertage } from '../../src/shared/liefertage'
 import { bestellnummer, summen } from '../../src/shared/preise'
-import type { Produkt } from '../../src/shared/typen'
+import type { Einstellungen, Produkt, Warenkorb } from '../../src/shared/typen'
 import { ausSchluessel, tagSchluessel, wandzeit } from '../../src/shared/zeit'
 import { BAECKEREIEN, SUBDOMAINS } from './anlegen'
-import { bestaetigungsMail, MAIL, stornoMail } from './mail'
+import { baeckereiMail, bestaetigungsMail, erinnerungsMail, MAIL, stornoMail } from './mail'
 import { SEITEN } from './spiegel'
 
 // Bestellungen kommen ohne Konto. Deshalb prüft der Server alles selbst – gegen die
@@ -24,118 +27,193 @@ export const belegungsId = (baeckereiId: string, tag: string) => `${baeckereiId}
 /** Mehr offene Bestellungen pro E-Mail, Bäckerei und Liefertag sind eher Unfug als Hunger. */
 export const MAX_BESTELLUNGEN_PRO_EMAIL = 3
 
-export const hash = (token: string) => createHash('sha256').update(token).digest('hex')
+/** Ab dieser Uhrzeit am Vortag geht die Erinnerung raus – frühestens aber nach dem Bestellschluss. */
+export const ERINNERUNG_AB = '17:00'
 
-function gleich(a: string, b: string): boolean {
+export const hash = (token: string) => createHash('sha256').update(token).digest('hex')
+export const neuerSchluessel = () => randomBytes(24).toString('base64url')
+
+export function gleich(a: string, b: string): boolean {
   const x = Buffer.from(a)
   const y = Buffer.from(b)
   return x.length === y.length && timingSafeEqual(x, y)
 }
 
 /** "2026-11-28T18:00" – Wanduhr als Text, damit Vergleiche nicht von der Zeitzone abhängen. */
-const wandText = (d: Date) => `${tagSchluessel(d)}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+export const wandText = (d: Date) => `${tagSchluessel(d)}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 
-export interface BestellOptionen {
+export interface Umgebung {
   jetzt?: Date
   /** Basis-URL einer Bäckerei, z. B. https://kornblume.semmelpost.at */
   url: (slug: string) => string
   token?: () => string
 }
 
+/** Alles, was eine Transaktion über eine Bäckerei und einen Liefertag wissen muss. */
+export interface Kontext {
+  baeckereiId: string
+  slug: string
+  name: string
+  e: Einstellungen
+  produkte: Map<string, Produkt>
+  belegungRef: DocumentReference
+  bestellungenBisher: number
+  stueck: Record<string, number>
+  /** E-Mail der Bäckerei für Benachrichtigungen, oder null. */
+  melden: { an: string; sprache: 'de' | 'en' } | null
+}
+
+/** Liest Seite, Belegung und Benachrichtigung – nur lesen, damit die Transaktion danach schreiben darf. */
+export async function ladeKontext(tx: Transaction, db: Firestore, baeckereiId: string, tagText: string): Promise<Kontext | null> {
+  const belegungRef = db.collection(BELEGUNG).doc(belegungsId(baeckereiId, tagText))
+  const [seiteDok, belegungDok, baeckereiDok] = await Promise.all([
+    tx.get(db.collection(SEITEN).doc(baeckereiId)),
+    tx.get(belegungRef),
+    tx.get(db.collection(BAECKEREIEN).doc(baeckereiId)),
+  ])
+  if (!seiteDok.exists) return null
+  const seite = seiteDok.data() ?? {}
+  const beleg = belegungDok.data() ?? {}
+  const b = baeckereiDok.data() ?? {}
+  const n = b.benachrichtigung
+  return {
+    baeckereiId,
+    slug: typeof seite.slug === 'string' ? seite.slug : String(b.slug ?? ''),
+    name: typeof seite.name === 'string' ? seite.name : String(b.name ?? ''),
+    e: bereinigeEinstellungen(seite.einstellungen),
+    produkte: new Map(
+      (Array.isArray(seite.produkte) ? seite.produkte : [])
+        .map((p: DocumentData) => bereinigeProdukt(String(p?.id ?? ''), p))
+        .filter((p: Produkt | null): p is Produkt => p !== null)
+        .map((p: Produkt) => [p.id, p]),
+    ),
+    belegungRef,
+    bestellungenBisher: typeof beleg.bestellungen === 'number' ? beleg.bestellungen : 0,
+    stueck: typeof beleg.stueck === 'object' && beleg.stueck ? { ...beleg.stueck } : {},
+    melden: n?.bestellungen === true && typeof n.email === 'string' && n.email ? { an: n.email, sprache: b.sprache === 'en' ? 'en' : 'de' } : null,
+  }
+}
+
+/**
+ * Was am Korb nicht geht: Produkte, die es nicht (mehr) gibt, oder zu wenig Übriges.
+ * `bisher` sind die Mengen, die dieselbe Bestellung schon belegt (beim Ändern).
+ */
+export function pruefeVerfuegbar(k: Kontext, korb: Warenkorb, bisher: Warenkorb = {}): { grund: 'produkt-fehlt' | 'zu-wenig'; produkte: string[] } | null {
+  const fehlend = Object.keys(korb).filter((id) => !k.produkte.has(id))
+  if (fehlend.length) return { grund: 'produkt-fehlt', produkte: fehlend }
+  const zuWenig = Object.entries(korb)
+    .filter(([id, n]) => (k.stueck[id] ?? 0) - (bisher[id] ?? 0) + n > k.produkte.get(id)!.kontingent)
+    .map(([id]) => id)
+  return zuWenig.length ? { grund: 'zu-wenig', produkte: zuWenig } : null
+}
+
+const positionenAus = (k: Kontext, korb: Warenkorb) =>
+  Object.entries(korb).map(([id, menge]) => {
+    const p = k.produkte.get(id)!
+    return { id, name: p.name, preis: p.preis, menge }
+  })
+
+const korbAus = (positionen: unknown): Warenkorb =>
+  Object.fromEntries((Array.isArray(positionen) ? positionen : []).map((p: { id: string; menge: number }) => [p.id, p.menge]))
+
+const verwaltungsLink = (u: Umgebung, slug: string) => `${u.url(slug)}/verwaltung/bestellungen`
+
+/**
+ * Legt eine geprüfte Bestellung an: Bestellung, Belegung, Bestätigung an die Kundschaft,
+ * Benachrichtigung an die Bäckerei. Alles Prüfen ist vorher passiert.
+ */
+export function schreibeBestellung(
+  tx: Transaction, db: Firestore, k: Kontext, u: Umgebung,
+  b: { tag: Date; korb: Warenkorb; daten: Lieferdaten; sprache: 'de' | 'en'; token: string; aboId?: string },
+): { id: string; nummer: string } {
+  const tagText = tagSchluessel(b.tag)
+  const s = summen(b.korb, [...k.produkte.values()], k.e)
+  const stueck = { ...k.stueck }
+  for (const [id, n] of Object.entries(b.korb)) stueck[id] = (stueck[id] ?? 0) + n
+  const schluss = bestellschluss(b.tag, k.e)
+  const ref = db.collection(BESTELLUNGEN).doc()
+  const nummer = bestellnummer()
+  const d = b.daten
+  const bestellung = {
+    baeckereiId: k.baeckereiId,
+    baeckereiName: k.name,
+    slug: k.slug,
+    liefertag: tagText,
+    bestellschluss: wandText(schluss),
+    nummer,
+    status: 'neu' as BestellStatus,
+    positionen: positionenAus(k, b.korb),
+    zwischensumme: s.zwischensumme,
+    lieferung: s.lieferung,
+    gesamt: s.gesamt,
+    kunde: { name: d.name, email: d.email.toLowerCase(), telefon: d.telefon },
+    adresse: { strasse: d.strasse, hausnummer: d.hausnummer, stock: d.stock, plz: d.plz },
+    hinweis: d.hinweis,
+    zeit: d.zeit,
+    zahlung: d.zahlung,
+    abo: !!b.aboId,
+    aboId: b.aboId ?? null,
+    erinnern: d.erinnern,
+    // Wer keine Erinnerung will, gilt als erinnert – so lädt erinnere() die Bestellung gar nicht erst.
+    erinnert: !d.erinnern,
+    ausserhalbGebiet: !imGebiet(d, k.e.liefergebiet),
+    sprache: b.sprache,
+    zugangHash: hash(b.token),
+    erstelltAm: u.jetzt ?? new Date(),
+  }
+  const loc = locale(b.sprache)
+  tx.set(ref, bestellung)
+  tx.set(k.belegungRef, { baeckereiId: k.baeckereiId, liefertag: tagText, bestellungen: k.bestellungenBisher + 1, stueck })
+  tx.set(db.collection(MAIL).doc(), bestaetigungsMail(
+    { ...bestellung, liefertag: b.tag },
+    `${u.url(k.slug)}/bestellung/${ref.id}?k=${b.token}`,
+    `${datumKurz(schluss, loc)} ${uhr(schluss, loc)}`,
+  ))
+  if (k.melden) {
+    tx.set(db.collection(MAIL).doc(), baeckereiMail(k.melden.an, k.melden.sprache, 'neu', { ...bestellung, liefertag: b.tag }, verwaltungsLink(u, k.slug)))
+  }
+  return { id: ref.id, nummer }
+}
+
 export type BestellErgebnis =
   | { ok: true; id: string; nummer: string; token: string }
   | { ok: false; grund: BestellAblehnung; produkte?: string[] }
 
-export async function bestelle(db: Firestore, roh: unknown, opt: BestellOptionen): Promise<BestellErgebnis> {
+/** Eine Bestellung vom Zettel. */
+export async function bestelle(db: Firestore, roh: unknown, u: Umgebung): Promise<BestellErgebnis> {
   const geprueft = pruefeBestellEingabe(roh)
   if (!geprueft.ok) return geprueft
   const { slug, korb, daten, sprache } = geprueft.wert
   const tag = ausSchluessel(geprueft.wert.liefertag)
   if (!tag) return { ok: false, grund: 'tag-nicht-bestellbar' }
   const tagText = tagSchluessel(tag)
-  const jetzt = wandzeit(opt.jetzt ?? new Date())
-  const token = (opt.token ?? (() => randomBytes(24).toString('base64url')))()
+  const jetzt = wandzeit(u.jetzt ?? new Date())
+  const token = (u.token ?? neuerSchluessel)()
   const email = daten.email.toLowerCase()
 
   return db.runTransaction(async (tx): Promise<BestellErgebnis> => {
     const adresse = await tx.get(db.collection(SUBDOMAINS).doc(slug))
     const baeckereiId = adresse.exists ? adresse.data()?.baeckereiId : null
     if (typeof baeckereiId !== 'string') return { ok: false, grund: 'baeckerei-fehlt' }
-    const seiteDok = await tx.get(db.collection(SEITEN).doc(baeckereiId))
-    if (!seiteDok.exists) return { ok: false, grund: 'baeckerei-fehlt' }
-    const seite = seiteDok.data() ?? {}
-    const e = bereinigeEinstellungen(seite.einstellungen)
-    const produkte = new Map(
-      (Array.isArray(seite.produkte) ? seite.produkte : [])
-        .map((p: DocumentData) => bereinigeProdukt(String(p?.id ?? ''), p))
-        .filter((p: Produkt | null): p is Produkt => p !== null)
-        .map((p: Produkt) => [p.id, p]),
-    )
-
-    const belegungRef = db.collection(BELEGUNG).doc(belegungsId(baeckereiId, tagText))
-    const [belegungDok, gleicheEmail] = await Promise.all([
-      tx.get(belegungRef),
+    const [k, gleicheEmail] = await Promise.all([
+      ladeKontext(tx, db, baeckereiId, tagText),
       tx.get(db.collection(BESTELLUNGEN).where('baeckereiId', '==', baeckereiId).where('liefertag', '==', tagText).where('kunde.email', '==', email)),
     ])
+    if (!k) return { ok: false, grund: 'baeckerei-fehlt' }
 
-    if (!naechsteLiefertage(jetzt, e).some((t) => gleicherTag(t, tag))) return { ok: false, grund: 'tag-nicht-bestellbar' }
-    if (!e.zeitfenster.includes(daten.zeit)) return { ok: false, grund: 'zeit-ungueltig' }
-    if (daten.zahlung === 'karte' && !e.kartenzahlung) return { ok: false, grund: 'zahlung-ungueltig' }
-    const fehlend = Object.keys(korb).filter((id) => !produkte.has(id))
-    if (fehlend.length) return { ok: false, grund: 'produkt-fehlt', produkte: fehlend }
-
-    const beleg = belegungDok.data() ?? {}
-    const bisher = typeof beleg.bestellungen === 'number' ? beleg.bestellungen : 0
-    const stueck: Record<string, number> = typeof beleg.stueck === 'object' && beleg.stueck ? { ...beleg.stueck } : {}
-    if (bisher >= e.kapazitaet) return { ok: false, grund: 'voll' }
-    const zuWenig = Object.entries(korb).filter(([id, n]) => (stueck[id] ?? 0) + n > produkte.get(id)!.kontingent).map(([id]) => id)
-    if (zuWenig.length) return { ok: false, grund: 'zu-wenig', produkte: zuWenig }
+    if (!naechsteLiefertage(jetzt, k.e).some((t) => gleicherTag(t, tag))) return { ok: false, grund: 'tag-nicht-bestellbar' }
+    if (!k.e.zeitfenster.includes(daten.zeit)) return { ok: false, grund: 'zeit-ungueltig' }
+    if (daten.zahlung === 'karte' && !k.e.kartenzahlung) return { ok: false, grund: 'zahlung-ungueltig' }
+    const fehlt = pruefeVerfuegbar(k, korb)
+    if (fehlt?.grund === 'produkt-fehlt') return { ok: false, ...fehlt }
+    if (k.bestellungenBisher >= k.e.kapazitaet) return { ok: false, grund: 'voll' }
+    if (fehlt) return { ok: false, ...fehlt }
     if (gleicheEmail.docs.filter((d) => d.data().status !== 'storniert').length >= MAX_BESTELLUNGEN_PRO_EMAIL) {
       return { ok: false, grund: 'zu-viele-bestellungen' }
     }
 
-    const liste = [...produkte.values()]
-    const s = summen(korb, liste, e)
-    for (const [id, n] of Object.entries(korb)) stueck[id] = (stueck[id] ?? 0) + n
-    const schluss = bestellschluss(tag, e)
-    const ref = db.collection(BESTELLUNGEN).doc()
-    const nummer = bestellnummer()
-    const name = typeof seite.name === 'string' ? seite.name : slug
-    const bestellung = {
-      baeckereiId,
-      baeckereiName: name,
-      slug,
-      liefertag: tagText,
-      bestellschluss: wandText(schluss),
-      nummer,
-      status: 'neu' as BestellStatus,
-      positionen: Object.entries(korb).map(([id, menge]) => {
-        const p = produkte.get(id)!
-        return { id, name: p.name, preis: p.preis, menge }
-      }),
-      zwischensumme: s.zwischensumme,
-      lieferung: s.lieferung,
-      gesamt: s.gesamt,
-      kunde: { name: daten.name, email, telefon: daten.telefon },
-      adresse: { strasse: daten.strasse, hausnummer: daten.hausnummer, stock: daten.stock, plz: daten.plz },
-      hinweis: daten.hinweis,
-      zeit: daten.zeit,
-      zahlung: daten.zahlung,
-      abo: daten.abo,
-      ausserhalbGebiet: !imGebiet(daten, e.liefergebiet),
-      sprache,
-      zugangHash: hash(token),
-      erstelltAm: opt.jetzt ?? new Date(),
-    }
-    const loc = locale(sprache)
-    tx.set(ref, bestellung)
-    tx.set(belegungRef, { baeckereiId, liefertag: tagText, bestellungen: bisher + 1, stueck })
-    tx.set(db.collection(MAIL).doc(), bestaetigungsMail(
-      { ...bestellung, liefertag: tag },
-      `${opt.url(slug)}/bestellung/${ref.id}?k=${token}`,
-      `${datumKurz(schluss, loc)} ${uhr(schluss, loc)}`,
-    ))
-    return { ok: true, id: ref.id, nummer, token }
+    const { id, nummer } = schreibeBestellung(tx, db, k, u, { tag, korb, daten, sprache, token })
+    return { ok: true, id, nummer, token }
   })
 }
 
@@ -143,17 +221,72 @@ function stornierbar(d: DocumentData, jetzt: Date): boolean {
   return d.status === 'neu' && wandText(wandzeit(jetzt)) < String(d.bestellschluss)
 }
 
+function mitSchluessel(d: DocumentData | undefined, token: unknown): boolean {
+  return !!d && typeof token === 'string' && token.length <= 200 && typeof d.zugangHash === 'string' && gleich(d.zugangHash, hash(token))
+}
+
 export async function sieheBestellung(db: Firestore, id: unknown, token: unknown, jetzt = new Date()): Promise<BestellAnsicht | null> {
-  if (typeof id !== 'string' || typeof token !== 'string' || !id || id.length > 100 || token.length > 200) return null
-  const dok = await db.collection(BESTELLUNGEN).doc(id).get()
-  const d = dok.data()
-  if (!d || typeof d.zugangHash !== 'string' || !gleich(d.zugangHash, hash(token))) return null
+  if (typeof id !== 'string' || !id || id.length > 100) return null
+  const d = (await db.collection(BESTELLUNGEN).doc(id).get()).data()
+  if (!d || !mitSchluessel(d, token)) return null
   return {
     nummer: d.nummer, baeckereiName: d.baeckereiName, liefertag: d.liefertag, zeit: d.zeit, status: d.status,
     positionen: d.positionen, zwischensumme: d.zwischensumme, lieferung: d.lieferung, gesamt: d.gesamt,
     zahlung: d.zahlung, name: d.kunde?.name ?? '', adresse: d.adresse, hinweis: d.hinweis ?? '',
-    bestellschluss: d.bestellschluss, stornierbar: stornierbar(d, jetzt),
+    bestellschluss: d.bestellschluss, stornierbar: stornierbar(d, jetzt), erinnern: d.erinnern !== false, abo: d.abo === true,
   }
+}
+
+export type AenderErgebnis = { ok: true } | { ok: false; grund: BestellAblehnung; produkte?: string[] }
+
+/**
+ * Ändert Korb, Lieferfenster, Notiz und Erinnerung einer Bestellung – bis zum Bestellschluss
+ * und solange nichts gepackt ist. Die alten Mengen werden freigegeben und die neuen belegt,
+ * in einer Transaktion; Adresse und Name bleiben (dafür: stornieren und neu bestellen).
+ */
+export async function aendere(db: Firestore, id: unknown, token: unknown, roh: unknown, u: Umgebung): Promise<AenderErgebnis> {
+  if (typeof id !== 'string' || !id || id.length > 100) return { ok: false, grund: 'nicht-gefunden' }
+  const a = (typeof roh === 'object' && roh !== null ? roh : {}) as Record<string, unknown>
+  const korb = pruefeKorb(a.korb)
+  const hinweis = typeof a.hinweis === 'string' ? a.hinweis.trim() : ''
+  if (!korb) return { ok: false, grund: 'korb-leer' }
+  if (typeof a.zeit !== 'string' || hinweis.length > 200) return { ok: false, grund: 'eingabe-ungueltig' }
+  const zeit = a.zeit
+  const jetzt = u.jetzt ?? new Date()
+  const ref = db.collection(BESTELLUNGEN).doc(id)
+
+  return db.runTransaction(async (tx): Promise<AenderErgebnis> => {
+    const d = (await tx.get(ref)).data()
+    if (!d || !mitSchluessel(d, token)) return { ok: false, grund: 'nicht-gefunden' }
+    if (!stornierbar(d, jetzt)) return { ok: false, grund: 'zu-spaet' }
+    const k = await ladeKontext(tx, db, String(d.baeckereiId), String(d.liefertag))
+    if (!k) return { ok: false, grund: 'baeckerei-fehlt' }
+    if (!k.e.zeitfenster.includes(zeit)) return { ok: false, grund: 'zeit-ungueltig' }
+    const alt = korbAus(d.positionen)
+    const fehlt = pruefeVerfuegbar(k, korb, alt)
+    if (fehlt) return { ok: false, ...fehlt }
+
+    const stueck = { ...k.stueck }
+    for (const [pid, n] of Object.entries(alt)) stueck[pid] = Math.max(0, (stueck[pid] ?? 0) - n)
+    for (const [pid, n] of Object.entries(korb)) stueck[pid] = (stueck[pid] ?? 0) + n
+    const s = summen(korb, [...k.produkte.values()], k.e)
+    const neu = {
+      positionen: positionenAus(k, korb),
+      zwischensumme: s.zwischensumme, lieferung: s.lieferung, gesamt: s.gesamt,
+      zeit, hinweis, erinnern: a.erinnern !== false, erinnert: a.erinnern === false, geaendertAm: jetzt,
+    }
+    tx.set(k.belegungRef, { baeckereiId: k.baeckereiId, liefertag: d.liefertag, bestellungen: k.bestellungenBisher, stueck })
+    tx.update(ref, neu)
+
+    const tag = ausSchluessel(d.liefertag)!
+    const schluss = bestellschluss(tag, k.e)
+    const sprache = d.sprache === 'en' ? 'en' : 'de'
+    const loc = locale(sprache)
+    const ganz = { ...d, ...neu, sprache, liefertag: tag } as unknown as Parameters<typeof bestaetigungsMail>[0]
+    tx.set(db.collection(MAIL).doc(), bestaetigungsMail(ganz, `${u.url(k.slug)}/bestellung/${id}?k=${token}`, `${datumKurz(schluss, loc)} ${uhr(schluss, loc)}`, 'geaendert'))
+    if (k.melden) tx.set(db.collection(MAIL).doc(), baeckereiMail(k.melden.an, k.melden.sprache, 'geaendert', ganz, verwaltungsLink(u, k.slug)))
+    return { ok: true }
+  })
 }
 
 export type StornoErgebnis = { ok: true } | { ok: false; grund: 'nicht-gefunden' | 'zu-spaet' | 'schon-geliefert' }
@@ -163,16 +296,18 @@ export type StornoErgebnis = { ok: true } | { ok: false; grund: 'nicht-gefunden'
  * der E-Mail) nur bis zum Bestellschluss und solange nichts gepackt ist; die Bäckerei (ein
  * Mitglied, per `uid`) bis zur Lieferung. Zweimal stornieren ist kein Fehler.
  */
-export async function storniere(db: Firestore, id: unknown, wer: { token?: unknown; uid?: string }, jetzt = new Date()): Promise<StornoErgebnis> {
+export async function storniere(
+  db: Firestore, id: unknown, wer: { token?: unknown; uid?: string }, jetzt = new Date(), u?: Umgebung,
+): Promise<StornoErgebnis> {
   if (typeof id !== 'string' || !id || id.length > 100) return { ok: false, grund: 'nicht-gefunden' }
   const ref = db.collection(BESTELLUNGEN).doc(id)
   return db.runTransaction(async (tx): Promise<StornoErgebnis> => {
-    const dok = await tx.get(ref)
-    const d = dok.data()
+    const d = (await tx.get(ref)).data()
     if (!d) return { ok: false, grund: 'nicht-gefunden' }
+    const k = await ladeKontext(tx, db, String(d.baeckereiId), String(d.liefertag))
 
     let von: 'kunde' | 'baeckerei'
-    if (typeof wer.token === 'string' && wer.token.length <= 200 && gleich(String(d.zugangHash), hash(wer.token))) {
+    if (mitSchluessel(d, wer.token)) {
       von = 'kunde'
     } else if (wer.uid) {
       const b = await tx.get(db.collection(BAECKEREIEN).doc(String(d.baeckereiId)))
@@ -186,16 +321,50 @@ export async function storniere(db: Firestore, id: unknown, wer: { token?: unkno
     if (d.status === 'geliefert') return { ok: false, grund: 'schon-geliefert' }
     if (von === 'kunde' && !stornierbar(d, jetzt)) return { ok: false, grund: 'zu-spaet' }
 
-    const belegungRef = db.collection(BELEGUNG).doc(belegungsId(String(d.baeckereiId), String(d.liefertag)))
-    const beleg = (await tx.get(belegungRef)).data()
-    if (beleg) {
-      const stueck: Record<string, number> = { ...(beleg.stueck ?? {}) }
-      for (const p of d.positionen as { id: string; menge: number }[]) stueck[p.id] = Math.max(0, (stueck[p.id] ?? 0) - p.menge)
-      tx.set(belegungRef, { ...beleg, bestellungen: Math.max(0, (beleg.bestellungen ?? 0) - 1), stueck })
+    if (k) {
+      const stueck = { ...k.stueck }
+      for (const [pid, n] of Object.entries(korbAus(d.positionen))) stueck[pid] = Math.max(0, (stueck[pid] ?? 0) - n)
+      tx.set(k.belegungRef, { baeckereiId: k.baeckereiId, liefertag: d.liefertag, bestellungen: Math.max(0, k.bestellungenBisher - 1), stueck })
     }
     tx.update(ref, { status: 'storniert', storniertVon: von, storniertAm: jetzt })
     const tag = ausSchluessel(d.liefertag) ?? new Date()
     tx.set(db.collection(MAIL).doc(), stornoMail({ nummer: d.nummer, baeckereiName: d.baeckereiName, sprache: d.sprache === 'en' ? 'en' : 'de', liefertag: tag, kunde: d.kunde }, von))
+    if (von === 'kunde' && k?.melden && u) {
+      tx.set(db.collection(MAIL).doc(), baeckereiMail(k.melden.an, k.melden.sprache, 'storniert', { ...d, liefertag: tag } as Parameters<typeof baeckereiMail>[3], verwaltungsLink(u, k.slug)))
+    }
     return { ok: true }
   })
+}
+
+/**
+ * Erinnerung am Vorabend: für Bestellungen von morgen, deren Bestellschluss vorbei ist, ab
+ * ERINNERUNG_AB. Läuft regelmäßig (alle 15 Minuten); `erinnert` verhindert doppelte E-Mails.
+ * Gibt zurück, wie viele Erinnerungen geschrieben wurden.
+ */
+export async function erinnere(db: Firestore, jetzt = new Date()): Promise<number> {
+  const wand = wandzeit(jetzt)
+  const morgen = new Date(wand)
+  morgen.setHours(0, 0, 0, 0)
+  morgen.setDate(morgen.getDate() + 1)
+  const morgenText = tagSchluessel(morgen)
+  const jetztText = wandText(wand)
+  const ab = `${tagSchluessel(wand)}T${ERINNERUNG_AB.padStart(5, '0')}`
+  if (jetztText < ab) return 0
+
+  const offen = await db.collection(BESTELLUNGEN).where('liefertag', '==', morgenText).where('erinnert', '==', false).get()
+  const faellig = offen.docs.filter((dok) => {
+    const d = dok.data()
+    return d.erinnern !== false && (d.status === 'neu' || d.status === 'gepackt') && String(d.bestellschluss) <= jetztText
+  })
+  // In Stapeln: ein Firestore-Batch fasst 500 Schreibvorgänge, hier zwei pro Bestellung.
+  for (let i = 0; i < faellig.length; i += 200) {
+    const stapel = db.batch()
+    for (const dok of faellig.slice(i, i + 200)) {
+      const d = dok.data()
+      stapel.set(db.collection(MAIL).doc(), erinnerungsMail({ ...d, sprache: d.sprache === 'en' ? 'en' : 'de', liefertag: morgen } as Parameters<typeof erinnerungsMail>[0]))
+      stapel.update(dok.ref, { erinnert: true })
+    }
+    await stapel.commit()
+  }
+  return faellig.length
 }

@@ -11,6 +11,7 @@ export function leereLieferdaten(e: Einstellungen): Lieferdaten {
     zeit: e.zeitfenster[Math.floor(e.zeitfenster.length / 2)] ?? '',
     zahlung: 'bar',
     abo: false,
+    erinnern: true,
   }
 }
 

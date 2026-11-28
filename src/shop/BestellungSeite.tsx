@@ -1,12 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams, useSearchParams } from 'react-router'
+import { Bestellliste } from '../components/Bestellliste'
+import { Haken } from '../components/Kreis'
 import { Stempel } from '../components/Stempel'
 import { useLocale } from '../i18n/useFormat'
 import { Seitenblatt } from '../konto/Seitenblatt'
-import { bestellungAnsehen, bestellungStornieren } from '../services/bestellungen'
+import { ladeBaeckereiSeite } from '../services/baeckereien'
+import { bestellungAendern, bestellungAnsehen, bestellungStornieren, ladeBelegung } from '../services/bestellungen'
 import { fehlerCode } from '../services/konto'
-import type { BestellAnsicht } from '../shared/bestellung'
+import type { BestellAnsicht, Belegung } from '../shared/bestellung'
+import type { BaeckereiSeite, Warenkorb } from '../shared/typen'
 import { datumKurz, datumLang, euro, uhr } from '../shared/format'
 import { ausSchluessel } from '../shared/zeit'
 
@@ -21,9 +25,9 @@ function ausWandText(s: string): Date | null {
 
 /**
  * Die Seite hinter dem Link in der Bestätigungs-E-Mail: ansehen und bis zum Bestellschluss
- * stornieren. Kein Konto – wer den Link hat, darf das. Der Schlüssel steht nur im Link.
+ * ändern oder stornieren. Kein Konto – wer den Link hat, darf das. Der Schlüssel steht nur im Link.
  */
-export default function BestellungSeite() {
+export default function BestellungSeite({ slug }: { slug: string }) {
   const { t } = useTranslation('shop')
   const loc = useLocale()
   const { id = '' } = useParams()
@@ -32,6 +36,8 @@ export default function BestellungSeite() {
   const [ansicht, setAnsicht] = useState<BestellAnsicht | null | undefined>(undefined)
   const [fehler, setFehler] = useState<string | null>(null)
   const [laeuft, setLaeuft] = useState(false)
+  const [bearbeiten, setBearbeiten] = useState(false)
+  const [geaendert, setGeaendert] = useState(false)
 
   const laden = () =>
     bestellungAnsehen(id, schluessel).then(setAnsicht).catch(() => setAnsicht(null))
@@ -76,6 +82,15 @@ export default function BestellungSeite() {
 
   return (
     <Seitenblatt kopf={<p className="formular-konto"><strong>{ansicht.baeckereiName}</strong><br />{ansicht.nummer}</p>}>
+      {bearbeiten ? (
+        <Bearbeiten
+          slug={slug}
+          id={id}
+          schluessel={schluessel}
+          ansicht={ansicht}
+          fertig={async (ok) => { setBearbeiten(false); if (ok) { setGeaendert(true); await laden() } }}
+        />
+      ) : (
       <div className="formular-inhalt bestellung-ansicht">
         <p className="schritt">{t('bestellung.titel')}</p>
         <h1>{tag ? datumLang(tag, loc) : ansicht.liefertag}</h1>
@@ -91,9 +106,13 @@ export default function BestellungSeite() {
           {ansicht.hinweis && (<><dt>{t('wohin.hinweis')}</dt><dd>{ansicht.hinweis}</dd></>)}
         </dl>
         {fehler && <p className="fehlermeldung" role="alert">{t(`bestellung.fehler.${fehler}`, { defaultValue: t('abgelehnt.unbekannt') })}</p>}
+        {geaendert && <p className="erfolg" role="status">{t('bestellung.geaendert')}</p>}
         <div className="knopf-reihe">
           {ansicht.stornierbar && (
-            <button type="button" className="knopf" onClick={stornieren} disabled={laeuft}>{t('bestellung.stornieren')}</button>
+            <button type="button" className="knopf" onClick={() => { setGeaendert(false); setBearbeiten(true) }}>{t('bestellung.aendern')}</button>
+          )}
+          {ansicht.stornierbar && (
+            <button type="button" className="knopf leise" onClick={stornieren} disabled={laeuft}>{t('bestellung.stornieren')}</button>
           )}
           <Link className="knopf leise" to="/">{t('bestellung.zumZettel')}</Link>
         </div>
@@ -101,6 +120,97 @@ export default function BestellungSeite() {
           ? <p className="feld-hilfe">{t('bestellung.stornierbarBis', { schluss: schlussText })}</p>
           : ansicht.status !== 'storniert' && <p className="feld-hilfe">{t('bestellung.nichtMehr')}</p>}
       </div>
+      )}
     </Seitenblatt>
+  )
+}
+
+const korbAus = (a: BestellAnsicht): Warenkorb => Object.fromEntries(a.positionen.map((p) => [p.id, p.menge]))
+
+/**
+ * Korb, Lieferfenster, Notiz und Erinnerung ändern. Sortiment und Restmengen kommen vom
+ * Zettel der Bäckerei; was diese Bestellung schon belegt, zählt dabei als frei.
+ */
+function Bearbeiten({ slug, id, schluessel, ansicht, fertig }: {
+  slug: string; id: string; schluessel: string; ansicht: BestellAnsicht; fertig: (ok: boolean) => void
+}) {
+  const { t } = useTranslation('shop')
+  const [seite, setSeite] = useState<BaeckereiSeite | null>(null)
+  const [beleg, setBeleg] = useState<Belegung | null>(null)
+  const [korb, setKorb] = useState<Warenkorb>(() => korbAus(ansicht))
+  const [zeit, setZeit] = useState(ansicht.zeit)
+  const [hinweis, setHinweis] = useState(ansicht.hinweis)
+  const [erinnern, setErinnern] = useState(ansicht.erinnern)
+  const [fehler, setFehler] = useState<string | null>(null)
+  const [laeuft, setLaeuft] = useState(false)
+
+  useEffect(() => {
+    let aktiv = true
+    ladeBaeckereiSeite(slug)
+      .then(async (s) => {
+        if (!aktiv || !s) return
+        setSeite(s)
+        const b = await ladeBelegung(s.id, ansicht.liefertag)
+        if (aktiv) setBeleg(b)
+      })
+      .catch(() => setFehler('unbekannt'))
+    return () => { aktiv = false }
+  }, [slug, ansicht.liefertag])
+
+  if (!seite || !beleg) return <div className="formular-inhalt"><p className="hand kuli">{t('bestellung.laden')}</p></div>
+
+  const eigene = korbAus(ansicht)
+  const vergeben = Object.fromEntries(Object.entries(beleg.stueck).map(([pid, n]) => [pid, Math.max(0, n - (eigene[pid] ?? 0))]))
+  const setzeMenge = (pid: string, menge: number) => setKorb((k) => {
+    const neu = { ...k }
+    if (menge <= 0) delete neu[pid]
+    else neu[pid] = menge
+    return neu
+  })
+
+  const speichern = async (e: FormEvent) => {
+    e.preventDefault()
+    setFehler(null)
+    const nurBekannte = Object.fromEntries(Object.entries(korb).filter(([pid]) => seite.produkte.some((p) => p.id === pid)))
+    if (Object.keys(nurBekannte).length === 0) return setFehler('korb-leer')
+    setLaeuft(true)
+    try {
+      await bestellungAendern(id, schluessel, { korb: nurBekannte, zeit, hinweis, erinnern })
+      fertig(true)
+    } catch (f) {
+      setFehler(fehlerCode(f))
+      setLaeuft(false)
+    }
+  }
+
+  return (
+    <form className="formular-inhalt" onSubmit={speichern}>
+      <h1>{t('bestellung.aendern')}</h1>
+      <Bestellliste produkte={seite.produkte} korb={korb} vergeben={vergeben} setzeMenge={setzeMenge} />
+      <label className="feld">
+        <span>{t('bestellung.zeit')}</span>
+        <select value={zeit} onChange={(e) => setZeit(e.target.value)}>
+          {seite.einstellungen.zeitfenster.map((z) => <option key={z} value={z}>{z}</option>)}
+        </select>
+      </label>
+      <label className="feld">
+        <span>{t('bestellung.hinweis')}</span>
+        <input maxLength={200} value={hinweis} onChange={(e) => setHinweis(e.target.value)} />
+      </label>
+      <label className="ankreuzen">
+        <input type="checkbox" checked={erinnern} onChange={(e) => setErinnern(e.target.checked)} />
+        <Haken an={erinnern} />
+        <span>{t('wohin.erinnern')}</span>
+      </label>
+      {fehler && (
+        <p className="fehlermeldung" role="alert">
+          {t(`bestellung.fehler.${fehler}`, { defaultValue: t(`abgelehnt.${fehler}`, { defaultValue: t('abgelehnt.unbekannt') }) })}
+        </p>
+      )}
+      <div className="knopf-reihe">
+        <button type="submit" className="knopf" disabled={laeuft}>{t('bestellung.speichern')}</button>
+        <button type="button" className="link-knopf" onClick={() => fertig(false)}>{t('bestellung.abbrechen')}</button>
+      </div>
+    </form>
   )
 }
