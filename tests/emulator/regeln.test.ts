@@ -6,6 +6,13 @@ import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
 // Läuft nur gegen den Firestore-Emulator: npm run test:emulator
 let env: RulesTestEnvironment
 
+const EINSTELLUNGEN = {
+  liefertage: [6, 0], bestellschluss: { tageVorher: 1, uhrzeit: '18:00' }, backbeginn: '3:00',
+  zeitfenster: ['6:30', '7:00'], fensterMinuten: 30, liefergebuehr: 2, gratisAb: 20, kapazitaet: 30,
+  kartenzahlung: false, liefergebiet: { plz: ['4020'], strassen: [] }, vorausTage: 4,
+}
+const PRODUKT = { name: 'Semmel', notiz: 'resch', preis: 0.6, form: 'semmel', kontingent: 100, allergene: ['A'], reihenfolge: 1, aktiv: true }
+
 beforeAll(async () => {
   env = await initializeTestEnvironment({
     projectId: 'demo-semmelpost',
@@ -23,7 +30,7 @@ beforeEach(async () => {
     await setDoc(doc(db, 'baeckereiSeiten/b1'), { name: 'Backstube Kornblume' })
     await setDoc(doc(db, 'baeckereien/b1'), {
       name: 'Backstube Kornblume', ort: 'Linz', slug: 'kornblume', sprache: 'de', gruss: '', unterschrift: 'Kornblume', ueberUns: '',
-      inhaberUid: 'inhaber', mitglieder: { inhaber: 'inhaber' }, einstellungen: { kapazitaet: 30 },
+      inhaberUid: 'inhaber', mitglieder: { inhaber: 'inhaber' }, einstellungen: EINSTELLUNGEN,
     })
     await setDoc(doc(db, 'konten/inhaber'), { baeckereiId: 'b1', slug: 'kornblume', rolle: 'inhaber' })
   })
@@ -75,11 +82,24 @@ describe('baeckereien', () => {
     await assertFails(updateDoc(doc(inhaber(), 'baeckereien/b1'), { sprache: 'fr' }))
     await assertFails(updateDoc(doc(inhaber(), 'baeckereien/b1'), { ueberUns: 42 }))
   })
-  it('Mitglieder, Adresse, Inhaber:in und Einstellungen ändert der Browser nicht', async () => {
+  it('Mitglieder, Adresse und Inhaber:in ändert der Browser nicht', async () => {
     await assertFails(updateDoc(doc(inhaber(), 'baeckereien/b1'), { mitglieder: { inhaber: 'inhaber', fremd: 'inhaber' } }))
     await assertFails(updateDoc(doc(inhaber(), 'baeckereien/b1'), { slug: 'andere' }))
     await assertFails(updateDoc(doc(inhaber(), 'baeckereien/b1'), { inhaberUid: 'fremd' }))
-    await assertFails(updateDoc(doc(inhaber(), 'baeckereien/b1'), { einstellungen: { kapazitaet: 9999 } }))
+  })
+  it('Mitglieder ändern gültige Einstellungen', async () => {
+    await assertSucceeds(updateDoc(doc(inhaber(), 'baeckereien/b1'), { einstellungen: { ...EINSTELLUNGEN, liefertage: [1, 2, 3, 4, 5, 6], kartenzahlung: true, gratisAb: null } }))
+    await assertSucceeds(updateDoc(doc(inhaber(), 'baeckereien/b1'), { einstellungen: { ...EINSTELLUNGEN, liefergebuehr: 2.5 } }))
+  })
+  it('aber keine ungültigen', async () => {
+    const falsch = [
+      { kapazitaet: 9999 }, { kapazitaet: 2.5 }, { liefertage: [] }, { liefertage: [6, 6] }, { liefertage: [7] },
+      { bestellschluss: { tageVorher: 1, uhrzeit: '25:00' } }, { backbeginn: 'früh' }, { zeitfenster: [] },
+      { liefergebuehr: -1 }, { gratisAb: 'gratis' }, { kartenzahlung: 'ja' }, { vorausTage: 30 }, { geheim: true },
+    ]
+    for (const f of falsch) await assertFails(updateDoc(doc(inhaber(), 'baeckereien/b1'), { einstellungen: { ...EINSTELLUNGEN, ...f } }))
+    const { kapazitaet: _k, ...ohneKapazitaet } = EINSTELLUNGEN
+    await assertFails(updateDoc(doc(inhaber(), 'baeckereien/b1'), { einstellungen: ohneKapazitaet }))
   })
   it('Fremde ändern nichts', async () => {
     await assertFails(updateDoc(doc(fremd(), 'baeckereien/b1'), { gruss: 'Übernommen' }))
@@ -88,8 +108,26 @@ describe('baeckereien', () => {
     await assertFails(setDoc(doc(fremd(), 'baeckereien/b2'), { name: 'Neu', mitglieder: { fremd: 'inhaber' } }))
     await assertFails(deleteDoc(doc(inhaber(), 'baeckereien/b1')))
   })
-  it('Sortiment ist bis Phase 2 zu', async () => {
-    await assertFails(setDoc(doc(inhaber(), 'baeckereien/b1/produkte/p1'), { name: 'Semmel' }))
+  it('Mitglieder pflegen das Sortiment', async () => {
+    await assertSucceeds(setDoc(doc(inhaber(), 'baeckereien/b1/produkte/p1'), PRODUKT))
+    await assertSucceeds(updateDoc(doc(inhaber(), 'baeckereien/b1/produkte/p1'), { preis: 0.65, aktiv: false }))
+    await assertSucceeds(getDocs(collection(inhaber(), 'baeckereien/b1/produkte')))
+    await assertSucceeds(deleteDoc(doc(inhaber(), 'baeckereien/b1/produkte/p1')))
+  })
+  it('nur gültige Produkte', async () => {
+    const falsch = [
+      { name: '' }, { preis: -1 }, { preis: '0,60' }, { form: 'torte' }, { kontingent: 1.5 },
+      { allergene: ['A', 'A'] }, { allergene: ['Z'] }, { aktiv: 'ja' }, { geheim: 1 },
+    ]
+    for (const f of falsch) await assertFails(setDoc(doc(inhaber(), 'baeckereien/b1/produkte/p2'), { ...PRODUKT, ...f }))
+  })
+  it('Fremde sehen und ändern das Sortiment nicht', async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'baeckereien/b1/produkte/p1'), PRODUKT))
+    await assertFails(getDoc(doc(fremd(), 'baeckereien/b1/produkte/p1')))
+    await assertFails(getDocs(collection(fremd(), 'baeckereien/b1/produkte')))
+    await assertFails(setDoc(doc(fremd(), 'baeckereien/b1/produkte/p3'), PRODUKT))
+    await assertFails(deleteDoc(doc(fremd(), 'baeckereien/b1/produkte/p1')))
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'baeckereien/b1/produkte/p1')))
   })
 })
 

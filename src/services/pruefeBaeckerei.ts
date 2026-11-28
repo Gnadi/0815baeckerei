@@ -1,3 +1,5 @@
+import type { Einstellungen } from '../shared/typen'
+
 // Die Stammdaten einer Bäckerei aus `baeckereien/{id}`, wie die Verwaltung sie zeigt.
 // Wie pruefeSeite: Firestore-Daten sind nicht getippt, also bekommen fehlende Felder Standardwerte.
 
@@ -14,7 +16,9 @@ export interface VerwalteteBaeckerei {
   id: string
   slug: string
   stammdaten: Stammdaten
+  einstellungen: Einstellungen
   rolle: string
+  /** Produkte, die gerade auf dem Zettel stehen (aus der öffentlichen Seite). */
   produktAnzahl: number
 }
 

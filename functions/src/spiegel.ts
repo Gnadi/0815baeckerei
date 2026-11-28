@@ -1,22 +1,32 @@
 import type { DocumentData, Firestore } from 'firebase-admin/firestore'
+import { bereinigeEinstellungen, bereinigeProdukt } from '../../src/shared/bereinigen'
+import { MAX_PRODUKTE } from '../../src/shared/pruefen'
+import type { Produkt } from '../../src/shared/typen'
 import { BAECKEREIEN } from './anlegen'
 
 export const SEITEN = 'baeckereiSeiten'
 
 // Nur diese Felder einer Bäckerei sind öffentlich. Mitglieder, Inhaber:in und alles, was
 // später dazukommt, bleiben drinnen, bis es hier ausdrücklich steht.
-const OEFFENTLICH = ['name', 'ort', 'slug', 'sprache', 'gruss', 'unterschrift', 'ueberUns', 'einstellungen'] as const
-const PRODUKT_FELDER = ['name', 'notiz', 'preis', 'form', 'kontingent', 'allergene'] as const
+const TEXTE = ['name', 'ort', 'slug', 'sprache', 'gruss', 'unterschrift', 'ueberUns'] as const
 
 const auswahl = (d: DocumentData, felder: readonly string[]) =>
-  Object.fromEntries(felder.filter((f) => d[f] !== undefined).map((f) => [f, d[f]]))
+  Object.fromEntries(felder.filter((f) => typeof d[f] === 'string').map((f) => [f, d[f]]))
 
+/**
+ * Die öffentliche Seite aus Bäckerei und Sortiment. Einstellungen und Produkte gehen durch
+ * dieselbe Bereinigung wie im Browser: Die Regeln prüfen Typen und Grenzen, aber nicht jedes
+ * Element einer Liste – was dort durchrutscht, wird hier gültig gemacht oder weggelassen.
+ */
 export function seiteAus(baeckerei: DocumentData, produkte: { id: string; daten: DocumentData }[]) {
   return {
-    ...auswahl(baeckerei, OEFFENTLICH),
+    ...auswahl(baeckerei, TEXTE),
+    einstellungen: bereinigeEinstellungen(baeckerei.einstellungen),
     produkte: produkte
       .filter((p) => p.daten.aktiv !== false)
-      .map((p) => ({ id: p.id, ...auswahl(p.daten, PRODUKT_FELDER) })),
+      .map((p) => bereinigeProdukt(p.id, p.daten))
+      .filter((p): p is Produkt => p !== null)
+      .slice(0, MAX_PRODUKTE),
   }
 }
 

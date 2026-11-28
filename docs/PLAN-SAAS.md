@@ -1,7 +1,7 @@
 # Plan: Vom Radlbäckerin-Mockup zur Semmelpost
 
 > Stand: November 2026. Was und warum: [KONZEPT.md](KONZEPT.md). Vorbild für Architektur und Regeln ist
-> **0815memories (Kaydo)**. **Phase 0 und 1 sind umgesetzt**, Phase 2 ist als Nächstes dran.
+> **0815memories (Kaydo)**. **Phase 0 bis 2 sind umgesetzt**, Phase 3 (Bestellen) ist als Nächstes dran.
 
 ## 1. Ziel
 
@@ -54,7 +54,7 @@ Bewusst **anders** als Kaydo:
 | `konten/{uid}` | `{ baeckereiId, slug, rolle }` – ein Konto, eine Bäckerei | Function `baeckereiAnlegen` | ✅ |
 | `baeckereien/{id}` | Stammdaten, `mitglieder`, `inhaberUid`, Einstellungen – die Quelle für den Spiegel | Function (anlegen), Mitglieder (Stammdaten) | ✅ |
 | `baeckereiSeiten/{id}` | öffentlicher Teil (Typ `BaeckereiSeite`), Allowlist in `functions/src/spiegel.ts` | Function `seiteSpiegeln` | ✅ |
-| `baeckereien/{id}/produkte/{pid}` | Sortiment mit `reihenfolge`, `aktiv` | Mitglieder | 2 (Spiegel kann es schon) |
+| `baeckereien/{id}/produkte/{pid}` | Sortiment mit `reihenfolge`, `aktiv` | Mitglieder | ✅ |
 | `bestellungen/{id}` | `baeckereiId`, Liefertag, Positionen mit Preis, Adresse, Zeitfenster, Zahlart, Status | Function / Bäckerei (Status) | 3 |
 | `abos/{id}` | Korb, Wochentag, pausiert bis, Hash des Verwaltungs-Links | Function | 5 |
 | `belegung/{baeckereiId_datum}` | vergebene Sackerl und Stück pro Produkt, öffentlich lesbar | Function | 3 |
@@ -65,10 +65,11 @@ Bewusst **anders** als Kaydo:
 |---|---|---|
 | **0 · Fundament** | Rebranding, i18n de/en, Mandanten-Routing (Subdomain, `/b/<slug>`, `/demo`), Zettel aus Einstellungen statt Konstanten, Firestore Lite + Emulator, Regeln + Regeltests, Seed, `dev:local`, Vercel-Rewrites, neue Icons | ✅ erledigt |
 | **1 · Mandanten & Login** | Registrierung in drei Schritten, Function `baeckereiAnlegen` (Adresse, Bäckerei, Konto in einer Transaktion), Trigger `seiteSpiegeln`, Regeln für Bäckereien und Konten, Anmeldung und Passwort-Reset in `/verwaltung`, Stammdaten bearbeiten | ✅ erledigt |
-| **2 · Sortiment & Einstellungen** | Verwaltung für Produkte, Liefertage, Bestellschluss, Gebiet, Logo/Farbe; Manifest pro Bäckerei; Adresse ändern | als Nächstes |
-| **3 · Bestellen** | Function `bestellen`, Belegung, Bestätigungs-E-Mail mit Link, Bestellübersicht | |
+| **2 · Sortiment & Einstellungen** | Verwaltung mit Reitern: Sortiment (anlegen, bearbeiten, pausieren, sortieren, Allergene), Lieferung (Liefertage, Bestellschluss, Backstube, Lieferfenster, Gebühren, Kapazität, Kartenzahlung, Liefergebiet) mit Vorschau, Bereitschafts-Check; Regeln prüfen Produkte und Einstellungen, der Spiegel bereinigt sie | ✅ erledigt |
+| **3 · Bestellen** | Function `bestellen`, Belegung, Bestätigungs-E-Mail mit Link, Bestellübersicht | als Nächstes |
 | **4 · Betrieb** | Back-, Pack-, Tourliste (druckbar), Status, Storno | |
 | **5 · Abo** | Abos ohne Konto, Pausieren per Link, automatische Bestellungen pro Liefertag | |
+| **später** | Logo und Akzentfarbe (braucht Firebase Storage), Manifest pro Bäckerei, Adresse ändern, Mitarbeiter:innen einladen | |
 
 Jede Phase endet mit `npm test`, `npm run test:emulator` und `npm run build`.
 

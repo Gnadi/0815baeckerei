@@ -1,5 +1,5 @@
 // Die Adresse einer Bäckerei: `<slug>.semmelpost.at`.
-// Ab Phase 1 vergibt eine Cloud Function die Slugs (Registry `subdomains/{slug}`) und
+// Die Function baeckereiAnlegen vergibt die Slugs (Registry `subdomains/{slug}`) und
 // prüft dabei genau diese Regeln; das Formular nutzt sie nur, um früh Bescheid zu geben.
 
 /** Ein DNS-Label: Kleinbuchstaben, Ziffern, Bindestrich, nicht am Rand, 2–40 Zeichen. */

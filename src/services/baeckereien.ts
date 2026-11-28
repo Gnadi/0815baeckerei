@@ -1,4 +1,5 @@
 import { doc, firestore, getDoc, updateDoc } from '../config/firestore'
+import { bereinigeEinstellungen } from '../shared/bereinigen'
 import type { NeueBaeckerei } from '../shared/neueBaeckerei'
 import type { BaeckereiSeite } from '../shared/typen'
 import { pruefeSeite } from './pruefeSeite'
@@ -60,7 +61,7 @@ export async function ladeVerwaltung(slug: string, uid: string): Promise<Verwalt
     const seite = await getDoc(doc(firestore(), 'baeckereiSeiten', id))
     const produkte = seite.exists() && Array.isArray(seite.data().produkte) ? seite.data().produkte.length : 0
     const rolle = typeof d.mitglieder?.[uid] === 'string' ? d.mitglieder[uid] : 'mitglied'
-    return { art: 'da', baeckerei: { id, slug, stammdaten: pruefeStammdaten(d), rolle, produktAnzahl: produkte } }
+    return { art: 'da', baeckerei: { id, slug, stammdaten: pruefeStammdaten(d), einstellungen: bereinigeEinstellungen(d.einstellungen), rolle, produktAnzahl: produkte } }
   } catch (fehler) {
     if ((fehler as { code?: string }).code === 'permission-denied') return { art: 'fremd' }
     throw fehler

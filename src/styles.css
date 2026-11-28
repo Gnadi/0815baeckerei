@@ -350,7 +350,45 @@ html[data-ziel] .vorab-zettel { display: block; max-width: 728px; height: 85vh; 
 .bald-liste li { color: var(--grau); }
 .bald-liste li::before { content: '○'; }
 
+/* Verwaltung */
+.zettel.formular.breit { max-width: 760px; }
+.tisch > .reiter { max-width: 760px; margin: 0 auto; }
+.tisch > .reiter + .formular { margin-top: 0; }
+a.reiter-tab { text-decoration: none; }
+.verwaltung-abschnitt.erster { margin-top: 8px; padding-top: 0; border-top: 0; }
+.verwaltung-abschnitt h3 { font-size: 1.1rem; margin: 0 0 6px; }
+.bereit-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.bereit-liste li { padding-left: 28px; position: relative; }
+.bereit-liste li::before { position: absolute; left: 2px; font-family: var(--hand); font-size: 1.2rem; line-height: 1.2; }
+.bereit-liste li.ok::before { content: '✓'; color: #2f7a3b; }
+.bereit-liste li.offen::before { content: '○'; color: var(--stempel); }
+.sortiment-liste { list-style: none; margin: 0; padding: 0; }
+.sortiment-liste > li { border-bottom: 1px dashed var(--linie); padding: 10px 0; }
+.sortiment-liste > li.pausiert .zeile-bild, .sortiment-liste > li.pausiert .zeile-name { opacity: .55; }
+.sortiment-zeile { display: grid; grid-template-columns: 84px 1fr auto; gap: 14px; align-items: center; }
+.sortiment-aktionen { display: flex; gap: 6px; }
+.knopf.klein { padding: 6px 12px; font-size: .9rem; min-height: 36px; }
+.abzeichen { display: inline-block; font-size: .7rem; text-transform: uppercase; letter-spacing: .1em; color: var(--stempel); border: 1px solid var(--stempel); border-radius: 3px; padding: 0 5px; vertical-align: middle; }
+.produkt-editor { display: flex; flex-direction: column; gap: 18px; padding: 16px; margin: 4px -16px; background: rgba(45,71,168,.04); border-left: 3px solid var(--kuli); }
+.form-auswahl { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.form-option { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; border: 1.5px dashed transparent; border-radius: 6px; cursor: pointer; font-size: .8rem; color: var(--grau); }
+.form-option svg { width: 72px; height: 50px; }
+.form-option input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.form-option.gewaehlt { border-color: var(--kuli); color: var(--kuli); }
+.form-option:has(input:focus-visible) { outline: 2px dotted var(--kuli); outline-offset: 2px; }
+.allergen-auswahl { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px 14px; }
+.allergen-auswahl strong { color: var(--kuli); }
+.tage-auswahl { display: flex; flex-wrap: wrap; gap: 12px 20px; }
+.feld-reihe.dreispaltig > .feld { flex: 1 1 0; }
+.link-knopf.gefahr { color: var(--stempel); margin-left: auto; }
+.vorschau { background: #fff7c9; padding: 14px 18px; transform: rotate(-.4deg); box-shadow: 0 6px 14px -8px rgba(80,60,0,.35); }
+.vorschau ul { margin: 0; padding-left: 18px; }
+
 @media (max-width: 720px) {
+  .sortiment-zeile { grid-template-columns: 56px 1fr; }
+  .sortiment-aktionen { grid-column: 1 / -1; justify-content: flex-end; }
+  .feld-reihe.dreispaltig { flex-direction: column; gap: 18px; }
+  .produkt-editor { margin: 4px -8px; padding: 12px; }
   .formular-kopf { align-items: flex-start; }
   .marke-zeichen { width: 32px; }
   .feld-reihe.zweispaltig { flex-direction: column; gap: 18px; }

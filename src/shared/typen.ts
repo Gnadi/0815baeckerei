@@ -1,12 +1,12 @@
-// Datenformen, die Browser und (ab Phase 3) die Cloud Functions gemeinsam nutzen.
+// Datenformen, die Browser und Cloud Functions gemeinsam nutzen.
 // Dieser Ordner importiert nichts aus React, Firebase oder dem Browser.
 
 /** 0 = Sonntag … 6 = Samstag, wie Date.getDay(). */
 export type Wochentag = 0 | 1 | 2 | 3 | 4 | 5 | 6
 
 /** Die Zeichnungen in components/Gebaeck.tsx. Eine Bäckerei wählt pro Produkt eine davon. */
-export type GebaeckForm =
-  | 'semmel' | 'dinkel' | 'brezel' | 'flesserl' | 'laib' | 'zopf' | 'linzer' | 'schnecke'
+export const FORMEN = ['semmel', 'dinkel', 'brezel', 'flesserl', 'laib', 'zopf', 'linzer', 'schnecke'] as const
+export type GebaeckForm = (typeof FORMEN)[number]
 
 /**
  * Allergen-Kennbuchstaben nach österreichischer Allergeninformationsverordnung (A–R).
@@ -54,7 +54,7 @@ export interface Einstellungen {
 
 /**
  * Was jede:r über eine Bäckerei lesen darf: `baeckereiSeiten/{id}` in Firestore.
- * Ab Phase 1 spiegelt eine Cloud Function dieses Dokument aus einer Allowlist der
+ * Die Function seiteSpiegeln schreibt dieses Dokument aus einer Allowlist der
  * internen Bäckerei-Daten; nichts darin ist vertraulich.
  */
 export interface BaeckereiSeite {

@@ -41,7 +41,11 @@ Firestore-Abfragen oder an `functions/` zusätzlich `npm run test:emulator` und 
   Ändert sich eine, muss die andere mit.
 - **Kein Kundenkonto.** Kund:innen bestellen und verwalten Abos ohne Anmeldung; nur Bäckereien haben Konten.
 - **Bezahlt wird nur an der Tür** (bar, Karte wenn die Bäckerei es eingestellt hat). Keine Online-Zahlung einbauen.
-- **Längen der Stammdaten** stehen in `GRENZEN` (`src/shared/neueBaeckerei.ts`) und in `firestore.rules`. Beide gleich halten.
+- **Grenzen gibt es zweimal:** Stammdaten in `GRENZEN` (`src/shared/neueBaeckerei.ts`), Produkte und Einstellungen
+  in `src/shared/pruefen.ts` – und jeweils in `firestore.rules`. Beide gleich halten. Was Regeln nicht prüfen können
+  (jedes Element einer Liste, Reihenfolge von Uhrzeiten), fängt `src/shared/bereinigen.ts` beim Veröffentlichen ab.
+- **Produkte immer vollständig schreiben** (`services/sortiment.ts`): Die Regeln prüfen das ganze Dokument, ein
+  Teil-Update eines alten Produkts ohne alle Felder würde abgelehnt.
 - **Nie echte Daten oder echte Projekte.** Nur Emulatoren (`demo-semmelpost`) und die erfundene Demo-Bäckerei.
 
 ## Bekannte Stolperstelle

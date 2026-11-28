@@ -5,9 +5,9 @@ mit Hauszustellung: Jede Bäckerei bekommt ihre eigene Adresse (`kornblume.semme
 bestellt ohne Konto bis zum Bestellschluss am Vorabend und bezahlt an der Tür.
 
 - Konzept und Entscheidungen: [docs/KONZEPT.md](docs/KONZEPT.md)
-- Umsetzungsplan und Stand: [docs/PLAN-SAAS.md](docs/PLAN-SAAS.md) – **Phase 0 und 1 sind fertig**:
-  Bäckereien registrieren sich, bekommen ihre Adresse und pflegen ihre Stammdaten. Bestellungen werden noch
-  nicht abgeschickt.
+- Umsetzungsplan und Stand: [docs/PLAN-SAAS.md](docs/PLAN-SAAS.md) – **Phase 0 bis 2 sind fertig**:
+  Bäckereien registrieren sich, bekommen ihre Adresse und pflegen Stammdaten, Sortiment und Lieferung.
+  Bestellungen werden noch nicht abgeschickt.
 - Hinweise für Coding-Agents: [AGENTS.md](AGENTS.md)
 
 ## Loslegen
@@ -36,7 +36,9 @@ den Bestätigungslink findest du in der Emulator-Oberfläche (http://localhost:4
 | `semmelpost.at/anmelden` | führt zur Verwaltung unter der eigenen Adresse |
 | `semmelpost.at/demo` | Demo-Bäckerei ohne Firebase, mit Zeitmaschine |
 | `<slug>.semmelpost.at/` | Frühstückszettel der Bäckerei |
-| `<slug>.semmelpost.at/verwaltung` | Anmeldung und Verwaltung der Bäckerei |
+| `<slug>.semmelpost.at/verwaltung` | Anmeldung, Übersicht und Stammdaten der Bäckerei |
+| `<slug>.semmelpost.at/verwaltung/sortiment` | Sortiment |
+| `<slug>.semmelpost.at/verwaltung/lieferung` | Liefertage, Bestellschluss, Lieferfenster, Gebiet, Gebühren |
 | `…/b/<slug>/…` | dasselbe ohne Subdomain (lokal, Vercel-Vorschauen) |
 
 Die Hauptdomain kommt aus `VITE_HAUPTDOMAIN` (Standard `semmelpost.at`). Für Subdomains braucht Vercel eine

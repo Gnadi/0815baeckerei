@@ -20,6 +20,59 @@ service cloud.firestore {
       return d[feld] is string && d[feld].size() >= min && d[feld].size() <= max;
     }
 
+    function zeit(v) {
+      return v is string && v.matches('^([01]?[0-9]|2[0-3]):[0-5][0-9]$');
+    }
+
+    function zahlZwischen(v, min, max) {
+      return v is number && v >= min && v <= max;
+    }
+
+    function ganzZwischen(v, min, max) {
+      return v is int && v >= min && v <= max;
+    }
+
+    // Typen und Grenzen der Einstellungen, wie pruefeEinstellungen in src/shared/pruefen.ts.
+    // Jedes Element einer Liste können Regeln nicht prüfen; das übernimmt die Bereinigung
+    // beim Veröffentlichen (src/shared/bereinigen.ts).
+    function gueltigeEinstellungen(e) {
+      let felder = ['liefertage', 'bestellschluss', 'backbeginn', 'zeitfenster', 'fensterMinuten', 'liefergebuehr',
+                    'gratisAb', 'kapazitaet', 'kartenzahlung', 'liefergebiet', 'vorausTage'];
+      return e is map && e.keys().hasOnly(felder) && e.keys().hasAll(felder)
+        && e.liefertage is list && e.liefertage.size() >= 1 && e.liefertage.size() <= 7
+        && e.liefertage.toSet().size() == e.liefertage.size()
+        && e.liefertage.toSet().hasOnly([0, 1, 2, 3, 4, 5, 6])
+        && e.bestellschluss is map && e.bestellschluss.keys().hasOnly(['tageVorher', 'uhrzeit'])
+        && ganzZwischen(e.bestellschluss.tageVorher, 0, 7) && zeit(e.bestellschluss.uhrzeit)
+        && zeit(e.backbeginn)
+        && e.zeitfenster is list && e.zeitfenster.size() >= 1 && e.zeitfenster.size() <= 24
+        && ganzZwischen(e.fensterMinuten, 10, 240)
+        && zahlZwischen(e.liefergebuehr, 0, 50)
+        && (e.gratisAb == null || zahlZwischen(e.gratisAb, 0, 500))
+        && ganzZwischen(e.kapazitaet, 1, 500)
+        && e.kartenzahlung is bool
+        && e.liefergebiet is map && e.liefergebiet.keys().hasOnly(['plz', 'strassen'])
+        && e.liefergebiet.plz is list && e.liefergebiet.plz.size() <= 50
+        && e.liefergebiet.strassen is list && e.liefergebiet.strassen.size() <= 300
+        && ganzZwischen(e.vorausTage, 1, 14);
+    }
+
+    // Wie pruefeProdukt in src/shared/pruefen.ts.
+    function gueltigesProdukt(p) {
+      let felder = ['name', 'notiz', 'preis', 'form', 'kontingent', 'allergene', 'reihenfolge', 'aktiv'];
+      return p.keys().hasOnly(felder) && p.keys().hasAll(felder)
+        && text(p, 'name', 1, 60)
+        && text(p, 'notiz', 0, 120)
+        && zahlZwischen(p.preis, 0, 500)
+        && p.form in ['semmel', 'dinkel', 'brezel', 'flesserl', 'laib', 'zopf', 'linzer', 'schnecke']
+        && ganzZwischen(p.kontingent, 0, 10000)
+        && p.allergene is list && p.allergene.size() <= 14
+        && p.allergene.toSet().size() == p.allergene.size()
+        && p.allergene.toSet().hasOnly(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'L', 'M', 'N', 'O', 'P', 'R'])
+        && ganzZwischen(p.reihenfolge, 0, 100000)
+        && p.aktiv is bool;
+    }
+
     // Dieselben Grenzen wie GRENZEN in src/shared/neueBaeckerei.ts.
     function gueltigeStammdaten(d) {
       return text(d, 'name', 2, 80)
@@ -31,7 +84,7 @@ service cloud.firestore {
     }
 
     // Adresse → Bäckerei. Nur einzeln abrufbar, damit niemand alle Bäckereien auflisten
-    // kann. Geschrieben wird ab Phase 1 nur von einer Cloud Function (Admin SDK), die die
+    // kann. Geschrieben wird nur von der Function baeckereiAnlegen (Admin SDK), die die
     // Eindeutigkeit in einer Transaktion prüft.
     match /subdomains/{slug} {
       allow get: if true;
@@ -39,7 +92,7 @@ service cloud.firestore {
     }
 
     // Der öffentliche Teil einer Bäckerei: Name, Sortiment, Liefertage, Liefergebiet.
-    // Ab Phase 1 spiegelt eine Cloud Function ihn aus einer Allowlist der internen Daten.
+    // Die Function seiteSpiegeln schreibt ihn aus einer Allowlist der internen Daten.
     match /baeckereiSeiten/{baeckereiId} {
       allow get: if true;
       allow list, write: if false;
@@ -47,18 +100,23 @@ service cloud.firestore {
 
     // Die Bäckerei selbst: nur für ihre Mitglieder. Angelegt wird sie von der Function
     // baeckereiAnlegen (zusammen mit ihrer Adresse); Mitglieder, Adresse und Inhaber:in
-    // ändert der Browser nie. Die Stammdaten dürfen Mitglieder ändern.
-    // Einstellungen und Sortiment kommen in Phase 2 mit eigenen Prüfungen dazu.
+    // ändert der Browser nie. Stammdaten und Einstellungen dürfen Mitglieder ändern.
     match /baeckereien/{baeckereiId} {
       allow get: if istMitglied(resource.data);
       allow update: if istMitglied(resource.data)
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['name', 'ort', 'sprache', 'gruss', 'unterschrift', 'ueberUns'])
-        && gueltigeStammdaten(request.resource.data);
+             .hasOnly(['name', 'ort', 'sprache', 'gruss', 'unterschrift', 'ueberUns', 'einstellungen'])
+        && gueltigeStammdaten(request.resource.data)
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['einstellungen'])
+            || gueltigeEinstellungen(request.resource.data.einstellungen));
       allow list, create, delete: if false;
 
+      // Das Sortiment: Mitglieder der Bäckerei lesen und schreiben es. Veröffentlicht wird es
+      // über seiteSpiegeln, das jedes Produkt noch einmal bereinigt.
       match /produkte/{produktId} {
-        allow read, write: if false;
+        allow read, delete: if istMitglied(get(/databases/$(database)/documents/baeckereien/$(baeckereiId)).data);
+        allow create, update: if istMitglied(get(/databases/$(database)/documents/baeckereien/$(baeckereiId)).data)
+          && gueltigesProdukt(request.resource.data);
       }
     }
 

@@ -84,7 +84,17 @@ describe('spiegeleSeite', () => {
 })
 
 describe('seiteAus', () => {
-  it('lässt fehlende Felder weg statt undefined zu schreiben', () => {
-    expect(seiteAus({ name: 'X' }, [])).toEqual({ name: 'X', produkte: [] })
+  it('lässt fehlende Texte weg und macht Einstellungen gültig', () => {
+    const s = seiteAus({ name: 'X', mitglieder: { u: 'inhaber' } }, [])
+    expect(Object.keys(s).sort()).toEqual(['einstellungen', 'name', 'produkte'])
+    expect(s.einstellungen.kapazitaet).toBe(40)
+  })
+  it('lässt kaputte Produkte und Bereiche weg', () => {
+    const s = seiteAus({ name: 'X', einstellungen: { zeitfenster: ['7:00', 'nie'] } }, [
+      { id: 'a', daten: { name: 'Semmel', preis: 0.6 } },
+      { id: 'b', daten: { name: '', preis: 1 } },
+    ])
+    expect(s.einstellungen.zeitfenster).toEqual(['7:00'])
+    expect(s.produkte.map((p) => p.id)).toEqual(['a'])
   })
 })

@@ -1,0 +1,234 @@
+import { useMemo, useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Haken } from '../components/Kreis'
+import { useLocale } from '../i18n/useFormat'
+import { Fehler } from '../konto/Fehler'
+import { datumKurz, uhr, wochentagKurz } from '../lib/format'
+import { fehlerCode } from '../services/konto'
+import type { VerwalteteBaeckerei } from '../services/pruefeBaeckerei'
+import { speichereEinstellungen } from '../services/sortiment'
+import { normalZeit } from '../shared/bereinigen'
+import { bestellschluss, naechsteLiefertage } from '../shared/liefertage'
+import { fensterAus, preisAus, pruefeEinstellungen } from '../shared/pruefen'
+import type { Einstellungen, Wochentag } from '../shared/typen'
+
+interface Props {
+  b: VerwalteteBaeckerei
+  aendere: (teil: Partial<VerwalteteBaeckerei>) => void
+}
+
+// Montag zuerst, wie man in Österreich die Woche liest.
+const WOCHE: Wochentag[] = [1, 2, 3, 4, 5, 6, 0]
+const LAENGEN = [15, 20, 30, 45, 60]
+
+/** "6:30" → "06:30" für <input type="time">. */
+const zweistellig = (z: string) => z.padStart(5, '0')
+/** Ein Datum, dessen Wochentag `w` ist (für die Namen der Wochentage). */
+const tagMit = (w: number) => new Date(2026, 10, 1 + w)
+const betrag = (n: number) => n.toFixed(2).replace('.', ',')
+
+interface Entwurf {
+  liefertage: Wochentag[]
+  tageVorher: number
+  schluss: string
+  backbeginn: string
+  von: string
+  bis: string
+  laenge: number
+  gebuehr: string
+  gratisAb: string
+  kapazitaet: string
+  karte: boolean
+  plz: string
+  strassen: string
+  vorausTage: number
+}
+
+function entwurfAus(e: Einstellungen): Entwurf {
+  return {
+    liefertage: e.liefertage,
+    tageVorher: e.bestellschluss.tageVorher,
+    schluss: zweistellig(e.bestellschluss.uhrzeit),
+    backbeginn: zweistellig(e.backbeginn),
+    von: zweistellig(e.zeitfenster[0] ?? '6:30'),
+    bis: zweistellig(e.zeitfenster[e.zeitfenster.length - 1] ?? '8:30'),
+    laenge: e.fensterMinuten,
+    gebuehr: betrag(e.liefergebuehr),
+    gratisAb: e.gratisAb === null ? '' : betrag(e.gratisAb),
+    kapazitaet: String(e.kapazitaet),
+    karte: e.kartenzahlung,
+    plz: e.liefergebiet.plz.join(', '),
+    strassen: e.liefergebiet.strassen.join('\n'),
+    vorausTage: e.vorausTage,
+  }
+}
+
+function einstellungenAus(d: Entwurf): Einstellungen {
+  return {
+    liefertage: WOCHE.filter((w) => d.liefertage.includes(w)),
+    bestellschluss: { tageVorher: d.tageVorher, uhrzeit: d.schluss ? normalZeit(d.schluss) : '' },
+    backbeginn: d.backbeginn ? normalZeit(d.backbeginn) : '',
+    zeitfenster: fensterAus(d.von, d.bis, d.laenge),
+    fensterMinuten: d.laenge,
+    liefergebuehr: preisAus(d.gebuehr || '0'),
+    gratisAb: d.gratisAb.trim() ? preisAus(d.gratisAb) : null,
+    kapazitaet: Number(d.kapazitaet),
+    kartenzahlung: d.karte,
+    liefergebiet: {
+      plz: [...new Set(d.plz.split(/[,;\s]+/).map((p) => p.trim()).filter(Boolean))],
+      strassen: [...new Set(d.strassen.split('\n').map((s) => s.trim()).filter(Boolean))],
+    },
+    vorausTage: d.vorausTage,
+  }
+}
+
+export function LieferEinstellungen({ b, aendere }: Props) {
+  const { t } = useTranslation('verwaltung')
+  const loc = useLocale()
+  const [d, setD] = useState<Entwurf>(() => entwurfAus(b.einstellungen))
+  const [zeigeProblem, setZeigeProblem] = useState(false)
+  const [fehler, setFehler] = useState<string | null>(null)
+  const [stand, setStand] = useState<'bereit' | 'laeuft' | 'gespeichert'>('bereit')
+  const setze = <K extends keyof Entwurf>(k: K, v: Entwurf[K]) => { setD((alt) => ({ ...alt, [k]: v })); setStand('bereit') }
+
+  const e = useMemo(() => einstellungenAus(d), [d])
+  const problem = pruefeEinstellungen(e)
+  const vorschau = problem ? [] : naechsteLiefertage(new Date(), e, 3)
+
+  const absenden = async (ev: FormEvent) => {
+    ev.preventDefault()
+    setFehler(null)
+    setZeigeProblem(!!problem)
+    if (problem) return
+    setStand('laeuft')
+    try {
+      await speichereEinstellungen(b.id, e)
+      aendere({ einstellungen: e })
+      setStand('gespeichert')
+    } catch (f) {
+      setFehler(fehlerCode(f))
+      setStand('bereit')
+    }
+  }
+
+  return (
+    <form className="verwaltung-abschnitt erster" onSubmit={absenden}>
+      <h2>{t('lieferung.titel')}</h2>
+
+      <fieldset className="kreis-gruppe">
+        <legend>{t('lieferung.tage')}</legend>
+        <div className="tage-auswahl">
+          {WOCHE.map((w) => (
+            <label key={w} className="ankreuzen">
+              <input type="checkbox" checked={d.liefertage.includes(w)} onChange={(ev) => setze('liefertage', ev.target.checked ? [...d.liefertage, w] : d.liefertage.filter((x) => x !== w))} />
+              <Haken an={d.liefertage.includes(w)} />
+              <span>{wochentagKurz(tagMit(w), loc)}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <div className="feld-reihe zweispaltig">
+        <label className="feld">
+          <span>{t('lieferung.schluss')}</span>
+          <select value={d.tageVorher} onChange={(ev) => setze('tageVorher', Number(ev.target.value))}>
+            {[0, 1, 2, 3].map((n) => <option key={n} value={n}>{t(`lieferung.schlussTage.${n}`)}</option>)}
+          </select>
+        </label>
+        <label className="feld">
+          <span>{t('lieferung.um')}</span>
+          <input type="time" required value={d.schluss} onChange={(ev) => setze('schluss', ev.target.value)} />
+        </label>
+      </div>
+
+      <label className="feld">
+        <span>{t('lieferung.backbeginn')}</span>
+        <input type="time" required value={d.backbeginn} onChange={(ev) => setze('backbeginn', ev.target.value)} />
+        <small className="feld-hilfe">{t('lieferung.backbeginnHilfe')}</small>
+      </label>
+
+      <fieldset className="kreis-gruppe">
+        <legend>{t('lieferung.fenster')}</legend>
+        <div className="feld-reihe dreispaltig">
+          <label className="feld">
+            <span>{t('lieferung.von')}</span>
+            <input type="time" required value={d.von} onChange={(ev) => setze('von', ev.target.value)} />
+          </label>
+          <label className="feld">
+            <span>{t('lieferung.bis')}</span>
+            <input type="time" required value={d.bis} onChange={(ev) => setze('bis', ev.target.value)} />
+          </label>
+          <label className="feld">
+            <span>{t('lieferung.laenge')}</span>
+            <select value={d.laenge} onChange={(ev) => setze('laenge', Number(ev.target.value))}>
+              {LAENGEN.map((n) => <option key={n} value={n}>{t('lieferung.minuten', { n })}</option>)}
+            </select>
+          </label>
+        </div>
+        <small className="feld-hilfe">{t('lieferung.fensterVorschau', { liste: e.zeitfenster.join(', ') || '–' })}</small>
+      </fieldset>
+
+      <div className="feld-reihe dreispaltig">
+        <label className="feld">
+          <span>{t('lieferung.gebuehr')}</span>
+          <input inputMode="decimal" value={d.gebuehr} onChange={(ev) => setze('gebuehr', ev.target.value)} />
+        </label>
+        <label className="feld">
+          <span>{t('lieferung.gratisAb')}</span>
+          <input inputMode="decimal" value={d.gratisAb} onChange={(ev) => setze('gratisAb', ev.target.value)} />
+        </label>
+        <label className="feld">
+          <span>{t('lieferung.kapazitaet')}</span>
+          <input type="number" min={1} max={500} step={1} inputMode="numeric" value={d.kapazitaet} onChange={(ev) => setze('kapazitaet', ev.target.value)} />
+        </label>
+      </div>
+
+      <label className="ankreuzen">
+        <input type="checkbox" checked={d.karte} onChange={(ev) => setze('karte', ev.target.checked)} />
+        <Haken an={d.karte} />
+        <span>{t('lieferung.karte')}</span>
+      </label>
+
+      <label className="feld">
+        <span>{t('lieferung.plz')}</span>
+        <input value={d.plz} onChange={(ev) => setze('plz', ev.target.value)} inputMode="numeric" />
+        <small className="feld-hilfe">{t('lieferung.plzHilfe')}</small>
+      </label>
+      <label className="feld">
+        <span>{t('lieferung.strassen')}</span>
+        <textarea rows={4} value={d.strassen} onChange={(ev) => setze('strassen', ev.target.value)} />
+        <small className="feld-hilfe">{t('lieferung.strassenHilfe')}</small>
+      </label>
+
+      <label className="feld">
+        <span>{t('lieferung.voraus')}</span>
+        <select value={d.vorausTage} onChange={(ev) => setze('vorausTage', Number(ev.target.value))}>
+          {Array.from({ length: 14 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{t('lieferung.vorausTage', { count: n })}</option>)}
+        </select>
+      </label>
+
+      <div className="vorschau">
+        <h3>{t('lieferung.vorschau')}</h3>
+        {problem ? (
+          <p className="fehlermeldung">{t(`lieferung.fehler.${problem}`)}</p>
+        ) : vorschau.length === 0 ? (
+          <p>{t('lieferung.vorschauKeine')}</p>
+        ) : (
+          <ul>
+            {vorschau.map((tag) => {
+              const s = bestellschluss(tag, e)
+              return <li key={tag.getTime()}>{t('lieferung.vorschauTag', { tag: datumKurz(tag, loc), schluss: `${datumKurz(s, loc)} ${uhr(s, loc)}` })}</li>
+            })}
+          </ul>
+        )}
+      </div>
+
+      {zeigeProblem && problem && <p className="fehlermeldung" role="alert">{t(`lieferung.fehler.${problem}`)}</p>}
+      <Fehler code={fehler} />
+      {stand === 'gespeichert' && <p className="erfolg" role="status">{t('gespeichert')}</p>}
+      <div className="knopf-reihe">
+        <button type="submit" className="knopf" disabled={stand === 'laeuft'}>{t('lieferung.speichern')}</button>
+      </div>
+    </form>
+  )
+}
