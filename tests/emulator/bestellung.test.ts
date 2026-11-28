@@ -158,6 +158,14 @@ describe('storniere', () => {
     expect(await storniere(db, e.id, { uid: 'inhaber' }, FREITAG_ABEND)).toEqual({ ok: true })
   })
 
+  it('Mitarbeit storniert nur mit dem Recht „bestellungen“', async () => {
+    await db.doc(`baeckereien/${baeckereiId}`).update({ 'mitglieder.helfer': 'mitarbeit', 'mitglieder.leser': 'mitarbeit', rechte: { helfer: ['bestellungen'] } })
+    const e = await bestelle(db, eingabe({ semmel: 1 }), am(FREITAG_VORMITTAG))
+    if (!e.ok) throw new Error(e.grund)
+    expect(await storniere(db, e.id, { uid: 'leser' }, FREITAG_ABEND)).toEqual({ ok: false, grund: 'nicht-gefunden' })
+    expect(await storniere(db, e.id, { uid: 'helfer' }, FREITAG_ABEND)).toEqual({ ok: true })
+  })
+
   it('Geliefertes bleibt geliefert', async () => {
     const e = await bestelle(db, eingabe({ semmel: 1 }), am(FREITAG_VORMITTAG))
     if (!e.ok) throw new Error(e.grund)

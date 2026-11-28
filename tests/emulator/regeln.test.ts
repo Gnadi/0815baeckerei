@@ -30,7 +30,8 @@ beforeEach(async () => {
     await setDoc(doc(db, 'baeckereiSeiten/b1'), { name: 'Backstube Kornblume' })
     await setDoc(doc(db, 'baeckereien/b1'), {
       name: 'Backstube Kornblume', ort: 'Linz', slug: 'kornblume', sprache: 'de', gruss: '', unterschrift: 'Kornblume', ueberUns: '',
-      inhaberUid: 'inhaber', mitglieder: { inhaber: 'inhaber' }, einstellungen: EINSTELLUNGEN,
+      inhaberUid: 'inhaber', mitglieder: { inhaber: 'inhaber', helfer: 'mitarbeit', leser: 'mitarbeit' },
+      rechte: { helfer: ['bestellungen', 'sortiment'] }, einstellungen: EINSTELLUNGEN,
     })
     await setDoc(doc(db, 'konten/inhaber'), { baeckereiId: 'b1', slug: 'kornblume', rolle: 'inhaber' })
   })
@@ -135,6 +136,51 @@ describe('baeckereien', () => {
     await assertFails(setDoc(doc(fremd(), 'baeckereien/b1/produkte/p3'), PRODUKT))
     await assertFails(deleteDoc(doc(fremd(), 'baeckereien/b1/produkte/p1')))
     await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'baeckereien/b1/produkte/p1')))
+  })
+})
+
+describe('Rechte der Mitarbeit', () => {
+  const helfer = () => env.authenticatedContext('helfer').firestore()
+  const leser = () => env.authenticatedContext('leser').firestore()
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'bestellungen/o1'), { baeckereiId: 'b1', liefertag: '2026-11-28', status: 'neu' }))
+  })
+
+  it('alle Mitglieder lesen die Bäckerei und das Sortiment', async () => {
+    await assertSucceeds(getDoc(doc(leser(), 'baeckereien/b1')))
+    await assertSucceeds(getDocs(collection(leser(), 'baeckereien/b1/produkte')))
+    await assertSucceeds(getDocs(collection(leser(), 'baeckereien/b1/team')))
+  })
+  it('mit Recht „bestellungen“: lesen und Status setzen; ohne: nichts', async () => {
+    await assertSucceeds(getDoc(doc(helfer(), 'bestellungen/o1')))
+    await assertSucceeds(updateDoc(doc(helfer(), 'bestellungen/o1'), { status: 'gepackt' }))
+    await assertSucceeds(getDocs(query(collection(helfer(), 'bestellungen'), where('baeckereiId', '==', 'b1'), where('liefertag', '==', '2026-11-28'))))
+    await assertFails(getDoc(doc(leser(), 'bestellungen/o1')))
+    await assertFails(getDocs(query(collection(leser(), 'bestellungen'), where('baeckereiId', '==', 'b1'))))
+    await assertFails(updateDoc(doc(leser(), 'bestellungen/o1'), { status: 'geliefert' }))
+  })
+  it('mit Recht „sortiment“: Produkte schreiben; ohne: nicht', async () => {
+    await assertSucceeds(setDoc(doc(helfer(), 'baeckereien/b1/produkte/p1'), PRODUKT))
+    await assertFails(setDoc(doc(leser(), 'baeckereien/b1/produkte/p2'), PRODUKT))
+    await assertFails(deleteDoc(doc(leser(), 'baeckereien/b1/produkte/p1')))
+  })
+  it('ohne „stammdaten“ und „lieferung“: keine Stammdaten, keine Einstellungen', async () => {
+    await assertFails(updateDoc(doc(helfer(), 'baeckereien/b1'), { gruss: 'Hallo' }))
+    await assertFails(updateDoc(doc(helfer(), 'baeckereien/b1'), { benachrichtigung: { email: 'a@b.at', bestellungen: true } }))
+    await assertFails(updateDoc(doc(helfer(), 'baeckereien/b1'), { einstellungen: { ...EINSTELLUNGEN, kapazitaet: 10 } }))
+  })
+  it('mit „stammdaten“ und „lieferung“ schon', async () => {
+    await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), 'baeckereien/b1'), { rechte: { helfer: ['stammdaten', 'lieferung'] } }))
+    await assertSucceeds(updateDoc(doc(helfer(), 'baeckereien/b1'), { gruss: 'Hallo' }))
+    await assertSucceeds(updateDoc(doc(helfer(), 'baeckereien/b1'), { einstellungen: { ...EINSTELLUNGEN, kapazitaet: 10 } }))
+  })
+  it('die eigenen Rechte vergibt sich niemand selbst', async () => {
+    await assertFails(updateDoc(doc(helfer(), 'baeckereien/b1'), { rechte: { helfer: ['stammdaten'] } }))
+    await assertFails(updateDoc(doc(helfer(), 'baeckereien/b1'), { mitglieder: { inhaber: 'inhaber', helfer: 'inhaber', leser: 'mitarbeit' } }))
+    await assertFails(updateDoc(doc(env.authenticatedContext('inhaber').firestore(), 'baeckereien/b1'), { rechte: { leser: ['bestellungen'] } }))
+  })
+  it('Team-Liste schreibt nur die Function', async () => {
+    await assertFails(setDoc(doc(env.authenticatedContext('inhaber').firestore(), 'baeckereien/b1/team/neu'), { rolle: 'inhaber' }))
   })
 })
 

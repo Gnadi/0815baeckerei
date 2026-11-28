@@ -9,6 +9,7 @@ import { datumKurz, locale, uhr } from '../../src/shared/format'
 import { bestellschluss, gleicherTag, naechsteLiefertage } from '../../src/shared/liefertage'
 import { bestellnummer, summen } from '../../src/shared/preise'
 import type { Einstellungen, Produkt, Warenkorb } from '../../src/shared/typen'
+import { darf, mitgliedschaftAus } from '../../src/shared/rechte'
 import { ausSchluessel, tagSchluessel, wandzeit } from '../../src/shared/zeit'
 import { BAECKEREIEN, SUBDOMAINS } from './anlegen'
 import { baeckereiMail, bestaetigungsMail, erinnerungsMail, MAIL, stornoMail } from './mail'
@@ -346,7 +347,7 @@ export async function storniere(
       von = 'kunde'
     } else if (wer.uid) {
       const b = await tx.get(db.collection(BAECKEREIEN).doc(String(d.baeckereiId)))
-      if (!b.data()?.mitglieder?.[wer.uid]) return { ok: false, grund: 'nicht-gefunden' }
+      if (!darf(mitgliedschaftAus(b.data(), wer.uid), 'bestellungen')) return { ok: false, grund: 'nicht-gefunden' }
       von = 'baeckerei'
     } else {
       return { ok: false, grund: 'nicht-gefunden' }

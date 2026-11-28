@@ -31,7 +31,8 @@ describe('legeBaeckereiAn', () => {
     const b = (await db.doc(`baeckereien/${e.baeckereiId}`).get()).data()
     expect(b).toMatchObject({ name: 'Backstube Kornblume', slug: 'kornblume', inhaberUid: 'u1', mitglieder: { u1: 'inhaber' } })
     expect((await db.doc('subdomains/kornblume').get()).data()?.baeckereiId).toBe(e.baeckereiId)
-    expect((await db.doc('konten/u1').get()).data()).toEqual({ baeckereiId: e.baeckereiId, slug: 'kornblume', rolle: 'inhaber' })
+    expect((await db.doc('konten/u1').get()).data()).toEqual({ baeckereien: { [e.baeckereiId]: { slug: 'kornblume', rolle: 'inhaber' } } })
+    expect((await db.doc(`baeckereien/${e.baeckereiId}/team/u1`).get()).data()).toMatchObject({ rolle: 'inhaber' })
   })
 
   it('vergibt eine Adresse nur einmal', async () => {
@@ -43,6 +44,18 @@ describe('legeBaeckereiAn', () => {
     const ergebnisse = await Promise.all(['u1', 'u2', 'u3', 'u4'].map((uid) => legeBaeckereiAn(db, uid, EINGABE)))
     expect(ergebnisse.filter((e) => e.ok)).toHaveLength(1)
     expect((await db.collection('baeckereien').get()).size).toBe(1)
+  })
+
+  it('ein Konto gründet nur eine Bäckerei – auch mit altem Konto-Eintrag', async () => {
+    await db.doc('konten/alt').set({ baeckereiId: 'b0', slug: 'frueher', rolle: 'inhaber' })
+    expect(await legeBaeckereiAn(db, 'alt', { ...EINGABE, slug: 'neu' })).toEqual({ ok: false, grund: 'schon-eine-baeckerei' })
+  })
+
+  it('wer nur mitarbeitet, darf selbst eine Bäckerei gründen', async () => {
+    await db.doc('konten/helfer').set({ baeckereien: { b0: { slug: 'frueher', rolle: 'mitarbeit' } } })
+    const e = await legeBaeckereiAn(db, 'helfer', { ...EINGABE, slug: 'eigene' })
+    expect(e.ok).toBe(true)
+    expect(Object.keys((await db.doc('konten/helfer').get()).data()?.baeckereien ?? {})).toHaveLength(2)
   })
 
   it('ein Konto, eine Bäckerei', async () => {

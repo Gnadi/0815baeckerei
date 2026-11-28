@@ -9,6 +9,7 @@ import type { Stammdaten, VerwalteteBaeckerei } from '../services/pruefeBaeckere
 import type { Benachrichtigung } from '../shared/bestellung'
 import { Haken } from '../components/Kreis'
 import { GRENZEN } from '../shared/neueBaeckerei'
+import { darf } from '../shared/rechte'
 
 interface Props {
   b: VerwalteteBaeckerei
@@ -47,8 +48,12 @@ export function Uebersicht({ b, aendere }: Props) {
         <p className="feld-hilfe">{t('bereit.hinweis')}</p>
       </section>
 
-      <BenachrichtigungFormular b={b} gespeichert={(n) => aendere({ benachrichtigung: n })} />
-      <StammdatenFormular b={b} gespeichert={(s) => aendere({ stammdaten: s })} />
+      {darf(b.mitgliedschaft, 'stammdaten') && (
+        <>
+          <BenachrichtigungFormular b={b} gespeichert={(n) => aendere({ benachrichtigung: n })} />
+          <StammdatenFormular b={b} gespeichert={(s) => aendere({ stammdaten: s })} />
+        </>
+      )}
     </>
   )
 }

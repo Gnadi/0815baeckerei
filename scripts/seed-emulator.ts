@@ -13,6 +13,8 @@ if (!PROJEKT.startsWith('demo-')) {
 }
 
 export const DEMO_KONTO = { email: 'backstube@kornblume.test', passwort: 'kornblume123' }
+/** Ein Teammitglied, das nur Bestellungen bearbeiten darf. */
+export const DEMO_MITARBEIT = { email: 'mitarbeit@kornblume.test', passwort: 'kornblume123' }
 
 type Wert = Record<string, unknown>
 
@@ -45,10 +47,10 @@ async function schreibe(pfad: string, daten: Record<string, unknown>) {
 }
 
 /** Konto im Auth-Emulator, mit bestätigter E-Mail. Gibt es das Konto schon, wird es wiederverwendet. */
-async function konto(): Promise<string> {
+async function konto(k: { email: string; passwort: string }): Promise<string> {
   const basis = `http://${AUTH}/identitytoolkit.googleapis.com/v1`
-  let r = await anfrage(`${basis}/accounts:signUp?key=demo`, { email: DEMO_KONTO.email, password: DEMO_KONTO.passwort })
-  if (!r.ok) r = await anfrage(`${basis}/accounts:signInWithPassword?key=demo`, { email: DEMO_KONTO.email, password: DEMO_KONTO.passwort })
+  let r = await anfrage(`${basis}/accounts:signUp?key=demo`, { email: k.email, password: k.passwort })
+  if (!r.ok) r = await anfrage(`${basis}/accounts:signInWithPassword?key=demo`, { email: k.email, password: k.passwort })
   const uid = r.daten.localId
   if (typeof uid !== 'string') throw new Error(`Auth-Emulator: ${JSON.stringify(r.daten)}`)
   const b = await anfrage(`${basis}/projects/${PROJEKT}/accounts:update`, { localId: uid, emailVerified: true })
@@ -59,18 +61,24 @@ async function konto(): Promise<string> {
 const ID = 'baeckerei-kornblume'
 const SLUG = 'kornblume'
 const { id: _id, slug: _slug, produkte, ...seite } = DEMO_BAECKEREI
-const uid = await konto()
+const uid = await konto(DEMO_KONTO)
+const helfer = await konto(DEMO_MITARBEIT)
 const gruss = 'Willkommen im Emulator! Diese Bäckerei kommt aus scripts/seed-emulator.ts.'
 
 await schreibe(`baeckereien/${ID}`, {
-  ...seite, gruss, slug: SLUG, inhaberUid: uid, mitglieder: { [uid]: 'inhaber' },
+  ...seite, gruss, slug: SLUG, inhaberUid: uid,
+  mitglieder: { [uid]: 'inhaber', [helfer]: 'mitarbeit' }, rechte: { [helfer]: ['bestellungen'] }, einladungsEpoche: 0,
   benachrichtigung: { email: DEMO_KONTO.email, bestellungen: true }, erstelltAm: new Date(),
 })
 for (const [i, { id, ...p }] of produkte.entries()) await schreibe(`baeckereien/${ID}/produkte/${id}`, { ...p, reihenfolge: i + 1, aktiv: true })
 await schreibe(`subdomains/${SLUG}`, { baeckereiId: ID, vergebenAm: new Date() })
-await schreibe(`konten/${uid}`, { baeckereiId: ID, slug: SLUG, rolle: 'inhaber' })
+await schreibe(`konten/${uid}`, { baeckereien: { [ID]: { slug: SLUG, rolle: 'inhaber' } } })
+await schreibe(`konten/${helfer}`, { baeckereien: { [ID]: { slug: SLUG, rolle: 'mitarbeit' } } })
+await schreibe(`baeckereien/${ID}/team/${uid}`, { email: DEMO_KONTO.email, rolle: 'inhaber', rechte: [], seit: new Date() })
+await schreibe(`baeckereien/${ID}/team/${helfer}`, { email: DEMO_MITARBEIT.email, rolle: 'mitarbeit', rechte: ['bestellungen'], seit: new Date() })
 // Die Function seiteSpiegeln schreibt das auch – aber nur, wenn die Functions im Emulator laufen.
 await schreibe(`baeckereiSeiten/${ID}`, { ...seite, gruss, slug: SLUG, produkte })
 
 console.log(`Seed: ${SLUG} → ${ID} (${PROJEKT})`)
-console.log(`      Verwaltung: ${DEMO_KONTO.email} / ${DEMO_KONTO.passwort}`)
+console.log(`      Verwaltung: ${DEMO_KONTO.email} / ${DEMO_KONTO.passwort} (Inhaberin)`)
+console.log(`                  ${DEMO_MITARBEIT.email} / ${DEMO_MITARBEIT.passwort} (Mitarbeit, nur Bestellungen)`)

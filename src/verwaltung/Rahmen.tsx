@@ -1,22 +1,25 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router'
 import { Seitenblatt } from '../konto/Seitenblatt'
 import { abmelden } from '../services/konto'
 import type { VerwalteteBaeckerei } from '../services/pruefeBaeckerei'
+import { darf, type Recht } from '../shared/rechte'
 import { Abos } from './Abos'
 import { Bestellungen } from './Bestellungen'
 import { LieferEinstellungen } from './LieferEinstellungen'
 import { Sortiment } from './Sortiment'
 import { Uebersicht } from './Uebersicht'
 
-const BEREICHE = [
-  { pfad: '', schluessel: 'uebersicht' },
-  { pfad: 'bestellungen', schluessel: 'bestellungen' },
-  { pfad: 'abos', schluessel: 'abos' },
-  { pfad: 'sortiment', schluessel: 'sortiment' },
-  { pfad: 'lieferung', schluessel: 'lieferung' },
-] as const
+// Welche Bereiche es gibt und welches Recht sie brauchen (src/shared/rechte.ts). Die Regeln
+// schützen die Daten; hier wird nur ausgeblendet, was die Person ohnehin nicht darf.
+const BEREICHE: { pfad: string; schluessel: string; recht: Recht | 'team' | null }[] = [
+  { pfad: '', schluessel: 'uebersicht', recht: null },
+  { pfad: 'bestellungen', schluessel: 'bestellungen', recht: 'bestellungen' },
+  { pfad: 'abos', schluessel: 'abos', recht: 'bestellungen' },
+  { pfad: 'sortiment', schluessel: 'sortiment', recht: 'sortiment' },
+  { pfad: 'lieferung', schluessel: 'lieferung', recht: 'lieferung' },
+]
 
 /**
  * Die angemeldete Verwaltung: Reiter oben, darunter ein Bereich. Die Bäckerei liegt hier als
@@ -31,10 +34,13 @@ export function Rahmen({ start, email }: { start: VerwalteteBaeckerei; email: st
   // Unter /verwaltung/<bereich>; der Router der Bäckerei kann unter /b/<slug> hängen.
   const aktiv = ort.pathname.replace(/\/$/, '').split('/verwaltung')[1]?.replace(/^\//, '') ?? ''
   const aendere = (teil: Partial<VerwalteteBaeckerei>) => setB((alt) => ({ ...alt, ...teil }))
+  const erlaubt = (recht: Recht | 'team' | null) => recht === null || darf(b.mitgliedschaft, recht)
+  const sichtbar = BEREICHE.filter((r) => erlaubt(r.recht))
+  const nur = (recht: Recht | 'team', element: ReactNode) => (erlaubt(recht) ? element : <Navigate to="/verwaltung" replace />)
 
   const reiter = (
     <nav className="reiter" aria-label={t('reiter.label')}>
-      {BEREICHE.map((r) => (
+      {sichtbar.map((r) => (
         <Link
           key={r.schluessel}
           to={r.pfad ? `/verwaltung/${r.pfad}` : '/verwaltung'}
@@ -54,17 +60,17 @@ export function Rahmen({ start, email }: { start: VerwalteteBaeckerei; email: st
       reiter={reiter}
       kopf={
         <p className="formular-konto">
-          <strong>{b.stammdaten.name}</strong><br />
+          <strong>{b.stammdaten.name}</strong> · {t(`rolle.${b.mitgliedschaft.rolle}`)}<br />
           {tk('angemeldetAls', { email })} · <button type="button" className="link-knopf" onClick={() => abmelden()}>{tk('abmelden')}</button>
         </p>
       }
     >
       <Routes>
         <Route index element={<Uebersicht b={b} aendere={aendere} />} />
-        <Route path="bestellungen" element={<Bestellungen b={b} />} />
-        <Route path="abos" element={<Abos b={b} />} />
-        <Route path="sortiment" element={<Sortiment b={b} aendere={aendere} />} />
-        <Route path="lieferung" element={<LieferEinstellungen b={b} aendere={aendere} />} />
+        <Route path="bestellungen" element={nur('bestellungen', <Bestellungen b={b} />)} />
+        <Route path="abos" element={nur('bestellungen', <Abos b={b} />)} />
+        <Route path="sortiment" element={nur('sortiment', <Sortiment b={b} aendere={aendere} />)} />
+        <Route path="lieferung" element={nur('lieferung', <LieferEinstellungen b={b} aendere={aendere} />)} />
         <Route path="*" element={<Navigate to="/verwaltung" replace />} />
       </Routes>
     </Seitenblatt>

@@ -16,6 +16,27 @@ service cloud.firestore {
       return angemeldet() && baeckerei.mitglieder.get(request.auth.uid, null) != null;
     }
 
+    function istInhaber(baeckerei) {
+      return angemeldet() && baeckerei.mitglieder.get(request.auth.uid, null) == 'inhaber';
+    }
+
+    // Bereiche wie RECHTE in src/shared/rechte.ts. Inhaber:innen dürfen alles; „mitarbeit“
+    // nur, was unter `rechte` für sie angehakt ist.
+    function hatRecht(baeckerei, recht) {
+      return istInhaber(baeckerei)
+        || (angemeldet()
+            && baeckerei.mitglieder.get(request.auth.uid, null) == 'mitarbeit'
+            && recht in baeckerei.get('rechte', {}).get(request.auth.uid, []));
+    }
+
+    function baeckerei(id) {
+      return get(/databases/$(database)/documents/baeckereien/$(id)).data;
+    }
+
+    function geaendert(felder) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasAny(felder);
+    }
+
     function text(d, feld, min, max) {
       return d[feld] is string && d[feld].size() >= min && d[feld].size() <= max;
     }
@@ -111,26 +132,36 @@ service cloud.firestore {
     // ändert der Browser nie. Stammdaten und Einstellungen dürfen Mitglieder ändern.
     match /baeckereien/{baeckereiId} {
       allow get: if istMitglied(resource.data);
+      // Jede Feldgruppe braucht ihr Recht: Stammdaten und Benachrichtigung „stammdaten“,
+      // Einstellungen „lieferung“.
       allow update: if istMitglied(resource.data)
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['name', 'ort', 'sprache', 'gruss', 'unterschrift', 'ueberUns', 'einstellungen', 'benachrichtigung'])
         && gueltigeStammdaten(request.resource.data)
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['benachrichtigung'])
-            || gueltigeBenachrichtigung(request.resource.data.benachrichtigung))
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['einstellungen'])
-            || gueltigeEinstellungen(request.resource.data.einstellungen));
+        && (!geaendert(['name', 'ort', 'sprache', 'gruss', 'unterschrift', 'ueberUns', 'benachrichtigung'])
+            || hatRecht(resource.data, 'stammdaten'))
+        && (!geaendert(['benachrichtigung']) || gueltigeBenachrichtigung(request.resource.data.benachrichtigung))
+        && (!geaendert(['einstellungen'])
+            || (hatRecht(resource.data, 'lieferung') && gueltigeEinstellungen(request.resource.data.einstellungen)));
       allow list, create, delete: if false;
 
       // Das Sortiment: Mitglieder der Bäckerei lesen und schreiben es. Veröffentlicht wird es
       // über seiteSpiegeln, das jedes Produkt noch einmal bereinigt.
       match /produkte/{produktId} {
-        allow read, delete: if istMitglied(get(/databases/$(database)/documents/baeckereien/$(baeckereiId)).data);
-        allow create, update: if istMitglied(get(/databases/$(database)/documents/baeckereien/$(baeckereiId)).data)
+        allow read: if istMitglied(baeckerei(baeckereiId));
+        allow delete: if hatRecht(baeckerei(baeckereiId), 'sortiment');
+        allow create, update: if hatRecht(baeckerei(baeckereiId), 'sortiment')
           && gueltigesProdukt(request.resource.data);
+      }
+
+      // Wer zum Team gehört (E-Mail, Rolle, Rechte) – für die Team-Liste. Schreiben nur Functions.
+      match /team/{uid} {
+        allow read: if istMitglied(baeckerei(baeckereiId));
+        allow write: if false;
       }
     }
 
-    // Zu welcher Bäckerei ein Konto gehört. Jede:r liest nur den eigenen Eintrag.
+    // Bei welchen Bäckereien ein Konto Mitglied ist. Jede:r liest nur den eigenen Eintrag.
     match /konten/{uid} {
       allow get: if angemeldet() && request.auth.uid == uid;
       allow list, write: if false;
@@ -140,8 +171,8 @@ service cloud.firestore {
     // der Bäckerei lesen sie und setzen den Status bis „geliefert“; Stornieren geht über die
     // Function bestellungStornieren, weil es die Belegung wieder freigibt.
     match /bestellungen/{bestellId} {
-      allow read: if istMitglied(get(/databases/$(database)/documents/baeckereien/$(resource.data.baeckereiId)).data);
-      allow update: if istMitglied(get(/databases/$(database)/documents/baeckereien/$(resource.data.baeckereiId)).data)
+      allow read: if hatRecht(baeckerei(resource.data.baeckereiId), 'bestellungen');
+      allow update: if hatRecht(baeckerei(resource.data.baeckereiId), 'bestellungen')
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
         && resource.data.status in ['neu', 'gepackt', 'geliefert']
         && request.resource.data.status in ['neu', 'gepackt', 'geliefert'];
@@ -151,7 +182,7 @@ service cloud.firestore {
     // Abos ohne Konto: angelegt und verwaltet nur über Functions (Link mit Schlüssel).
     // Die Bäckerei sieht ihre Abos zum Planen.
     match /abos/{aboId} {
-      allow read: if istMitglied(get(/databases/$(database)/documents/baeckereien/$(resource.data.baeckereiId)).data);
+      allow read: if hatRecht(baeckerei(resource.data.baeckereiId), 'bestellungen');
       allow write: if false;
     }
 

@@ -190,5 +190,9 @@
     "leer": "Noch keine Abos.",
     "pausiert": "pausiert",
     "pausiertBis": "pausiert bis {{bis}}"
+  },
+  "rolle": {
+    "inhaber": "Inhaber:in",
+    "mitarbeit": "Mitarbeit"
   }
 }

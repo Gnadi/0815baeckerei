@@ -1,5 +1,6 @@
 import type { Firestore } from 'firebase-admin/firestore'
 import { pruefeNeueBaeckerei, STANDARD_EINSTELLUNGEN, type Ablehnung } from '../../src/shared/neueBaeckerei'
+import { kontoBaeckereien } from '../../src/shared/rechte'
 
 // Eine Bäckerei samt Adresse anlegen. Nichts hier importiert firebase-admin zur Laufzeit:
 // Die Firestore-Instanz kommt als Parameter, damit die Tests (tests/emulator/) sie mit
@@ -7,7 +8,7 @@ import { pruefeNeueBaeckerei, STANDARD_EINSTELLUNGEN, type Ablehnung } from '../
 
 export const BAECKEREIEN = 'baeckereien'
 export const SUBDOMAINS = 'subdomains'
-/** `konten/{uid}`: zu welcher Bäckerei ein Konto gehört. Nur hier geschrieben. */
+/** `konten/{uid}`: bei welchen Bäckereien ein Konto Mitglied ist. Nur Functions schreiben es. */
 export const KONTEN = 'konten'
 
 export type AnlegenErgebnis =
@@ -17,8 +18,8 @@ export type AnlegenErgebnis =
 /**
  * Adresse, Bäckerei und Konto-Eintrag entstehen in einer Transaktion. Die Adresse ist die
  * Dokument-ID in `subdomains/`, also kann es sie nur einmal geben – auch wenn zwei
- * Registrierungen gleichzeitig dieselbe wollen. `konten/{uid}` hält ein Konto bei einer
- * Bäckerei; mehrere Bäckereien pro Konto sind (noch) nicht vorgesehen.
+ * Registrierungen gleichzeitig dieselbe wollen. Ein Konto gründet höchstens eine Bäckerei;
+ * mitarbeiten kann es bei weiteren (Einladungen, functions/src/team.ts).
  */
 export async function legeBaeckereiAn(db: Firestore, uid: string, roh: unknown, jetzt = new Date(), email = ''): Promise<AnlegenErgebnis> {
   const geprueft = pruefeNeueBaeckerei(roh)
@@ -32,7 +33,7 @@ export async function legeBaeckereiAn(db: Firestore, uid: string, roh: unknown, 
   return db.runTransaction(async (tx): Promise<AnlegenErgebnis> => {
     const [vergeben, vorhanden] = await Promise.all([tx.get(adresse), tx.get(konto)])
     if (vergeben.exists) return { ok: false, grund: 'adresse-vergeben' }
-    if (vorhanden.exists) return { ok: false, grund: 'schon-eine-baeckerei' }
+    if (Object.values(kontoBaeckereien(vorhanden.data())).some((b) => b.rolle === 'inhaber')) return { ok: false, grund: 'schon-eine-baeckerei' }
 
     tx.set(baeckerei, {
       name,
@@ -41,6 +42,8 @@ export async function legeBaeckereiAn(db: Firestore, uid: string, roh: unknown, 
       sprache,
       inhaberUid: uid,
       mitglieder: { [uid]: 'inhaber' },
+      rechte: {},
+      einladungsEpoche: 0,
       gruss: '',
       unterschrift: name,
       ueberUns: '',
@@ -50,7 +53,8 @@ export async function legeBaeckereiAn(db: Firestore, uid: string, roh: unknown, 
       erstelltAm: jetzt,
     })
     tx.set(adresse, { baeckereiId: baeckerei.id, vergebenAm: jetzt })
-    tx.set(konto, { baeckereiId: baeckerei.id, slug, rolle: 'inhaber' })
+    tx.set(konto, { baeckereien: { ...kontoBaeckereien(vorhanden.data()), [baeckerei.id]: { slug, rolle: 'inhaber' } } })
+    tx.set(baeckerei.collection('team').doc(uid), { email, rolle: 'inhaber', rechte: [], seit: jetzt })
     return { ok: true, baeckereiId: baeckerei.id, slug }
   })
 }

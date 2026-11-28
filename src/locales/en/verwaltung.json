@@ -190,5 +190,9 @@
     "leer": "No repeat orders yet.",
     "pausiert": "paused",
     "pausiertBis": "paused until {{bis}}"
+  },
+  "rolle": {
+    "inhaber": "Owner",
+    "mitarbeit": "Staff"
   }
 }

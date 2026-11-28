@@ -1,6 +1,6 @@
 # Plan Phase 6: Auftritt, Team und Stammdaten
 
-> Stand: November 2026 · Entwurf zur Abstimmung, noch nichts umgesetzt. Baut auf Phase 0–5 auf
+> Stand: November 2026 · abgestimmt; Umsetzung läuft (6a erledigt). Baut auf Phase 0–5 auf
 > ([PLAN-SAAS.md](PLAN-SAAS.md)); Vorbild für Einladungen ist `functions/membership.js` in 0815memories.
 
 ## Ziel
@@ -34,16 +34,7 @@ Heute gilt „ein Konto, eine Bäckerei“ (`konten/{uid}` = eine Bäckerei) und
 - `konten/{uid}` wird zu `{ baeckereien: { [baeckereiId]: { slug, rolle } } }`. Eine Bäckerei *anlegen* darf
   weiterhin jedes Konto nur einmal (als Inhaber:in); Mitarbeit bei weiteren Bäckereien geht.
   Bestehende Einträge werden beim nächsten Schreiben umgestellt; die Function liest beide Formen.
-- Zwei Rollen (Vorschlag, siehe Entscheidung 1):
-
-  | | Inhaber:in | Mitarbeit |
-  |---|:-:|:-:|
-  | Bestellungen, Abos, Tour, Backliste, Packzettel, CSV | ✓ | ✓ |
-  | Status setzen, Bestellungen stornieren | ✓ | ✓ |
-  | Sortiment: pausieren, Mengen | ✓ | ✓ |
-  | Sortiment: anlegen, Preise, löschen | ✓ | – |
-  | Lieferung, Stammdaten, Impressum, Benachrichtigung | ✓ | – |
-  | Logo, Farbe, Adresse, Team | ✓ | – |
+- Rollen und Rechte: siehe Entscheidung 1 unten.
 
 - `firestore.rules`: neben `istMitglied()` ein `istInhaber()`; jede Regel bekommt die passende Prüfung, mit
   Tests für beide Rollen. Die Oberfläche blendet aus, was die Rolle nicht darf – geschützt wird in den Regeln.
@@ -132,13 +123,14 @@ Ein eigenes Manifest je Subdomain (Name und Logo der Bäckerei), z. B. über ein
 | `baeckereiSeiten/{id}` | zusätzlich `kontakt`, `logoUrl`, `farbe` | Spiegel |
 | Storage `logos/{id}/…` | Logo als WebP | Inhaber:in (Storage-Regeln) |
 
-## Entscheidungen, die ich brauche
+## Entscheidungen
 
-1. **Was darf die Rolle „Mitarbeit“?** Vorschlag: Bestellungen und Abos sehen und bearbeiten, Sortiment
-   pausieren und Mengen ändern – aber keine Preise, Lieferung, Stammdaten, Logo, Adresse oder Team.
-2. **Muss die E-Mail beim Annehmen zur Einladung passen?** Vorschlag: ja – ein weitergeleiteter Link
-   macht sonst die falsche Person zum Teammitglied.
-3. **„Stammdaten ändern“** – meinst du die **Adresse (Subdomain)**, die **Kontakt-/Impressumsangaben**
-   oder beides? Vorschlag: beides; das Impressum brauchen die Bäckereien ohnehin vor dem Start.
-4. **Alte Adresse nach einem Wechsel:** Vorschlag: 12 Monate weiterleiten und so lange für niemand anderen
-   frei.
+1. **Rechte sind konfigurierbar – pro Teammitglied.** Rollen sind `inhaber` (alles) und `mitarbeit`; bei
+   Mitarbeit hakt die Inhaberin die Bereiche an: `bestellungen` (Bestellungen und Abos sehen, Status,
+   stornieren), `sortiment`, `lieferung`, `stammdaten` (inkl. Impressum und Benachrichtigung), `auftritt`
+   (Logo, Farbe). Team und Adresse bleiben Inhaber:innen vorbehalten. Vorauswahl beim Einladen:
+   `bestellungen`. Gespeichert in `baeckereien/{id}.rechte[uid]`, geprüft in `firestore.rules` (`hatRecht`)
+   und `src/shared/rechte.ts`.
+2. **Einladungen gelten nur für die eingeladene E-Mail-Adresse** (bestätigt).
+3. **„Stammdaten ändern“ heißt beides:** Adresse (Subdomain) und Kontakt/Impressum.
+4. **Alte Adresse:** 12 Monate Weiterleitung, so lange für niemand anderen frei.

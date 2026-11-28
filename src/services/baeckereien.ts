@@ -1,5 +1,6 @@
 import { doc, firestore, getDoc, updateDoc } from '../config/firestore'
 import { bereinigeEinstellungen } from '../shared/bereinigen'
+import { kontoBaeckereien, mitgliedschaftAus } from '../shared/rechte'
 import type { NeueBaeckerei } from '../shared/neueBaeckerei'
 import type { BaeckereiSeite } from '../shared/typen'
 import { pruefeSeite } from './pruefeSeite'
@@ -32,11 +33,11 @@ export async function adresseFrei(slug: string): Promise<boolean> {
   return !(await getDoc(doc(firestore(), 'subdomains', slug))).exists()
 }
 
-/** Zu welcher Bäckerei das angemeldete Konto gehört, oder null. */
+/** Die Bäckerei, die das angemeldete Konto gegründet hat (Inhaber:in), oder null. */
 export async function eigeneBaeckerei(uid: string): Promise<{ baeckereiId: string; slug: string } | null> {
   const konto = await getDoc(doc(firestore(), 'konten', uid))
-  const d = konto.exists() ? konto.data() : null
-  return d && typeof d.slug === 'string' && typeof d.baeckereiId === 'string' ? { baeckereiId: d.baeckereiId, slug: d.slug } : null
+  const eigene = Object.entries(kontoBaeckereien(konto.exists() ? konto.data() : null)).find(([, b]) => b.rolle === 'inhaber')
+  return eigene ? { baeckereiId: eigene[0], slug: eigene[1].slug } : null
 }
 
 export async function baeckereiAnlegen(eingabe: NeueBaeckerei): Promise<{ slug: string }> {
@@ -61,8 +62,9 @@ export async function ladeVerwaltung(slug: string, uid: string): Promise<Verwalt
     const d = b.data()
     const seite = await getDoc(doc(firestore(), 'baeckereiSeiten', id))
     const produkte = seite.exists() && Array.isArray(seite.data().produkte) ? seite.data().produkte.length : 0
-    const rolle = typeof d.mitglieder?.[uid] === 'string' ? d.mitglieder[uid] : 'mitglied'
-    return { art: 'da', baeckerei: { id, slug, stammdaten: pruefeStammdaten(d), einstellungen: bereinigeEinstellungen(d.einstellungen), benachrichtigung: pruefeBenachrichtigung(d.benachrichtigung), rolle, produktAnzahl: produkte } }
+    const mitgliedschaft = mitgliedschaftAus(d, uid)
+    if (!mitgliedschaft) return { art: 'fremd' }
+    return { art: 'da', baeckerei: { id, slug, stammdaten: pruefeStammdaten(d), einstellungen: bereinigeEinstellungen(d.einstellungen), benachrichtigung: pruefeBenachrichtigung(d.benachrichtigung), mitgliedschaft, produktAnzahl: produkte } }
   } catch (fehler) {
     if ((fehler as { code?: string }).code === 'permission-denied') return { art: 'fremd' }
     throw fehler
