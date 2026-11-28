@@ -6,7 +6,6 @@
   "adresse": "deine-baeckerei",
   "demo": "Demo-Bäckerei ansehen",
   "anlegen": "Bäckerei anlegen",
-  "bald": "bald",
   "kostenlos": "kostenlos",
   "schritte": {
     "titel": "So funktioniert's",
@@ -25,5 +24,6 @@
     "titel": "Was kostet das?",
     "text": "Nichts. Keine Grundgebühr, keine Provision pro Bestellung. Das Geld geht an der Tür direkt an euch."
   },
-  "fuss": "Semmelpost · Frühstück vom Bäcker an die Haustür"
+  "fuss": "Semmelpost · Frühstück vom Bäcker an die Haustür",
+  "anmelden": "Anmelden"
 }

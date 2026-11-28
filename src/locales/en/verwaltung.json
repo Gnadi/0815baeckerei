@@ -1,5 +1,38 @@
 {
   "titel": "Management",
-  "bald": "Soon the bakery will sign in here to manage products, delivery days and orders.",
-  "zurueck": "Back to the order slip"
+  "fremd": "This account doesn't belong to this bakery.",
+  "fehlt": "There's no bakery at this address.",
+  "fehler": "Management can't be loaded right now. Please try again in a moment.",
+  "nochmal": "Try again",
+  "unbestaetigt": "Please confirm your email address first – the link is in your inbox.",
+  "zettel": {
+    "titel": "Your slip",
+    "text": "This is where your customers order:",
+    "leer": "No products yet – the slip says “getting set up”.",
+    "produkte_one": "{{count}} item on the slip.",
+    "produkte_other": "{{count}} items on the slip.",
+    "oeffnen": "View slip"
+  },
+  "stammdaten": {
+    "titel": "Details",
+    "name": "Name",
+    "ort": "Town",
+    "sprache": "Language of your texts",
+    "gruss": "Note at the top of the slip",
+    "grussHilfe": "e.g. news from the bakery",
+    "unterschrift": "Signature",
+    "unterschriftHilfe": "e.g. the Huber family",
+    "ueberUns": "Who bakes here?",
+    "speichern": "Save",
+    "gespeichert": "Saved – the slip updates in a few seconds.",
+    "zeichen": "{{anzahl}} / {{max}}"
+  },
+  "bald": {
+    "titel": "Coming next",
+    "sortiment": "Products with prices, daily limits and allergens",
+    "liefertage": "Delivery days, order deadline, time slots and delivery area",
+    "bestellungen": "Orders with baking, packing and route lists"
+  },
+  "zurueck": "Back to the order slip",
+  "fuerBaeckerei": "For the bakery: sign in"
 }

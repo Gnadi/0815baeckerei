@@ -1,0 +1,90 @@
+import { deleteApp, initializeApp, type App } from 'firebase-admin/app'
+import { getFirestore, type Firestore } from 'firebase-admin/firestore'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { legeBaeckereiAn } from '../../functions/src/anlegen'
+import { seiteAus, spiegeleSeite } from '../../functions/src/spiegel'
+
+// Die Logik der Cloud Functions gegen den Firestore-Emulator (npm run test:emulator).
+const PROJEKT = 'demo-semmelpost'
+let app: App
+let db: Firestore
+
+const EINGABE = { name: 'Backstube Kornblume', ort: 'Linz', slug: 'kornblume', sprache: 'de' }
+
+async function leeren() {
+  await fetch(`http://${process.env.FIRESTORE_EMULATOR_HOST}/emulator/v1/projects/${PROJEKT}/databases/(default)/documents`, { method: 'DELETE' })
+}
+
+beforeAll(() => {
+  if (!process.env.FIRESTORE_EMULATOR_HOST) throw new Error('Nur gegen den Emulator: npm run test:emulator')
+  app = initializeApp({ projectId: PROJEKT }, 'functions-test')
+  db = getFirestore(app)
+})
+afterAll(async () => { await deleteApp(app) })
+beforeEach(leeren)
+
+describe('legeBaeckereiAn', () => {
+  it('legt Bäckerei, Adresse und Konto-Eintrag an', async () => {
+    const e = await legeBaeckereiAn(db, 'u1', EINGABE)
+    expect(e).toMatchObject({ ok: true, slug: 'kornblume' })
+    if (!e.ok) return
+    const b = (await db.doc(`baeckereien/${e.baeckereiId}`).get()).data()
+    expect(b).toMatchObject({ name: 'Backstube Kornblume', slug: 'kornblume', inhaberUid: 'u1', mitglieder: { u1: 'inhaber' } })
+    expect((await db.doc('subdomains/kornblume').get()).data()?.baeckereiId).toBe(e.baeckereiId)
+    expect((await db.doc('konten/u1').get()).data()).toEqual({ baeckereiId: e.baeckereiId, slug: 'kornblume', rolle: 'inhaber' })
+  })
+
+  it('vergibt eine Adresse nur einmal', async () => {
+    await legeBaeckereiAn(db, 'u1', EINGABE)
+    expect(await legeBaeckereiAn(db, 'u2', EINGABE)).toEqual({ ok: false, grund: 'adresse-vergeben' })
+  })
+
+  it('auch nicht, wenn zwei gleichzeitig dieselbe wollen', async () => {
+    const ergebnisse = await Promise.all(['u1', 'u2', 'u3', 'u4'].map((uid) => legeBaeckereiAn(db, uid, EINGABE)))
+    expect(ergebnisse.filter((e) => e.ok)).toHaveLength(1)
+    expect((await db.collection('baeckereien').get()).size).toBe(1)
+  })
+
+  it('ein Konto, eine Bäckerei', async () => {
+    await legeBaeckereiAn(db, 'u1', EINGABE)
+    expect(await legeBaeckereiAn(db, 'u1', { ...EINGABE, slug: 'zweite' })).toEqual({ ok: false, grund: 'schon-eine-baeckerei' })
+  })
+
+  it('prüft die Angaben, bevor etwas geschrieben wird', async () => {
+    expect(await legeBaeckereiAn(db, 'u1', { ...EINGABE, slug: 'admin' })).toEqual({ ok: false, grund: 'adresse-reserviert' })
+    expect(await legeBaeckereiAn(db, 'u1', { ...EINGABE, name: '' })).toEqual({ ok: false, grund: 'name-ungueltig' })
+    expect((await db.collection('subdomains').get()).empty).toBe(true)
+  })
+})
+
+describe('spiegeleSeite', () => {
+  it('spiegelt nur öffentliche Felder und aktive Produkte in Reihenfolge', async () => {
+    const e = await legeBaeckereiAn(db, 'u1', EINGABE)
+    if (!e.ok) throw new Error(e.grund)
+    const ref = db.doc(`baeckereien/${e.baeckereiId}`)
+    await ref.collection('produkte').doc('b').set({ name: 'Brezel', preis: 1.2, reihenfolge: 2, form: 'brezel', kontingent: 10, allergene: ['A'], intern: 'geheim' })
+    await ref.collection('produkte').doc('a').set({ name: 'Semmel', preis: 0.6, reihenfolge: 1, form: 'semmel', kontingent: 10, allergene: ['A'] })
+    await ref.collection('produkte').doc('c').set({ name: 'Alt', preis: 1, reihenfolge: 3, aktiv: false })
+
+    expect(await spiegeleSeite(db, e.baeckereiId)).toBe('gespiegelt')
+    const seite = (await db.doc(`baeckereiSeiten/${e.baeckereiId}`).get()).data()!
+    expect(seite.name).toBe('Backstube Kornblume')
+    expect(seite).not.toHaveProperty('mitglieder')
+    expect(seite).not.toHaveProperty('inhaberUid')
+    expect(seite).not.toHaveProperty('erstelltAm')
+    expect(seite.produkte.map((p: { id: string }) => p.id)).toEqual(['a', 'b'])
+    expect(seite.produkte[1]).not.toHaveProperty('intern')
+  })
+
+  it('entfernt die Seite einer gelöschten Bäckerei', async () => {
+    await db.doc('baeckereiSeiten/weg').set({ name: 'Alt' })
+    expect(await spiegeleSeite(db, 'weg')).toBe('entfernt')
+    expect((await db.doc('baeckereiSeiten/weg').get()).exists).toBe(false)
+  })
+})
+
+describe('seiteAus', () => {
+  it('lässt fehlende Felder weg statt undefined zu schreiben', () => {
+    expect(seiteAus({ name: 'X' }, [])).toEqual({ name: 'X', produkte: [] })
+  })
+})

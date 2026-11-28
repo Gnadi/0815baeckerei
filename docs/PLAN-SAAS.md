@@ -1,11 +1,11 @@
 # Plan: Vom Radlbäckerin-Mockup zur Semmelpost
 
 > Stand: November 2026. Was und warum: [KONZEPT.md](KONZEPT.md). Vorbild für Architektur und Regeln ist
-> **0815memories (Kaydo)**. **Phase 0 ist umgesetzt**, Phase 1 ist als Nächstes dran.
+> **0815memories (Kaydo)**. **Phase 0 und 1 sind umgesetzt**, Phase 2 ist als Nächstes dran.
 
 ## 1. Ziel
 
-- `semmelpost.at` → Startseite, später Registrierung und Anmeldung der Bäckereien
+- `semmelpost.at` → Startseite, `/registrieren` (Konto → E-Mail bestätigen → Bäckerei), `/anmelden` (führt zur Adresse der eigenen Bäckerei)
 - `kornblume.semmelpost.at` → der **Frühstückszettel** dieser Bäckerei für ihre Kundschaft
 - `kornblume.semmelpost.at/verwaltung` → die **Verwaltung** (Firebase Authentication, nur für die Bäckerei)
 - Ersatzwege ohne Wildcard-Subdomain (lokal, Vercel-Vorschauen): `/b/kornblume`, `/b/kornblume/verwaltung`
@@ -20,10 +20,10 @@ Zahlung nur an der Tür (bar, Karte optional), kostenlos, Deutsch und Englisch.
 
 ```
 Browser (React + Vite + TS, PWA, i18next de/en)
- ├── Firebase Auth ───── nur Bäckereien: E-Mail/Passwort, bestätigte Adresse Pflicht   (Phase 1)
+ ├── Firebase Auth ───── nur Bäckereien: E-Mail/Passwort, bestätigte Adresse Pflicht
  ├── Firestore ──────── alle Daten; firestore.rules entscheiden jeden Zugriff
- ├── Cloud Functions ── Adressen vergeben, Claims, Seite spiegeln, Bestellung annehmen, E-Mails
- │   (v2, europe-west3)                                                                 (ab Phase 1)
+ ├── Cloud Functions ── baeckereiAnlegen, seiteSpiegeln(Produkt); später Bestellung, E-Mails
+ │   (v2, europe-west3, functions/, mit esbuild gebündelt)
  └── Vercel ─────────── Wildcard-Domain *.semmelpost.at, Startseite vorgerendert
 ```
 
@@ -32,7 +32,9 @@ Browser (React + Vite + TS, PWA, i18next de/en)
   eindeutig, reservierte Namen gesperrt). Regeln für den Slug: `src/shared/subdomain.ts`.
 - **Subdomain-Erkennung** `src/lib/ziel.ts` mit Fallback `/b/<slug>`; `*.localhost` geht zum Entwickeln.
 - **Öffentlicher Spiegel** `baeckereiSeiten/{id}`: Name, Texte, Einstellungen, Sortiment. Lesbar nur per ID.
-- **Custom Claims** `{ baeckereiId, rolle }` per Trigger (Vorlage: `adminClaims.js`), Einladungen für Mitarbeiter:innen.
+- **Mitgliedschaft im Dokument** (`mitglieder: { uid: rolle }`) statt Custom Claims: die Regeln lesen sie direkt,
+  Änderungen gelten sofort. Claims kommen erst, wenn Abfragen sie brauchen (Bestellungen, Phase 3).
+  Einladungen für Mitarbeiter:innen folgen (Vorlage: `membership.js`).
 - **Firestore nur über `src/services/`**, Regeltests am Emulator, Demo-Bäckerei im Seed,
   Firebase nicht im Start-Bundle (der Zettel nutzt Firestore Lite, die Verwaltung wird nachgeladen).
 
@@ -48,10 +50,11 @@ Bewusst **anders** als Kaydo:
 
 | Collection | Inhalt | Schreibt | Ab |
 |---|---|---|---|
-| `subdomains/{slug}` | `{ baeckereiId }` | Function | 0 (Regeln), 1 (Function) |
-| `baeckereiSeiten/{id}` | öffentlicher Teil (Typ `BaeckereiSeite` in `src/shared/typen.ts`) | Function (Spiegel) | 0 (Regeln), 1 |
-| `baeckereien/{id}` | Name, Mitglieder, Einstellungen, Texte – die Quelle für den Spiegel | Inhaber:in | 1 |
-| `baeckereien/{id}/produkte/{pid}` | Sortiment | Inhaber:in, Mitarbeiter:innen | 2 |
+| `subdomains/{slug}` | `{ baeckereiId }` | Function `baeckereiAnlegen` | ✅ |
+| `konten/{uid}` | `{ baeckereiId, slug, rolle }` – ein Konto, eine Bäckerei | Function `baeckereiAnlegen` | ✅ |
+| `baeckereien/{id}` | Stammdaten, `mitglieder`, `inhaberUid`, Einstellungen – die Quelle für den Spiegel | Function (anlegen), Mitglieder (Stammdaten) | ✅ |
+| `baeckereiSeiten/{id}` | öffentlicher Teil (Typ `BaeckereiSeite`), Allowlist in `functions/src/spiegel.ts` | Function `seiteSpiegeln` | ✅ |
+| `baeckereien/{id}/produkte/{pid}` | Sortiment mit `reihenfolge`, `aktiv` | Mitglieder | 2 (Spiegel kann es schon) |
 | `bestellungen/{id}` | `baeckereiId`, Liefertag, Positionen mit Preis, Adresse, Zeitfenster, Zahlart, Status | Function / Bäckerei (Status) | 3 |
 | `abos/{id}` | Korb, Wochentag, pausiert bis, Hash des Verwaltungs-Links | Function | 5 |
 | `belegung/{baeckereiId_datum}` | vergebene Sackerl und Stück pro Produkt, öffentlich lesbar | Function | 3 |
@@ -61,15 +64,22 @@ Bewusst **anders** als Kaydo:
 | Phase | Inhalt | Stand |
 |---|---|---|
 | **0 · Fundament** | Rebranding, i18n de/en, Mandanten-Routing (Subdomain, `/b/<slug>`, `/demo`), Zettel aus Einstellungen statt Konstanten, Firestore Lite + Emulator, Regeln + Regeltests, Seed, `dev:local`, Vercel-Rewrites, neue Icons | ✅ erledigt |
-| **1 · Mandanten & Login** | Registrierung (Konto → E-Mail bestätigen → Bäckerei + Adresse), Functions: Adresse vergeben, Claims, Spiegel `baeckereiSeiten`; Anmeldung in `/verwaltung` | als Nächstes |
-| **2 · Sortiment & Einstellungen** | Verwaltung für Produkte, Liefertage, Gebiet, Texte, Logo/Farbe; Manifest pro Bäckerei | |
+| **1 · Mandanten & Login** | Registrierung in drei Schritten, Function `baeckereiAnlegen` (Adresse, Bäckerei, Konto in einer Transaktion), Trigger `seiteSpiegeln`, Regeln für Bäckereien und Konten, Anmeldung und Passwort-Reset in `/verwaltung`, Stammdaten bearbeiten | ✅ erledigt |
+| **2 · Sortiment & Einstellungen** | Verwaltung für Produkte, Liefertage, Bestellschluss, Gebiet, Logo/Farbe; Manifest pro Bäckerei; Adresse ändern | als Nächstes |
 | **3 · Bestellen** | Function `bestellen`, Belegung, Bestätigungs-E-Mail mit Link, Bestellübersicht | |
 | **4 · Betrieb** | Back-, Pack-, Tourliste (druckbar), Status, Storno | |
 | **5 · Abo** | Abos ohne Konto, Pausieren per Link, automatische Bestellungen pro Liefertag | |
 
-Jede Phase endet mit `npm test`, `npm run test:regeln` und `npm run build`.
+Jede Phase endet mit `npm test`, `npm run test:emulator` und `npm run build`.
 
 ## 6. Offen
+
+- **Autorisierte Domains in Firebase Auth:** Links in Firebase-E-Mails (Bestätigung, Passwort) führen auf die
+  Hauptdomain zurück, weil Firebase keine Wildcards kennt. `semmelpost.at` muss dort eingetragen sein.
+- **Eine Anmeldung pro Adresse:** Firebase merkt sich die Anmeldung pro Origin. Wer auf der Hauptdomain
+  registriert, meldet sich unter der Adresse der Bäckerei noch einmal an. Ein Single Sign-on über Subdomains
+  bräuchte eigene Session-Cookies – vorerst nicht.
+- Bäckerei und Konto löschen (DSGVO) – mit Phase 3, wenn es Bestellungen gibt.
 
 - Echte Domain registrieren und auf Vercel mit Wildcard (`*.semmelpost.at`) einrichten – braucht Vercel-Nameserver.
 - Firebase-Projekt anlegen (Blaze-Tarif für Functions in `europe-west3`).

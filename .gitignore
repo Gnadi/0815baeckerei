@@ -9,3 +9,5 @@ firestore-debug.log
 firebase-debug.log
 ui-debug.log
 .env
+database-debug.log
+pubsub-debug.log

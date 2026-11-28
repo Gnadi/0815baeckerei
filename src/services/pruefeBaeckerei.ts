@@ -1,0 +1,33 @@
+// Die Stammdaten einer Bäckerei aus `baeckereien/{id}`, wie die Verwaltung sie zeigt.
+// Wie pruefeSeite: Firestore-Daten sind nicht getippt, also bekommen fehlende Felder Standardwerte.
+
+export interface Stammdaten {
+  name: string
+  ort: string
+  sprache: 'de' | 'en'
+  gruss: string
+  unterschrift: string
+  ueberUns: string
+}
+
+export interface VerwalteteBaeckerei {
+  id: string
+  slug: string
+  stammdaten: Stammdaten
+  rolle: string
+  produktAnzahl: number
+}
+
+const text = (v: unknown) => (typeof v === 'string' ? v : '')
+
+export function pruefeStammdaten(roh: unknown): Stammdaten {
+  const d = (typeof roh === 'object' && roh !== null ? roh : {}) as Record<string, unknown>
+  return {
+    name: text(d.name),
+    ort: text(d.ort),
+    sprache: d.sprache === 'en' ? 'en' : 'de',
+    gruss: text(d.gruss),
+    unterschrift: text(d.unterschrift),
+    ueberUns: text(d.ueberUns),
+  }
+}

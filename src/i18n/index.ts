@@ -1,10 +1,12 @@
 import i18next, { type i18n } from 'i18next'
 import { initReactI18next } from 'react-i18next'
 import deCommon from '../locales/de/common.json'
+import deKonto from '../locales/de/konto.json'
 import deLanding from '../locales/de/landing.json'
 import deShop from '../locales/de/shop.json'
 import deVerwaltung from '../locales/de/verwaltung.json'
 import enCommon from '../locales/en/common.json'
+import enKonto from '../locales/en/konto.json'
 import enLanding from '../locales/en/landing.json'
 import enShop from '../locales/en/shop.json'
 import enVerwaltung from '../locales/en/verwaltung.json'
@@ -12,8 +14,8 @@ import enVerwaltung from '../locales/en/verwaltung.json'
 // Die Texte sind klein genug, um sie mitzuliefern: kein Nachladen, kein Flackern,
 // und die vorgerenderte Startseite braucht sie ohnehin sofort.
 export const RESSOURCEN = {
-  de: { common: deCommon, landing: deLanding, shop: deShop, verwaltung: deVerwaltung },
-  en: { common: enCommon, landing: enLanding, shop: enShop, verwaltung: enVerwaltung },
+  de: { common: deCommon, konto: deKonto, landing: deLanding, shop: deShop, verwaltung: deVerwaltung },
+  en: { common: enCommon, konto: enKonto, landing: enLanding, shop: enShop, verwaltung: enVerwaltung },
 }
 
 export const SPRACHEN = ['de', 'en'] as const
@@ -30,7 +32,7 @@ export function erstelleI18n(sprache: Sprache = 'de'): i18n {
     lng: sprache,
     fallbackLng: 'de',
     supportedLngs: [...SPRACHEN],
-    ns: ['common', 'landing', 'shop', 'verwaltung'],
+    ns: ['common', 'konto', 'landing', 'shop', 'verwaltung'],
     defaultNS: 'common',
     interpolation: { escapeValue: false },
     initAsync: false,

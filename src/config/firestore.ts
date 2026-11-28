@@ -13,4 +13,4 @@ export function firestore(): Firestore {
   return db
 }
 
-export { doc, getDoc } from 'firebase/firestore/lite'
+export { doc, getDoc, updateDoc } from 'firebase/firestore/lite'

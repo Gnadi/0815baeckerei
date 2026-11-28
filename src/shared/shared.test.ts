@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DEMO_BAECKEREI } from '../demo/demoBaeckerei'
+import { pruefeNeueBaeckerei } from './neueBaeckerei'
 import { bestellschluss, naechsteLiefertage, tagesStand } from './liefertage'
 import { bestellnummer, summen } from './preise'
 import { istReserviert, istSlug, slugAus } from './subdomain'
@@ -95,5 +96,19 @@ describe('subdomain', () => {
   it('sperrt Adressen des Dienstes', () => {
     expect(istReserviert('login')).toBe(true)
     expect(istReserviert('huber')).toBe(false)
+  })
+})
+
+describe('pruefeNeueBaeckerei', () => {
+  const gut = { name: ' Backstube Kornblume ', ort: 'Linz', slug: 'kornblume', sprache: 'de' }
+  it('nimmt gültige Angaben und schneidet Leerzeichen ab', () => {
+    expect(pruefeNeueBaeckerei(gut)).toEqual({ ok: true, wert: { name: 'Backstube Kornblume', ort: 'Linz', slug: 'kornblume', sprache: 'de' } })
+  })
+  it('lehnt Ungültiges mit Grund ab', () => {
+    expect(pruefeNeueBaeckerei({ ...gut, name: 'K' })).toEqual({ ok: false, grund: 'name-ungueltig' })
+    expect(pruefeNeueBaeckerei({ ...gut, slug: 'Korn Blume' })).toEqual({ ok: false, grund: 'adresse-ungueltig' })
+    expect(pruefeNeueBaeckerei({ ...gut, slug: 'login' })).toEqual({ ok: false, grund: 'adresse-reserviert' })
+    expect(pruefeNeueBaeckerei({ ...gut, sprache: 'fr' })).toEqual({ ok: false, grund: 'sprache-ungueltig' })
+    expect(pruefeNeueBaeckerei(null)).toEqual({ ok: false, grund: 'name-ungueltig' })
   })
 })

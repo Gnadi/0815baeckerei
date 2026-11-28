@@ -32,9 +32,8 @@ export default function Landing() {
           </p>
           <div className="landing-aktionen">
             <a className="knopf" href="/demo">{t('demo')}</a>
-            <span className="knopf leise gesperrt" aria-disabled="true">
-              {t('anlegen')} <small className="hand">({t('bald')})</small>
-            </span>
+            <a className="knopf leise" href="/registrieren">{t('anlegen')}</a>
+            <a className="link-knopf" href="/anmelden">{t('anmelden')}</a>
           </div>
           <div className="landing-gebaeck" aria-hidden>
             <Gebaeck form="semmel" />

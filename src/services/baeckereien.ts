@@ -1,6 +1,8 @@
-import { doc, firestore, getDoc } from '../config/firestore'
+import { doc, firestore, getDoc, updateDoc } from '../config/firestore'
+import type { NeueBaeckerei } from '../shared/neueBaeckerei'
 import type { BaeckereiSeite } from '../shared/typen'
 import { pruefeSeite } from './pruefeSeite'
+import { pruefeStammdaten, type Stammdaten, type VerwalteteBaeckerei } from './pruefeBaeckerei'
 
 /**
  * Die öffentliche Seite einer Bäckerei zu ihrer Adresse. Zwei Einzelabrufe, keine Liste:
@@ -10,11 +12,61 @@ import { pruefeSeite } from './pruefeSeite'
  * @returns null, wenn es die Adresse oder die Seite nicht gibt
  */
 export async function ladeBaeckereiSeite(slug: string): Promise<BaeckereiSeite | null> {
-  const db = firestore()
-  const adresse = await getDoc(doc(db, 'subdomains', slug))
-  const id = adresse.exists() ? adresse.data().baeckereiId : null
-  if (typeof id !== 'string') return null
-  const seite = await getDoc(doc(db, 'baeckereiSeiten', id))
+  const id = await baeckereiIdZu(slug)
+  if (!id) return null
+  const seite = await getDoc(doc(firestore(), 'baeckereiSeiten', id))
   if (!seite.exists()) return null
   return pruefeSeite(id, slug, seite.data())
+}
+
+async function baeckereiIdZu(slug: string): Promise<string | null> {
+  const adresse = await getDoc(doc(firestore(), 'subdomains', slug))
+  const id = adresse.exists() ? adresse.data().baeckereiId : null
+  return typeof id === 'string' ? id : null
+}
+
+/** Nur ein Hinweis fürs Formular – vergeben wird die Adresse von der Function. */
+export async function adresseFrei(slug: string): Promise<boolean> {
+  return !(await getDoc(doc(firestore(), 'subdomains', slug))).exists()
+}
+
+/** Zu welcher Bäckerei das angemeldete Konto gehört, oder null. */
+export async function eigeneBaeckerei(uid: string): Promise<{ baeckereiId: string; slug: string } | null> {
+  const konto = await getDoc(doc(firestore(), 'konten', uid))
+  const d = konto.exists() ? konto.data() : null
+  return d && typeof d.slug === 'string' && typeof d.baeckereiId === 'string' ? { baeckereiId: d.baeckereiId, slug: d.slug } : null
+}
+
+export async function baeckereiAnlegen(eingabe: NeueBaeckerei): Promise<{ slug: string }> {
+  const { firebaseFunctions, httpsCallable } = await import('../config/functions')
+  const anlegen = httpsCallable<NeueBaeckerei, { baeckereiId: string; slug: string }>(firebaseFunctions(), 'baeckereiAnlegen')
+  const { data } = await anlegen(eingabe)
+  return { slug: data.slug }
+}
+
+export type VerwaltungsStand = { art: 'da'; baeckerei: VerwalteteBaeckerei } | { art: 'fremd' } | { art: 'fehlt' }
+
+/**
+ * Die Bäckerei zur Adresse, für ihre Verwaltung. Ob das Konto dazugehört, entscheiden die
+ * Regeln: Fremde bekommen „permission-denied“ und sehen „gehört nicht zu dieser Bäckerei“.
+ */
+export async function ladeVerwaltung(slug: string, uid: string): Promise<VerwaltungsStand> {
+  const id = await baeckereiIdZu(slug)
+  if (!id) return { art: 'fehlt' }
+  try {
+    const b = await getDoc(doc(firestore(), 'baeckereien', id))
+    if (!b.exists()) return { art: 'fehlt' }
+    const d = b.data()
+    const seite = await getDoc(doc(firestore(), 'baeckereiSeiten', id))
+    const produkte = seite.exists() && Array.isArray(seite.data().produkte) ? seite.data().produkte.length : 0
+    const rolle = typeof d.mitglieder?.[uid] === 'string' ? d.mitglieder[uid] : 'mitglied'
+    return { art: 'da', baeckerei: { id, slug, stammdaten: pruefeStammdaten(d), rolle, produktAnzahl: produkte } }
+  } catch (fehler) {
+    if ((fehler as { code?: string }).code === 'permission-denied') return { art: 'fremd' }
+    throw fehler
+  }
+}
+
+export async function speichereStammdaten(id: string, s: Stammdaten): Promise<void> {
+  await updateDoc(doc(firestore(), 'baeckereien', id), { ...s })
 }

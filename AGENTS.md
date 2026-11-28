@@ -1,7 +1,7 @@
 # Arbeiten an Semmelpost – Hinweise für Coding-Agents
 
 Semmelpost ist eine Bestellseite für Bäckereien mit Hauszustellung: React + Vite + TypeScript im Browser,
-Firebase (Auth, Firestore, später Cloud Functions) dahinter, Mandanten über Subdomains.
+Firebase (Auth, Firestore, Cloud Functions in `functions/`) dahinter, Mandanten über Subdomains.
 Konzept: `docs/KONZEPT.md`, Plan und Stand: `docs/PLAN-SAAS.md`.
 
 ## Befehle
@@ -9,19 +9,25 @@ Konzept: `docs/KONZEPT.md`, Plan und Stand: `docs/PLAN-SAAS.md`.
 | | |
 | --- | --- |
 | `npm run dev` | Dev-Server, Demo-Bäckerei unter `/demo` ohne Firebase |
-| `npm run dev:local` | Emulatoren + Seed + Dev-Server, Bäckerei unter `kornblume.localhost:5173` |
+| `npm run dev:local` | Functions bauen, Emulatoren + Seed + Dev-Server, Bäckerei unter `kornblume.localhost:5173` |
 | `npm test` | Vitest |
-| `npm run test:regeln` | `firestore.rules` gegen den Emulator (braucht Java) |
+| `npm run test:emulator` | `firestore.rules` und die Logik der Functions gegen den Emulator (braucht Java) |
 | `npm run build` | Typecheck, Build, Vorrendern der Startseite |
+| `npm --prefix functions run build` | Functions typprüfen und bündeln |
 
-Vor jedem Commit: `npm test` und `npm run build`. Bei Änderungen an `firestore.rules` oder an
-Firestore-Abfragen zusätzlich `npm run test:regeln`.
+Vor jedem Commit: `npm test` und `npm run build`. Bei Änderungen an `firestore.rules`, an
+Firestore-Abfragen oder an `functions/` zusätzlich `npm run test:emulator` und den Functions-Build.
 
 ## Regeln, die leicht brechen
 
 - **Berechtigungen stehen in `firestore.rules`, nicht in der Oberfläche.** Jede Regeländerung braucht einen
-  Test in `tests/regeln/`. Was eine Function schreibt (Adressen, öffentliche Seiten, Bestellungen), darf der
+  Test in `tests/emulator/regeln.test.ts`. Was eine Function schreibt (Adressen, öffentliche Seiten, Bestellungen), darf der
   Browser nicht schreiben.
+- **Was nur eine Function schreiben darf, schreibt nur sie:** `subdomains/`, `konten/`, `baeckereiSeiten/`,
+  das Anlegen von `baeckereien/` und deren `mitglieder`. Die Logik liegt in eigenen Modulen
+  (`functions/src/anlegen.ts`, `spiegel.ts`), die Firestore als Parameter bekommen und nichts aus
+  firebase-admin zur Laufzeit importieren – so testet `tests/emulator/` sie mit seiner eigenen Kopie.
+- **Neue öffentliche Felder** einer Bäckerei gehören ausdrücklich in die Allowlist in `functions/src/spiegel.ts`.
 - **Firestore nur über `src/services/`** und nur über `src/config/firestore.ts`. Daten aus Firestore laufen
   durch eine Prüfung wie `services/pruefeSeite.ts`, bevor die Oberfläche sie sieht.
 - **`src/shared/` importiert weder React noch Firebase noch den Browser** – der Code ist auch für die
@@ -35,7 +41,14 @@ Firestore-Abfragen zusätzlich `npm run test:regeln`.
   Ändert sich eine, muss die andere mit.
 - **Kein Kundenkonto.** Kund:innen bestellen und verwalten Abos ohne Anmeldung; nur Bäckereien haben Konten.
 - **Bezahlt wird nur an der Tür** (bar, Karte wenn die Bäckerei es eingestellt hat). Keine Online-Zahlung einbauen.
+- **Längen der Stammdaten** stehen in `GRENZEN` (`src/shared/neueBaeckerei.ts`) und in `firestore.rules`. Beide gleich halten.
 - **Nie echte Daten oder echte Projekte.** Nur Emulatoren (`demo-semmelpost`) und die erfundene Demo-Bäckerei.
+
+## Bekannte Stolperstelle
+
+Das Firebase-CLI schickt eigene Anfragen über `HTTPS_PROXY` und beachtet `NO_PROXY` nicht. Läuft es hinter
+einem Proxy (z. B. in einer Cloud-Sandbox), scheitert das Anmelden der Firestore-Trigger im Functions-Emulator
+mit „upstream request failed“. Ohne Proxy (lokal) tritt das nicht auf; `test:emulator` ist nicht betroffen.
 
 ## Stil
 

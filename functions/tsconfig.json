@@ -1,0 +1,15 @@
+{
+  // Nur zum Prüfen: gebaut wird mit esbuild (siehe package.json), das den geteilten Code
+  // aus ../src/shared in lib/index.js bündelt. Beim Deploy wird nur dieser Ordner hochgeladen.
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "types": ["node"]
+  },
+  "include": ["src", "../src/shared"],
+  "exclude": ["../src/shared/**/*.test.ts"]
+}

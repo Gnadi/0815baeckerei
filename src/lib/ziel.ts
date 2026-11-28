@@ -45,3 +45,17 @@ export function plattformUrl(ort: Pick<Location, 'hostname' | 'protocol' | 'port
   const basis = ort.hostname.endsWith(`.${hauptdomain}`) ? hauptdomain : 'localhost'
   return `${ort.protocol}//${basis}${ort.port ? `:${ort.port}` : ''}/`
 }
+
+/**
+ * Link zu einer Seite der Bäckerei (`pfad` z. B. '/verwaltung'). Auf der Hauptdomain und unter
+ * localhost über die Subdomain; wo es keine Wildcard-Subdomains gibt (Vercel-Vorschauen,
+ * IP-Adressen) über den Pfad /b/<slug>.
+ */
+export function baeckereiUrl(slug: string, pfad: string, ort: Pick<Location, 'hostname' | 'protocol' | 'port'>, hauptdomain = HAUPTDOMAIN): string {
+  const host = ort.hostname.toLowerCase()
+  const port = ort.port ? `:${ort.port}` : ''
+  const aufHauptdomain = host === hauptdomain || host.endsWith(`.${hauptdomain}`)
+  if (aufHauptdomain) return `${ort.protocol}//${slug}.${hauptdomain}${port}${pfad}`
+  if (host === 'localhost' || host.endsWith('.localhost')) return `${ort.protocol}//${slug}.localhost${port}${pfad}`
+  return `/b/${slug}${pfad}`
+}

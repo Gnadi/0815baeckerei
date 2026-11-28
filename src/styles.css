@@ -155,10 +155,10 @@ a { color: inherit; }
 .feld.klein { flex: 0 0 76px; }
 .feld > span { font-size: .78rem; text-transform: uppercase; letter-spacing: .1em; color: var(--grau); }
 .feld em, legend em, .ankreuzen em { font-style: italic; text-transform: none; letter-spacing: 0; color: var(--grau); font-weight: 400; }
-.feld input, .feld select { border: 0; border-bottom: 1.5px solid var(--tusche); background: transparent; padding: 6px 2px 4px; font-family: var(--hand); color: var(--kuli); font-size: 1.2rem; border-radius: 0; width: 100%; }
+.feld input, .feld select, .feld textarea { border: 0; border-bottom: 1.5px solid var(--tusche); background: transparent; padding: 6px 2px 4px; font-family: var(--hand); color: var(--kuli); font-size: 1.2rem; border-radius: 0; width: 100%; }
 .runde-hinweis { margin: -8px 0 0; font-size: .95rem; overflow: hidden; }
 .feld input::placeholder { color: #b5ab9c; font-size: 1rem; }
-.feld input:focus, .feld select:focus { outline: none; border-bottom-color: var(--kuli); box-shadow: 0 1.5px 0 var(--kuli); }
+.feld input:focus, .feld select:focus, .feld textarea:focus { outline: none; border-bottom-color: var(--kuli); box-shadow: 0 1.5px 0 var(--kuli); }
 
 .kreis-gruppe { border: 0; padding: 0; margin: 0; min-width: 0; }
 .kreis-gruppe legend { padding: 0; font-weight: 600; margin-bottom: 8px; }
@@ -274,8 +274,8 @@ a { color: inherit; }
 
 /* Vor dem Start von React: vorgerenderte Startseite bzw. leerer Zettel (index.html) */
 .vorab-zettel { display: none; }
-html[data-ziel=baeckerei] .vorab-landing { display: none; }
-html[data-ziel=baeckerei] .vorab-zettel { display: block; max-width: 728px; height: 85vh; margin: 28px auto 0; background: var(--papier); box-shadow: 0 12px 28px -8px rgba(70,50,20,.28); }
+html[data-ziel] .vorab-landing { display: none; }
+html[data-ziel] .vorab-zettel { display: block; max-width: 728px; height: 85vh; margin: 28px auto 0; background: var(--papier); box-shadow: 0 12px 28px -8px rgba(70,50,20,.28); }
 
 /* Marke: Briefmarke mit Semmel */
 .briefmarke { display: block; filter: drop-shadow(0 2px 3px rgba(70,50,20,.25)); }
@@ -322,7 +322,36 @@ html[data-ziel=baeckerei] .vorab-zettel { display: block; max-width: 728px; heig
 .haekchen-liste li { padding-left: 28px; position: relative; }
 .haekchen-liste li::before { content: '✓'; position: absolute; left: 2px; color: var(--kuli); font-family: var(--hand); font-size: 1.2rem; line-height: 1.2; }
 
+/* Formulare: Registrierung, Anmeldung, Verwaltung */
+.zettel.formular { max-width: 600px; margin: 0 auto; }
+.formular-kopf { display: flex; align-items: center; justify-content: space-between; gap: 14px; border-bottom: 1.5px solid var(--tusche); padding-bottom: 12px; margin-bottom: 22px; }
+.formular-konto { margin: 0; font-size: .82rem; color: var(--grau); text-align: right; }
+.formular-inhalt { display: flex; flex-direction: column; gap: 18px; }
+.formular-inhalt h1, .verwaltung-abschnitt h2 { font-family: var(--titel); font-weight: 500; }
+.formular-inhalt h1 { font-size: clamp(2rem, 6vw, 2.8rem); letter-spacing: -0.02em; }
+.formular-inhalt .unterzeile { margin: 0; }
+.schritt { margin: 0 0 -10px; font-size: .75rem; text-transform: uppercase; letter-spacing: .14em; color: var(--grau); }
+.feld textarea { resize: vertical; line-height: 1.4; min-height: 3em; }
+.feld-suffix { display: flex; align-items: baseline; gap: 2px; }
+.feld-suffix input { flex: 1; min-width: 0; }
+.feld-suffix > span { font-style: italic; color: var(--grau); white-space: nowrap; }
+.adresse-frei { color: #2f7a3b; font-style: normal; }
+.adresse-vergeben, .adresse-ungueltig, .adresse-reserviert { color: var(--stempel); font-style: normal; }
+.zaehler-text { text-align: right; }
+.knopf-reihe { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.knopf:disabled { opacity: .5; cursor: default; }
+.link-knopf { border: 0; background: none; padding: 0; color: var(--kuli); text-decoration: underline; text-underline-offset: 3px; font-size: .95rem; cursor: pointer; }
+.fehlermeldung { margin: 0; color: var(--stempel); font-weight: 600; }
+.erfolg { margin: 0; color: #2f7a3b; }
+.verwaltung-abschnitt { display: flex; flex-direction: column; gap: 14px; margin-top: 38px; padding-top: 18px; border-top: 1px dashed var(--linie); }
+.verwaltung-abschnitt h2 { font-size: 1.6rem; }
+.verwaltung-abschnitt p { margin: 0; }
+.verwaltung-abschnitt .knopf { align-self: flex-start; }
+.bald-liste li { color: var(--grau); }
+.bald-liste li::before { content: '○'; }
+
 @media (max-width: 720px) {
+  .formular-kopf { align-items: flex-start; }
   .marke-zeichen { width: 32px; }
   .feld-reihe.zweispaltig { flex-direction: column; gap: 18px; }
   .landing-gebaeck svg { width: 64px; height: 45px; }

@@ -1,0 +1,50 @@
+import { istReserviert, istSlug } from './subdomain'
+import type { Einstellungen } from './typen'
+
+// Was eine Bäckerei bei der Registrierung angibt, und womit sie startet. Die Cloud Function
+// prüft mit genau dieser Funktion; das Formular nutzt sie, um früh Bescheid zu geben.
+
+/** Längen, die auch firestore.rules prüft (Stammdaten). Ändert sich hier etwas, dort mit. */
+export const GRENZEN = { name: [2, 80], ort: [0, 80], gruss: [0, 500], unterschrift: [0, 80], ueberUns: [0, 2000] } as const
+
+export interface NeueBaeckerei {
+  name: string
+  ort: string
+  slug: string
+  sprache: 'de' | 'en'
+}
+
+export type Ablehnung = 'name-ungueltig' | 'ort-ungueltig' | 'adresse-ungueltig' | 'adresse-reserviert' | 'sprache-ungueltig'
+
+const laenge = (s: string, [min, max]: readonly [number, number]) => s.length >= min && s.length <= max
+
+export function pruefeNeueBaeckerei(roh: unknown): { ok: true; wert: NeueBaeckerei } | { ok: false; grund: Ablehnung } {
+  const d = (typeof roh === 'object' && roh !== null ? roh : {}) as Record<string, unknown>
+  const name = typeof d.name === 'string' ? d.name.trim() : ''
+  const ort = typeof d.ort === 'string' ? d.ort.trim() : ''
+  const slug = typeof d.slug === 'string' ? d.slug.trim() : ''
+  if (!laenge(name, GRENZEN.name)) return { ok: false, grund: 'name-ungueltig' }
+  if (!laenge(ort, GRENZEN.ort)) return { ok: false, grund: 'ort-ungueltig' }
+  if (!istSlug(slug)) return { ok: false, grund: 'adresse-ungueltig' }
+  if (istReserviert(slug)) return { ok: false, grund: 'adresse-reserviert' }
+  if (d.sprache !== 'de' && d.sprache !== 'en') return { ok: false, grund: 'sprache-ungueltig' }
+  return { ok: true, wert: { name, ort, slug, sprache: d.sprache } }
+}
+
+/**
+ * Damit startet eine neue Bäckerei: Lieferung am Wochenende, Bestellschluss am Vortag um 18 Uhr.
+ * Ohne Sortiment ist der Zettel noch zu („richtet sich gerade ein“); das ändert die Bäckerei in Phase 2.
+ */
+export const STANDARD_EINSTELLUNGEN: Einstellungen = {
+  liefertage: [6, 0],
+  bestellschluss: { tageVorher: 1, uhrzeit: '18:00' },
+  backbeginn: '3:00',
+  zeitfenster: ['6:30', '7:00', '7:30', '8:00', '8:30'],
+  fensterMinuten: 30,
+  liefergebuehr: 2,
+  gratisAb: 20,
+  kapazitaet: 30,
+  kartenzahlung: false,
+  liefergebiet: { plz: [], strassen: [] },
+  vorausTage: 4,
+}

@@ -1,6 +1,7 @@
 import { AnimatePresence, m } from 'motion/react'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import { Abriss } from '../components/Abriss'
 import { Ablauf } from '../components/Ablauf'
 import { AppHinweis, OfflineHinweis } from '../components/AppHinweis'
@@ -46,6 +47,7 @@ interface Props {
 export function Zettel({ b, belegung, demo, letztesMalDemo }: Props) {
   const { t } = useTranslation('shop')
   const { t: tc } = useTranslation('common')
+  const { t: tv } = useTranslation('verwaltung')
   const loc = useLocale()
   const e = b.einstellungen
 
@@ -107,17 +109,19 @@ export function Zettel({ b, belegung, demo, letztesMalDemo }: Props) {
         <Trans t={t} i18nKey="fuss.plattform" components={{ a: <a href={typeof window === 'undefined' ? '/' : plattformUrl(window.location)} /> }} />
       </p>
       <Sprachwahl />
+      {!demo && <p className="kleingedruckt"><Link to="/verwaltung">{tv('fuerBaeckerei')}</Link></p>}
       {demo && <Zeitmaschine aktiv={zeitId} waehle={(id) => { setZeitId(id); setTagIndex(0) }} />}
     </footer>
   )
 
-  if (!liefertag) {
+  if (!liefertag || b.produkte.length === 0) {
     return (
       <>
         <main className="tisch">
           <section className="zettel zettel-leer">
+            <Briefmarke className="leer-marke" />
             <h1>{b.name}</h1>
-            <p className="unterzeile">{t('keineTage')}</p>
+            <p className="unterzeile">{b.produkte.length === 0 ? t('einrichten') : t('keineTage')}</p>
           </section>
         </main>
         {fuss}

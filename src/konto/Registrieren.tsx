@@ -1,0 +1,251 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
+import { baeckereiUrl, HAUPTDOMAIN, plattformUrl } from '../lib/ziel'
+import { adresseFrei, baeckereiAnlegen, eigeneBaeckerei } from '../services/baeckereien'
+import { abmelden, bestaetigungSenden, fehlerCode, registrieren, setzeMailSprache } from '../services/konto'
+import { pruefeNeueBaeckerei } from '../shared/neueBaeckerei'
+import { istReserviert, istSlug, slugAus } from '../shared/subdomain'
+import { AnmeldeFormular } from './AnmeldeFormular'
+import { Fehler } from './Fehler'
+import { Seitenblatt } from './Seitenblatt'
+import { plattformSeite, useKonto } from './useKonto'
+
+// Drei Schritte: Konto anlegen → E-Mail bestätigen → Bäckerei mit Adresse anlegen.
+// Welcher Schritt dran ist, ergibt sich aus dem Konto – wer die Seite neu lädt oder nach dem
+// Bestätigen zurückkommt, landet von selbst beim richtigen.
+
+const weiterUrl = () => plattformSeite('registrieren', plattformUrl(window.location))
+
+export default function Registrieren() {
+  const { t } = useTranslation('konto')
+  const { konto, bestaetigungPruefen } = useKonto()
+  const [eigene, setEigene] = useState<{ slug: string } | null | undefined>(undefined)
+  const [neu, setNeu] = useState<string | null>(null)
+
+  useEffect(() => {
+    setEigene(undefined)
+    if (!konto?.bestaetigt) return
+    let aktiv = true
+    eigeneBaeckerei(konto.uid).then((e) => { if (aktiv) setEigene(e) }).catch(() => { if (aktiv) setEigene(null) })
+    return () => { aktiv = false }
+  }, [konto?.uid, konto?.bestaetigt])
+
+  const kopf = konto ? (
+    <p className="formular-konto">
+      {t('angemeldetAls', { email: konto.email })} · <button type="button" className="link-knopf" onClick={() => abmelden()}>{t('abmelden')}</button>
+    </p>
+  ) : null
+
+  if (konto === undefined || (konto?.bestaetigt && eigene === undefined && !neu)) {
+    return <Seitenblatt><p className="hand kuli">{t('laden')}</p></Seitenblatt>
+  }
+  const fertig = neu ?? eigene?.slug
+  if (konto && fertig) return <Seitenblatt kopf={kopf}><Fertig slug={fertig} schonDa={!neu} /></Seitenblatt>
+  if (!konto) return <Seitenblatt><KontoSchritt /></Seitenblatt>
+  if (!konto.bestaetigt) return <Seitenblatt kopf={kopf}><BestaetigenSchritt email={konto.email} pruefen={bestaetigungPruefen} /></Seitenblatt>
+  return <Seitenblatt kopf={kopf}><BaeckereiSchritt fertig={setNeu} /></Seitenblatt>
+}
+
+function KontoSchritt() {
+  const { t, i18n } = useTranslation('konto')
+  const [schonKonto, setSchonKonto] = useState(false)
+  const [email, setEmail] = useState('')
+  const [passwort, setPasswort] = useState('')
+  const [fehler, setFehler] = useState<string | null>(null)
+  const [laeuft, setLaeuft] = useState(false)
+
+  if (schonKonto) {
+    return (
+      <>
+        <AnmeldeFormular titel={t('registrieren.anmelden')} weiter={weiterUrl()} />
+        <button type="button" className="link-knopf" onClick={() => setSchonKonto(false)}>{t('registrieren.nochKeinKonto')}</button>
+      </>
+    )
+  }
+
+  const absenden = async (e: FormEvent) => {
+    e.preventDefault()
+    setFehler(null)
+    if (passwort.length < 8) return setFehler('auth/weak-password')
+    setLaeuft(true)
+    try {
+      setzeMailSprache(i18n.language)
+      await registrieren(email, passwort, weiterUrl())
+    } catch (f) {
+      setFehler(fehlerCode(f))
+      setLaeuft(false)
+    }
+  }
+
+  return (
+    <form className="formular-inhalt" onSubmit={absenden}>
+      <p className="schritt">{t('registrieren.schritt', { nr: 1 })}</p>
+      <h1>{t('registrieren.titel')}</h1>
+      <p className="unterzeile">{t('registrieren.kontoText')}</p>
+      <label className="feld">
+        <span>{t('email')}</span>
+        <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+      </label>
+      <label className="feld">
+        <span>{t('passwort')}</span>
+        <input type="password" required minLength={8} autoComplete="new-password" value={passwort} onChange={(e) => setPasswort(e.target.value)} />
+        <small className="feld-hilfe">{t('passwortHilfe')}</small>
+      </label>
+      <Fehler code={fehler} />
+      <div className="knopf-reihe">
+        <button type="submit" className="knopf" disabled={laeuft}>{t('registrieren.kontoAnlegen')}</button>
+        <button type="button" className="link-knopf" onClick={() => setSchonKonto(true)}>{t('registrieren.schonKonto')}</button>
+      </div>
+    </form>
+  )
+}
+
+function BestaetigenSchritt({ email, pruefen }: { email: string; pruefen: () => Promise<boolean> }) {
+  const { t, i18n } = useTranslation('konto')
+  const [hinweis, setHinweis] = useState<'nochNicht' | 'gesendet' | null>(null)
+  const [fehler, setFehler] = useState<string | null>(null)
+
+  // Wer im anderen Tab bestätigt, soll hier nicht klicken müssen.
+  useEffect(() => {
+    const t = setInterval(() => { pruefen().catch(() => {}) }, 4000)
+    return () => clearInterval(t)
+  }, [pruefen])
+
+  return (
+    <div className="formular-inhalt">
+      <p className="schritt">{t('registrieren.schritt', { nr: 2 })}</p>
+      <h1>{t('registrieren.bestaetigenTitel')}</h1>
+      <p className="unterzeile"><Trans t={t} i18nKey="registrieren.bestaetigenText" values={{ email }} components={{ b: <strong /> }} /></p>
+      {hinweis && <p className={hinweis === 'gesendet' ? 'erfolg' : 'hand kuli'}>{t(`registrieren.${hinweis}`)}</p>}
+      <Fehler code={fehler} />
+      <div className="knopf-reihe">
+        <button type="button" className="knopf" onClick={async () => { setFehler(null); if (!(await pruefen())) setHinweis('nochNicht') }}>
+          {t('registrieren.bestaetigt')}
+        </button>
+        <button
+          type="button"
+          className="link-knopf"
+          onClick={async () => {
+            setFehler(null)
+            try { setzeMailSprache(i18n.language); await bestaetigungSenden(weiterUrl()); setHinweis('gesendet') } catch (f) { setFehler(fehlerCode(f)) }
+          }}
+        >
+          {t('registrieren.nochmalSenden')}
+        </button>
+      </div>
+    </div>
+  )
+}
+
+type AdressStand = 'leer' | 'pruefen' | 'frei' | 'vergeben' | 'ungueltig' | 'reserviert'
+
+function BaeckereiSchritt({ fertig }: { fertig: (slug: string) => void }) {
+  const { t, i18n } = useTranslation('konto')
+  const [name, setName] = useState('')
+  const [ort, setOrt] = useState('')
+  const [slug, setSlug] = useState('')
+  const [slugSelbst, setSlugSelbst] = useState(false)
+  const [sprache, setSprache] = useState<'de' | 'en'>(i18n.language === 'en' ? 'en' : 'de')
+  const [adresse, setAdresse] = useState<AdressStand>('leer')
+  const [fehler, setFehler] = useState<string | null>(null)
+  const [laeuft, setLaeuft] = useState(false)
+
+  const adresseWirklich = slugSelbst ? slug : slugAus(name)
+
+  useEffect(() => {
+    const s = adresseWirklich
+    if (!s) return setAdresse('leer')
+    if (!istSlug(s)) return setAdresse('ungueltig')
+    if (istReserviert(s)) return setAdresse('reserviert')
+    setAdresse('pruefen')
+    let aktiv = true
+    const t = setTimeout(() => {
+      adresseFrei(s).then((frei) => { if (aktiv) setAdresse(frei ? 'frei' : 'vergeben') }).catch(() => { if (aktiv) setAdresse('leer') })
+    }, 400)
+    return () => { aktiv = false; clearTimeout(t) }
+  }, [adresseWirklich])
+
+  const absenden = async (e: FormEvent) => {
+    e.preventDefault()
+    setFehler(null)
+    const geprueft = pruefeNeueBaeckerei({ name, ort, slug: adresseWirklich, sprache })
+    if (!geprueft.ok) return setFehler(geprueft.grund)
+    setLaeuft(true)
+    try {
+      const { slug: vergeben } = await baeckereiAnlegen(geprueft.wert)
+      fertig(vergeben)
+    } catch (f) {
+      setFehler(fehlerCode(f))
+      setLaeuft(false)
+    }
+  }
+
+  const adressText: Partial<Record<AdressStand, string>> = {
+    pruefen: t('registrieren.adressePruefen'),
+    frei: t('registrieren.adresseFrei'),
+    vergeben: t('registrieren.adresseVergeben'),
+    ungueltig: t('fehler.adresse-ungueltig'),
+    reserviert: t('fehler.adresse-reserviert'),
+  }
+
+  return (
+    <form className="formular-inhalt" onSubmit={absenden}>
+      <p className="schritt">{t('registrieren.schritt', { nr: 3 })}</p>
+      <h1>{t('registrieren.baeckereiTitel')}</h1>
+      <label className="feld">
+        <span>{t('registrieren.name')}</span>
+        <input required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} placeholder={t('registrieren.nameBeispiel')} autoComplete="organization" />
+      </label>
+      <label className="feld">
+        <span>{t('registrieren.ort')}</span>
+        <input maxLength={80} value={ort} onChange={(e) => setOrt(e.target.value)} autoComplete="address-level2" />
+      </label>
+      <label className="feld">
+        <span>{t('registrieren.adresse')}</span>
+        <span className="feld-suffix">
+          <input
+            required
+            value={adresseWirklich}
+            onChange={(e) => { setSlugSelbst(true); setSlug(e.target.value.toLowerCase()) }}
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            aria-describedby="adresse-stand"
+          />
+          <span>.{HAUPTDOMAIN}</span>
+        </span>
+        <small id="adresse-stand" className={`feld-hilfe adresse-${adresse}`} aria-live="polite">
+          {adressText[adresse] ?? t('registrieren.adresseHilfe')}
+        </small>
+      </label>
+      <label className="feld">
+        <span>{t('registrieren.sprache')}</span>
+        <select value={sprache} onChange={(e) => setSprache(e.target.value === 'en' ? 'en' : 'de')}>
+          <option value="de">Deutsch</option>
+          <option value="en">English</option>
+        </select>
+        <small className="feld-hilfe">{t('registrieren.sprachHilfe')}</small>
+      </label>
+      <Fehler code={fehler} />
+      <div className="knopf-reihe">
+        <button type="submit" className="knopf" disabled={laeuft || adresse === 'vergeben'}>{t('registrieren.anlegen')}</button>
+      </div>
+    </form>
+  )
+}
+
+function Fertig({ slug, schonDa }: { slug: string; schonDa: boolean }) {
+  const { t } = useTranslation('konto')
+  return (
+    <div className="formular-inhalt">
+      <h1>{schonDa ? t('registrieren.titel') : t('registrieren.fertigTitel')}</h1>
+      <p className="unterzeile">{schonDa ? t('registrieren.schonBaeckerei') : t('registrieren.fertigText')}</p>
+      <p className="landing-adresse hand kuli">{slug}<span className="landing-domain">.{HAUPTDOMAIN}</span></p>
+      <div className="knopf-reihe">
+        <a className="knopf" href={baeckereiUrl(slug, '/verwaltung', window.location)}>{t('registrieren.zurVerwaltung')}</a>
+        <a className="knopf leise" href={baeckereiUrl(slug, '/', window.location)}>{t('registrieren.zumZettel')}</a>
+      </div>
+      <p className="feld-hilfe">{t('registrieren.fertigAnmelden')}</p>
+    </div>
+  )
+}

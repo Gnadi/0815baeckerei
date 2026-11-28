@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { plattformUrl, slugAusHost, zielAus } from './ziel'
+import { baeckereiUrl, plattformUrl, slugAusHost, zielAus } from './ziel'
 
 const HD = 'semmelpost.at'
 
@@ -38,5 +38,15 @@ describe('plattformUrl', () => {
     expect(plattformUrl({ hostname: 'huber.semmelpost.at', protocol: 'https:', port: '' }, HD)).toBe('https://semmelpost.at/')
     expect(plattformUrl({ hostname: 'huber.localhost', protocol: 'http:', port: '5173' }, HD)).toBe('http://localhost:5173/')
     expect(plattformUrl({ hostname: 'localhost', protocol: 'http:', port: '5173' }, HD)).toBe('/')
+  })
+})
+
+describe('baeckereiUrl', () => {
+  it('Subdomain auf der Hauptdomain und unter localhost', () => {
+    expect(baeckereiUrl('kornblume', '/verwaltung', { hostname: 'semmelpost.at', protocol: 'https:', port: '' }, HD)).toBe('https://kornblume.semmelpost.at/verwaltung')
+    expect(baeckereiUrl('kornblume', '/', { hostname: 'localhost', protocol: 'http:', port: '5173' }, HD)).toBe('http://kornblume.localhost:5173/')
+  })
+  it('sonst über den Pfad', () => {
+    expect(baeckereiUrl('kornblume', '/verwaltung', { hostname: 'semmelpost-git-x.vercel.app', protocol: 'https:', port: '' }, HD)).toBe('/b/kornblume/verwaltung')
   })
 })

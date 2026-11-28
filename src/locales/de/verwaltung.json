@@ -1,5 +1,38 @@
 {
   "titel": "Verwaltung",
-  "bald": "Hier meldet sich die Bäckerei bald an und pflegt Sortiment, Liefertage und Bestellungen.",
-  "zurueck": "Zum Bestellzettel"
+  "fremd": "Dieses Konto gehört nicht zu dieser Bäckerei.",
+  "fehlt": "Unter dieser Adresse gibt es keine Bäckerei.",
+  "fehler": "Die Verwaltung ist gerade nicht zu laden. Bitte versuch es gleich nochmal.",
+  "nochmal": "Nochmal versuchen",
+  "unbestaetigt": "Bitte bestätige zuerst deine E-Mail-Adresse – der Link ist in deinem Postfach.",
+  "zettel": {
+    "titel": "Dein Zettel",
+    "text": "Hier bestellt deine Kundschaft:",
+    "leer": "Noch kein Sortiment – der Zettel zeigt „richtet sich gerade ein“.",
+    "produkte_one": "{{count}} Gebäck auf dem Zettel.",
+    "produkte_other": "{{count}} Gebäcke auf dem Zettel.",
+    "oeffnen": "Zettel ansehen"
+  },
+  "stammdaten": {
+    "titel": "Stammdaten",
+    "name": "Name",
+    "ort": "Ort",
+    "sprache": "Sprache eurer Texte",
+    "gruss": "Gruß oben am Zettel",
+    "grussHilfe": "z. B. Neuigkeiten aus der Backstube",
+    "unterschrift": "Unterschrift",
+    "unterschriftHilfe": "z. B. eure Familie Huber",
+    "ueberUns": "Wer backt hier?",
+    "speichern": "Speichern",
+    "gespeichert": "Gespeichert – der Zettel ist in ein paar Sekunden aktuell.",
+    "zeichen": "{{anzahl}} / {{max}}"
+  },
+  "bald": {
+    "titel": "Kommt als Nächstes",
+    "sortiment": "Sortiment mit Preisen, Kontingenten und Allergenen",
+    "liefertage": "Liefertage, Bestellschluss, Lieferfenster und Liefergebiet",
+    "bestellungen": "Bestellungen mit Back-, Pack- und Tourliste"
+  },
+  "zurueck": "Zum Bestellzettel",
+  "fuerBaeckerei": "Für die Bäckerei: Anmelden"
 }

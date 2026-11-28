@@ -6,7 +6,6 @@
   "adresse": "your-bakery",
   "demo": "See the demo bakery",
   "anlegen": "Set up your bakery",
-  "bald": "soon",
   "kostenlos": "free",
   "schritte": {
     "titel": "How it works",
@@ -25,5 +24,6 @@
     "titel": "What does it cost?",
     "text": "Nothing. No monthly fee, no commission per order. The money goes straight to you at the door."
   },
-  "fuss": "Semmelpost · Breakfast from the bakery to your door"
+  "fuss": "Semmelpost · Breakfast from the bakery to your door",
+  "anmelden": "Sign in"
 }

@@ -5,32 +5,38 @@ mit Hauszustellung: Jede Bäckerei bekommt ihre eigene Adresse (`kornblume.semme
 bestellt ohne Konto bis zum Bestellschluss am Vorabend und bezahlt an der Tür.
 
 - Konzept und Entscheidungen: [docs/KONZEPT.md](docs/KONZEPT.md)
-- Umsetzungsplan und Stand: [docs/PLAN-SAAS.md](docs/PLAN-SAAS.md) – **Phase 0 (Fundament) ist fertig**,
-  Bestellungen werden noch nicht abgeschickt.
+- Umsetzungsplan und Stand: [docs/PLAN-SAAS.md](docs/PLAN-SAAS.md) – **Phase 0 und 1 sind fertig**:
+  Bäckereien registrieren sich, bekommen ihre Adresse und pflegen ihre Stammdaten. Bestellungen werden noch
+  nicht abgeschickt.
 - Hinweise für Coding-Agents: [AGENTS.md](AGENTS.md)
 
 ## Loslegen
 
 ```bash
 npm install
-npm run dev          # Startseite und Demo-Bäckerei (/demo), ohne Firebase
-npm run dev:local    # Firebase-Emulatoren + Demo-Daten + Dev-Server (braucht Java)
-npm test             # Logik, Adressen, Übersetzungen
-npm run test:regeln  # firestore.rules gegen den Emulator (braucht Java)
-npm run build        # Typecheck, Build, PWA, Vorrendern der Startseite
+npm run dev            # Startseite und Demo-Bäckerei (/demo), ohne Firebase
+npm run dev:local      # Emulatoren (Auth, Firestore, Functions) + Demo-Daten + Dev-Server (braucht Java)
+npm test               # Logik, Adressen, Übersetzungen
+npm run test:emulator  # firestore.rules und Function-Logik gegen den Emulator (braucht Java)
+npm run build          # Typecheck, Build, PWA, Vorrendern der Startseite
+npm --prefix functions run build   # Cloud Functions prüfen und bündeln
 ```
 
 Mit `npm run dev:local` ist die Emulator-Bäckerei unter **http://kornblume.localhost:5173** erreichbar
-(oder http://localhost:5173/b/kornblume), die Emulator-Oberfläche unter http://localhost:4000.
+(oder http://localhost:5173/b/kornblume), ihre Verwaltung unter `/verwaltung` mit
+`backstube@kornblume.test` / `kornblume123`. Eine neue Bäckerei legst du unter http://localhost:5173/registrieren an;
+den Bestätigungslink findest du in der Emulator-Oberfläche (http://localhost:4000, Authentication) oder im Terminal.
 
 ## Adressen
 
 | Adresse | Seite |
 |---|---|
 | `semmelpost.at/` | Startseite der Plattform (vorgerendert) |
+| `semmelpost.at/registrieren` | Konto anlegen, E-Mail bestätigen, Bäckerei mit Adresse anlegen |
+| `semmelpost.at/anmelden` | führt zur Verwaltung unter der eigenen Adresse |
 | `semmelpost.at/demo` | Demo-Bäckerei ohne Firebase, mit Zeitmaschine |
 | `<slug>.semmelpost.at/` | Frühstückszettel der Bäckerei |
-| `<slug>.semmelpost.at/verwaltung` | Verwaltung (ab Phase 1 mit Anmeldung) |
+| `<slug>.semmelpost.at/verwaltung` | Anmeldung und Verwaltung der Bäckerei |
 | `…/b/<slug>/…` | dasselbe ohne Subdomain (lokal, Vercel-Vorschauen) |
 
 Die Hauptdomain kommt aus `VITE_HAUPTDOMAIN` (Standard `semmelpost.at`). Für Subdomains braucht Vercel eine
@@ -44,13 +50,15 @@ src/
   lib/         Browser-Helfer: welche Seite (ziel.ts), Formate, Lieferdaten
   i18n/        i18next; Texte in src/locales/{de,en}/
   services/    alle Firestore-Zugriffe
-  config/      Firebase (lazy, Emulator per VITE_USE_EMULATOR)
+  config/      Firebase (lazy, Emulator per VITE_USE_EMULATOR): Firestore Lite, Auth, Functions
   shop/        der Frühstückszettel
-  seiten/      Startseite, Router pro Bäckerei
-  verwaltung/  Verwaltung der Bäckerei (Platzhalter bis Phase 1)
+  seiten/      Startseite, Router für Plattform und Bäckerei
+  konto/       Registrierung, Anmeldung
+  verwaltung/  Verwaltung der Bäckerei
   demo/        Demo-Bäckerei
-firestore.rules, tests/regeln/   Berechtigungen und ihre Tests
-scripts/       Seed für den Emulator, Vorrendern, Schriften zuschneiden
+functions/     Cloud Functions (TypeScript, mit esbuild samt src/shared gebündelt)
+firestore.rules, tests/emulator/   Berechtigungen, Function-Logik und ihre Tests
+scripts/       dev:local, Seed für den Emulator, Vorrendern, Schriften zuschneiden
 ```
 
 ### Ladezeit & PWA

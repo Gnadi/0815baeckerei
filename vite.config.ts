@@ -46,5 +46,5 @@ export default defineConfig(({ isSsrBuild }) => ({
       },
     }),
   ],
-  test: { environment: 'node', exclude: ['**/node_modules/**', 'tests/regeln/**'] },
+  test: { environment: 'node', exclude: ['**/node_modules/**', 'tests/emulator/**'] },
 }))

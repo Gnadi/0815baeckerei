@@ -24,6 +24,8 @@
         else if (/\.localhost$/.test(h)) sub = h.slice(0, -10)
         var aufSub = sub && sub !== 'www' && sub.indexOf('.') < 0
         if (aufSub || /^\/(b\/|demo(\/|$))/.test(location.pathname)) document.documentElement.setAttribute('data-ziel', 'baeckerei')
+        // Andere Seiten der Plattform (Registrierung, Anmeldung) zeigen bis zum Start nur das Papier.
+        else if (location.pathname !== '/') document.documentElement.setAttribute('data-ziel', 'seite')
       })()
     </script>
   </head>
