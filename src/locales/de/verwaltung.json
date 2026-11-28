@@ -35,7 +35,8 @@
     "lieferung": "Lieferung",
     "bestellungen": "Bestellungen",
     "abos": "Abos",
-    "team": "Team"
+    "team": "Team",
+    "auftritt": "Auftritt"
   },
   "bereit": {
     "titel": "Bereit für Bestellungen?",
@@ -248,6 +249,26 @@
       "zu-viele-einladungen": "Es sind schon 20 Einladungen offen.",
       "letzte-inhaberin": "Die letzte Inhaberin bzw. der letzte Inhaber kann nicht gehen oder herabgestuft werden.",
       "nicht-erlaubt": "Das darfst du nicht."
+    }
+  },
+  "auftritt": {
+    "logo": "Logo",
+    "logoHilfe": "PNG, JPEG oder WebP. Wir verkleinern es auf höchstens 512 Pixel – dabei fallen auch Metadaten wie der Aufnahmeort weg. Es erscheint auf dem Zettel, den Bestellseiten und in den E-Mails.",
+    "hochladen": "Logo hochladen",
+    "ersetzen": "Anderes Logo",
+    "entfernen": "Logo entfernen",
+    "farbe": "Akzentfarbe",
+    "farbeHilfe": "Für Knöpfe, Reiter und Links. Ist sie auf dem Papier zu hell, wird sie automatisch so weit abgedunkelt, dass man alles gut lesen kann.",
+    "hex": "Farbcode",
+    "probeKnopf": "Zettel abgeben",
+    "probeText": "So sehen Links und Reiter aus.",
+    "ungueltig": "Bitte einen Farbcode wie #2d47a8 eingeben.",
+    "dunkler": "Diese Farbe ist auf dem Papier zu hell (Kontrast {{kontrast}}:1). Auf dem Zettel erscheint sie als {{farbe}}.",
+    "zuruecksetzen": "Farbe zurücksetzen",
+    "fehler": {
+      "typ": "Bitte ein Bild als PNG, JPEG oder WebP wählen.",
+      "zu-gross": "Das Bild ist zu groß.",
+      "unlesbar": "Dieses Bild konnte nicht gelesen werden."
     }
   }
 }

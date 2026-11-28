@@ -1,0 +1,32 @@
+rules_version = '2';
+
+// Firebase Storage hält genau eine Art Datei: die Logos der Bäckereien. Alles andere ist zu.
+// Logos sind öffentlich (sie stehen auf dem Zettel); hochladen und löschen darf nur, wer bei
+// der Bäckerei das Recht „auftritt“ hat – nachgesehen im Bäckerei-Dokument, wie in
+// firestore.rules (hatRecht). Kein SVG: es kann Skripte enthalten.
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function darfAuftritt(baeckereiId) {
+      let b = firestore.get(/databases/(default)/documents/baeckereien/$(baeckereiId)).data;
+      let rolle = b.mitglieder.get(request.auth.uid, null);
+      return rolle == 'inhaber'
+        || (rolle == 'mitarbeit' && 'auftritt' in b.get('rechte', {}).get(request.auth.uid, []));
+    }
+
+    match /logos/{baeckereiId}/{datei} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && darfAuftritt(baeckereiId)
+        && datei.matches('^[A-Za-z0-9_-]{1,40}[.](webp|png|jpg)$')
+        && request.resource.size < 1024 * 1024
+        && request.resource.contentType.matches('^image/(webp|png|jpeg)$');
+      allow delete: if request.auth != null && darfAuftritt(baeckereiId);
+      allow update: if false;
+    }
+
+    match /{alles=**} {
+      allow read, write: if false;
+    }
+  }
+}

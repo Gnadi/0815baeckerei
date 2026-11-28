@@ -14,7 +14,20 @@ import { pruefeBenachrichtigung, pruefeStammdaten, type Stammdaten, type Verwalt
  *
  * @returns null, wenn es die Adresse oder die Seite nicht gibt
  */
-export async function ladeBaeckereiSeite(slug: string): Promise<BaeckereiSeite | null> {
+export function ladeBaeckereiSeite(slug: string): Promise<BaeckereiSeite | null> {
+  // Zettel, Rahmen (Logo, Farbe) und Unterseiten brauchen dieselbe Seite; eine halbe Minute
+  // reicht, damit sie nur einmal geholt wird, und ist kurz genug für Änderungen der Bäckerei.
+  const alt = seitenCache.get(slug)
+  if (alt && Date.now() - alt.zeit < 30_000) return alt.seite
+  const seite = holeBaeckereiSeite(slug)
+  seitenCache.set(slug, { zeit: Date.now(), seite })
+  seite.catch(() => seitenCache.delete(slug))
+  return seite
+}
+
+const seitenCache = new Map<string, { zeit: number; seite: Promise<BaeckereiSeite | null> }>()
+
+async function holeBaeckereiSeite(slug: string): Promise<BaeckereiSeite | null> {
   const id = await baeckereiIdZu(slug)
   if (!id) return null
   const seite = await getDoc(doc(firestore(), 'baeckereiSeiten', id))
@@ -64,7 +77,7 @@ export async function ladeVerwaltung(slug: string, uid: string): Promise<Verwalt
     const produkte = seite.exists() && Array.isArray(seite.data().produkte) ? seite.data().produkte.length : 0
     const mitgliedschaft = mitgliedschaftAus(d, uid)
     if (!mitgliedschaft) return { art: 'fremd' }
-    return { art: 'da', baeckerei: { id, slug, stammdaten: pruefeStammdaten(d), einstellungen: bereinigeEinstellungen(d.einstellungen), benachrichtigung: pruefeBenachrichtigung(d.benachrichtigung), kontakt: bereinigeKontakt(d.kontakt) ?? LEERER_KONTAKT, mitgliedschaft, produktAnzahl: produkte } }
+    return { art: 'da', baeckerei: { id, slug, stammdaten: pruefeStammdaten(d), einstellungen: bereinigeEinstellungen(d.einstellungen), benachrichtigung: pruefeBenachrichtigung(d.benachrichtigung), kontakt: bereinigeKontakt(d.kontakt) ?? LEERER_KONTAKT, auftritt: auftrittAus(d.auftritt), mitgliedschaft, produktAnzahl: produkte } }
   } catch (fehler) {
     if ((fehler as { code?: string }).code === 'permission-denied') return { art: 'fremd' }
     throw fehler
@@ -82,4 +95,9 @@ export async function speichereBenachrichtigung(id: string, b: Benachrichtigung)
 export async function speichereKontakt(id: string, k: Kontakt): Promise<void> {
   const sauber = Object.fromEntries(Object.entries(k).map(([f, v]) => [f, v.trim()])) as Kontakt
   await updateDoc(doc(firestore(), 'baeckereien', id), { kontakt: sauber })
+}
+
+function auftrittAus(roh: unknown): { logo: string | null; farbe: string | null } {
+  const a = (typeof roh === 'object' && roh !== null ? roh : {}) as Record<string, unknown>
+  return { logo: typeof a.logo === 'string' ? a.logo : null, farbe: typeof a.farbe === 'string' && /^#[0-9a-fA-F]{6}$/.test(a.farbe) ? a.farbe : null }
 }

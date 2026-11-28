@@ -113,6 +113,15 @@ describe('baeckereien', () => {
     // Mit echter Änderung: Dieselben Daten noch einmal zu schreiben, ändert nichts und ist erlaubt.
     await assertFails(updateDoc(doc(env.authenticatedContext('helfer').firestore(), 'baeckereien/b1'), { kontakt: { ...k, telefon: '0732 1' } }))
   })
+  it('Auftritt: nur eigener Logo-Ordner und gültige Farbe, mit Recht', async () => {
+    await assertSucceeds(updateDoc(doc(inhaber(), 'baeckereien/b1'), { auftritt: { logo: 'logos/b1/abc123.webp', farbe: '#2f6b4f' } }))
+    await assertSucceeds(updateDoc(doc(inhaber(), 'baeckereien/b1'), { auftritt: { logo: null, farbe: null } }))
+    await assertFails(updateDoc(doc(inhaber(), 'baeckereien/b1'), { auftritt: { logo: 'logos/b2/abc.webp', farbe: null } }))
+    await assertFails(updateDoc(doc(inhaber(), 'baeckereien/b1'), { auftritt: { logo: 'https://boese.example/x.png', farbe: null } }))
+    await assertFails(updateDoc(doc(inhaber(), 'baeckereien/b1'), { auftritt: { logo: null, farbe: 'rot' } }))
+    await assertFails(updateDoc(doc(inhaber(), 'baeckereien/b1'), { auftritt: { logo: null } }))
+    await assertFails(updateDoc(doc(env.authenticatedContext('helfer').firestore(), 'baeckereien/b1'), { auftritt: { logo: null, farbe: '#000000' } }))
+  })
   it('Mitglieder stellen die Benachrichtigung ein, aber nur gültig', async () => {
     await assertSucceeds(updateDoc(doc(inhaber(), 'baeckereien/b1'), { benachrichtigung: { email: 'backstube@kornblume.test', bestellungen: true } }))
     await assertSucceeds(updateDoc(doc(inhaber(), 'baeckereien/b1'), { benachrichtigung: { email: '', bestellungen: false } }))

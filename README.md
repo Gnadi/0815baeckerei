@@ -44,6 +44,10 @@ den Bestätigungslink findest du in der Emulator-Oberfläche (http://localhost:4
 | `<slug>.semmelpost.at/verwaltung/bestellungen` | Bestellungen pro Liefertag: Liste, Tour, Backliste, Packzettel, Drucken, CSV |
 | `<slug>.semmelpost.at/verwaltung/sortiment` | Sortiment |
 | `<slug>.semmelpost.at/verwaltung/lieferung` | Liefertage, Bestellschluss, Lieferfenster, Gebiet, Gebühren |
+| `<slug>.semmelpost.at/verwaltung/auftritt` | Logo und Akzentfarbe |
+| `<slug>.semmelpost.at/verwaltung/team` | Mitglieder, Rollen und Rechte, Einladungen (nur Inhaber:innen) |
+| `<slug>.semmelpost.at/einladung?k=…` | Einladung ins Team annehmen (Link aus der E-Mail) |
+| `<slug>.semmelpost.at/impressum` | Impressum der Bäckerei |
 | `…/b/<slug>/…` | dasselbe ohne Subdomain (lokal, Vercel-Vorschauen) |
 
 Die Hauptdomain kommt aus `VITE_HAUPTDOMAIN` (Standard `semmelpost.at`). Für Subdomains braucht Vercel eine
@@ -65,6 +69,16 @@ Functions als Dokument in die Collection `mail/`
    (Links in den E-Mails). Nur bei einer anderen Domain in `functions/.env.<projekt-id>` überschreiben.
 
 Lokal ist die Erweiterung nicht nötig: Die E-Mails liegen in der Emulator-Oberfläche unter Firestore → `mail`.
+
+## Logos (Firebase Storage)
+
+Logos liegen in Firebase Storage unter `logos/{baeckereiId}/…` (`storage.rules`): öffentlich lesbar, schreiben
+nur Mitglieder mit dem Recht „Auftritt“, höchstens 1 MB, nur WebP, PNG oder JPEG. Der Browser verkleinert das
+Bild vorher auf 512 px. Ins Bäckerei-Dokument kommt nur der Pfad; die öffentliche URL baut die Spiegel-Function
+aus dem Bucket. Den Bucket nennt `VITE_FIREBASE_STORAGE_BUCKET`.
+
+Die Storage-Regeln lesen mit `firestore.get` das Bäckerei-Dokument. In einem echten Projekt braucht das beim
+ersten Deploy die Zustimmung, dass Storage auf Firestore zugreifen darf (die Firebase-CLI fragt danach).
 
 ## Geplante Arbeit
 

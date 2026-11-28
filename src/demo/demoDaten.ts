@@ -26,6 +26,8 @@ export const DEMO_BAECKEREI: BaeckereiSeite = {
     liefergebiet: { plz: ['4020', '4040'], strassen: [] },
     vorausTage: 5,
   },
+  logoUrl: null,
+  farbe: '#2f6b4f',
   // Erfunden – auch Firmenbuch und UID.
   kontakt: {
     firma: 'Backstube Kornblume e.U.', strasse: 'Kornblumengasse 1', plz: '4020', ort: 'Linz',

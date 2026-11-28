@@ -1,4 +1,5 @@
 import { bereinigeEinstellungen, bereinigeKontakt, bereinigeProdukt } from '../shared/bereinigen'
+import { lesbar } from '../shared/farbe'
 import type { BaeckereiSeite, Produkt } from '../shared/typen'
 
 // Was aus Firestore kommt, ist nicht getippt. Fehlende oder falsche Felder bekommen einen
@@ -21,6 +22,9 @@ export function pruefeSeite(id: string, slug: string, roh: unknown): BaeckereiSe
     ueberUns: text(d.ueberUns),
     einstellungen: bereinigeEinstellungen(d.einstellungen),
     kontakt: bereinigeKontakt(d.kontakt),
+    // Nur http(s)-Adressen, die der Spiegel gebaut hat; alles andere wird kein Bild.
+    logoUrl: typeof d.logoUrl === 'string' && /^https?:\/\//.test(d.logoUrl) ? d.logoUrl : null,
+    farbe: lesbar(d.farbe),
     produkte: (Array.isArray(d.produkte) ? d.produkte : [])
       .map((p) => bereinigeProdukt(text(objekt(p).id, text(objekt(p).name)), p))
       .filter((p): p is Produkt => p !== null),

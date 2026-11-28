@@ -1,5 +1,6 @@
 import type { DocumentData, Firestore } from 'firebase-admin/firestore'
 import { bereinigeEinstellungen, bereinigeKontakt, bereinigeProdukt } from '../../src/shared/bereinigen'
+import { lesbar } from '../../src/shared/farbe'
 import { MAX_PRODUKTE } from '../../src/shared/pruefen'
 import type { Produkt } from '../../src/shared/typen'
 import { BAECKEREIEN } from './anlegen'
@@ -18,11 +19,17 @@ const auswahl = (d: DocumentData, felder: readonly string[]) =>
  * dieselbe Bereinigung wie im Browser: Die Regeln prüfen Typen und Grenzen, aber nicht jedes
  * Element einer Liste – was dort durchrutscht, wird hier gültig gemacht oder weggelassen.
  */
-export function seiteAus(baeckerei: DocumentData, produkte: { id: string; daten: DocumentData }[]) {
+/** Macht aus einem Storage-Pfad die öffentliche URL; ohne sie (Tests) gibt es kein Logo. */
+export type LogoUrl = (pfad: string) => string | null
+
+export function seiteAus(baeckerei: DocumentData, produkte: { id: string; daten: DocumentData }[], logoUrl: LogoUrl = () => null) {
+  const logo = baeckerei.auftritt?.logo
   return {
     ...auswahl(baeckerei, TEXTE),
     einstellungen: bereinigeEinstellungen(baeckerei.einstellungen),
     kontakt: bereinigeKontakt(baeckerei.kontakt),
+    logoUrl: typeof logo === 'string' && logo ? logoUrl(logo) : null,
+    farbe: lesbar(baeckerei.auftritt?.farbe),
     produkte: produkte
       .filter((p) => p.daten.aktiv !== false)
       .map((p) => bereinigeProdukt(p.id, p.daten))
@@ -37,7 +44,7 @@ export function seiteAus(baeckerei: DocumentData, produkte: { id: string; daten:
  * alles in der Transaktion frisch gelesen. Ein veraltetes Ereignis schreibt so nie einen
  * alten Stand, und eine gelöschte Bäckerei verliert auch ihre Seite.
  */
-export async function spiegeleSeite(db: Firestore, id: string): Promise<'gespiegelt' | 'entfernt'> {
+export async function spiegeleSeite(db: Firestore, id: string, logoUrl?: LogoUrl): Promise<'gespiegelt' | 'entfernt'> {
   const quelle = db.collection(BAECKEREIEN).doc(id)
   const ziel = db.collection(SEITEN).doc(id)
   return db.runTransaction(async (tx) => {
@@ -47,7 +54,7 @@ export async function spiegeleSeite(db: Firestore, id: string): Promise<'gespieg
       return 'entfernt'
     }
     const produkte = await tx.get(quelle.collection('produkte').orderBy('reihenfolge'))
-    tx.set(ziel, seiteAus(baeckerei.data() ?? {}, produkte.docs.map((d) => ({ id: d.id, daten: d.data() }))))
+    tx.set(ziel, seiteAus(baeckerei.data() ?? {}, produkte.docs.map((d) => ({ id: d.id, daten: d.data() })), logoUrl))
     return 'gespiegelt'
   })
 }

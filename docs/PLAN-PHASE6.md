@@ -1,6 +1,6 @@
 # Plan Phase 6: Auftritt, Team und Stammdaten
 
-> Stand: November 2026 · abgestimmt; Umsetzung läuft (6a erledigt). Baut auf Phase 0–5 auf
+> Stand: November 2026 · abgestimmt; Umsetzung läuft (6a–6d erledigt). Baut auf Phase 0–5 auf
 > ([PLAN-SAAS.md](PLAN-SAAS.md)); Vorbild für Einladungen ist `functions/membership.js` in 0815memories.
 
 ## Ziel

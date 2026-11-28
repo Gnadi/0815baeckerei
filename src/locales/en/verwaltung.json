@@ -35,7 +35,8 @@
     "lieferung": "Delivery",
     "bestellungen": "Orders",
     "abos": "Repeat orders",
-    "team": "Team"
+    "team": "Team",
+    "auftritt": "Branding"
   },
   "bereit": {
     "titel": "Ready for orders?",
@@ -248,6 +249,26 @@
       "zu-viele-einladungen": "There are already 20 open invitations.",
       "letzte-inhaberin": "The last owner can't leave or be downgraded.",
       "nicht-erlaubt": "You're not allowed to do that."
+    }
+  },
+  "auftritt": {
+    "logo": "Logo",
+    "logoHilfe": "PNG, JPEG or WebP. We shrink it to at most 512 pixels – which also removes metadata such as where a photo was taken. It appears on the slip, the order pages and in emails.",
+    "hochladen": "Upload logo",
+    "ersetzen": "Replace logo",
+    "entfernen": "Remove logo",
+    "farbe": "Accent colour",
+    "farbeHilfe": "Used for buttons, tabs and links. If it's too light on the paper, it is darkened automatically so everything stays readable.",
+    "hex": "Colour code",
+    "probeKnopf": "Hand in slip",
+    "probeText": "This is how links and tabs look.",
+    "ungueltig": "Please enter a colour code like #2d47a8.",
+    "dunkler": "This colour is too light on the paper (contrast {{kontrast}}:1). On the slip it appears as {{farbe}}.",
+    "zuruecksetzen": "Reset colour",
+    "fehler": {
+      "typ": "Please choose a PNG, JPEG or WebP image.",
+      "zu-gross": "The image is too large.",
+      "unlesbar": "This image couldn't be read."
     }
   }
 }

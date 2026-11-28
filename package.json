@@ -10,9 +10,9 @@
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "test": "vitest run",
-    "emulatoren": "npm --prefix functions run build && firebase emulators:start --only auth,firestore,functions --project demo-semmelpost",
+    "emulatoren": "npm --prefix functions run build && firebase emulators:start --only auth,firestore,functions,storage --project demo-semmelpost",
     "seed": "node scripts/seed-emulator.ts",
-    "test:emulator": "firebase emulators:exec --only firestore --project demo-semmelpost \"vitest run --config vitest.emulator.config.ts\""
+    "test:emulator": "firebase emulators:exec --only firestore,storage --project demo-semmelpost \"vitest run --config vitest.emulator.config.ts\""
   },
   "dependencies": {
     "firebase": "^13.4.0",

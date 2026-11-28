@@ -1,4 +1,6 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { AuftrittKontext, type AuftrittWerte } from '../components/auftritt'
+import { DEMO_BAECKEREI } from '../demo/demoDaten'
 import { Navigate, Route, Routes } from 'react-router'
 import type { Ziel } from '../lib/ziel'
 import { ShopSeite } from '../shop/ShopSeite'
@@ -16,6 +18,7 @@ const EinladungSeite = lazy(() => import('../konto/EinladungSeite'))
 /** Alles unter der Adresse einer Bäckerei: der Zettel unter /, die Verwaltung unter /verwaltung. */
 export default function BaeckereiApp({ ziel }: { ziel: Extract<Ziel, { art: 'baeckerei' }> }) {
   return (
+    <MitAuftritt slug={ziel.slug} demo={ziel.demo}>
     <Routes>
       <Route path="/" element={<ShopSeite slug={ziel.slug} demo={ziel.demo} />} />
       {/* Die Demo hat keine Verwaltung: sie läuft ohne Firebase. */}
@@ -26,5 +29,28 @@ export default function BaeckereiApp({ ziel }: { ziel: Extract<Ziel, { art: 'bae
       <Route path="/impressum" element={<Suspense fallback={null}><ImpressumSeite slug={ziel.slug} demo={ziel.demo} /></Suspense>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </MitAuftritt>
+  )
+}
+
+/**
+ * Logo und Akzentfarbe der Bäckerei für alle ihre Seiten: Zettel, Bestell-, Abo- und
+ * Einladungsseite, Verwaltung. Bis die Seite geladen ist, gilt das Semmelpost-Aussehen.
+ */
+function MitAuftritt({ slug, demo, children }: { slug: string; demo: boolean; children: ReactNode }) {
+  const [werte, setWerte] = useState<AuftrittWerte>(demo ? { logoUrl: DEMO_BAECKEREI.logoUrl, farbe: DEMO_BAECKEREI.farbe } : { logoUrl: null, farbe: null })
+  useEffect(() => {
+    if (demo) return
+    let aktiv = true
+    import('../services/baeckereien')
+      .then(({ ladeBaeckereiSeite }) => ladeBaeckereiSeite(slug))
+      .then((b) => { if (aktiv && b) setWerte({ logoUrl: b.logoUrl, farbe: b.farbe }) })
+      .catch(() => {})
+    return () => { aktiv = false }
+  }, [slug, demo])
+  return (
+    <AuftrittKontext.Provider value={werte}>
+      <div className="baeckerei" style={werte.farbe ? ({ '--akzent': werte.farbe } as CSSProperties) : undefined}>{children}</div>
+    </AuftrittKontext.Provider>
   )
 }

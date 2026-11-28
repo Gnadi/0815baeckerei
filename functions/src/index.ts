@@ -27,6 +27,18 @@ const BAECKEREI_URL = defineString('BAECKEREI_URL', { default: 'https://{slug}.s
 const urlVon = (slug: string) => BAECKEREI_URL.value().replace('{slug}', slug)
 
 /**
+ * Öffentliche URL eines Logos in Storage. Bucket aus der Projektkonfiguration; im Emulator
+ * zeigt sie auf den Storage-Emulator. Die Storage-Regeln erlauben das Lesen von Logos öffentlich.
+ */
+function logoUrl(pfad: string): string {
+  const konfig = JSON.parse(process.env.FIREBASE_CONFIG ?? '{}') as { storageBucket?: string }
+  const bucket = konfig.storageBucket ?? `${process.env.GCLOUD_PROJECT}.appspot.com`
+  const emulator = process.env.FIREBASE_STORAGE_EMULATOR_HOST
+  const basis = emulator ? `http://${emulator}` : 'https://firebasestorage.googleapis.com'
+  return `${basis}/v0/b/${bucket}/o/${encodeURIComponent(pfad)}?alt=media`
+}
+
+/**
  * Legt eine Bäckerei mit Adresse an. Nur mit bestätigter E-Mail-Adresse: Über sie läuft das
  * Zurücksetzen des Passworts, und ohne Bestätigung könnte man eine Adresse mit einer fremden
  * oder erfundenen E-Mail belegen.
@@ -43,11 +55,11 @@ export const baeckereiAnlegen = onCall(async (anfrage) => {
 })
 
 export const seiteSpiegeln = onDocumentWritten('baeckereien/{id}', async (ereignis) => {
-  await spiegeleSeite(db, ereignis.params.id)
+  await spiegeleSeite(db, ereignis.params.id, logoUrl)
 })
 
 export const seiteSpiegelnProdukt = onDocumentWritten('baeckereien/{id}/produkte/{produktId}', async (ereignis) => {
-  await spiegeleSeite(db, ereignis.params.id)
+  await spiegeleSeite(db, ereignis.params.id, logoUrl)
 })
 
 const BESTELL_CODES: Record<string, FunctionsErrorCode> = {

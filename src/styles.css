@@ -445,3 +445,17 @@ a.reiter-tab { text-decoration: none; }
   .zettel, .zettel.formular.breit { box-shadow: none; background: #fff; padding: 0; max-width: none; transform: none !important; }
   .tisch { padding: 0; max-width: none; }
 }
+
+/* Akzentfarbe der Bäckerei (BaeckereiApp setzt --akzent; ohne gilt Tusche bzw. Kuli) */
+.abgeben, .leiste { background: var(--akzent, var(--tusche)); }
+.knopf:not(.leise) { background: var(--akzent, var(--tusche)); border-color: var(--akzent, var(--tusche)); }
+.reiter-tab.aktiv .reiter-kw, .link-knopf:not(.gefahr) { color: var(--akzent, var(--kuli)); }
+.unsichtbar { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.logo-zeile { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+.logo-vorschau { width: 110px; transform: rotate(-4deg); }
+.farb-zeile { display: flex; align-items: flex-end; gap: 18px; flex-wrap: wrap; }
+.farb-zeile input[type=color] { width: 56px; height: 44px; border: 1.5px solid var(--tusche); border-radius: 4px; padding: 2px; background: var(--papier); cursor: pointer; }
+.farb-zeile .feld { flex: 0 0 120px; }
+.farb-probe { display: flex; align-items: center; gap: 14px; }
+.farb-probe-text { color: var(--akzent); font-family: var(--hand); }
+label.knopf { cursor: pointer; position: relative; }

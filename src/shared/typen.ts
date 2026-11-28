@@ -76,6 +76,9 @@ export interface BaeckereiSeite {
   produkte: Produkt[]
   /** Impressum und Kontakt, oder null, solange nichts eingetragen ist. */
   kontakt: Kontakt | null
+  /** Logo (öffentliche URL) und Akzentfarbe (lesbar gemacht), oder null. */
+  logoUrl: string | null
+  farbe: string | null
 }
 
 export type Warenkorb = Record<string, number>

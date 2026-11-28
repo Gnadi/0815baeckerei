@@ -8,7 +8,7 @@ execSync('npm --prefix functions run build', { stdio: 'inherit' })
 
 const kind = spawn(
   'npx',
-  ['firebase', 'emulators:exec', '--only', 'auth,firestore,functions', '--project', 'demo-semmelpost', '--ui',
+  ['firebase', 'emulators:exec', '--only', 'auth,firestore,functions,storage', '--project', 'demo-semmelpost', '--ui',
     'node scripts/seed-emulator.ts && vite --mode emulator'],
   { stdio: 'inherit' },
 )

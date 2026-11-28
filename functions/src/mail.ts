@@ -31,6 +31,7 @@ export interface MailBestellung {
   zahlung: 'bar' | 'karte'
   ausserhalbGebiet: boolean
   kontakt?: MailKontakt | null
+  marke?: MailMarke | null
 }
 
 /** Wie die Kundschaft die Bäckerei erreicht – aus ihrem Impressum. */
@@ -54,13 +55,27 @@ function fragen(t: Texte, kontakt?: MailKontakt | null): string[] {
 
 const mitAntwort = (m: Mail, kontakt?: MailKontakt | null): Mail => (kontakt?.email ? { ...m, replyTo: kontakt.email } : m)
 
-/** Ein Absatz pro Zeile; im HTML wird alles Eingegebene maskiert. */
-function zusammensetzen(to: string, betreff: string, zeilen: (string | { link: string })[]): Mail {
+/** Logo und Akzentfarbe der Bäckerei, wie veröffentlicht (Spiegel). */
+export interface MailMarke {
+  logoUrl: string | null
+  farbe: string | null
+}
+
+const FARBE = /^#[0-9a-fA-F]{6}$/
+
+/**
+ * Ein Absatz pro Zeile; im HTML wird alles Eingegebene maskiert. Mit Marke steht das Logo
+ * oben und Links haben die Akzentfarbe – beide kommen aus der veröffentlichten Seite und
+ * werden hier noch einmal geprüft, weil sie in HTML-Attributen landen.
+ */
+function zusammensetzen(to: string, betreff: string, zeilen: (string | { link: string })[], marke?: MailMarke | null): Mail {
+  const farbe = marke?.farbe && FARBE.test(marke.farbe) ? marke.farbe : '#2d47a8'
+  const logo = marke?.logoUrl && /^https?:\/\//.test(marke.logoUrl) ? `<p><img src="${html(marke.logoUrl)}" alt="" style="max-height:72px;max-width:200px"></p>` : ''
   const text = zeilen.map((z) => (typeof z === 'string' ? z : z.link)).join('\n\n')
   const inhalt = zeilen
-    .map((z) => (typeof z === 'string' ? `<p>${html(z).replace(/\n/g, '<br>')}</p>` : `<p><a href="${html(z.link)}">${html(z.link)}</a></p>`))
+    .map((z) => (typeof z === 'string' ? `<p>${html(z).replace(/\n/g, '<br>')}</p>` : `<p><a href="${html(z.link)}" style="color:${farbe}">${html(z.link)}</a></p>`))
     .join('')
-  return { to, message: { subject: betreff, text, html: `<div style="font-family:Georgia,serif;font-size:16px;line-height:1.5;color:#24211d">${inhalt}</div>` } }
+  return { to, message: { subject: betreff, text, html: `<div style="font-family:Georgia,serif;font-size:16px;line-height:1.5;color:#24211d">${logo}${inhalt}</div>` } }
 }
 
 const adresseText = (a: MailBestellung['adresse']) => `${a.strasse} ${a.hausnummer}${a.stock ? `/${a.stock}` : ''}, ${a.plz}`
@@ -103,14 +118,14 @@ export function bestaetigungsMail(
     ...aboTeil,
     ...fragen(t, b.kontakt),
     ersetze(t.fuss, w),
-  ]), b.kontakt)
+  ], b.marke), b.kontakt)
 }
 
 type AboMailArt = 'pausiert' | 'fortgesetzt' | 'geaendert' | 'gekuendigt' | 'ausgefallen'
 
 /** Nachrichten rund ums Abo: Bestätigung einer Aktion oder „diesmal ausverkauft“. */
 export function aboMail(
-  a: { baeckereiName: string; sprache: 'de' | 'en'; kunde: { name: string; email: string }; wochentag: number; kontakt?: MailKontakt | null },
+  a: { baeckereiName: string; sprache: 'de' | 'en'; kunde: { name: string; email: string }; wochentag: number; kontakt?: MailKontakt | null; marke?: MailMarke | null },
   art: AboMailArt, werte: { tag?: Date; bis?: Date; link?: string },
 ): Mail {
   const t = TEXTE[a.sprache]
@@ -128,10 +143,10 @@ export function aboMail(
     ...(werte.link ? [t.abo.verwalten, { link: werte.link }] : []),
     ...fragen(t, a.kontakt),
     ersetze(t.fuss, w),
-  ]), a.kontakt)
+  ], a.marke), a.kontakt)
 }
 
-export function stornoMail(b: Pick<MailBestellung, 'nummer' | 'baeckereiName' | 'sprache' | 'liefertag' | 'kunde' | 'kontakt'>, von: 'kunde' | 'baeckerei'): Mail {
+export function stornoMail(b: Pick<MailBestellung, 'nummer' | 'baeckereiName' | 'sprache' | 'liefertag' | 'kunde' | 'kontakt' | 'marke'>, von: 'kunde' | 'baeckerei'): Mail {
   const t = TEXTE[b.sprache]
   const w = { baeckerei: b.baeckereiName, tag: datumLang(b.liefertag, locale(b.sprache)), nummer: b.nummer, name: b.kunde.name }
   return mitAntwort(zusammensetzen(b.kunde.email, ersetze(t.storno.betreff, w), [
@@ -139,11 +154,11 @@ export function stornoMail(b: Pick<MailBestellung, 'nummer' | 'baeckereiName' | 
     ersetze(von === 'kunde' ? t.storno.kunde : t.storno.baeckerei, w),
     ...fragen(t, b.kontakt),
     ersetze(t.fuss, w),
-  ]), b.kontakt)
+  ], b.marke), b.kontakt)
 }
 
 /** Am Vorabend: „morgen kommt dein Frühstück“. Ohne Link – ändern geht dann nicht mehr. */
-export function erinnerungsMail(b: Pick<MailBestellung, 'baeckereiName' | 'sprache' | 'liefertag' | 'zeit' | 'kunde' | 'positionen' | 'gesamt' | 'zahlung' | 'adresse' | 'nummer' | 'kontakt'>): Mail {
+export function erinnerungsMail(b: Pick<MailBestellung, 'baeckereiName' | 'sprache' | 'liefertag' | 'zeit' | 'kunde' | 'positionen' | 'gesamt' | 'zahlung' | 'adresse' | 'nummer' | 'kontakt' | 'marke'>): Mail {
   const t = TEXTE[b.sprache]
   const loc = locale(b.sprache)
   const w = { baeckerei: b.baeckereiName, tag: datumLang(b.liefertag, loc), zeit: b.zeit, name: b.kunde.name, nummer: b.nummer }
@@ -156,7 +171,7 @@ export function erinnerungsMail(b: Pick<MailBestellung, 'baeckereiName' | 'sprac
     t.erinnerung.abbestellen,
     ...fragen(t, b.kontakt),
     ersetze(t.fuss, w),
-  ]), b.kontakt)
+  ], b.marke), b.kontakt)
 }
 
 /**

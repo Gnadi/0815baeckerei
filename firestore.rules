@@ -102,6 +102,14 @@ service cloud.firestore {
         && (n.email == '' || n.email.matches('^[^\\s@]+@[^\\s@]+[.][^\\s@]+$'));
     }
 
+    // Logo und Farbe. Das Logo ist ein Pfad im eigenen Ordner von Storage (storage.rules);
+    // die öffentliche URL baut erst die Spiegel-Function, damit nie eine fremde URL auf den Zettel kommt.
+    function gueltigerAuftritt(a, id) {
+      return a is map && a.keys().hasOnly(['logo', 'farbe']) && a.keys().hasAll(['logo', 'farbe'])
+        && (a.logo == null || (a.logo is string && a.logo.matches('^logos/' + id + '/[A-Za-z0-9_-]{1,40}[.](webp|png|jpg)$')))
+        && (a.farbe == null || (a.farbe is string && a.farbe.matches('^#[0-9a-fA-F]{6}$')));
+    }
+
     // Impressum und Kontakt: dieselben Grenzen wie GRENZEN_KONTAKT in src/shared/neueBaeckerei.ts.
     function gueltigerKontakt(k) {
       let felder = ['firma', 'strasse', 'plz', 'ort', 'telefon', 'email', 'uid', 'firmenbuch', 'behoerde'];
@@ -146,11 +154,13 @@ service cloud.firestore {
       // Einstellungen „lieferung“.
       allow update: if istMitglied(resource.data)
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['name', 'ort', 'sprache', 'gruss', 'unterschrift', 'ueberUns', 'einstellungen', 'benachrichtigung', 'kontakt'])
+             .hasOnly(['name', 'ort', 'sprache', 'gruss', 'unterschrift', 'ueberUns', 'einstellungen', 'benachrichtigung', 'kontakt', 'auftritt'])
         && gueltigeStammdaten(request.resource.data)
         && (!geaendert(['name', 'ort', 'sprache', 'gruss', 'unterschrift', 'ueberUns', 'benachrichtigung', 'kontakt'])
             || hatRecht(resource.data, 'stammdaten'))
         && (!geaendert(['kontakt']) || gueltigerKontakt(request.resource.data.kontakt))
+        && (!geaendert(['auftritt'])
+            || (hatRecht(resource.data, 'auftritt') && gueltigerAuftritt(request.resource.data.auftritt, baeckereiId)))
         && (!geaendert(['benachrichtigung']) || gueltigeBenachrichtigung(request.resource.data.benachrichtigung))
         && (!geaendert(['einstellungen'])
             || (hatRecht(resource.data, 'lieferung') && gueltigeEinstellungen(request.resource.data.einstellungen)));

@@ -8,6 +8,7 @@ import { darf, type Recht } from '../shared/rechte'
 import { Abos } from './Abos'
 import { Bestellungen } from './Bestellungen'
 import { LieferEinstellungen } from './LieferEinstellungen'
+import { Auftritt } from './Auftritt'
 import { Sortiment } from './Sortiment'
 import { Team } from './Team'
 import { Uebersicht } from './Uebersicht'
@@ -20,6 +21,7 @@ const BEREICHE: { pfad: string; schluessel: string; recht: Recht | 'team' | null
   { pfad: 'abos', schluessel: 'abos', recht: 'bestellungen' },
   { pfad: 'sortiment', schluessel: 'sortiment', recht: 'sortiment' },
   { pfad: 'lieferung', schluessel: 'lieferung', recht: 'lieferung' },
+  { pfad: 'auftritt', schluessel: 'auftritt', recht: 'auftritt' },
   { pfad: 'team', schluessel: 'team', recht: 'team' },
 ]
 
@@ -70,6 +72,7 @@ export function Rahmen({ start, email, uid }: { start: VerwalteteBaeckerei; emai
       <Routes>
         <Route index element={<Uebersicht b={b} aendere={aendere} uid={uid} />} />
         <Route path="team" element={nur('team', <Team b={b} uid={uid} />)} />
+        <Route path="auftritt" element={nur('auftritt', <Auftritt b={b} aendere={aendere} />)} />
         <Route path="bestellungen" element={nur('bestellungen', <Bestellungen b={b} />)} />
         <Route path="abos" element={nur('bestellungen', <Abos b={b} />)} />
         <Route path="sortiment" element={nur('sortiment', <Sortiment b={b} aendere={aendere} />)} />
