@@ -162,7 +162,8 @@
   },
   "fuss": {
     "plattform": "Bestellseite von <a>Semmelpost</a>",
-    "verwaltung": "Für die Bäckerei: Anmelden"
+    "verwaltung": "Für die Bäckerei: Anmelden",
+    "datenschutz": "Datenschutz"
   },
   "zeitmaschine": {
     "label": "Demo · Ablauf vorführen:",

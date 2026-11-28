@@ -162,7 +162,8 @@
   },
   "fuss": {
     "plattform": "Order page by <a>Semmelpost</a>",
-    "verwaltung": "For the bakery: sign in"
+    "verwaltung": "For the bakery: sign in",
+    "datenschutz": "Privacy"
   },
   "zeitmaschine": {
     "label": "Demo · show the timeline:",

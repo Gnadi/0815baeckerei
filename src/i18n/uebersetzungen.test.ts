@@ -5,12 +5,14 @@ import deKonto from '../locales/de/konto.json'
 import enKonto from '../locales/en/konto.json'
 import deVerwaltung from '../locales/de/verwaltung.json'
 import enVerwaltung from '../locales/en/verwaltung.json'
+import deRecht from '../locales/de/recht.json'
+import enRecht from '../locales/en/recht.json'
 import { RESSOURCEN as SOFORT } from '.'
 
 // Alle Bereiche, auch die nachgeladenen (mitTexten in src/i18n/index.ts).
 const RESSOURCEN = {
-  de: { ...SOFORT.de, konto: deKonto, verwaltung: deVerwaltung },
-  en: { ...SOFORT.en, konto: enKonto, verwaltung: enVerwaltung },
+  de: { ...SOFORT.de, konto: deKonto, verwaltung: deVerwaltung, recht: deRecht },
+  en: { ...SOFORT.en, konto: enKonto, verwaltung: enVerwaltung, recht: enRecht },
 }
 
 // Jeder Text muss in jeder Sprache da sein. Pluralformen (_one/_other) zählen als ein Schlüssel.

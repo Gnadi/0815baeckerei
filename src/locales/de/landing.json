@@ -39,5 +39,7 @@
     "reserviert": "Diese Adresse ist für Semmelpost reserviert. Probiert einen anderen Namen.",
     "ungueltig": "Daraus wird keine Adresse – bitte mindestens zwei Buchstaben oder Ziffern.",
     "fehler": "Das hat nicht geklappt. Seid ihr online? Bitte nochmal versuchen."
-  }
+  },
+  "impressum": "Impressum",
+  "datenschutz": "Datenschutz"
 }

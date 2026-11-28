@@ -1,0 +1,47 @@
+import type { Firestore, Query } from 'firebase-admin/firestore'
+import { LOESCHFRISTEN } from '../../src/shared/fristen'
+import { tagSchluessel, wandzeit } from '../../src/shared/zeit'
+import { ABOS, BESTELLUNGEN } from './bestellung'
+import { EINLADUNGEN } from './team'
+
+// Löschfristen für personenbezogene Daten (DSGVO: nicht länger speichern als nötig). Bestellungen
+// tragen Name, E-Mail und Adresse der Kundschaft; nach der Frist werden sie gelöscht. Was die
+// Bäckerei für Steuer und Buchhaltung braucht, steht in ihrer Kasse, nicht hier.
+// Läuft in der regelmäßigen Function; jede Runde höchstens STAPEL je Art, der Rest folgt.
+// Wie die anderen Module: Firestore kommt als Parameter (tests/emulator/).
+
+export interface Fristen {
+  /** Bestellungen: Monate nach dem Liefertag. */
+  bestellungenMonate: number
+  /** Gekündigte Abos: Monate nach der Kündigung. */
+  abosMonate: number
+  /** Einladungen: Tage nach ihrem Ablauf. */
+  einladungenTage: number
+}
+
+export const STANDARD_FRISTEN: Fristen = LOESCHFRISTEN
+const STAPEL = 400
+
+async function loesche(db: Firestore, q: Query): Promise<number> {
+  const treffer = await q.limit(STAPEL).get()
+  if (treffer.empty) return 0
+  const batch = db.batch()
+  treffer.docs.forEach((d) => batch.delete(d.ref))
+  await batch.commit()
+  return treffer.size
+}
+
+export async function raeumeAuf(db: Firestore, jetzt = new Date(), f: Fristen = STANDARD_FRISTEN) {
+  // Liefertage sind Wiener Kalendertage ("2026-11-29"); verglichen wird als Text.
+  const grenzeTag = wandzeit(jetzt)
+  grenzeTag.setMonth(grenzeTag.getMonth() - f.bestellungenMonate)
+  const grenzeAbo = new Date(jetzt)
+  grenzeAbo.setMonth(grenzeAbo.getMonth() - f.abosMonate)
+  const grenzeEinladung = new Date(jetzt.getTime() - f.einladungenTage * 86_400_000)
+
+  return {
+    bestellungen: await loesche(db, db.collection(BESTELLUNGEN).where('liefertag', '<', tagSchluessel(grenzeTag))),
+    abos: await loesche(db, db.collection(ABOS).where('gekuendigtAm', '<=', grenzeAbo)),
+    einladungen: await loesche(db, db.collection(EINLADUNGEN).where('ablauf', '<=', grenzeEinladung)),
+  }
+}

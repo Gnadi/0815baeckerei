@@ -1,0 +1,53 @@
+{
+  "impressum": {
+    "titel": "Impressum",
+    "unterzeile": "Angaben zu Semmelpost, der Bestellseite für Bäckereien. Für die einzelnen Bäckereien gilt deren eigenes Impressum auf ihrem Zettel.",
+    "betreiber": "Betreiber:in",
+    "anschrift": "Anschrift",
+    "email": "E-Mail",
+    "uid": "UID-Nummer",
+    "firmenbuch": "Firmenbuch",
+    "behoerde": "Aufsicht, Kammer",
+    "fehlt": "Die Angaben zur Betreiber:in sind noch nicht eingetragen (VITE_BETREIBER_* beim Build)."
+  },
+  "datenschutz": {
+    "titel": "Datenschutzerklärung",
+    "unterzeile": "Was mit euren Daten passiert, wenn ihr bei einer Bäckerei über Semmelpost bestellt oder eine Bäckerei anlegt.",
+    "stand": "Stand: {{datum}}",
+    "abschnitte": {
+      "wer": {
+        "titel": "Wer ist verantwortlich?",
+        "text": "Für Bestellungen und Abos ist die Bäckerei verantwortlich, bei der ihr bestellt – ihre Kontaktdaten stehen im Impressum ihres Zettels. Semmelpost verarbeitet diese Daten in ihrem Auftrag. Für die Konten der Bäckereien und für den Betrieb der Plattform ist {{betreiber}} verantwortlich (siehe Impressum von Semmelpost)."
+      },
+      "bestellen": {
+        "titel": "Wenn ihr bestellt",
+        "text": "Wir speichern, was ihr auf dem Zettel angebt: Name, E-Mail, Telefon (freiwillig), Lieferadresse, Hinweis für die Lieferung, Lieferfenster, Zahlart und die Bestellung selbst; bei einem Abo außerdem den Wochentag. Damit liefert die Bäckerei, und ihr bekommt Bestätigung, Erinnerung am Vorabend (abwählbar) und den Link zum Ändern oder Stornieren. Rechtsgrundlage ist die Erfüllung des Vertrags mit der Bäckerei (Art. 6 Abs. 1 lit. b DSGVO). Ein Kundenkonto gibt es nicht."
+      },
+      "konto": {
+        "titel": "Wenn ihr eine Bäckerei anlegt",
+        "text": "Für das Konto speichern wir E-Mail-Adresse und Passwort (nur als Hash, bei Firebase Authentication) sowie die Angaben zur Bäckerei, die ihr in der Verwaltung eintragt. Wer ins Team eingeladen wird, bekommt eine E-Mail; gespeichert wird dafür die eingeladene Adresse. Rechtsgrundlage ist der Nutzungsvertrag (Art. 6 Abs. 1 lit. b DSGVO)."
+      },
+      "schutz": {
+        "titel": "Schutz vor Missbrauch",
+        "text": "Damit niemand den Zettel einer Bäckerei mit Scheinbestellungen füllt, zählen wir Bestellungen je IP-Adresse für eine Stunde; gespeichert wird nur ein Hash der Adresse, nach einer Stunde verfällt er. Ist es eingeschaltet, prüft Google reCAPTCHA Enterprise (Firebase App Check) beim Bestellen, ob die Anfrage aus einem Browser kommt. Rechtsgrundlage ist unser berechtigtes Interesse an einem funktionierenden Dienst (Art. 6 Abs. 1 lit. f DSGVO)."
+      },
+      "empfaenger": {
+        "titel": "Wer die Daten noch bekommt",
+        "text": "Die Bäckerei, bei der ihr bestellt. Als Auftragsverarbeiter: Google (Firebase: Datenbank, Anmeldung, Dateien und Functions in der Region Frankfurt), Vercel (Auslieferung der Seite) und {{maildienst}} für den Versand der E-Mails. Werden dabei Daten in Länder außerhalb der EU übermittelt, geschieht das auf Grundlage eines Angemessenheitsbeschlusses oder von Standardvertragsklauseln (Art. 45, 46 DSGVO)."
+      },
+      "dauer": {
+        "titel": "Wie lange",
+        "text": "Bestellungen löschen wir {{bestellungen}} Monate nach dem Liefertag, gekündigte Abos {{abos}} Monate nach der Kündigung, Einladungen ins Team 30 Tage nach ihrem Ablauf. Konten und Bäckereien bleiben, bis ihr sie löschen lasst."
+      },
+      "geraet": {
+        "titel": "Auf eurem Gerät",
+        "text": "Keine Cookies, kein Tracking, keine Werbung. Im Speicher eures Browsers merkt sich die Seite die gewählte Sprache und – nur auf diesem Gerät – eure letzte Bestellung und Adresse bei einer Bäckerei, damit „wie letztes Mal“ funktioniert. Das könnt ihr jederzeit in den Browser-Einstellungen löschen. Angemeldete Bäckereien bleiben über Firebase Authentication angemeldet."
+      },
+      "rechte": {
+        "titel": "Eure Rechte",
+        "text": "Ihr habt das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Zu Bestellungen wendet euch am besten direkt an die Bäckerei; sonst an {{email}}. Beschwerden könnt ihr bei der Datenschutzbehörde einbringen (dsb.gv.at)."
+      }
+    }
+  },
+  "zurueck": "Zur Startseite"
+}

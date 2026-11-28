@@ -163,7 +163,7 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
       </p>
       <Sprachwahl />
       <p className="kleingedruckt">
-        <Link to="/impressum">{t('impressum.link')}</Link>
+        <Link to="/impressum">{t('impressum.link')}</Link> · <Link to="/datenschutz">{t('fuss.datenschutz')}</Link>
         {!demo && <> · <Link to="/verwaltung">{t('fuss.verwaltung')}</Link></>}
       </p>
       {demo && <Zeitmaschine aktiv={zeitId} waehle={(id) => { setZeitId(id); setTagIndex(0) }} />}

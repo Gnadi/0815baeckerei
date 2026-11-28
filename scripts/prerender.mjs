@@ -33,6 +33,11 @@ const env = { ...loadEnv(process.env.MODE || 'production', process.cwd(), 'VITE_
 const csp = cspFuer(env, skriptHashes(html))
 html = html.replace(/(<meta charset="UTF-8" \/>)/, `$1\n    <meta http-equiv="Content-Security-Policy" content="${csp}" />`)
 if (!html.includes('Content-Security-Policy')) throw new Error('prerender: CSP nicht eingefügt')
+// Ohne Betreiberangaben fehlen Impressum und Teile der Datenschutzerklärung – für den echten
+// Betrieb Pflicht. Nur eine Warnung, damit Emulator-Builds und CI ohne sie laufen.
+if (!env.VITE_BETREIBER_NAME || !env.VITE_BETREIBER_ANSCHRIFT || !env.VITE_BETREIBER_EMAIL) {
+  console.warn('prerender: WARNUNG – VITE_BETREIBER_NAME/ANSCHRIFT/EMAIL fehlen, Impressum und Datenschutz sind unvollständig')
+}
 
 writeFileSync(pfad, html)
 rmSync('dist-ssr', { recursive: true, force: true })

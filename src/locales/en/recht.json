@@ -1,0 +1,53 @@
+{
+  "impressum": {
+    "titel": "Legal notice",
+    "unterzeile": "Details about Semmelpost, the ordering page for bakeries. Each bakery has its own legal notice on its order sheet.",
+    "betreiber": "Operator",
+    "anschrift": "Address",
+    "email": "Email",
+    "uid": "VAT number",
+    "firmenbuch": "Company register",
+    "behoerde": "Supervisory authority, chamber",
+    "fehlt": "The operator details have not been set yet (VITE_BETREIBER_* at build time)."
+  },
+  "datenschutz": {
+    "titel": "Privacy policy",
+    "unterzeile": "What happens to your data when you order from a bakery through Semmelpost or set up a bakery.",
+    "stand": "As of: {{datum}}",
+    "abschnitte": {
+      "wer": {
+        "titel": "Who is responsible?",
+        "text": "For orders and subscriptions, the bakery you order from is responsible – its contact details are in the legal notice on its order sheet. Semmelpost processes this data on its behalf. For bakery accounts and running the platform, {{betreiber}} is responsible (see Semmelpost's legal notice)."
+      },
+      "bestellen": {
+        "titel": "When you order",
+        "text": "We store what you enter on the order sheet: name, email, phone (optional), delivery address, delivery note, delivery window, payment method and the order itself; for a subscription also the weekday. The bakery uses this to deliver, and you receive a confirmation, a reminder the evening before (optional) and the link to change or cancel. The legal basis is the performance of your contract with the bakery (Art. 6(1)(b) GDPR). There is no customer account."
+      },
+      "konto": {
+        "titel": "When you set up a bakery",
+        "text": "For the account we store your email address and password (only as a hash, with Firebase Authentication) and the bakery details you enter in the admin area. People invited to the team receive an email; we store the invited address for this. The legal basis is the terms of use (Art. 6(1)(b) GDPR)."
+      },
+      "schutz": {
+        "titel": "Protection against abuse",
+        "text": "So that nobody can fill a bakery's order sheet with fake orders, we count orders per IP address for one hour; only a hash of the address is stored, and it expires after one hour. When enabled, Google reCAPTCHA Enterprise (Firebase App Check) checks during ordering that the request comes from a browser. The legal basis is our legitimate interest in a working service (Art. 6(1)(f) GDPR)."
+      },
+      "empfaenger": {
+        "titel": "Who else receives the data",
+        "text": "The bakery you order from. As processors: Google (Firebase: database, sign-in, files and functions in the Frankfurt region), Vercel (serving the site) and {{maildienst}} for sending emails. Where data is transferred to countries outside the EU, this is based on an adequacy decision or standard contractual clauses (Art. 45, 46 GDPR)."
+      },
+      "dauer": {
+        "titel": "How long",
+        "text": "We delete orders {{bestellungen}} months after the delivery day, cancelled subscriptions {{abos}} months after cancellation, and team invitations 30 days after they expire. Accounts and bakeries remain until you ask us to delete them."
+      },
+      "geraet": {
+        "titel": "On your device",
+        "text": "No cookies, no tracking, no ads. Your browser's storage remembers your chosen language and – only on this device – your last order and address at a bakery, so that “same as last time” works. You can delete this at any time in your browser settings. Bakeries that sign in stay signed in via Firebase Authentication."
+      },
+      "rechte": {
+        "titel": "Your rights",
+        "text": "You have the right to access, rectification, erasure, restriction of processing, data portability and objection. For orders, it's best to contact the bakery directly; otherwise write to {{email}}. You can lodge a complaint with the Austrian Data Protection Authority (dsb.gv.at)."
+      }
+    }
+  },
+  "zurueck": "Back to the home page"
+}

@@ -39,5 +39,7 @@
     "reserviert": "This address is reserved for Semmelpost. Try another name.",
     "ungueltig": "That doesn't make an address – please use at least two letters or digits.",
     "fehler": "That didn't work. Are you online? Please try again."
-  }
+  },
+  "impressum": "Legal notice",
+  "datenschutz": "Privacy"
 }

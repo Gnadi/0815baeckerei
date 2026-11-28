@@ -4,9 +4,11 @@ import { onDocumentWritten } from 'firebase-functions/firestore'
 import { onSchedule } from 'firebase-functions/scheduler'
 import { HttpsError, onCall, type FunctionsErrorCode } from 'firebase-functions/https'
 import { setGlobalOptions } from 'firebase-functions/options'
-import { defineBoolean, defineString } from 'firebase-functions/params'
+import { defineBoolean, defineInt, defineString } from 'firebase-functions/params'
 import { aendereAdresse, raeumeWeiterleitungenAuf } from './adresse'
 import { legeBaeckereiAn } from './anlegen'
+import { raeumeAuf } from './aufraeumen'
+import { LOESCHFRISTEN } from '../../src/shared/fristen'
 import { aendereAbo, fuehreAbosAus, sieheAbo } from './abo'
 import { aendere, bestelle, erinnere, sieheBestellung, storniere } from './bestellung'
 import { aendereMitglied, entferneMitglied, ladeEin, nimmAn, sieheEinladung, zieheEinladungZurueck, type Anrufer, type TeamErgebnis } from './team'
@@ -137,6 +139,13 @@ export const bestellungAendern = onCall(async (anfrage) => {
 })
 
 /**
+ * Löschfristen für Daten der Kundschaft (functions/src/aufraeumen.ts). Sie stehen auch in der
+ * Datenschutzerklärung; die Standardwerte kommen aus src/shared/fristen.ts – wer hier andere setzt, ändert dort mit.
+ */
+const LOESCHFRIST_BESTELLUNGEN_MONATE = defineInt('LOESCHFRIST_BESTELLUNGEN_MONATE', { default: LOESCHFRISTEN.bestellungenMonate })
+const LOESCHFRIST_ABOS_MONATE = defineInt('LOESCHFRIST_ABOS_MONATE', { default: LOESCHFRISTEN.abosMonate })
+
+/**
  * Regelmäßige Arbeit in Wiener Zeit, alle 15 Minuten: Bestellungen aus Abos anlegen, sobald
  * ihr Liefertag bestellbar ist, und Erinnerungen am Vorabend verschicken (kurz nach dem
  * Bestellschluss bzw. ab 17 Uhr). Abos zuerst, damit ihre Bestellungen mit erinnert werden.
@@ -148,6 +157,12 @@ export const regelmaessig = onSchedule({ schedule: 'every 15 minutes', timeZone:
   if (erinnert) console.log(`Erinnerungen verschickt: ${erinnert}`)
   const frei = await raeumeWeiterleitungenAuf(db)
   if (frei) console.log(`Weiterleitungen abgelaufen: ${frei}`)
+  const geloescht = await raeumeAuf(db, new Date(), {
+    bestellungenMonate: LOESCHFRIST_BESTELLUNGEN_MONATE.value(),
+    abosMonate: LOESCHFRIST_ABOS_MONATE.value(),
+    einladungenTage: LOESCHFRISTEN.einladungenTage,
+  })
+  if (Object.values(geloescht).some(Boolean)) console.log('Löschfristen', geloescht)
 })
 
 export const aboAnsehen = onCall(async (anfrage) => {

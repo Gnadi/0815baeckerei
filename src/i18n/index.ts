@@ -18,6 +18,7 @@ export const RESSOURCEN = {
 const NACHGELADEN = {
   konto: () => Promise.all([import('../locales/de/konto.json'), import('../locales/en/konto.json')]),
   verwaltung: () => Promise.all([import('../locales/de/verwaltung.json'), import('../locales/en/verwaltung.json')]),
+  recht: () => Promise.all([import('../locales/de/recht.json'), import('../locales/en/recht.json')]),
 }
 export type NachgeladenerBereich = keyof typeof NACHGELADEN
 
