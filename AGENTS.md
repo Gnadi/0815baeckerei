@@ -69,7 +69,8 @@ Das Firebase-CLI schickt eigene Anfragen über `HTTPS_PROXY` und beachtet `NO_PR
 einem Proxy (z. B. in einer Cloud-Sandbox), scheitert das Anmelden der Firestore-Trigger im Functions-Emulator
 mit „upstream request failed“, und der Storage-Emulator erreicht für `firestore.get` in `storage.rules` die
 Firestore-Daten nicht (jedes „erlaubt“ wird zu „verboten“). Die beiden betroffenen Tests in
-`tests/emulator/speicher.test.ts` laufen deshalb nur ohne Proxy. Ohne Proxy (lokal) tritt beides nicht auf.
+`tests/emulator/speicher.test.ts` laufen deshalb nur ohne Proxy. Ohne Proxy (lokal und in der CI,
+`.github/workflows/pruefen.yml`) tritt beides nicht auf.
 
 ## Stil
 
