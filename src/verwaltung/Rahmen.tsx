@@ -9,6 +9,7 @@ import { Abos } from './Abos'
 import { Bestellungen } from './Bestellungen'
 import { LieferEinstellungen } from './LieferEinstellungen'
 import { Sortiment } from './Sortiment'
+import { Team } from './Team'
 import { Uebersicht } from './Uebersicht'
 
 // Welche Bereiche es gibt und welches Recht sie brauchen (src/shared/rechte.ts). Die Regeln
@@ -19,6 +20,7 @@ const BEREICHE: { pfad: string; schluessel: string; recht: Recht | 'team' | null
   { pfad: 'abos', schluessel: 'abos', recht: 'bestellungen' },
   { pfad: 'sortiment', schluessel: 'sortiment', recht: 'sortiment' },
   { pfad: 'lieferung', schluessel: 'lieferung', recht: 'lieferung' },
+  { pfad: 'team', schluessel: 'team', recht: 'team' },
 ]
 
 /**
@@ -26,7 +28,7 @@ const BEREICHE: { pfad: string; schluessel: string; recht: Recht | 'team' | null
  * Zustand, damit eine Änderung in einem Bereich (Name, Einstellungen, Sortiment) in den
  * anderen sofort stimmt, ohne neu zu laden.
  */
-export function Rahmen({ start, email }: { start: VerwalteteBaeckerei; email: string }) {
+export function Rahmen({ start, email, uid }: { start: VerwalteteBaeckerei; email: string; uid: string }) {
   const { t } = useTranslation('verwaltung')
   const { t: tk } = useTranslation('konto')
   const [b, setB] = useState(start)
@@ -66,7 +68,8 @@ export function Rahmen({ start, email }: { start: VerwalteteBaeckerei; email: st
       }
     >
       <Routes>
-        <Route index element={<Uebersicht b={b} aendere={aendere} />} />
+        <Route index element={<Uebersicht b={b} aendere={aendere} uid={uid} />} />
+        <Route path="team" element={nur('team', <Team b={b} uid={uid} />)} />
         <Route path="bestellungen" element={nur('bestellungen', <Bestellungen b={b} />)} />
         <Route path="abos" element={nur('bestellungen', <Abos b={b} />)} />
         <Route path="sortiment" element={nur('sortiment', <Sortiment b={b} aendere={aendere} />)} />

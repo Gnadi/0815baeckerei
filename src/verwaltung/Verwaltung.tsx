@@ -66,5 +66,5 @@ export default function Verwaltung({ slug }: { slug: string }) {
       </Seitenblatt>
     )
   }
-  return <Rahmen start={stand.baeckerei} email={konto.email} />
+  return <Rahmen start={stand.baeckerei} email={konto.email} uid={konto.uid} />
 }

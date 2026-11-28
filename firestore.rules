@@ -203,6 +203,13 @@ service cloud.firestore {
       allow list, write: if false;
     }
 
+    // Einladungen ins Team: Dokument-ID ist der Hash des Schlüssels aus dem Link. Inhaber:innen
+    // sehen die offenen ihrer Bäckerei; anlegen, einlösen und zurückziehen nur über Functions.
+    match /einladungen/{einladungId} {
+      allow read: if istInhaber(baeckerei(resource.data.baeckereiId));
+      allow write: if false;
+    }
+
     // E-Mails für die Erweiterung „Trigger Email“; nur Functions schreiben, niemand liest.
     match /mail/{mailId} {
       allow read, write: if false;

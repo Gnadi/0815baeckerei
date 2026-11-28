@@ -34,7 +34,8 @@
     "sortiment": "Sortiment",
     "lieferung": "Lieferung",
     "bestellungen": "Bestellungen",
-    "abos": "Abos"
+    "abos": "Abos",
+    "team": "Team"
   },
   "bereit": {
     "titel": "Bereit für Bestellungen?",
@@ -210,5 +211,43 @@
     "behoerde": "Kammer, Gewerbebehörde, Aufsicht",
     "behoerdeBeispiel": "z. B. Mitglied der WKO Oberösterreich, Gewerbebehörde: Magistrat Linz",
     "ungueltig": "Bitte prüfe das Feld „{{feld}}“."
+  },
+  "recht": {
+    "bestellungen": "Bestellungen und Abos",
+    "sortiment": "Sortiment",
+    "lieferung": "Lieferung",
+    "stammdaten": "Stammdaten, Impressum, Benachrichtigungen",
+    "auftritt": "Logo und Farbe"
+  },
+  "team": {
+    "titel": "Team",
+    "hilfe": "Wer hier mitarbeitet und was er oder sie darf. Team und Adresse ändern nur Inhaber:innen.",
+    "rolle": "Rolle",
+    "darf": "Darf bearbeiten",
+    "inhaberDarf": "Inhaber:innen dürfen alles.",
+    "gespeichert": "Gespeichert – gilt ab sofort.",
+    "entfernen": "Entfernen",
+    "entfernenFrage": "{{email}} aus dem Team entfernen? Der Zugriff ist sofort weg; offene Einladungen werden ungültig.",
+    "entfernt": "Entfernt.",
+    "verlassen": "Team verlassen",
+    "verlassenFrage": "„{{name}}“ wirklich verlassen? Wieder dazu geht nur mit einer neuen Einladung.",
+    "mitarbeitHinweis": "Du arbeitest hier mit. Rolle und Rechte vergibt die Inhaberin bzw. der Inhaber.",
+    "ohneEmail": "(ohne E-Mail)",
+    "du": "du",
+    "einladen": "Jemanden einladen",
+    "email": "E-Mail",
+    "einladenHilfe": "Die Einladung kommt per E-Mail, gilt 7 Tage und nur für diese Adresse.",
+    "einladenKnopf": "Einladung schicken",
+    "eingeladen": "Einladung an {{email}} ist unterwegs.",
+    "offen": "Offene Einladungen",
+    "bis": "bis {{datum}}",
+    "zurueckziehen": "Zurückziehen",
+    "zurueckgezogen": "Zurückgezogen.",
+    "fehler": {
+      "schon-im-team": "Diese Person ist schon im Team.",
+      "zu-viele-einladungen": "Es sind schon 20 Einladungen offen.",
+      "letzte-inhaberin": "Die letzte Inhaberin bzw. der letzte Inhaber kann nicht gehen oder herabgestuft werden.",
+      "nicht-erlaubt": "Das darfst du nicht."
+    }
   }
 }

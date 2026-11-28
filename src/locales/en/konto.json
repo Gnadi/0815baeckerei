@@ -69,6 +69,16 @@
     "ort-ungueltig": "The town is too long.",
     "sprache-ungueltig": "Please choose a language.",
     "schon-eine-baeckerei": "This account already has a bakery.",
-    "email-nicht-bestaetigt": "Please confirm your email address first."
+    "email-nicht-bestaetigt": "Please confirm your email address first.",
+    "falsche-email": "This invitation is for a different email address.",
+    "einladung-ungueltig": "This invitation is no longer valid."
+  },
+  "einladung": {
+    "titel": "Invitation to the team",
+    "text": "You're invited as <b>{{rolle}}</b> – with the email address <b>{{email}}</b>.",
+    "rechte": "You may handle: {{rechte}}.",
+    "ungueltig": "This invitation is no longer valid – it expired, was already accepted or withdrawn. Please ask for a new one.",
+    "falscheEmail": "The invitation is for {{email}}. Please sign in with that address.",
+    "annehmen": "Accept invitation"
   }
 }

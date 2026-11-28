@@ -69,6 +69,16 @@
     "ort-ungueltig": "Der Ort ist zu lang.",
     "sprache-ungueltig": "Bitte eine Sprache wählen.",
     "schon-eine-baeckerei": "Zu diesem Konto gehört schon eine Bäckerei.",
-    "email-nicht-bestaetigt": "Bitte bestätige zuerst deine E-Mail-Adresse."
+    "email-nicht-bestaetigt": "Bitte bestätige zuerst deine E-Mail-Adresse.",
+    "falsche-email": "Diese Einladung gilt für eine andere E-Mail-Adresse.",
+    "einladung-ungueltig": "Diese Einladung gilt nicht mehr."
+  },
+  "einladung": {
+    "titel": "Einladung ins Team",
+    "text": "Du bist als <b>{{rolle}}</b> eingeladen – mit der E-Mail-Adresse <b>{{email}}</b>.",
+    "rechte": "Du darfst: {{rechte}}.",
+    "ungueltig": "Diese Einladung gilt nicht mehr – sie ist abgelaufen, schon angenommen oder zurückgezogen. Bitte um eine neue.",
+    "falscheEmail": "Die Einladung gilt für {{email}}. Melde dich mit dieser Adresse an.",
+    "annehmen": "Einladung annehmen"
   }
 }

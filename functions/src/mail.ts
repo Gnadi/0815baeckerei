@@ -183,3 +183,20 @@ export function baeckereiMail(
     t.baeckerei.fuss,
   ])
 }
+
+/** Einladung ins Team einer Bäckerei – in der Sprache der Bäckerei. */
+export function einladungsMail(e: {
+  an: string; baeckereiName: string; sprache: 'de' | 'en'; rolle: 'inhaber' | 'mitarbeit'; rechte: string[]; ablauf: Date; link: string
+}): Mail {
+  const t = TEXTE[e.sprache]
+  const loc = locale(e.sprache)
+  const w = { baeckerei: e.baeckereiName, rolle: t.einladung.rollen[e.rolle], ablauf: datumKurz(e.ablauf, loc) }
+  const bereiche = e.rechte.map((r) => t.einladung.bereiche[r as keyof typeof t.einladung.bereiche]).filter(Boolean).join(', ')
+  return zusammensetzen(e.an, ersetze(t.einladung.betreff, w), [
+    ersetze(t.einladung.text, w),
+    ...(e.rolle === 'mitarbeit' && bereiche ? [ersetze(t.einladung.rechte, { rechte: bereiche })] : []),
+    ersetze(t.einladung.link, w),
+    { link: e.link },
+    t.einladung.hinweis,
+  ])
+}

@@ -351,6 +351,8 @@ html[data-ziel] .vorab-zettel { display: block; max-width: 728px; height: 85vh; 
 .bald-liste li::before { content: '○'; }
 
 /* Verwaltung */
+.rollen-wahl { display: grid; gap: 10px; }
+.rechte-auswahl { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 16px; }
 .kontakt-raster { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .kontakt-raster .ganz { grid-column: 1 / -1; }
 .abriss-daten.impressum { grid-template-columns: 150px 1fr; }

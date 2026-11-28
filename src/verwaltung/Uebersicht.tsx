@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { Fehler } from '../konto/Fehler'
 import { adresseVon } from '../lib/ziel'
 import { speichereBenachrichtigung, speichereKontakt, speichereStammdaten } from '../services/baeckereien'
+import { mitgliedEntfernen } from '../services/team'
 import { fehlerCode } from '../services/konto'
 import type { Stammdaten, VerwalteteBaeckerei } from '../services/pruefeBaeckerei'
 import type { Benachrichtigung } from '../shared/bestellung'
@@ -13,10 +14,11 @@ import { darf } from '../shared/rechte'
 
 interface Props {
   b: VerwalteteBaeckerei
+  uid: string
   aendere: (teil: Partial<VerwalteteBaeckerei>) => void
 }
 
-export function Uebersicht({ b, aendere }: Props) {
+export function Uebersicht({ b, aendere, uid }: Props) {
   const { t } = useTranslation('verwaltung')
   const e = b.einstellungen
   const punkte = [
@@ -49,6 +51,7 @@ export function Uebersicht({ b, aendere }: Props) {
         <p className="feld-hilfe">{t('bereit.hinweis')}</p>
       </section>
 
+      {b.mitgliedschaft.rolle === 'mitarbeit' && <Verlassen b={b} uid={uid} />}
       {darf(b.mitgliedschaft, 'stammdaten') && (
         <>
           <BenachrichtigungFormular b={b} gespeichert={(n) => aendere({ benachrichtigung: n })} />
@@ -239,5 +242,28 @@ function KontaktFormular({ b, gespeichert }: { b: VerwalteteBaeckerei; gespeiche
         <button type="submit" className="knopf" disabled={stand === 'laeuft'}>{t('stammdaten.speichern')}</button>
       </div>
     </form>
+  )
+}
+
+/** Mitarbeit kann die Bäckerei selbst verlassen; danach ist der Zugriff sofort weg. */
+function Verlassen({ b, uid }: { b: VerwalteteBaeckerei; uid: string }) {
+  const { t } = useTranslation('verwaltung')
+  const [fehler, setFehler] = useState<string | null>(null)
+  return (
+    <section className="verwaltung-abschnitt">
+      <h2>{t('team.titel')}</h2>
+      <p className="feld-hilfe">{t('team.mitarbeitHinweis')}</p>
+      <Fehler code={fehler} />
+      <button
+        type="button"
+        className="link-knopf gefahr"
+        onClick={async () => {
+          if (!window.confirm(t('team.verlassenFrage', { name: b.stammdaten.name }))) return
+          try { await mitgliedEntfernen({ baeckereiId: b.id, uid }); window.location.reload() } catch (f) { setFehler(fehlerCode(f)) }
+        }}
+      >
+        {t('team.verlassen')}
+      </button>
+    </section>
   )
 }

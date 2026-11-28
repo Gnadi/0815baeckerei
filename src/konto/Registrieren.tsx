@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { baeckereiUrl, HAUPTDOMAIN, plattformUrl } from '../lib/ziel'
 import { adresseFrei, baeckereiAnlegen, eigeneBaeckerei } from '../services/baeckereien'
@@ -46,10 +46,14 @@ export default function Registrieren() {
   return <Seitenblatt kopf={kopf}><BaeckereiSchritt fertig={setNeu} /></Seitenblatt>
 }
 
-function KontoSchritt() {
+/**
+ * Schritt 1: Konto anlegen oder anmelden. Auch für Einladungen ins Team genutzt
+ * (`kopf` ersetzt Schritt und Titel, `vorgabeEmail` füllt die eingeladene Adresse vor).
+ */
+export function KontoSchritt({ kopf, vorgabeEmail = '' }: { kopf?: ReactNode; vorgabeEmail?: string }) {
   const { t, i18n } = useTranslation('konto')
   const [schonKonto, setSchonKonto] = useState(false)
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(vorgabeEmail)
   const [passwort, setPasswort] = useState('')
   const [fehler, setFehler] = useState<string | null>(null)
   const [laeuft, setLaeuft] = useState(false)
@@ -79,9 +83,13 @@ function KontoSchritt() {
 
   return (
     <form className="formular-inhalt" onSubmit={absenden}>
-      <p className="schritt">{t('registrieren.schritt', { nr: 1 })}</p>
-      <h1>{t('registrieren.titel')}</h1>
-      <p className="unterzeile">{t('registrieren.kontoText')}</p>
+      {kopf ?? (
+        <>
+          <p className="schritt">{t('registrieren.schritt', { nr: 1 })}</p>
+          <h1>{t('registrieren.titel')}</h1>
+          <p className="unterzeile">{t('registrieren.kontoText')}</p>
+        </>
+      )}
       <label className="feld">
         <span>{t('email')}</span>
         <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -100,7 +108,8 @@ function KontoSchritt() {
   )
 }
 
-function BestaetigenSchritt({ email, pruefen }: { email: string; pruefen: () => Promise<boolean> }) {
+/** Schritt 2: E-Mail bestätigen; prüft alle paar Sekunden von selbst. */
+export function BestaetigenSchritt({ email, pruefen }: { email: string; pruefen: () => Promise<boolean> }) {
   const { t, i18n } = useTranslation('konto')
   const [hinweis, setHinweis] = useState<'nochNicht' | 'gesendet' | null>(null)
   const [fehler, setFehler] = useState<string | null>(null)

@@ -34,7 +34,8 @@
     "sortiment": "Products",
     "lieferung": "Delivery",
     "bestellungen": "Orders",
-    "abos": "Repeat orders"
+    "abos": "Repeat orders",
+    "team": "Team"
   },
   "bereit": {
     "titel": "Ready for orders?",
@@ -210,5 +211,43 @@
     "behoerde": "Chamber, trade authority, supervision",
     "behoerdeBeispiel": "e.g. member of the Upper Austrian Chamber of Commerce, trade authority: Linz city council",
     "ungueltig": "Please check the field “{{feld}}”."
+  },
+  "recht": {
+    "bestellungen": "Orders and repeat orders",
+    "sortiment": "Products",
+    "lieferung": "Delivery",
+    "stammdaten": "Details, legal notice, notifications",
+    "auftritt": "Logo and colour"
+  },
+  "team": {
+    "titel": "Team",
+    "hilfe": "Who works here and what they may do. Only owners change the team and the address.",
+    "rolle": "Role",
+    "darf": "May edit",
+    "inhaberDarf": "Owners may do everything.",
+    "gespeichert": "Saved – applies right away.",
+    "entfernen": "Remove",
+    "entfernenFrage": "Remove {{email}} from the team? Access ends right away; open invitations become invalid.",
+    "entfernt": "Removed.",
+    "verlassen": "Leave team",
+    "verlassenFrage": "Really leave “{{name}}”? Rejoining needs a new invitation.",
+    "mitarbeitHinweis": "You work here as staff. The owner sets your role and permissions.",
+    "ohneEmail": "(no email)",
+    "du": "you",
+    "einladen": "Invite someone",
+    "email": "Email",
+    "einladenHilfe": "The invitation arrives by email, is valid for 7 days and only for this address.",
+    "einladenKnopf": "Send invitation",
+    "eingeladen": "The invitation to {{email}} is on its way.",
+    "offen": "Open invitations",
+    "bis": "until {{datum}}",
+    "zurueckziehen": "Withdraw",
+    "zurueckgezogen": "Withdrawn.",
+    "fehler": {
+      "schon-im-team": "This person is already on the team.",
+      "zu-viele-einladungen": "There are already 20 open invitations.",
+      "letzte-inhaberin": "The last owner can't leave or be downgraded.",
+      "nicht-erlaubt": "You're not allowed to do that."
+    }
   }
 }

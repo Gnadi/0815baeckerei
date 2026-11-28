@@ -56,5 +56,23 @@
     "geaendert": "your repeat order for every {{wochentag}} has been changed. This applies from the next order that is placed.",
     "gekuendigt": "your repeat order for every {{wochentag}} is cancelled. Open orders from it that could still be changed have been cancelled."
   },
-  "fragen": "Questions? {{kontakt}}"
+  "fragen": "Questions? {{kontakt}}",
+  "einladung": {
+    "betreff": "Invitation to join {{baeckerei}}",
+    "text": "{{baeckerei}} invites you to their team on Semmelpost – as {{rolle}}.",
+    "rechte": "You may handle: {{rechte}}.",
+    "link": "Accept the invitation (until {{ablauf}}):",
+    "hinweis": "The invitation only works for this email address. If you don't have an account yet, you'll create one when accepting.",
+    "rollen": {
+      "inhaber": "owner",
+      "mitarbeit": "staff member"
+    },
+    "bereiche": {
+      "bestellungen": "orders and repeat orders",
+      "sortiment": "products",
+      "lieferung": "delivery",
+      "stammdaten": "details and legal notice",
+      "auftritt": "logo and colour"
+    }
+  }
 }

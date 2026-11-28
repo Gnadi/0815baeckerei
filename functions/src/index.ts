@@ -8,6 +8,7 @@ import { defineString } from 'firebase-functions/params'
 import { legeBaeckereiAn } from './anlegen'
 import { aendereAbo, fuehreAbosAus, sieheAbo } from './abo'
 import { aendere, bestelle, erinnere, sieheBestellung, storniere } from './bestellung'
+import { aendereMitglied, entferneMitglied, ladeEin, nimmAn, sieheEinladung, zieheEinladungZurueck, type Anrufer, type TeamErgebnis } from './team'
 import { spiegeleSeite } from './spiegel'
 
 // Alle Functions in Frankfurt, nahe bei den Bäckereien. Die Firestore-Trigger müssen in der
@@ -120,3 +121,40 @@ export const aboAendern = onCall(async (anfrage) => {
   if (!e.ok) throw new HttpsError(e.grund === 'nicht-gefunden' ? 'not-found' : 'failed-precondition', e.grund)
   return { ok: true }
 })
+
+const TEAM_CODES: Record<string, FunctionsErrorCode> = {
+  'nicht-erlaubt': 'permission-denied',
+  'eingabe-ungueltig': 'invalid-argument',
+  'zu-viele-einladungen': 'resource-exhausted',
+  'schon-im-team': 'already-exists',
+  'einladung-ungueltig': 'failed-precondition',
+  'falsche-email': 'permission-denied',
+  'email-nicht-bestaetigt': 'failed-precondition',
+  'letzte-inhaberin': 'failed-precondition',
+  'nicht-gefunden': 'not-found',
+}
+
+/** Wer ruft auf, aus dem geprüften Token. Ohne Anmeldung gibt es für das Team nichts. */
+function anruferAus(auth: { uid: string; token: { email?: string; email_verified?: boolean } } | undefined): Anrufer {
+  if (!auth) throw new HttpsError('unauthenticated', 'nicht-angemeldet')
+  return { uid: auth.uid, email: String(auth.token.email ?? ''), bestaetigt: auth.token.email_verified === true }
+}
+
+function teamAntwort<T>(e: TeamErgebnis<T>) {
+  if (!e.ok) throw new HttpsError(TEAM_CODES[e.grund] ?? 'invalid-argument', e.grund)
+  return e
+}
+
+export const einladen = onCall(async (a) => teamAntwort(await ladeEin(db, anruferAus(a.auth), a.data, { url: urlVon })))
+
+/** Vor dem Anmelden: für welche Bäckerei und welche E-Mail die Einladung gilt. */
+export const einladungAnsehen = onCall(async (a) => {
+  const e = await sieheEinladung(db, a.data?.schluessel)
+  if (!e) throw new HttpsError('not-found', 'einladung-ungueltig')
+  return e
+})
+
+export const einladungAnnehmen = onCall(async (a) => teamAntwort(await nimmAn(db, anruferAus(a.auth), a.data?.schluessel)))
+export const mitgliedAendern = onCall(async (a) => teamAntwort(await aendereMitglied(db, anruferAus(a.auth), a.data)))
+export const mitgliedEntfernen = onCall(async (a) => teamAntwort(await entferneMitglied(db, anruferAus(a.auth), a.data)))
+export const einladungZurueckziehen = onCall(async (a) => teamAntwort(await zieheEinladungZurueck(db, anruferAus(a.auth), a.data)))

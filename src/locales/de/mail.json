@@ -56,5 +56,23 @@
     "geaendert": "dein Abo für jeden {{wochentag}} ist geändert. Das gilt ab der nächsten Bestellung, die angelegt wird.",
     "gekuendigt": "dein Abo für jeden {{wochentag}} ist gekündigt. Offene Bestellungen daraus, die noch zu ändern waren, sind storniert."
   },
-  "fragen": "Fragen? {{kontakt}}"
+  "fragen": "Fragen? {{kontakt}}",
+  "einladung": {
+    "betreff": "Einladung ins Team von {{baeckerei}}",
+    "text": "{{baeckerei}} lädt dich auf Semmelpost ins Team ein – als {{rolle}}.",
+    "rechte": "Du darfst: {{rechte}}.",
+    "link": "Einladung annehmen (bis {{ablauf}}):",
+    "hinweis": "Die Einladung gilt nur für diese E-Mail-Adresse. Hast du noch kein Konto, legst du beim Annehmen eines an.",
+    "rollen": {
+      "inhaber": "Inhaber:in",
+      "mitarbeit": "Mitarbeiter:in"
+    },
+    "bereiche": {
+      "bestellungen": "Bestellungen und Abos",
+      "sortiment": "Sortiment",
+      "lieferung": "Lieferung",
+      "stammdaten": "Stammdaten und Impressum",
+      "auftritt": "Logo und Farbe"
+    }
+  }
 }

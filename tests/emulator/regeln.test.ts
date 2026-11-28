@@ -251,6 +251,13 @@ describe('bestellungen', () => {
     await assertFails(updateDoc(doc(inhaber(), 'abos/a1'), { status: 'gekuendigt' }))
     await assertFails(setDoc(doc(env.unauthenticatedContext().firestore(), 'abos/a2'), { baeckereiId: 'b1' }))
   })
+  it('offene Einladungen sehen nur Inhaber:innen; schreiben nur Functions', async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'einladungen/e1'), { baeckereiId: 'b1', email: 'x@y.at', benutzt: false }))
+    await assertSucceeds(getDocs(query(collection(inhaber(), 'einladungen'), where('baeckereiId', '==', 'b1'))))
+    await assertFails(getDoc(doc(env.authenticatedContext('helfer').firestore(), 'einladungen/e1')))
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'einladungen/e1')))
+    await assertFails(setDoc(doc(inhaber(), 'einladungen/e2'), { baeckereiId: 'b1' }))
+  })
   it('E-Mails sind zu', async () => {
     await assertFails(setDoc(doc(inhaber(), 'mail/m1'), { to: 'x@y.at' }))
     await assertFails(getDocs(collection(inhaber(), 'mail')))
