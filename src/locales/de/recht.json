@@ -37,7 +37,7 @@
       },
       "dauer": {
         "titel": "Wie lange",
-        "text": "Bestellungen löschen wir {{bestellungen}} Monate nach dem Liefertag, gekündigte Abos {{abos}} Monate nach der Kündigung, Einladungen ins Team 30 Tage nach ihrem Ablauf. Konten und Bäckereien bleiben, bis ihr sie löschen lasst."
+        "text": "Bestellungen löschen wir {{bestellungen}} Monate nach dem Liefertag, gekündigte Abos {{abos}} Monate nach der Kündigung, Einladungen ins Team 30 Tage nach ihrem Ablauf, verschickte E-Mails 30 Tage nach dem Versand. Konten und Bäckereien bleiben, bis ihr sie löschen lasst."
       },
       "geraet": {
         "titel": "Auf eurem Gerät",

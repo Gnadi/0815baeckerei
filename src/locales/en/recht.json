@@ -37,7 +37,7 @@
       },
       "dauer": {
         "titel": "How long",
-        "text": "We delete orders {{bestellungen}} months after the delivery day, cancelled subscriptions {{abos}} months after cancellation, and team invitations 30 days after they expire. Accounts and bakeries remain until you ask us to delete them."
+        "text": "We delete orders {{bestellungen}} months after the delivery day, cancelled subscriptions {{abos}} months after cancellation, team invitations 30 days after they expire, and sent emails 30 days after sending. Accounts and bakeries remain until you ask us to delete them."
       },
       "geraet": {
         "titel": "On your device",

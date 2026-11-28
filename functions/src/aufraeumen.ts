@@ -2,6 +2,7 @@ import type { Firestore, Query } from 'firebase-admin/firestore'
 import { LOESCHFRISTEN } from '../../src/shared/fristen'
 import { tagSchluessel, wandzeit } from '../../src/shared/zeit'
 import { ABOS, BESTELLUNGEN } from './bestellung'
+import { MAIL } from './mail'
 import { EINLADUNGEN } from './team'
 
 // Löschfristen für personenbezogene Daten (DSGVO: nicht länger speichern als nötig). Bestellungen
@@ -21,6 +22,8 @@ export interface Fristen {
 
 export const STANDARD_FRISTEN: Fristen = LOESCHFRISTEN
 const STAPEL = 400
+/** Verschickte E-Mails: 30 Tage, genug um Zustellprobleme nachzusehen. */
+export const MAIL_TAGE = 30
 
 async function loesche(db: Firestore, q: Query): Promise<number> {
   const treffer = await q.limit(STAPEL).get()
@@ -38,10 +41,14 @@ export async function raeumeAuf(db: Firestore, jetzt = new Date(), f: Fristen = 
   const grenzeAbo = new Date(jetzt)
   grenzeAbo.setMonth(grenzeAbo.getMonth() - f.abosMonate)
   const grenzeEinladung = new Date(jetzt.getTime() - f.einladungenTage * 86_400_000)
+  const grenzeMail = new Date(jetzt.getTime() - MAIL_TAGE * 86_400_000)
 
   return {
     bestellungen: await loesche(db, db.collection(BESTELLUNGEN).where('liefertag', '<', tagSchluessel(grenzeTag))),
     abos: await loesche(db, db.collection(ABOS).where('gekuendigtAm', '<=', grenzeAbo)),
     einladungen: await loesche(db, db.collection(EINLADUNGEN).where('ablauf', '<=', grenzeEinladung)),
+    // Verschickte E-Mails: Die Erweiterung „Trigger Email“ trägt delivery.endTime ein. Was sie
+    // (noch) nicht verschickt hat, bleibt liegen, damit nichts verloren geht.
+    mails: await loesche(db, db.collection(MAIL).where('delivery.endTime', '<=', grenzeMail)),
   }
 }
