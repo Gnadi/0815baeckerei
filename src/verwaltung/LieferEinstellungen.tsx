@@ -9,6 +9,7 @@ import type { VerwalteteBaeckerei } from '../services/pruefeBaeckerei'
 import { speichereEinstellungen } from '../services/sortiment'
 import { normalZeit } from '../shared/bereinigen'
 import { bestellschluss, naechsteLiefertage } from '../shared/liefertage'
+import { wandzeit } from '../shared/zeit'
 import { fensterAus, preisAus, pruefeEinstellungen } from '../shared/pruefen'
 import type { Einstellungen, Wochentag } from '../shared/typen'
 
@@ -93,7 +94,7 @@ export function LieferEinstellungen({ b, aendere }: Props) {
 
   const e = useMemo(() => einstellungenAus(d), [d])
   const problem = pruefeEinstellungen(e)
-  const vorschau = problem ? [] : naechsteLiefertage(new Date(), e, 3)
+  const vorschau = problem ? [] : naechsteLiefertage(wandzeit(new Date()), e, 3)
 
   const absenden = async (ev: FormEvent) => {
     ev.preventDefault()

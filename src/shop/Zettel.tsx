@@ -23,12 +23,17 @@ import { plattformUrl } from '../lib/ziel'
 import { backbeginn, bestellschluss, lieferzeit, naechsteLiefertage, tagesStand, type Phase } from '../shared/liefertage'
 import { bestellnummer, summen } from '../shared/preise'
 import type { BaeckereiSeite, Warenkorb } from '../shared/typen'
-import { tagSchluessel } from '../shared/zeit'
+import { tagSchluessel, wandzeit } from '../shared/zeit'
 
+/**
+ * Die Wiener Wanduhr, wie in den Functions: Liefertage und Bestellschluss gelten in Wien, auch
+ * wenn das Handy auf einer anderen Zeitzone steht (Urlaub, falsch eingestellt). Sonst böte der
+ * Zettel Tage an, die der Server ablehnt.
+ */
 function useJetzt(intervallMs = 30_000) {
-  const [jetzt, setJetzt] = useState(() => new Date())
+  const [jetzt, setJetzt] = useState(() => wandzeit(new Date()))
   useEffect(() => {
-    const t = setInterval(() => setJetzt(new Date()), intervallMs)
+    const t = setInterval(() => setJetzt(wandzeit(new Date())), intervallMs)
     return () => clearInterval(t)
   }, [intervallMs])
   return jetzt

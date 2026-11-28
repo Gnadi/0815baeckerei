@@ -12,7 +12,7 @@ import { fehlerCode } from '../services/konto'
 import type { AboAktion, AboAnsicht } from '../shared/abo'
 import { datumKurz, wochentag } from '../shared/format'
 import type { BaeckereiSeite, Warenkorb } from '../shared/typen'
-import { ausSchluessel, tagSchluessel } from '../shared/zeit'
+import { ausSchluessel, tagSchluessel, wandzeit } from '../shared/zeit'
 
 /** Ein Datum mit dem Wochentag `w`, nur für dessen Namen (1. November 2026 war ein Sonntag). */
 const tagMit = (w: number) => new Date(2026, 10, 1 + w)
@@ -144,7 +144,7 @@ export default function AboSeite({ slug }: { slug: string }) {
 
 function Pausieren({ laeuft, fehler, pausieren, abbrechen }: { laeuft: boolean; fehler: string | null; pausieren: (bis: string) => void; abbrechen: () => void }) {
   const { t } = useTranslation('shop')
-  const heute = tagSchluessel(new Date())
+  const heute = tagSchluessel(wandzeit(new Date()))
   const [bis, setBis] = useState(() => tagSchluessel(new Date(Date.now() + 7 * 86_400_000)))
   return (
     <form className="formular-inhalt" onSubmit={(e) => { e.preventDefault(); pausieren(bis) }}>

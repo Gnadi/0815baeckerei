@@ -33,7 +33,11 @@ function kalender(tag: Date, zeit: string, minuten: number, nummer: string, tite
   const ende = new Date(start.getTime() + minuten * 60_000)
   const zwei = (n: number) => String(n).padStart(2, '0')
   const f = (d: Date) => `${d.getFullYear()}${zwei(d.getMonth() + 1)}${zwei(d.getDate())}T${zwei(d.getHours())}${zwei(d.getMinutes())}00`
-  const text = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//semmelpost//zettel//DE', 'BEGIN:VEVENT', `UID:${nummer}@semmelpost`, `DTSTART:${f(start)}`, `DTEND:${f(ende)}`, `SUMMARY:${ics(titel)}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')
+  // Die Lieferzeit gilt in Wien (TZID), egal wo das Handy gerade steht. DTSTAMP verlangt der
+  // Standard; Outlook lehnt Termine ohne ab.
+  const stempel = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '')
+  const text = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//semmelpost//zettel//DE', 'BEGIN:VEVENT', `UID:${nummer}@semmelpost`, `DTSTAMP:${stempel}`,
+    `DTSTART;TZID=Europe/Vienna:${f(start)}`, `DTEND;TZID=Europe/Vienna:${f(ende)}`, `SUMMARY:${ics(titel)}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')
   return `data:text/calendar;charset=utf-8,${encodeURIComponent(text)}`
 }
 
