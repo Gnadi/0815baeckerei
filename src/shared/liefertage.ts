@@ -1,0 +1,110 @@
+import type { Einstellungen } from './typen'
+
+// Alle Daten hier sind Uhrzeit „an der Wand“ in der Zeitzone der Bäckerei. Der Browser
+// rechnet in seiner eigenen Zeitzone, und die Kund:innen wohnen neben der Bäckerei.
+// Die Cloud Functions laufen in UTC: bevor sie diese Funktionen nutzen (Phase 3),
+// müssen sie `jetzt` in die Zeitzone der Bäckerei umrechnen.
+
+const MINUTE = 60_000
+const STUNDE = 60 * MINUTE
+
+/** "6:30" → [6, 30] */
+export function uhrzeit(text: string): [number, number] {
+  const [h, m] = text.split(':').map(Number)
+  return [h || 0, m || 0]
+}
+
+function amTag(tag: Date, zeit: string, plusTage = 0): Date {
+  const [h, m] = uhrzeit(zeit)
+  const d = new Date(tag)
+  d.setDate(d.getDate() + plusTage)
+  d.setHours(h, m, 0, 0)
+  return d
+}
+
+function tagesbeginn(d: Date): Date {
+  const t = new Date(d)
+  t.setHours(0, 0, 0, 0)
+  return t
+}
+
+export function bestellschluss(liefertag: Date, e: Einstellungen): Date {
+  return amTag(liefertag, e.bestellschluss.uhrzeit, -e.bestellschluss.tageVorher)
+}
+
+/** Erstes und Ende des letzten Lieferfensters an einem Liefertag. */
+export function lieferzeit(liefertag: Date, e: Einstellungen): { beginn: Date; ende: Date } {
+  const erstes = e.zeitfenster[0] ?? '7:00'
+  const letztes = e.zeitfenster[e.zeitfenster.length - 1] ?? erstes
+  return { beginn: amTag(liefertag, erstes), ende: new Date(amTag(liefertag, letztes).getTime() + e.fensterMinuten * MINUTE) }
+}
+
+export function backbeginn(liefertag: Date, e: Einstellungen): Date {
+  return amTag(liefertag, e.backbeginn)
+}
+
+// Weiter als zwei Monate schaut niemand voraus; die Grenze schützt vor Einstellungen ohne Liefertage.
+const HORIZONT_TAGE = 62
+
+/** Die nächsten Liefertage, für die man jetzt noch bestellen kann. */
+export function naechsteLiefertage(jetzt: Date, e: Einstellungen, anzahl = e.vorausTage): Date[] {
+  const tage: Date[] = []
+  const tag = tagesbeginn(jetzt)
+  for (let i = 0; i <= HORIZONT_TAGE && tage.length < anzahl; i++) {
+    const d = new Date(tag)
+    d.setDate(d.getDate() + i)
+    if (!e.liefertage.includes(d.getDay() as Einstellungen['liefertage'][number])) continue
+    if (jetzt.getTime() < bestellschluss(d, e).getTime()) tage.push(d)
+  }
+  return tage
+}
+
+/**
+ * offen: es kann noch bestellt werden · zu: Bestellschluss vorbei, die Backstube schläft noch ·
+ * backstube: es wird gebacken · unterwegs: Lieferfenster laufen · danke: heute ist alles ausgeliefert
+ */
+export type Phase = 'offen' | 'zu' | 'backstube' | 'unterwegs' | 'danke'
+
+export interface TagesStand {
+  phase: Phase
+  /** Der Liefertag, um den es gerade geht. */
+  liefertag: Date
+  /** 0…1 innerhalb der Phase (für die Ablaufleiste und die Backstube). */
+  fortschritt: number
+}
+
+// So lange nach der letzten Lieferung bleibt der Zettel beim „Guten Appetit“.
+const DANKE_STUNDEN = 4
+
+const anteil = (jetzt: Date, von: Date, bis: Date) =>
+  Math.min(1, Math.max(0, (jetzt.getTime() - von.getTime()) / Math.max(1, bis.getTime() - von.getTime())))
+
+/**
+ * Wo steht der nächste Liefertag gerade? Das ist der erste Liefertag ab heute, dessen
+ * „Guten Appetit“ noch nicht vorbei ist – auch wenn er schon nicht mehr bestellbar ist.
+ */
+export function tagesStand(jetzt: Date, e: Einstellungen): TagesStand | null {
+  const tag = tagesbeginn(jetzt)
+  for (let i = 0; i <= HORIZONT_TAGE; i++) {
+    const d = new Date(tag)
+    d.setDate(d.getDate() + i)
+    if (!e.liefertage.includes(d.getDay() as Einstellungen['liefertage'][number])) continue
+    const { beginn, ende } = lieferzeit(d, e)
+    const schluss = bestellschluss(d, e)
+    const ofen = backbeginn(d, e)
+    const t = jetzt.getTime()
+    if (t >= ende.getTime() + DANKE_STUNDEN * STUNDE) continue
+    if (t < schluss.getTime()) {
+      return { phase: 'offen', liefertag: d, fortschritt: anteil(jetzt, new Date(schluss.getTime() - 48 * STUNDE), schluss) }
+    }
+    if (t < ofen.getTime()) return { phase: 'zu', liefertag: d, fortschritt: anteil(jetzt, schluss, ofen) }
+    if (t < beginn.getTime()) return { phase: 'backstube', liefertag: d, fortschritt: anteil(jetzt, ofen, beginn) }
+    if (t < ende.getTime()) return { phase: 'unterwegs', liefertag: d, fortschritt: anteil(jetzt, beginn, ende) }
+    return { phase: 'danke', liefertag: d, fortschritt: anteil(jetzt, ende, new Date(ende.getTime() + DANKE_STUNDEN * STUNDE)) }
+  }
+  return null
+}
+
+export function gleicherTag(a: Date, b: Date): boolean {
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
+}

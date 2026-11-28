@@ -1,0 +1,29 @@
+{
+  "seitentitel": "Semmelpost · Breakfast from the bakery to your door",
+  "beschreibung": "The free order page for bakeries that deliver: your own address, order deadline the evening before, payment at the door.",
+  "titel": "Breakfast from the bakery, right to your door.",
+  "unterzeile": "Semmelpost is the order page for bakeries that deliver early in the morning. Your customers order until the evening before at your own address – no account, payment at the door.",
+  "adresse": "your-bakery",
+  "demo": "See the demo bakery",
+  "anlegen": "Set up your bakery",
+  "bald": "soon",
+  "kostenlos": "free",
+  "schritte": {
+    "titel": "How it works",
+    "eins": "Set up your bakery and pick an address – for example <b>kornblume.semmelpost.at</b>.",
+    "zwei": "Enter your products, prices, delivery days, order deadline and delivery area.",
+    "drei": "Customers fill in the slip. You get baking, packing and route lists for every delivery day."
+  },
+  "kunden": {
+    "titel": "For your customers",
+    "kontoLos": "No account, no password: fill in the slip, hand it in, done.",
+    "abo": "Get regular deliveries and pause them – with a link in the confirmation.",
+    "zahlen": "Payment at the door, cash or card if you bring a terminal.",
+    "app": "Can be added to the phone's home screen like an app."
+  },
+  "gratis": {
+    "titel": "What does it cost?",
+    "text": "Nothing. No monthly fee, no commission per order. The money goes straight to you at the door."
+  },
+  "fuss": "Semmelpost · Breakfast from the bakery to your door"
+}

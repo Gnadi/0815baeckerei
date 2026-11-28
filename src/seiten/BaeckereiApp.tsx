@@ -1,0 +1,18 @@
+import { lazy, Suspense } from 'react'
+import { Navigate, Route, Routes } from 'react-router'
+import type { Ziel } from '../lib/ziel'
+import { ShopSeite } from '../shop/ShopSeite'
+
+// Die Verwaltung braucht Firebase Auth und mehr; Kund:innen laden sie nie.
+const Verwaltung = lazy(() => import('../verwaltung/Verwaltung'))
+
+/** Alles unter der Adresse einer Bäckerei: der Zettel unter /, die Verwaltung unter /verwaltung. */
+export default function BaeckereiApp({ ziel }: { ziel: Extract<Ziel, { art: 'baeckerei' }> }) {
+  return (
+    <Routes>
+      <Route path="/" element={<ShopSeite slug={ziel.slug} demo={ziel.demo} />} />
+      <Route path="/verwaltung/*" element={<Suspense fallback={null}><Verwaltung slug={ziel.slug} /></Suspense>} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  )
+}

@@ -1,0 +1,29 @@
+rules_version = '2';
+
+// Die Berechtigungen der Semmelpost. Es gibt keinen eigenen Server: der Browser liest
+// Firestore direkt, also entscheiden diese Regeln, was erlaubt ist – nicht die Oberfläche.
+// Jede Änderung braucht einen Test in tests/regeln/ (npm run test:regeln).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Adresse → Bäckerei. Nur einzeln abrufbar, damit niemand alle Bäckereien auflisten
+    // kann. Geschrieben wird ab Phase 1 nur von einer Cloud Function (Admin SDK), die die
+    // Eindeutigkeit in einer Transaktion prüft.
+    match /subdomains/{slug} {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // Der öffentliche Teil einer Bäckerei: Name, Sortiment, Liefertage, Liefergebiet.
+    // Ab Phase 1 spiegelt eine Cloud Function ihn aus einer Allowlist der internen Daten.
+    match /baeckereiSeiten/{baeckereiId} {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // Alles andere ist zu, bis eine Phase es mit Regeln und Tests aufmacht.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

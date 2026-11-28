@@ -1,5 +1,6 @@
 import { AnimatePresence, m } from 'motion/react'
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 interface InstallEvent extends Event {
   prompt: () => Promise<void>
@@ -13,6 +14,7 @@ const istIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) && !/crios|fx
 
 /** Hinweis „Als App aufs Handy“ – mit Installieren-Knopf, auf dem iPhone mit kurzer Anleitung. */
 export function AppHinweis() {
+  const { t } = useTranslation()
   const [ereignis, setEreignis] = useState<InstallEvent | null>(null)
   const [ios, setIos] = useState(false)
   const [installiert, setInstalliert] = useState(true)
@@ -33,8 +35,8 @@ export function AppHinweis() {
     <AnimatePresence>
       {zeigen && (
         <m.section className="blatt app-hinweis" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-          <h2>Den Zettel aufs Handy legen</h2>
-          <p>Als App am Startbildschirm: jeden Sonntag mit zwei Tipps bestellt – und sie geht auch offline auf.</p>
+          <h2>{t('app.titel')}</h2>
+          <p>{t('app.text')}</p>
           {ereignis ? (
             <button
               className="knopf"
@@ -45,10 +47,10 @@ export function AppHinweis() {
                 setEreignis(null)
               }}
             >
-              Als App installieren
+              {t('app.installieren')}
             </button>
           ) : (
-            <p className="hand kuli">Am iPhone: unten auf „Teilen“ tippen, dann „Zum Home-Bildschirm“.</p>
+            <p className="hand kuli">{t('app.ios')}</p>
           )}
         </m.section>
       )}
@@ -58,6 +60,7 @@ export function AppHinweis() {
 
 /** Kleiner Stempel, wenn die Verbindung weg ist. */
 export function OfflineHinweis() {
+  const { t } = useTranslation()
   const [offline, setOffline] = useState(false)
   useEffect(() => {
     const aktualisieren = () => setOffline(!navigator.onLine)
@@ -70,7 +73,7 @@ export function OfflineHinweis() {
     <AnimatePresence>
       {offline && (
         <m.div className="offline" role="status" initial={{ y: -40 }} animate={{ y: 0 }} exit={{ y: -40 }}>
-          Offline – ausfüllen geht trotzdem, abgeben sobald du wieder Netz hast.
+          {t('offline')}
         </m.div>
       )}
     </AnimatePresence>

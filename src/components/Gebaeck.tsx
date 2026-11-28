@@ -1,6 +1,6 @@
 import { m } from 'motion/react'
 import type { ReactNode } from 'react'
-import type { GebaeckForm } from '../data/produkte'
+import type { GebaeckForm } from '../shared/typen'
 
 /** Einmal pro Seite einbinden: macht alle Striche leicht krakelig wie mit der Hand gezeichnet. */
 export function KrakelFilter() {

@@ -1,42 +1,54 @@
 import { AnimatePresence, m } from 'motion/react'
-import { PRODUKTE } from '../data/produkte'
-import { euro, type Warenkorb } from '../lib/logik'
+import { useTranslation } from 'react-i18next'
+import { useLocale } from '../i18n/useFormat'
+import { euro } from '../lib/format'
+import type { Produkt, Warenkorb } from '../shared/typen'
 import { Gebaeck } from './Gebaeck'
 import { Stempel } from './Stempel'
 
 interface Props {
+  produkte: Produkt[]
   korb: Warenkorb
-  /** Mockup: Anteil der schon vergebenen Mengen (1 = nächster Sonntag, weniger für spätere Wochen) */
-  anteil?: number
+  /** Für den gewählten Liefertag schon vergebene Stück pro Produkt. */
+  vergeben: Record<string, number>
   setzeMenge: (id: string, menge: number) => void
 }
 
-export function Bestellliste({ korb, setzeMenge, anteil = 1 }: Props) {
+export function Bestellliste({ produkte, korb, vergeben, setzeMenge }: Props) {
+  const { t } = useTranslation('shop')
+  const { t: tc } = useTranslation('common')
+  const loc = useLocale()
   return (
     <ol className="liste">
-      {PRODUKTE.map((p) => {
+      {produkte.map((p) => {
         const menge = korb[p.id] ?? 0
-        const rest = p.kontingent - Math.round(p.vergeben * anteil)
+        const rest = Math.max(0, p.kontingent - (vergeben[p.id] ?? 0))
         const aus = rest <= 0
+        const allergene = p.allergene.map((a) => `${a} ${tc(`allergene.${a}`)}`).join(', ')
         return (
           <li key={p.id} className={`zeile ${aus ? 'aus' : ''} ${menge > 0 ? 'gewaehlt' : ''}`}>
             <Gebaeck form={p.form} className="zeile-bild" />
             <div className="zeile-text">
               <span className="zeile-name">{p.name}</span>
-              <span className="zeile-notiz">{p.notiz}</span>
+              <span className="zeile-notiz">
+                {p.notiz}
+                {p.allergene.length > 0 && (
+                  <abbr className="zeile-allergene" title={t('liste.allergene', { liste: allergene })}> {p.allergene.join(' ')}</abbr>
+                )}
+              </span>
               <span className="zeile-rest">
-                <span className="rest-preis">{euro(p.preis)} · </span>
-                {aus ? 'diese Woche weg' : rest <= 10 ? `nur noch ${rest}` : `noch ${rest}`}
+                <span className="rest-preis">{euro(p.preis, loc)} · </span>
+                {aus ? t('liste.aus') : rest <= 10 ? t('liste.nurNoch', { n: rest }) : t('liste.noch', { n: rest })}
               </span>
             </div>
-            <span className="zeile-preis">{euro(p.preis)}</span>
+            <span className="zeile-preis">{euro(p.preis, loc)}</span>
             {aus ? (
               <div className="zeile-aus">
-                <Stempel drehung={-10} verzoegerung={0}>aus!</Stempel>
+                <Stempel drehung={-10} verzoegerung={0}>{t('liste.stempel')}</Stempel>
               </div>
             ) : (
-              <div className="zaehler" role="group" aria-label={`Anzahl ${p.name}`}>
-                <button type="button" onClick={() => setzeMenge(p.id, menge - 1)} disabled={menge === 0} aria-label={`${p.name} weniger`}>−</button>
+              <div className="zaehler" role="group" aria-label={t('liste.anzahl', { name: p.name })}>
+                <button type="button" onClick={() => setzeMenge(p.id, menge - 1)} disabled={menge === 0} aria-label={t('liste.weniger', { name: p.name })}>−</button>
                 <span className="zaehler-feld">
                   <AnimatePresence mode="popLayout" initial={false}>
                     {menge > 0 && (
@@ -53,7 +65,7 @@ export function Bestellliste({ korb, setzeMenge, anteil = 1 }: Props) {
                     )}
                   </AnimatePresence>
                 </span>
-                <button type="button" onClick={() => setzeMenge(p.id, Math.min(menge + 1, rest))} disabled={menge >= rest} aria-label={`${p.name} mehr`}>+</button>
+                <button type="button" onClick={() => setzeMenge(p.id, Math.min(menge + 1, rest))} disabled={menge >= rest} aria-label={t('liste.mehr', { name: p.name })}>+</button>
               </div>
             )}
             {aus && <m.span className="durchgestrichen" initial={{ scaleX: 0 }} whileInView={{ scaleX: 1 }} viewport={{ once: true }} transition={{ duration: 0.5, delay: 0.3 }} aria-hidden />}

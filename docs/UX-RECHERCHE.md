@@ -1,5 +1,8 @@
 # UX-Recherche: Ganz kleine, ganz lokale Bäckerei
 
+> Geschrieben für das Vorgängerprojekt „Die Radlbäckerin“ (eine Heimbäckerei). Die Muster für Bestellfenster,
+> Kontingente und mobile Bestellung gelten für die Bäckereien auf Semmelpost genauso.
+
 > Stand: November 2026. Ziel: herausfinden, was für ein **Heimbetrieb, der nur das eigene Grätzl beliefert**,
 > wirklich zählt – und wie die Seite etwas Eigenes wird statt eines weiteren Shop-Templates.
 

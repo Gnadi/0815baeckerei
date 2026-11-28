@@ -1,0 +1,172 @@
+{
+  "laden": "Der Zettel wird geholt …",
+  "fehlt": {
+    "titel": "Diese Bäckerei gibt's hier nicht.",
+    "text": "Unter dieser Adresse ist keine Bäckerei eingetragen. Vielleicht ist der Name falsch geschrieben?",
+    "zurueck": "Zur Semmelpost"
+  },
+  "fehler": {
+    "titel": "Der Zettel ist gerade nicht zu holen.",
+    "text": "Bitte versuch es gleich noch einmal.",
+    "nochmal": "Nochmal versuchen"
+  },
+  "keineTage": "Gerade sind keine Liefertage eingetragen. Schau bald wieder vorbei!",
+  "kopf": {
+    "zettel": "Frühstückszettel",
+    "fuer": "für"
+  },
+  "titel": {
+    "offen": "{{tag}} früh an deiner Tür.",
+    "zu": "Der Teig ruht.",
+    "backstube": "Die Backstube läuft.",
+    "unterwegs": "Das Frühstück ist unterwegs.",
+    "danke": "Guten Appetit!"
+  },
+  "unterzeile": "Frisches Gebäck von {{name}}, frühmorgens an deine Haustür. Dieser Zettel ist für <b>{{tag}}</b>.",
+  "stempelZu": "Zettel für {{tag}} ist zu",
+  "notiz": {
+    "voraus": "Schon für {{tag}} vormerken? Gern!",
+    "zu": "Der Zettel ist zu, wir bereiten alles vor. Wer jetzt bestellt, ist am {{tag}} dabei.",
+    "backstube": "Der Ofen läuft seit {{uhr}}, {{prozent}} % sind gebacken.",
+    "unterwegs": "Wir sind unterwegs – bald hängt dein Sackerl an der Tür.",
+    "danke": "Alles ausgeliefert. Guten Appetit! Der nächste Zettel ist schon offen."
+  },
+  "ablauf": {
+    "label": "Ablauf bis zur Lieferung",
+    "offen": "Bestellen",
+    "zu": "Teig ruht",
+    "backstube": "Backstube",
+    "unterwegs": "Lieferung",
+    "danke": "Guten Appetit",
+    "bis": "bis {{wann}}",
+    "ab": "ab {{uhr}}",
+    "danach": "danach",
+    "hier": "du bist hier"
+  },
+  "schluss": "Abgeben bis <b>{{wann}}</b>",
+  "rest": {
+    "tage_one": "noch {{count}} Tag {{stunden}} Std.",
+    "tage_other": "noch {{count}} Tage {{stunden}} Std.",
+    "stunden": "noch {{stunden}} Std. {{minuten}} Min.",
+    "minuten": "noch {{minuten}} Min."
+  },
+  "reiter": "Für welchen Tag bestellen?",
+  "was": {
+    "titel": "Was darf's sein?",
+    "letztesMal": "↻ wie letztes Mal",
+    "leer": "Erst was aussuchen – dann kann der Zettel abgegeben werden."
+  },
+  "liste": {
+    "aus": "ausverkauft",
+    "nurNoch": "nur noch {{n}}",
+    "noch": "noch {{n}}",
+    "stempel": "aus!",
+    "anzahl": "Anzahl {{name}}",
+    "weniger": "{{name}} weniger",
+    "mehr": "{{name}} mehr",
+    "allergene": "Allergene: {{liste}}"
+  },
+  "plaetze": {
+    "titel": "Platz in der Backstube",
+    "randnotiz": "wenn's voll ist, ist's voll",
+    "frei": "<b>{{frei}}</b> von {{gesamt}} Sackerl noch frei",
+    "deins": " – eins ist schon deins!",
+    "aria": "{{vergeben}} von {{gesamt}} Sackerl vergeben"
+  },
+  "wohin": {
+    "titel": "Wohin & wann?",
+    "name": "Name an der Tür",
+    "email": "E-Mail",
+    "emailHilfe": "für die Bestätigung und den Link zum Ändern",
+    "telefon": "Telefon",
+    "optional": "(optional)",
+    "strasse": "Straße",
+    "strasseBeispiel": "z. B. Hauptstraße",
+    "nr": "Nr.",
+    "stock": "Stock/Tür",
+    "plz": "PLZ",
+    "plzWaehlen": "bitte wählen",
+    "ausserhalb": "Die liegt nicht in unserem Liefergebiet – bestell trotzdem, wir melden uns, ob wir's schaffen.",
+    "hinweis": "Notiz für die Zustellung",
+    "hinweisBeispiel": "z. B. Sackerl an die Tür hängen, 2. Stiege",
+    "zeit": "Wann soll's da sein?",
+    "zeitHilfe": "(ab … für {{minuten}} Minuten)",
+    "zahlen": "Bezahlen an der Tür",
+    "bar": "bar",
+    "karte": "mit Karte",
+    "abo": "Jeden {{tag}} wieder so – bis ich's abbestelle.",
+    "aboHilfe": "Pausieren und abbestellen über den Link in der Bestätigung, ganz ohne Konto.",
+    "merken": "Adresse auf diesem Gerät merken"
+  },
+  "rechnung": {
+    "gebaeck": "Gebäck",
+    "zustellung": "Zustellung",
+    "gratisAb": "(ab {{betrag}} gratis)",
+    "gratis": "gratis",
+    "gesamt": "Zusammen",
+    "abgeben": "Zettel abgeben",
+    "fuer": "für {{tag}}",
+    "demo": "Demo – es wird nichts bestellt und nichts verschickt.",
+    "bald": "Vorschau – Bestellungen werden noch nicht abgeschickt."
+  },
+  "leiste": {
+    "stueck_one": "{{count}} Stück",
+    "stueck_other": "{{count}} Stück",
+    "weiter": "zum Abgeben ↓"
+  },
+  "abriss": {
+    "label": "Dein Abschnitt",
+    "angenommen": "angenommen",
+    "danke": "Danke, {{name}}! {{tag}} früh ist dein Frühstück da.",
+    "dankeOhneName": "Danke! {{tag}} früh ist dein Frühstück da.",
+    "wann": "Wann",
+    "wannWert": "{{tag}}, ab {{uhr}}",
+    "wohin": "Wohin",
+    "was": "Was",
+    "zahlen": "Zahlen",
+    "zahlenWert": "{{betrag}} · {{art}} an der Tür",
+    "abo": "Abo",
+    "aboWert": "jeden {{tag}} wieder",
+    "bestaetigung": "Die Bestätigung mit dem Link zum Ändern geht an {{email}}.",
+    "ablaufSchluss": "Bestellschluss",
+    "ablaufBackstube": "Backstube läuft",
+    "ablaufLieferung": "Dein Sackerl kommt",
+    "kalender": "In den Kalender",
+    "kalenderTitel": "Frühstück von {{name}}",
+    "neu": "Neuen Zettel ausfüllen"
+  },
+  "gebiet": {
+    "titel": "Hierhin liefern wir",
+    "plz": "Postleitzahlen",
+    "strassen": "Straßen",
+    "zeiten": "Liefertage",
+    "zeitenWert": "{{tage}}, {{von}}–{{bis}} Uhr"
+  },
+  "wer": {
+    "titel": "Wer backt hier?"
+  },
+  "fragen": {
+    "titel": "Fragen am Rand",
+    "nichtDa": "Was ist, wenn ich nicht da bin?",
+    "nichtDaAntwort": "Dann hängt das Sackerl an deiner Tür. Schreib's einfach in die Notiz für die Zustellung.",
+    "allergene": "Allergene?",
+    "allergeneAntwort": "Die Buchstaben neben jedem Gebäck stehen für:",
+    "abo": "Kann ich mein Abo pausieren?",
+    "aboAntwort": "Jederzeit bis zum Bestellschluss – über den Link in deiner Bestätigung. Ein Konto brauchst du nicht.",
+    "zahlen": "Wie bezahle ich?",
+    "zahlenBar": "Bezahlt wird an der Tür, bar.",
+    "zahlenKarte": "Bezahlt wird an der Tür, bar oder mit Karte."
+  },
+  "fuss": {
+    "plattform": "Bestellseite von <a>Semmelpost</a>"
+  },
+  "zeitmaschine": {
+    "label": "Demo · Ablauf vorführen:",
+    "jetzt": "Jetzt",
+    "vorher": "Vortag Mittag",
+    "zu": "Nach Bestellschluss",
+    "backstube": "In der Backstube",
+    "unterwegs": "Lieferung",
+    "danach": "Danach"
+  }
+}

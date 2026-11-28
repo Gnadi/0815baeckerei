@@ -3,21 +3,32 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="description" content="Die Radlbäckerin: Gebäck aus unserer Küche für Sonntag vorbestellen – frühmorgens mit dem Lastenrad an deine Tür, nur in unseren paar Gassen in Linz." />
+    <meta name="description" content="Die kostenlose Bestellseite für Bäckereien mit Hauszustellung: eigene Adresse, Bestellschluss am Vorabend, bezahlt wird an der Tür." />
     <meta name="theme-color" content="#e7dfcf" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="apple-mobile-web-app-title" content="Radlbäckerin" />
-    <meta property="og:title" content="Die Radlbäckerin · Sonntagszettel" />
-    <meta property="og:description" content="Bis Freitag ankreuzen, Sonntag früh läutet das Radl mit frischem Gebäck." />
+    <meta name="apple-mobile-web-app-title" content="Semmelpost" />
+    <meta property="og:title" content="Semmelpost · Frühstück vom Bäcker an die Haustür" />
+    <meta property="og:description" content="Bis zum Vorabend bestellen, morgens hängt das Sackerl an der Tür." />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="de_AT" />
-    <link rel="icon" type="image/svg+xml" href="./radl-icon.svg" />
-    <link rel="apple-touch-icon" href="./radl-icon-180.png" />
-    <title>Die Radlbäckerin · Sonntagszettel</title>
+    <link rel="icon" type="image/svg+xml" href="/semmelpost-icon.svg" />
+    <link rel="apple-touch-icon" href="/semmelpost-icon-180.png" />
+    <title>Semmelpost · Frühstück vom Bäcker an die Haustür</title>
+    <script>
+      // Dieselbe Unterscheidung wie src/lib/ziel.ts, nur früher: auf der Adresse einer
+      // Bäckerei soll die vorgerenderte Startseite der Plattform nicht aufblitzen.
+      (function () {
+        var h = location.hostname.toLowerCase(), d = '.%VITE_HAUPTDOMAIN%', sub = ''
+        if (h.slice(-d.length) === d) sub = h.slice(0, -d.length)
+        else if (/\.localhost$/.test(h)) sub = h.slice(0, -10)
+        var aufSub = sub && sub !== 'www' && sub.indexOf('.') < 0
+        if (aufSub || /^\/(b\/|demo(\/|$))/.test(location.pathname)) document.documentElement.setAttribute('data-ziel', 'baeckerei')
+      })()
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><!--vorab--><div class="vorab-zettel" aria-hidden="true"></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

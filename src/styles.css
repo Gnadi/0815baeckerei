@@ -10,10 +10,6 @@
   --kruste: #c98b47;
   --kruste-hell: #ecc893;
   --ribisel: #b8324a;
-  --rad-rahmen: #d3e7cc;
-  --rad-gabel: #e6d43c;
-  --rad-blech: #a8d5cb;
-  --rad-stoff: #44474c;
 
   --druck: 'Zettel Serif', Georgia, serif;
   --titel: 'Zettel Titel', 'Zettel Serif', Georgia, serif;
@@ -38,6 +34,7 @@ body {
 }
 h1, h2 { font-weight: 600; letter-spacing: -0.015em; line-height: 1.05; margin: 0; }
 button, input, select { font: inherit; color: inherit; }
+select { appearance: none; background: transparent; }
 button { cursor: pointer; }
 a { color: inherit; }
 
@@ -79,7 +76,6 @@ a { color: inherit; }
 
 .kopf-zeile { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; border-bottom: 1.5px solid var(--tusche); padding-bottom: 14px; margin-bottom: 26px; }
 .marke { display: flex; align-items: center; gap: 10px; font-style: italic; font-weight: 600; font-size: 1.35rem; }
-.marke-radl { width: 78px; }
 .ausgabe { text-align: right; line-height: 1.1; }
 .ausgabe span { display: block; font-size: .72rem; text-transform: uppercase; letter-spacing: .14em; color: var(--grau); }
 .ausgabe strong { font-size: 1.6rem; font-weight: 600; font-variant-numeric: oldstyle-nums; }
@@ -159,10 +155,10 @@ a { color: inherit; }
 .feld.klein { flex: 0 0 76px; }
 .feld > span { font-size: .78rem; text-transform: uppercase; letter-spacing: .1em; color: var(--grau); }
 .feld em, legend em, .ankreuzen em { font-style: italic; text-transform: none; letter-spacing: 0; color: var(--grau); font-weight: 400; }
-.feld input { border: 0; border-bottom: 1.5px solid var(--tusche); background: transparent; padding: 6px 2px 4px; font-family: var(--hand); color: var(--kuli); font-size: 1.2rem; border-radius: 0; width: 100%; }
+.feld input, .feld select { border: 0; border-bottom: 1.5px solid var(--tusche); background: transparent; padding: 6px 2px 4px; font-family: var(--hand); color: var(--kuli); font-size: 1.2rem; border-radius: 0; width: 100%; }
 .runde-hinweis { margin: -8px 0 0; font-size: .95rem; overflow: hidden; }
 .feld input::placeholder { color: #b5ab9c; font-size: 1rem; }
-.feld input:focus { outline: none; border-bottom-color: var(--kuli); box-shadow: 0 1.5px 0 var(--kuli); }
+.feld input:focus, .feld select:focus { outline: none; border-bottom-color: var(--kuli); box-shadow: 0 1.5px 0 var(--kuli); }
 
 .kreis-gruppe { border: 0; padding: 0; margin: 0; min-width: 0; }
 .kreis-gruppe legend { padding: 0; font-weight: 600; margin-bottom: 8px; }
@@ -177,7 +173,6 @@ a { color: inherit; }
 .ankreuzen:has(input:focus-visible) .haken-box { outline: 2px dotted var(--kuli); outline-offset: 2px; }
 .haken-box { flex: 0 0 26px; width: 26px; height: 26px; border: 1.5px solid var(--tusche); margin-top: 1px; position: relative; }
 .haken-box svg { position: absolute; left: -2px; top: -8px; width: 34px; height: 34px; overflow: visible; }
-.spende { padding: 14px 0 0; }
 
 /* Rechnung */
 .rechnung dl { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; margin: 0 0 22px; max-width: 420px; margin-left: auto; }
@@ -206,11 +201,7 @@ a { color: inherit; }
 .abriss-aktionen { display: flex; flex-wrap: wrap; gap: 10px; }
 .knopf { display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid var(--tusche); background: var(--tusche); color: var(--papier); padding: 10px 18px; border-radius: 4px; text-decoration: none; font-weight: 600; }
 .knopf.leise { background: none; color: var(--tusche); }
-.abriss-radl { width: 110px; display: block; margin: 22px auto 0; }
 
-/* Lastenrad */
-.radl.fahrend .rad-dreh { transform-box: fill-box; transform-origin: center; animation: drehen 1.1s linear infinite; }
-@keyframes drehen { to { transform: rotate(360deg); } }
 
 /* App & offline */
 .offline { position: sticky; top: 0; z-index: 30; background: var(--stempel); color: #fff; text-align: center; font-size: .85rem; padding: 6px 12px; }
@@ -223,18 +214,8 @@ a { color: inherit; }
 .blatt:nth-child(odd) { transform: rotate(.5deg); }
 .blatt:nth-child(even) { transform: rotate(-.6deg); }
 .blatt h2 { font-size: 1.5rem; margin-bottom: 12px; }
-.runde-karte { width: 100%; height: auto; }
-.strasse-linie { fill: none; stroke: #cfc3ae; stroke-width: 9; stroke-linecap: round; }
-.strasse-name { font-family: var(--druck); font-style: italic; font-size: 13px; fill: var(--grau); }
-.hand-svg { font-family: var(--hand); font-style: normal; fill: var(--kuli); }
-.route-linie { fill: none; stroke: var(--kuli); stroke-width: 2.4; stroke-dasharray: 6 6; stroke-linecap: round; }
-.haus { fill: var(--kruste-hell); stroke: var(--tusche); stroke-width: 2; stroke-linejoin: round; }
-.rad-punkt { fill: var(--kuli); }
-.runde-text { margin: 10px 0 0; font-size: .98rem; }
 
-.wer { display: grid; grid-template-columns: 200px 1fr; gap: 26px; align-items: center; }
-.polaroid { background: #fff; padding: 10px 10px 8px; box-shadow: 0 6px 14px -6px rgba(0,0,0,.3); transform: rotate(-3deg); text-align: center; }
-.polaroid-bild { aspect-ratio: 1; display: grid; place-items: center; background: repeating-linear-gradient(45deg, #efe8da 0 8px, #f6f1e6 8px 16px); color: var(--grau); padding: 16px; margin-bottom: 6px; }
+.wer { display: grid; grid-template-columns: 120px 1fr; gap: 26px; align-items: center; }
 .wer p { margin: 0 0 10px; }
 
 .fragen details { border-bottom: 1px dashed var(--linie); padding: 10px 0; }
@@ -243,10 +224,6 @@ a { color: inherit; }
 .fragen details[open] summary::before { content: '– '; }
 .fragen details p { margin: 6px 0 0; color: #3d372f; }
 
-.archiv ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.archiv li { display: grid; grid-template-columns: 70px 1fr; gap: 2px 14px; padding-bottom: 12px; border-bottom: 1px dashed var(--linie); }
-.archiv-nr { grid-row: span 2; font-weight: 600; font-variant-numeric: oldstyle-nums; }
-.archiv-zahl { font-size: .8rem; color: var(--grau); }
 
 .fuss { text-align: center; padding: 20px 16px 110px; font-size: .9rem; color: #5b5248; }
 .fuss p { margin: 4px 0; }
@@ -267,7 +244,6 @@ a { color: inherit; }
   .klebestreifen { width: 80px; }
   .klebestreifen.rechts { display: none; }
   .marke { font-size: 1.1rem; }
-  .marke-radl { width: 62px; }
   .zeile { grid-template-columns: 56px 1fr auto; gap: 10px; padding: 10px 0; }
   .zeile-bild { width: 56px; height: 40px; }
   .zeile-name { font-size: 1.02rem; }
@@ -287,7 +263,6 @@ a { color: inherit; }
   .abschnitt { padding-left: 4px; }
   .abschnitt-zeit { display: none; }
   .wer { grid-template-columns: 1fr; }
-  .polaroid { max-width: 220px; margin: 0 auto; }
   .blatt { padding: 22px 18px; }
   .abriss { padding: 26px 20px 22px; }
   .leiste { display: flex; }
@@ -297,6 +272,58 @@ a { color: inherit; }
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 
-.radl .fahrtstriche { opacity: .0; transition: opacity .3s; }
-.radl.fahrend .fahrtstriche { opacity: .8; animation: fahrtwind .6s ease-in-out infinite alternate; }
-@keyframes fahrtwind { to { transform: translateX(-3px); } }
+/* Vor dem Start von React: vorgerenderte Startseite bzw. leerer Zettel (index.html) */
+.vorab-zettel { display: none; }
+html[data-ziel=baeckerei] .vorab-landing { display: none; }
+html[data-ziel=baeckerei] .vorab-zettel { display: block; max-width: 728px; height: 85vh; margin: 28px auto 0; background: var(--papier); box-shadow: 0 12px 28px -8px rgba(70,50,20,.28); }
+
+/* Marke: Briefmarke mit Semmel */
+.briefmarke { display: block; filter: drop-shadow(0 2px 3px rgba(70,50,20,.25)); }
+.marke-zeichen { width: 40px; flex: 0 0 auto; transform: rotate(-5deg); }
+.leer-marke { width: 64px; margin: 0 0 18px; transform: rotate(-5deg); }
+.abriss-marke { width: 58px; margin: 22px auto 0; transform: rotate(6deg); }
+.wer-marke { width: 96px; transform: rotate(-4deg); justify-self: center; }
+
+/* Sprachwahl */
+.sprachwahl { display: inline-flex; gap: 4px; margin-top: 12px; }
+.sprachwahl button { border: 1px solid #b9ad99; background: none; border-radius: 999px; padding: 3px 12px; font-size: .8rem; color: #5b5248; min-height: 32px; }
+.sprachwahl button.aktiv { background: var(--tusche); color: var(--papier); border-color: var(--tusche); }
+
+/* Zettel: Ergänzungen */
+.zettel-leer { text-align: center; padding-top: 56px; padding-bottom: 56px; }
+.zettel-leer .leer-marke { margin: 0 auto 18px; }
+.zettel-leer h1 { font-size: clamp(2rem, 6vw, 3rem); }
+.zettel-leer .unterzeile { margin-left: auto; margin-right: auto; }
+.zeile-allergene { font-style: normal; font-size: .72rem; letter-spacing: .06em; color: var(--grau); text-decoration: none; cursor: help; }
+.feld-reihe.zweispaltig > .feld { flex: 1 1 0; }
+.feld-hilfe { font-size: .75rem; color: var(--grau); font-style: italic; margin-top: 2px; }
+.feld select { cursor: pointer; background-image: linear-gradient(45deg, transparent 50%, var(--tusche) 50%), linear-gradient(135deg, var(--tusche) 50%, transparent 50%); background-position: calc(100% - 12px) 55%, calc(100% - 7px) 55%; background-size: 5px 5px; background-repeat: no-repeat; }
+.abriss-mail { font-size: .88rem; color: var(--grau); margin: -8px 0 18px; }
+.gebiet-daten { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
+.gebiet-daten dt { font-size: .75rem; text-transform: uppercase; letter-spacing: .1em; color: var(--grau); padding-top: 4px; }
+.gebiet-daten dd { margin: 0; }
+.allergen-liste { list-style: none; padding: 0; margin: 8px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 2px 12px; font-size: .92rem; }
+.allergen-liste strong { display: inline-block; width: 1.4em; color: var(--kuli); }
+
+/* Startseite der Plattform */
+.landing-kopf h1 { max-width: 12em; }
+.landing-stempel { font-size: 1rem; }
+.landing-adresse { font-size: clamp(1.3rem, 4.5vw, 1.9rem); margin: 22px 0 0; transform: rotate(-1.5deg); overflow-wrap: anywhere; }
+.landing-domain { color: var(--tusche); font-family: var(--druck); font-style: italic; }
+.landing-aktionen { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+.knopf.gesperrt { opacity: .55; cursor: default; gap: 6px; }
+.knopf small { font-weight: 400; }
+.landing-gebaeck { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.landing-gebaeck svg { width: 92px; height: 64px; }
+.schritte { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.schritte li { display: grid; grid-template-columns: 30px 1fr; gap: 14px; align-items: start; }
+.schritte p { margin: 2px 0 0; }
+.haekchen-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.haekchen-liste li { padding-left: 28px; position: relative; }
+.haekchen-liste li::before { content: '✓'; position: absolute; left: 2px; color: var(--kuli); font-family: var(--hand); font-size: 1.2rem; line-height: 1.2; }
+
+@media (max-width: 720px) {
+  .marke-zeichen { width: 32px; }
+  .feld-reihe.zweispaltig { flex-direction: column; gap: 18px; }
+  .landing-gebaeck svg { width: 64px; height: 45px; }
+}

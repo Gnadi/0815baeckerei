@@ -1,0 +1,79 @@
+// Datenformen, die Browser und (ab Phase 3) die Cloud Functions gemeinsam nutzen.
+// Dieser Ordner importiert nichts aus React, Firebase oder dem Browser.
+
+/** 0 = Sonntag … 6 = Samstag, wie Date.getDay(). */
+export type Wochentag = 0 | 1 | 2 | 3 | 4 | 5 | 6
+
+/** Die Zeichnungen in components/Gebaeck.tsx. Eine Bäckerei wählt pro Produkt eine davon. */
+export type GebaeckForm =
+  | 'semmel' | 'dinkel' | 'brezel' | 'flesserl' | 'laib' | 'zopf' | 'linzer' | 'schnecke'
+
+/**
+ * Allergen-Kennbuchstaben nach österreichischer Allergeninformationsverordnung (A–R).
+ * Die Namen stehen in den Übersetzungen (common: allergene.*).
+ */
+export const ALLERGENE = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'L', 'M', 'N', 'O', 'P', 'R'] as const
+export type Allergen = (typeof ALLERGENE)[number]
+
+export interface Produkt {
+  id: string
+  name: string
+  /** Kurze Beschreibung, wie auf einem Zettel. In der Sprache der Bäckerei. */
+  notiz: string
+  /** Euro, brutto */
+  preis: number
+  form: GebaeckForm
+  /** So viele Stück gibt es pro Liefertag höchstens. */
+  kontingent: number
+  allergene: Allergen[]
+}
+
+export interface Einstellungen {
+  /** An diesen Wochentagen wird geliefert. */
+  liefertage: Wochentag[]
+  /** Bestellschluss: so viele Tage vor dem Liefertag, zu dieser Uhrzeit ("18:00"). */
+  bestellschluss: { tageVorher: number; uhrzeit: string }
+  /** Ab dann steht die Backstube am Liefertag („Backstube läuft“). */
+  backbeginn: string
+  /** Beginn jedes Lieferfensters ("6:30"), aufsteigend. */
+  zeitfenster: string[]
+  /** Länge eines Lieferfensters in Minuten. */
+  fensterMinuten: number
+  liefergebuehr: number
+  /** Ab diesem Bestellwert ist die Zustellung gratis; null = nie. */
+  gratisAb: number | null
+  /** Höchstzahl an Bestellungen (Sackerl) pro Liefertag. */
+  kapazitaet: number
+  /** Bezahlt wird immer an der Tür. Bar geht immer, Karte nur, wenn die Bäckerei ein Terminal mitnimmt. */
+  kartenzahlung: boolean
+  /** Postleitzahlen, die beliefert werden; optional zusätzlich eine Straßenliste. */
+  liefergebiet: { plz: string[]; strassen: string[] }
+  /** Wie viele kommende Liefertage man auf dem Zettel auswählen kann. */
+  vorausTage: number
+}
+
+/**
+ * Was jede:r über eine Bäckerei lesen darf: `baeckereiSeiten/{id}` in Firestore.
+ * Ab Phase 1 spiegelt eine Cloud Function dieses Dokument aus einer Allowlist der
+ * internen Bäckerei-Daten; nichts darin ist vertraulich.
+ */
+export interface BaeckereiSeite {
+  id: string
+  slug: string
+  name: string
+  ort: string
+  /** Sprache der Inhalte (Produktnamen, Texte) – die Oberfläche folgt dem Browser. */
+  sprache: 'de' | 'en'
+  /** Notiz der Bäckerei oben am Zettel, solange bestellt werden kann. */
+  gruss: string
+  /** Unterschrift unter der Notiz, z. B. „eure Familie Huber“. */
+  unterschrift: string
+  /** „Wer backt hier?“ */
+  ueberUns: string
+  einstellungen: Einstellungen
+  produkte: Produkt[]
+}
+
+export type Warenkorb = Record<string, number>
+
+export type Zahlart = 'bar' | 'karte'

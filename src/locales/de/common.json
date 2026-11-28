@@ -1,0 +1,31 @@
+{
+  "marke": "Semmelpost",
+  "sprache": {
+    "label": "Sprache",
+    "de": "Deutsch",
+    "en": "English"
+  },
+  "allergene": {
+    "A": "Gluten",
+    "B": "Krebstiere",
+    "C": "Ei",
+    "D": "Fisch",
+    "E": "Erdnuss",
+    "F": "Soja",
+    "G": "Milch",
+    "H": "Schalenfrüchte",
+    "L": "Sellerie",
+    "M": "Senf",
+    "N": "Sesam",
+    "O": "Sulfite",
+    "P": "Lupinen",
+    "R": "Weichtiere"
+  },
+  "app": {
+    "titel": "Den Zettel aufs Handy legen",
+    "text": "Als App am Startbildschirm: mit zwei Tipps bestellt – und sie geht auch offline auf.",
+    "installieren": "Als App installieren",
+    "ios": "Am iPhone: unten auf „Teilen“ tippen, dann „Zum Home-Bildschirm“."
+  },
+  "offline": "Offline – ausfüllen geht trotzdem, abgeben sobald du wieder Netz hast."
+}

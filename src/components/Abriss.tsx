@@ -1,33 +1,47 @@
 import { m } from 'motion/react'
-import { PRODUKT_NACH_ID, SPENDE } from '../data/produkte'
-import { datumLang, euro, summen, type Warenkorb } from '../lib/logik'
-import type { Lieferdaten } from './Lieferung'
-import { Radl } from './Radl'
+import { useTranslation } from 'react-i18next'
+import { useLocale } from '../i18n/useFormat'
+import { datumKurz, datumLang, euro, uhr, wochentag } from '../lib/format'
+import type { Lieferdaten } from '../lib/lieferdaten'
+import { backbeginn, bestellschluss, uhrzeit } from '../shared/liefertage'
+import { summen } from '../shared/preise'
+import type { BaeckereiSeite, Warenkorb } from '../shared/typen'
+import { Briefmarke } from './Marke'
 import { Stempel } from './Stempel'
 
 interface Props {
+  b: BaeckereiSeite
   nummer: string
   korb: Warenkorb
-  spende: boolean
   daten: Lieferdaten
-  sonntag: Date
+  liefertag: Date
+  demo: boolean
   neu: () => void
 }
 
-function kalender(sonntag: Date, zeit: string, nummer: string): string {
-  const [h, m] = zeit.split(':').map(Number)
-  const start = new Date(sonntag)
-  start.setHours(h, m, 0, 0)
-  const ende = new Date(start.getTime() + 30 * 60_000)
-  const f = (d: Date) => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}T${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}00`
-  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//radlbaeckerin//mockup//DE', 'BEGIN:VEVENT', `UID:${nummer}@radlbaeckerin`, `DTSTART:${f(start)}`, `DTEND:${f(ende)}`, 'SUMMARY:Das Radl kommt mit dem Gebäck', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')
-  return `data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`
+const ics = (text: string) => text.replace(/[\\,;]/g, (z) => `\\${z}`).replace(/\n/g, '\\n')
+
+function kalender(tag: Date, zeit: string, minuten: number, nummer: string, titel: string): string {
+  const [h, mi] = uhrzeit(zeit)
+  const start = new Date(tag)
+  start.setHours(h, mi, 0, 0)
+  const ende = new Date(start.getTime() + minuten * 60_000)
+  const zwei = (n: number) => String(n).padStart(2, '0')
+  const f = (d: Date) => `${d.getFullYear()}${zwei(d.getMonth() + 1)}${zwei(d.getDate())}T${zwei(d.getHours())}${zwei(d.getMinutes())}00`
+  const text = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//semmelpost//zettel//DE', 'BEGIN:VEVENT', `UID:${nummer}@semmelpost`, `DTSTART:${f(start)}`, `DTEND:${f(ende)}`, `SUMMARY:${ics(titel)}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')
+  return `data:text/calendar;charset=utf-8,${encodeURIComponent(text)}`
 }
 
 /** Der abgerissene Abschnitt, den man nach dem Abgeben behält. */
-export function Abriss({ nummer, korb, spende, daten, sonntag, neu }: Props) {
-  const s = summen(korb)
-  const gesamt = s.gesamt + (spende ? SPENDE : 0)
+export function Abriss({ b, nummer, korb, daten, liefertag, demo, neu }: Props) {
+  const { t } = useTranslation('shop')
+  const loc = useLocale()
+  const e = b.einstellungen
+  const s = summen(korb, b.produkte, e)
+  const nachId = new Map(b.produkte.map((p) => [p.id, p]))
+  const vorname = daten.name.trim().split(/\s+/)[0]
+  const tag = wochentag(liefertag, loc)
+  const schluss = bestellschluss(liefertag, e)
   return (
     <m.section
       className="abriss"
@@ -37,34 +51,31 @@ export function Abriss({ nummer, korb, spende, daten, sonntag, neu }: Props) {
       aria-live="polite"
     >
       <div className="abriss-kopf">
-        <span className="abriss-label">Dein Abschnitt</span>
+        <span className="abriss-label">{t('abriss.label')}</span>
         <span className="abriss-nr">{nummer}</span>
       </div>
-      <Stempel drehung={-8} verzoegerung={0.9}>angenommen</Stempel>
-      <p className="hand gross-hand">Danke, {daten.name.split(' ')[0] || 'Nachbar:in'}! Sonntag läutet's.</p>
+      <Stempel drehung={-8} verzoegerung={0.9}>{t('abriss.angenommen')}</Stempel>
+      <p className="hand gross-hand">{vorname ? t('abriss.danke', { name: vorname, tag }) : t('abriss.dankeOhneName', { tag })}</p>
       <dl className="abriss-daten">
-        <dt>Wann</dt><dd>{datumLang(sonntag)}, ab {daten.zeit} Uhr</dd>
-        <dt>Wohin</dt><dd>{daten.strasse} {daten.hausnummer}{daten.stock && `, ${daten.stock}`}</dd>
-        <dt>Was</dt>
-        <dd>
-          {Object.entries(korb).map(([id, m]) => `${m}× ${PRODUKT_NACH_ID[id]?.name}`).join(', ')}
-          {spende && ', +1 Sackerl spendiert'}
-        </dd>
-        <dt>Zahlen</dt><dd>{euro(gesamt)} · {daten.zahlung === 'karte' ? 'Karte an der Tür' : daten.zahlung === 'bar' ? 'bar an der Tür' : 'vorab überweisen'}</dd>
-        {daten.abo && (<><dt>Abo</dt><dd>jeden Sonntag wieder</dd></>)}
+        <dt>{t('abriss.wann')}</dt><dd>{t('abriss.wannWert', { tag: datumLang(liefertag, loc), uhr: daten.zeit })}</dd>
+        <dt>{t('abriss.wohin')}</dt><dd>{daten.strasse} {daten.hausnummer}{daten.stock && `/${daten.stock}`}, {daten.plz}</dd>
+        <dt>{t('abriss.was')}</dt>
+        <dd>{Object.entries(korb).map(([id, n]) => `${n}× ${nachId.get(id)?.name ?? id}`).join(', ')}</dd>
+        <dt>{t('abriss.zahlen')}</dt><dd>{t('abriss.zahlenWert', { betrag: euro(s.gesamt, loc), art: t(`wohin.${daten.zahlung}`) })}</dd>
+        {daten.abo && (<><dt>{t('abriss.abo')}</dt><dd>{t('abriss.aboWert', { tag })}</dd></>)}
       </dl>
       <ol className="abriss-ablauf">
-        <li><strong>Fr 20 Uhr</strong> Zettel zu, wir kaufen ein</li>
-        <li><strong>Sa</strong> Teig ruht über Nacht</li>
-        <li><strong>So 4 Uhr</strong> Ofen an</li>
-        <li><strong>So {daten.zeit}</strong> Radl läutet bei dir</li>
+        <li><strong>{datumKurz(schluss, loc)} {uhr(schluss, loc)}</strong> {t('abriss.ablaufSchluss')}</li>
+        <li><strong>{uhr(backbeginn(liefertag, e), loc)}</strong> {t('abriss.ablaufBackstube')}</li>
+        <li><strong>{daten.zeit}</strong> {t('abriss.ablaufLieferung')}</li>
       </ol>
+      {daten.email && <p className="abriss-mail">{t('abriss.bestaetigung', { email: daten.email })}</p>}
       <div className="abriss-aktionen">
-        <a className="knopf" href={kalender(sonntag, daten.zeit, nummer)} download="radlbaeckerin.ics">In den Kalender</a>
-        <button className="knopf leise" onClick={neu}>Neuen Zettel ausfüllen</button>
+        <a className="knopf" href={kalender(liefertag, daten.zeit, e.fensterMinuten, nummer, t('abriss.kalenderTitel', { name: b.name }))} download="semmelpost.ics">{t('abriss.kalender')}</a>
+        <button type="button" className="knopf leise" onClick={neu}>{t('abriss.neu')}</button>
       </div>
-      <Radl className="abriss-radl" fahrend />
-      <p className="kleingedruckt">Mockup – es wurde nichts bestellt und nichts verschickt.</p>
+      <Briefmarke className="abriss-marke" />
+      <p className="kleingedruckt">{demo ? t('rechnung.demo') : t('rechnung.bald')}</p>
     </m.section>
   )
 }

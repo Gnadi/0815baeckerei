@@ -1,22 +1,44 @@
 import { LazyMotion, MotionConfig } from 'motion/react'
-import { StrictMode } from 'react'
+import { StrictMode, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { I18nextProvider } from 'react-i18next'
+import { BrowserRouter } from 'react-router'
 import { registerSW } from 'virtual:pwa-register'
 import './fonts/schriften.css'
-import App from './App'
+import { browserSprache, erstelleI18n, merkeSprache } from './i18n'
+import { zielAus } from './lib/ziel'
 import './styles.css'
 
 registerSW({ immediate: true })
 
 const ladeFeatures = () => import('./motion-features').then((m) => m.default)
 
-// Das vorgerenderte HTML ist nur der schnelle erste Anblick; React rendert danach mit der echten Uhrzeit neu.
+const ziel = zielAus(window.location.hostname, window.location.pathname)
+const sprache = browserSprache()
+const i18n = erstelleI18n(sprache)
+merkeSprache(sprache)
+
+// Erst die passende Seite laden, dann rendern: so bleibt der vorgerenderte Inhalt bzw.
+// der leere Zettel aus index.html stehen, bis React übernimmt – ohne Lade-Flackern.
+let seite: ReactNode
+let basis = ''
+if (ziel.art === 'baeckerei') {
+  const { default: BaeckereiApp } = await import('./seiten/BaeckereiApp')
+  seite = <BaeckereiApp ziel={ziel} />
+  basis = ziel.basis
+} else {
+  const { default: Plattform } = await import('./seiten/Plattform')
+  seite = <Plattform />
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <LazyMotion features={ladeFeatures} strict>
-      <MotionConfig reducedMotion="user">
-        <App />
-      </MotionConfig>
-    </LazyMotion>
+    <I18nextProvider i18n={i18n}>
+      <LazyMotion features={ladeFeatures} strict>
+        <MotionConfig reducedMotion="user">
+          <BrowserRouter basename={basis || undefined}>{seite}</BrowserRouter>
+        </MotionConfig>
+      </LazyMotion>
+    </I18nextProvider>
   </StrictMode>,
 )

@@ -1,0 +1,334 @@
+import { AnimatePresence, m } from 'motion/react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
+import { Abriss } from '../components/Abriss'
+import { Ablauf } from '../components/Ablauf'
+import { AppHinweis, OfflineHinweis } from '../components/AppHinweis'
+import { Bestellliste } from '../components/Bestellliste'
+import { KrakelFilter } from '../components/Gebaeck'
+import { LiefertagReiter } from '../components/LiefertagReiter'
+import { Lieferung } from '../components/Lieferung'
+import { Briefmarke } from '../components/Marke'
+import { Plaetze } from '../components/Plaetze'
+import { Sprachwahl } from '../components/Sprachwahl'
+import { Stempel } from '../components/Stempel'
+import { Zahl } from '../components/Zahl'
+import { ZEITPUNKTE, Zeitmaschine } from '../components/Zeitmaschine'
+import type { Belegung } from '../demo/demoBaeckerei'
+import { useLocale } from '../i18n/useFormat'
+import { datumKurz, datumLang, euro, restzeit, uhr, wochentag, wochentagKurz } from '../lib/format'
+import { leereLieferdaten, liesGemerkt, merke, type Lieferdaten } from '../lib/lieferdaten'
+import { plattformUrl } from '../lib/ziel'
+import { backbeginn, bestellschluss, lieferzeit, naechsteLiefertage, tagesStand, type Phase } from '../shared/liefertage'
+import { bestellnummer, summen } from '../shared/preise'
+import type { BaeckereiSeite, Warenkorb } from '../shared/typen'
+
+function useJetzt(intervallMs = 30_000) {
+  const [jetzt, setJetzt] = useState(() => new Date())
+  useEffect(() => {
+    const t = setInterval(() => setJetzt(new Date()), intervallMs)
+    return () => clearInterval(t)
+  }, [intervallMs])
+  return jetzt
+}
+
+type Stand = { art: 'zettel' } | { art: 'abgegeben'; nummer: string; korb: Warenkorb; daten: Lieferdaten; liefertag: Date }
+
+interface Props {
+  b: BaeckereiSeite
+  /** Was für einen Liefertag schon vergeben ist. */
+  belegung: (liefertag: Date, jetzt: Date) => Belegung
+  /** Demo: Zeitmaschine zeigen, „wie letztes Mal“ vorbelegen. */
+  demo: boolean
+  letztesMalDemo?: Warenkorb
+}
+
+export function Zettel({ b, belegung, demo, letztesMalDemo }: Props) {
+  const { t } = useTranslation('shop')
+  const { t: tc } = useTranslation('common')
+  const loc = useLocale()
+  const e = b.einstellungen
+
+  const echt = useJetzt()
+  const [zeitId, setZeitId] = useState('jetzt')
+  const jetzt = (demo && ZEITPUNKTE.find((z) => z.id === zeitId)?.zeit(echt, e)) || echt
+
+  const tage = useMemo(() => naechsteLiefertage(jetzt, e), [jetzt, e])
+  const stand0 = tagesStand(jetzt, e)
+  const [tagIndex, setTagIndex] = useState(0)
+  const liefertag = tage[Math.min(tagIndex, tage.length - 1)] as Date | undefined
+  // Die Phase gilt für den ersten Reiter; spätere Liefertage sind einfach offen.
+  const phase: Phase = tagIndex === 0 && stand0 ? stand0.phase : 'offen'
+  const vorbestellt = tagIndex > 0
+
+  const gemerkt = useMemo(() => (demo ? null : liesGemerkt(b.slug)), [demo, b.slug])
+  const letztesMal = gemerkt?.korb ?? letztesMalDemo ?? null
+  const [korb, setKorb] = useState<Warenkorb>({})
+  const [daten, setDaten] = useState<Lieferdaten>(() => ({ ...leereLieferdaten(e), ...gemerkt?.daten }))
+  const [merken, setMerken] = useState(true)
+  const [stand, setStand] = useState<Stand>({ art: 'zettel' })
+  const [hinweis, setHinweis] = useState(false)
+
+  const setzeMenge = (id: string, menge: number) =>
+    setKorb((k) => {
+      const neu = { ...k }
+      if (menge <= 0) delete neu[id]
+      else neu[id] = menge
+      return neu
+    })
+  const setze = <K extends keyof Lieferdaten>(k: K, v: Lieferdaten[K]) => setDaten((d) => ({ ...d, [k]: v }))
+
+  const s = summen(korb, b.produkte, e)
+  const beleg = liefertag ? belegung(liefertag, jetzt) : { bestellungen: 0, stueck: {} }
+
+  const abgeben = (ev: FormEvent) => {
+    ev.preventDefault()
+    if (!liefertag) return
+    if (s.stueck === 0) {
+      setHinweis(true)
+      document.getElementById('was')?.scrollIntoView({ behavior: 'smooth' })
+      return
+    }
+    if (!demo) merke(b.slug, korb, merken ? daten : null)
+    setStand({ art: 'abgegeben', nummer: bestellnummer(), korb, daten, liefertag })
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const neu = () => {
+    setKorb({})
+    setDaten((d) => ({ ...d, abo: false, hinweis: '' }))
+    setStand({ art: 'zettel' })
+  }
+
+  const fuss = (
+    <footer className="fuss">
+      <p><strong>{b.name}</strong> · {b.ort}</p>
+      <p className="kleingedruckt">
+        <Trans t={t} i18nKey="fuss.plattform" components={{ a: <a href={typeof window === 'undefined' ? '/' : plattformUrl(window.location)} /> }} />
+      </p>
+      <Sprachwahl />
+      {demo && <Zeitmaschine aktiv={zeitId} waehle={(id) => { setZeitId(id); setTagIndex(0) }} />}
+    </footer>
+  )
+
+  if (!liefertag) {
+    return (
+      <>
+        <main className="tisch">
+          <section className="zettel zettel-leer">
+            <h1>{b.name}</h1>
+            <p className="unterzeile">{t('keineTage')}</p>
+          </section>
+        </main>
+        {fuss}
+      </>
+    )
+  }
+
+  const schluss = bestellschluss(liefertag, e)
+  const rest = restzeit(jetzt, schluss)
+  const restText = rest.tage > 0
+    ? t('rest.tage', { count: rest.tage, stunden: rest.stunden })
+    : rest.stunden > 0 ? t('rest.stunden', rest) : t('rest.minuten', rest)
+  const tagName = wochentag(liefertag, loc)
+
+  const notiz = (() => {
+    if (vorbestellt) return t('notiz.voraus', { tag: datumKurz(liefertag, loc) })
+    switch (phase) {
+      case 'offen': return b.gruss
+      case 'zu': return t('notiz.zu', { tag: datumKurz(liefertag, loc) })
+      case 'backstube': return t('notiz.backstube', { uhr: uhr(backbeginn(stand0!.liefertag, e), loc), prozent: Math.round(stand0!.fortschritt * 100) })
+      case 'unterwegs': return t('notiz.unterwegs')
+      case 'danke': return t('notiz.danke')
+    }
+  })()
+
+  const benutzteAllergene = [...new Set(b.produkte.flatMap((p) => p.allergene))].sort()
+  const { beginn, ende } = lieferzeit(liefertag, e)
+  const liefertageText = [...e.liefertage]
+    .sort((x, y) => ((x + 6) % 7) - ((y + 6) % 7))
+    .map((w) => { const d = new Date(2026, 10, 1 + w); return wochentagKurz(d, loc) })
+    .join(', ')
+
+  return (
+    <>
+      <KrakelFilter />
+      <OfflineHinweis />
+
+      <main className="tisch">
+        {stand.art === 'zettel' && tage.length > 1 && (
+          <LiefertagReiter tage={tage} gewaehlt={tagIndex} waehle={(i) => { setTagIndex(i); setHinweis(false) }} />
+        )}
+        <AnimatePresence mode="wait" initial={false}>
+          {stand.art === 'zettel' ? (
+            <m.form
+              key="zettel"
+              className="zettel"
+              onSubmit={abgeben}
+              initial={{ opacity: 0, y: 30, rotate: 0.6 }}
+              animate={{ opacity: 1, y: 0, rotate: -0.4 }}
+              exit={{ opacity: 0, y: 260, rotate: 8, scaleY: 0.4, transition: { duration: 0.6, ease: [0.5, 0, 0.8, 0.4] } }}
+              transition={{ type: 'spring', stiffness: 70, damping: 16 }}
+            >
+              <span className="klebestreifen links" aria-hidden />
+              <span className="klebestreifen rechts" aria-hidden />
+
+              <header className="zettel-kopf">
+                <div className="kopf-zeile">
+                  <div className="marke">
+                    <Briefmarke className="marke-zeichen" />
+                    <span>{b.name}</span>
+                  </div>
+                  <div className="ausgabe">
+                    <span>{t('kopf.zettel')}</span>
+                    <strong>{datumKurz(liefertag, loc)}</strong>
+                  </div>
+                </div>
+
+                <h1>{vorbestellt || phase === 'offen' ? t('titel.offen', { tag: tagName }) : t(`titel.${phase}`)}</h1>
+                <p className="unterzeile">
+                  <Trans t={t} i18nKey="unterzeile" values={{ name: b.name, tag: datumLang(liefertag, loc) }} components={{ b: <strong /> }} />
+                </p>
+
+                {!vorbestellt && phase !== 'offen' && phase !== 'danke' && stand0 && (
+                  <Stempel className="phasen-stempel" drehung={-7}>{t('stempelZu', { tag: datumKurz(stand0.liefertag, loc) })}</Stempel>
+                )}
+
+                <m.p key={`${phase}-${tagIndex}`} className="notiz hand" initial={{ opacity: 0, clipPath: 'inset(0 100% 0 0)' }} animate={{ opacity: 1, clipPath: 'inset(0 0% 0 0)' }} transition={{ duration: 1.2, ease: 'easeOut', delay: 0.3 }}>
+                  {notiz}
+                  <span className="unterschrift">– {b.unterschrift}</span>
+                </m.p>
+
+                {tagIndex === 0 && stand0 && <Ablauf stand={stand0} e={e} />}
+                <p className="schluss">
+                  <Trans t={t} i18nKey="schluss" values={{ wann: `${datumKurz(schluss, loc)}, ${uhr(schluss, loc)}` }} components={{ b: <strong /> }} />
+                  <span className="hand kuli"> {restText}</span>
+                </p>
+              </header>
+
+              <section id="was" className="abschnitt-zettel">
+                <div className="abschnitt-kopf">
+                  <h2><span className="nr">1</span> {t('was.titel')}</h2>
+                  {letztesMal && Object.keys(letztesMal).length > 0 && (
+                    <button type="button" className="letzte-woche" onClick={() => { setKorb(letztesMal); setHinweis(false) }}>
+                      <span className="hand">{t('was.letztesMal')}</span>
+                      <small>{Object.entries(letztesMal).map(([id, n]) => `${n}× ${b.produkte.find((p) => p.id === id)?.name ?? id}`).join(', ')}</small>
+                    </button>
+                  )}
+                </div>
+                <AnimatePresence>
+                  {hinweis && s.stueck === 0 && (
+                    <m.p className="hand kuli hinweis" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
+                      {t('was.leer')}
+                    </m.p>
+                  )}
+                </AnimatePresence>
+                <Bestellliste produkte={b.produkte} korb={korb} vergeben={beleg.stueck} setzeMenge={(id, n) => { setzeMenge(id, n); setHinweis(false) }} />
+              </section>
+
+              <section className="abschnitt-zettel">
+                <div className="abschnitt-kopf">
+                  <h2>{t('plaetze.titel')}</h2>
+                  <p className="randnotiz hand">{t('plaetze.randnotiz')}</p>
+                </div>
+                <Plaetze kapazitaet={e.kapazitaet} vergeben={beleg.bestellungen} eigenes={s.stueck > 0} />
+              </section>
+
+              <section className="abschnitt-zettel">
+                <div className="abschnitt-kopf">
+                  <h2><span className="nr">2</span> {t('wohin.titel')}</h2>
+                </div>
+                <Lieferung d={daten} setze={setze} e={e} wochentag={tagName} merken={merken} setzeMerken={setMerken} />
+              </section>
+
+              <section className="abschnitt-zettel rechnung">
+                <dl>
+                  <dt>{t('rechnung.gebaeck')}</dt><dd><Zahl wert={s.zwischensumme} /></dd>
+                  <dt>{t('rechnung.zustellung')} {s.stueck > 0 && e.gratisAb !== null && s.zwischensumme < e.gratisAb && <em>{t('rechnung.gratisAb', { betrag: euro(e.gratisAb, loc) })}</em>}</dt>
+                  <dd>{s.stueck > 0 && s.lieferung === 0 ? t('rechnung.gratis') : <Zahl wert={s.lieferung} />}</dd>
+                  <dt className="gesamt">{t('rechnung.gesamt')}</dt><dd className="gesamt hand kuli"><Zahl wert={s.gesamt} /></dd>
+                </dl>
+                <m.button type="submit" className="abgeben" whileTap={{ scale: 0.97 }}>
+                  {t('rechnung.abgeben')}
+                  <small>{t('rechnung.fuer', { tag: datumKurz(liefertag, loc) })}</small>
+                </m.button>
+                <p className="kleingedruckt">{demo ? t('rechnung.demo') : t('rechnung.bald')}</p>
+              </section>
+              <div className="perforation" aria-hidden />
+            </m.form>
+          ) : (
+            <Abriss key="abriss" b={b} nummer={stand.nummer} korb={stand.korb} daten={stand.daten} liefertag={stand.liefertag} demo={demo} neu={neu} />
+          )}
+        </AnimatePresence>
+
+        <div className="beiblaetter">
+          <AppHinweis />
+          <section className="blatt gebiet">
+            <h2>{t('gebiet.titel')}</h2>
+            <dl className="gebiet-daten">
+              {e.liefergebiet.plz.length > 0 && (<><dt>{t('gebiet.plz')}</dt><dd>{e.liefergebiet.plz.join(', ')}</dd></>)}
+              {e.liefergebiet.strassen.length > 0 && (<><dt>{t('gebiet.strassen')}</dt><dd>{e.liefergebiet.strassen.join(', ')}</dd></>)}
+              <dt>{t('gebiet.zeiten')}</dt>
+              <dd>{t('gebiet.zeitenWert', { tage: liefertageText, von: uhr(beginn, loc), bis: uhr(ende, loc) })}</dd>
+            </dl>
+          </section>
+
+          {b.ueberUns && (
+            <section className="blatt wer">
+              <Briefmarke className="wer-marke" />
+              <div>
+                <h2>{t('wer.titel')}</h2>
+                <p>{b.ueberUns}</p>
+                <p className="hand kuli">– {b.unterschrift}</p>
+              </div>
+            </section>
+          )}
+
+          <section className="blatt fragen">
+            <h2>{t('fragen.titel')}</h2>
+            <details>
+              <summary>{t('fragen.nichtDa')}</summary>
+              <p>{t('fragen.nichtDaAntwort')}</p>
+            </details>
+            {benutzteAllergene.length > 0 && (
+              <details>
+                <summary>{t('fragen.allergene')}</summary>
+                <p>{t('fragen.allergeneAntwort')}</p>
+                <ul className="allergen-liste">
+                  {benutzteAllergene.map((a) => <li key={a}><strong>{a}</strong> {tc(`allergene.${a}`)}</li>)}
+                </ul>
+              </details>
+            )}
+            <details>
+              <summary>{t('fragen.abo')}</summary>
+              <p>{t('fragen.aboAntwort')}</p>
+            </details>
+            <details>
+              <summary>{t('fragen.zahlen')}</summary>
+              <p>{e.kartenzahlung ? t('fragen.zahlenKarte') : t('fragen.zahlenBar')}</p>
+            </details>
+          </section>
+        </div>
+      </main>
+
+      {fuss}
+
+      <AnimatePresence>
+        {stand.art === 'zettel' && s.stueck > 0 && (
+          <m.a
+            href="#abgeben-ziel"
+            className="leiste"
+            onClick={(ev) => { ev.preventDefault(); document.querySelector('.rechnung')?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }}
+            initial={{ y: 100 }}
+            animate={{ y: 0 }}
+            exit={{ y: 100 }}
+            transition={{ type: 'spring', stiffness: 300, damping: 28 }}
+          >
+            <span>{t('leiste.stueck', { count: s.stueck })} · <Zahl wert={s.gesamt} /></span>
+            <strong>{t('leiste.weiter')}</strong>
+          </m.a>
+        )}
+      </AnimatePresence>
+    </>
+  )
+}

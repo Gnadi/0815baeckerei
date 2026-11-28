@@ -1,0 +1,29 @@
+{
+  "seitentitel": "Semmelpost · Frühstück vom Bäcker an die Haustür",
+  "beschreibung": "Die kostenlose Bestellseite für Bäckereien mit Hauszustellung: eigene Adresse, Bestellschluss am Vorabend, bezahlt wird an der Tür.",
+  "titel": "Frühstück vom Bäcker, direkt an die Haustür.",
+  "unterzeile": "Semmelpost ist die Bestellseite für Bäckereien, die frühmorgens zustellen. Eure Kundschaft bestellt bis zum Vorabend unter eurer eigenen Adresse – ohne Konto, bezahlt wird an der Tür.",
+  "adresse": "deine-baeckerei",
+  "demo": "Demo-Bäckerei ansehen",
+  "anlegen": "Bäckerei anlegen",
+  "bald": "bald",
+  "kostenlos": "kostenlos",
+  "schritte": {
+    "titel": "So funktioniert's",
+    "eins": "Bäckerei anlegen und eine Adresse wählen – zum Beispiel <b>kornblume.semmelpost.at</b>.",
+    "zwei": "Sortiment, Preise, Liefertage, Bestellschluss und Liefergebiet eintragen.",
+    "drei": "Die Kundschaft füllt den Zettel aus. Ihr bekommt Back-, Pack- und Tourliste für jeden Liefertag."
+  },
+  "kunden": {
+    "titel": "Für eure Kundschaft",
+    "kontoLos": "Kein Konto, kein Passwort: Zettel ausfüllen, abgeben, fertig.",
+    "abo": "Regelmäßig liefern lassen und pausieren – über einen Link in der Bestätigung.",
+    "zahlen": "Bezahlt wird an der Tür, bar oder mit Karte, wenn ihr ein Terminal dabeihabt.",
+    "app": "Lässt sich als App aufs Handy legen."
+  },
+  "gratis": {
+    "titel": "Was kostet das?",
+    "text": "Nichts. Keine Grundgebühr, keine Provision pro Bestellung. Das Geld geht an der Tür direkt an euch."
+  },
+  "fuss": "Semmelpost · Frühstück vom Bäcker an die Haustür"
+}

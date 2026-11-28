@@ -1,70 +1,89 @@
 import { AnimatePresence, m } from 'motion/react'
-import { STRASSEN, ZEITFENSTER } from '../data/produkte'
+import { useTranslation } from 'react-i18next'
+import { imGebiet, type Lieferdaten } from '../lib/lieferdaten'
+import type { Einstellungen, Zahlart } from '../shared/typen'
 import { Haken, Kreis } from './Kreis'
 
-export interface Lieferdaten {
-  name: string
-  strasse: string
-  hausnummer: string
-  stock: string
-  hinweis: string
-  zeit: string
-  zahlung: 'karte' | 'bar' | 'vorab'
-  abo: boolean
+interface Props {
+  d: Lieferdaten
+  setze: <K extends keyof Lieferdaten>(k: K, v: Lieferdaten[K]) => void
+  e: Einstellungen
+  /** „Samstag“ – der Wochentag des gewählten Liefertags, fürs Abo. */
+  wochentag: string
+  merken: boolean
+  setzeMerken: (an: boolean) => void
 }
 
-export const LEERE_LIEFERDATEN: Lieferdaten = { name: '', strasse: '', hausnummer: '', stock: '', hinweis: '', zeit: '8:00', zahlung: 'karte', abo: false }
-
-const ZAHLUNG: [Lieferdaten['zahlung'], string][] = [['karte', 'Karte an der Tür'], ['bar', 'bar an der Tür'], ['vorab', 'vorab überweisen']]
-
-/** Liegt die eingegebene Straße auf unserer Sonntagsrunde? (nur ein Hinweis, keine Sperre) */
-export function aufDerRunde(strasse: string): boolean {
-  const s = strasse.trim().toLowerCase().replace(/str\.?(?=\s|$)/, 'straße')
-  return STRASSEN.some((r) => s.startsWith(r.toLowerCase()))
-}
-
-export function Lieferung({ d, setze }: { d: Lieferdaten; setze: <K extends keyof Lieferdaten>(k: K, v: Lieferdaten[K]) => void }) {
+export function Lieferung({ d, setze, e, wochentag, merken, setzeMerken }: Props) {
+  const { t } = useTranslation('shop')
+  const gebiet = e.liefergebiet
+  const zahlarten: Zahlart[] = e.kartenzahlung ? ['bar', 'karte'] : ['bar']
+  const ausserhalb = d.strasse.trim().length > 3 && !imGebiet(d, gebiet)
   return (
     <div className="lieferung">
-      <div className="feld-reihe">
-        <label className="feld breit">
-          <span>Name an der Klingel</span>
-          <input required autoComplete="name" value={d.name} onChange={(e) => setze('name', e.target.value)} />
+      <div className="feld-reihe zweispaltig">
+        <label className="feld">
+          <span>{t('wohin.name')}</span>
+          <input required autoComplete="name" value={d.name} onChange={(ev) => setze('name', ev.target.value)} />
+        </label>
+        <label className="feld">
+          <span>{t('wohin.email')}</span>
+          <input required type="email" autoComplete="email" inputMode="email" value={d.email} onChange={(ev) => setze('email', ev.target.value)} />
+          <small className="feld-hilfe">{t('wohin.emailHilfe')}</small>
         </label>
       </div>
       <div className="feld-reihe adresse">
         <label className="feld">
-          <span>Straße</span>
-          <input required autoComplete="address-line1" list="runde-strassen" value={d.strasse} onChange={(e) => setze('strasse', e.target.value)} placeholder="z. B. Kirchengasse" />
-          <datalist id="runde-strassen">
-            {STRASSEN.map((s) => <option key={s} value={s} />)}
-          </datalist>
+          <span>{t('wohin.strasse')}</span>
+          <input required autoComplete="address-line1" list={gebiet.strassen.length ? 'gebiet-strassen' : undefined} value={d.strasse} onChange={(ev) => setze('strasse', ev.target.value)} placeholder={t('wohin.strasseBeispiel')} />
+          {gebiet.strassen.length > 0 && (
+            <datalist id="gebiet-strassen">
+              {gebiet.strassen.map((s) => <option key={s} value={s} />)}
+            </datalist>
+          )}
         </label>
         <label className="feld klein">
-          <span>Nr.</span>
-          <input required value={d.hausnummer} onChange={(e) => setze('hausnummer', e.target.value)} autoComplete="off" />
+          <span>{t('wohin.nr')}</span>
+          <input required value={d.hausnummer} onChange={(ev) => setze('hausnummer', ev.target.value)} autoComplete="off" />
         </label>
         <label className="feld klein">
-          <span>Stock/Tür</span>
-          <input value={d.stock} onChange={(e) => setze('stock', e.target.value)} placeholder="2/7" autoComplete="off" />
+          <span>{t('wohin.stock')}</span>
+          <input value={d.stock} onChange={(ev) => setze('stock', ev.target.value)} placeholder="2/7" autoComplete="off" />
+        </label>
+      </div>
+      <div className="feld-reihe zweispaltig">
+        <label className="feld">
+          <span>{t('wohin.plz')}</span>
+          {gebiet.plz.length > 0 ? (
+            <select required value={d.plz} onChange={(ev) => setze('plz', ev.target.value)} autoComplete="postal-code">
+              <option value="" disabled>{t('wohin.plzWaehlen')}</option>
+              {gebiet.plz.map((p) => <option key={p} value={p}>{p}</option>)}
+            </select>
+          ) : (
+            <input required inputMode="numeric" autoComplete="postal-code" value={d.plz} onChange={(ev) => setze('plz', ev.target.value)} />
+          )}
+        </label>
+        <label className="feld">
+          <span>{t('wohin.telefon')} <em>{t('wohin.optional')}</em></span>
+          <input type="tel" autoComplete="tel" value={d.telefon} onChange={(ev) => setze('telefon', ev.target.value)} />
         </label>
       </div>
       <AnimatePresence>
-        {d.strasse.trim().length > 3 && !aufDerRunde(d.strasse) && (
+        {ausserhalb && (
           <m.p className="hand kuli runde-hinweis" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
-            Die liegt nicht auf unserer Runde – bestell trotzdem, wir melden uns, ob wir's schaffen.
+            {t('wohin.ausserhalb')}
           </m.p>
         )}
       </AnimatePresence>
-      <label className="feld breit">
-        <span>Notiz fürs Radl <em>(optional)</em></span>
-        <input value={d.hinweis} onChange={(e) => setze('hinweis', e.target.value)} placeholder="z. B. Sackerl an die Tür, Hund bellt nur" />
+      <label className="feld">
+        <span>{t('wohin.hinweis')} <em>{t('wohin.optional')}</em></span>
+        <input value={d.hinweis} onChange={(ev) => setze('hinweis', ev.target.value)} placeholder={t('wohin.hinweisBeispiel')} />
       </label>
 
       <fieldset className="kreis-gruppe">
-        <legend>Wann soll's läuten? <em>(ab … für eine halbe Stunde)</em></legend>
+        <legend>{t('wohin.zeit')} <em>{t('wohin.zeitHilfe', { minuten: e.fensterMinuten })}</em></legend>
         <div className="kreis-optionen">
-          {ZEITFENSTER.map((z) => (
+          {e.zeitfenster.map((z) => (
             <label key={z} className="kreis-option zeit">
               <input type="radio" name="zeit" checked={d.zeit === z} onChange={() => setze('zeit', z)} />
               <span>{z}</span>
@@ -75,22 +94,27 @@ export function Lieferung({ d, setze }: { d: Lieferdaten; setze: <K extends keyo
       </fieldset>
 
       <fieldset className="kreis-gruppe">
-        <legend>Bezahlen</legend>
+        <legend>{t('wohin.zahlen')}</legend>
         <div className="kreis-optionen">
-          {ZAHLUNG.map(([wert, text]) => (
-            <label key={wert} className="kreis-option">
-              <input type="radio" name="zahlung" checked={d.zahlung === wert} onChange={() => setze('zahlung', wert)} />
-              <span>{text}</span>
-              <Kreis an={d.zahlung === wert} />
+          {zahlarten.map((art) => (
+            <label key={art} className="kreis-option">
+              <input type="radio" name="zahlung" checked={d.zahlung === art} onChange={() => setze('zahlung', art)} />
+              <span>{t(`wohin.${art}`)}</span>
+              <Kreis an={d.zahlung === art} />
             </label>
           ))}
         </div>
       </fieldset>
 
       <label className="ankreuzen">
-        <input type="checkbox" checked={d.abo} onChange={(e) => setze('abo', e.target.checked)} />
+        <input type="checkbox" checked={d.abo} onChange={(ev) => setze('abo', ev.target.checked)} />
         <Haken an={d.abo} />
-        <span>Jeden Sonntag wieder so – bis ich's abbestelle. <em>Pausieren geht immer bis Freitag.</em></span>
+        <span>{t('wohin.abo', { tag: wochentag })} <em>{t('wohin.aboHilfe')}</em></span>
+      </label>
+      <label className="ankreuzen">
+        <input type="checkbox" checked={merken} onChange={(ev) => setzeMerken(ev.target.checked)} />
+        <Haken an={merken} />
+        <span>{t('wohin.merken')}</span>
       </label>
     </div>
   )

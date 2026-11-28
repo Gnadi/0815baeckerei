@@ -5,3 +5,7 @@ dev-dist
 .DS_Store
 *.tsbuildinfo
 dist-ssr
+firestore-debug.log
+firebase-debug.log
+ui-debug.log
+.env

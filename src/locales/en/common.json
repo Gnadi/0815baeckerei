@@ -1,0 +1,31 @@
+{
+  "marke": "Semmelpost",
+  "sprache": {
+    "label": "Language",
+    "de": "Deutsch",
+    "en": "English"
+  },
+  "allergene": {
+    "A": "Gluten",
+    "B": "Crustaceans",
+    "C": "Egg",
+    "D": "Fish",
+    "E": "Peanuts",
+    "F": "Soy",
+    "G": "Milk",
+    "H": "Tree nuts",
+    "L": "Celery",
+    "M": "Mustard",
+    "N": "Sesame",
+    "O": "Sulphites",
+    "P": "Lupin",
+    "R": "Molluscs"
+  },
+  "app": {
+    "titel": "Keep the order slip on your phone",
+    "text": "Add it to your home screen: order with two taps – it even opens offline.",
+    "installieren": "Install as app",
+    "ios": "On iPhone: tap “Share”, then “Add to Home Screen”."
+  },
+  "offline": "Offline – you can still fill it in and hand it in once you're back online."
+}

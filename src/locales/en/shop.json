@@ -1,0 +1,172 @@
+{
+  "laden": "Fetching the order slip …",
+  "fehlt": {
+    "titel": "There's no bakery here.",
+    "text": "No bakery is registered at this address. Maybe the name is misspelled?",
+    "zurueck": "Go to Semmelpost"
+  },
+  "fehler": {
+    "titel": "The order slip can't be fetched right now.",
+    "text": "Please try again in a moment.",
+    "nochmal": "Try again"
+  },
+  "keineTage": "No delivery days are set up right now. Check back soon!",
+  "kopf": {
+    "zettel": "Breakfast slip",
+    "fuer": "for"
+  },
+  "titel": {
+    "offen": "At your door on {{tag}} morning.",
+    "zu": "The dough is resting.",
+    "backstube": "The ovens are on.",
+    "unterwegs": "Breakfast is on its way.",
+    "danke": "Enjoy your breakfast!"
+  },
+  "unterzeile": "Fresh bakes from {{name}}, at your front door early in the morning. This slip is for <b>{{tag}}</b>.",
+  "stempelZu": "Slip for {{tag}} is closed",
+  "notiz": {
+    "voraus": "Planning ahead for {{tag}}? Lovely!",
+    "zu": "The slip is closed and we're getting everything ready. Order now and you'll be in on {{tag}}.",
+    "backstube": "The oven has been on since {{uhr}}, {{prozent}} % is baked.",
+    "unterwegs": "We're out delivering – your bag will be at your door soon.",
+    "danke": "All delivered. Enjoy! The next slip is already open."
+  },
+  "ablauf": {
+    "label": "Timeline up to delivery",
+    "offen": "Order",
+    "zu": "Dough rests",
+    "backstube": "Baking",
+    "unterwegs": "Delivery",
+    "danke": "Enjoy",
+    "bis": "until {{wann}}",
+    "ab": "from {{uhr}}",
+    "danach": "afterwards",
+    "hier": "you are here"
+  },
+  "schluss": "Hand in by <b>{{wann}}</b>",
+  "rest": {
+    "tage_one": "{{count}} day {{stunden}} h left",
+    "tage_other": "{{count}} days {{stunden}} h left",
+    "stunden": "{{stunden}} h {{minuten}} min left",
+    "minuten": "{{minuten}} min left"
+  },
+  "reiter": "Which day are you ordering for?",
+  "was": {
+    "titel": "What would you like?",
+    "letztesMal": "↻ same as last time",
+    "leer": "Pick something first – then you can hand in the slip."
+  },
+  "liste": {
+    "aus": "sold out",
+    "nurNoch": "only {{n}} left",
+    "noch": "{{n}} left",
+    "stempel": "gone!",
+    "anzahl": "Number of {{name}}",
+    "weniger": "One {{name}} less",
+    "mehr": "One {{name}} more",
+    "allergene": "Allergens: {{liste}}"
+  },
+  "plaetze": {
+    "titel": "Room in the bakery",
+    "randnotiz": "when it's full, it's full",
+    "frei": "<b>{{frei}}</b> of {{gesamt}} bags still free",
+    "deins": " – one of them is yours!",
+    "aria": "{{vergeben}} of {{gesamt}} bags taken"
+  },
+  "wohin": {
+    "titel": "Where & when?",
+    "name": "Name at the door",
+    "email": "Email",
+    "emailHilfe": "for the confirmation and the link to make changes",
+    "telefon": "Phone",
+    "optional": "(optional)",
+    "strasse": "Street",
+    "strasseBeispiel": "e.g. Main Street",
+    "nr": "No.",
+    "stock": "Flat",
+    "plz": "Postcode",
+    "plzWaehlen": "please choose",
+    "ausserhalb": "That's outside our delivery area – order anyway and we'll let you know if we can make it.",
+    "hinweis": "Note for delivery",
+    "hinweisBeispiel": "e.g. hang the bag on the door, 2nd staircase",
+    "zeit": "When should it arrive?",
+    "zeitHilfe": "(from … for {{minuten}} minutes)",
+    "zahlen": "Pay at the door",
+    "bar": "cash",
+    "karte": "by card",
+    "abo": "The same every {{tag}} – until I cancel.",
+    "aboHilfe": "Pause or cancel with the link in your confirmation, no account needed.",
+    "merken": "Remember my address on this device"
+  },
+  "rechnung": {
+    "gebaeck": "Bakes",
+    "zustellung": "Delivery",
+    "gratisAb": "(free from {{betrag}})",
+    "gratis": "free",
+    "gesamt": "Total",
+    "abgeben": "Hand in slip",
+    "fuer": "for {{tag}}",
+    "demo": "Demo – nothing is ordered and nothing is sent.",
+    "bald": "Preview – orders are not sent yet."
+  },
+  "leiste": {
+    "stueck_one": "{{count}} item",
+    "stueck_other": "{{count}} items",
+    "weiter": "hand in ↓"
+  },
+  "abriss": {
+    "label": "Your stub",
+    "angenommen": "received",
+    "danke": "Thanks, {{name}}! Your breakfast arrives on {{tag}} morning.",
+    "dankeOhneName": "Thanks! Your breakfast arrives on {{tag}} morning.",
+    "wann": "When",
+    "wannWert": "{{tag}}, from {{uhr}}",
+    "wohin": "Where",
+    "was": "What",
+    "zahlen": "Payment",
+    "zahlenWert": "{{betrag}} · {{art}} at the door",
+    "abo": "Repeat",
+    "aboWert": "every {{tag}}",
+    "bestaetigung": "The confirmation with the link to make changes goes to {{email}}.",
+    "ablaufSchluss": "Order deadline",
+    "ablaufBackstube": "Baking starts",
+    "ablaufLieferung": "Your bag arrives",
+    "kalender": "Add to calendar",
+    "kalenderTitel": "Breakfast from {{name}}",
+    "neu": "Fill in a new slip"
+  },
+  "gebiet": {
+    "titel": "Where we deliver",
+    "plz": "Postcodes",
+    "strassen": "Streets",
+    "zeiten": "Delivery days",
+    "zeitenWert": "{{tage}}, {{von}}–{{bis}}"
+  },
+  "wer": {
+    "titel": "Who bakes here?"
+  },
+  "fragen": {
+    "titel": "Questions in the margin",
+    "nichtDa": "What if I'm not home?",
+    "nichtDaAntwort": "Then the bag hangs on your door. Just say so in the delivery note.",
+    "allergene": "Allergens?",
+    "allergeneAntwort": "The letters next to each item stand for:",
+    "abo": "Can I pause my repeat order?",
+    "aboAntwort": "Any time until the order deadline – with the link in your confirmation. You don't need an account.",
+    "zahlen": "How do I pay?",
+    "zahlenBar": "You pay at the door, in cash.",
+    "zahlenKarte": "You pay at the door, in cash or by card."
+  },
+  "fuss": {
+    "plattform": "Order page by <a>Semmelpost</a>"
+  },
+  "zeitmaschine": {
+    "label": "Demo · show the timeline:",
+    "jetzt": "Now",
+    "vorher": "Day before, noon",
+    "zu": "After deadline",
+    "backstube": "Baking",
+    "unterwegs": "Delivery",
+    "danach": "Afterwards"
+  }
+}

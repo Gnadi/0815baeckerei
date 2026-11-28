@@ -1,0 +1,18 @@
+import { describe, expect, it } from 'vitest'
+import { RESSOURCEN } from '.'
+
+// Jeder Text muss in jeder Sprache da sein. Pluralformen (_one/_other) zählen als ein Schlüssel.
+function schluessel(o: unknown, pfad = ''): string[] {
+  if (typeof o !== 'object' || o === null) return [pfad.replace(/_(one|other)$/, '')]
+  return Object.entries(o).flatMap(([k, v]) => schluessel(v, pfad ? `${pfad}.${k}` : k))
+}
+
+describe('Übersetzungen', () => {
+  for (const ns of Object.keys(RESSOURCEN.de) as (keyof typeof RESSOURCEN.de)[]) {
+    it(`${ns}: Deutsch und Englisch haben dieselben Schlüssel`, () => {
+      const de = [...new Set(schluessel(RESSOURCEN.de[ns]))].sort()
+      const en = [...new Set(schluessel(RESSOURCEN.en[ns]))].sort()
+      expect(en).toEqual(de)
+    })
+  }
+})
