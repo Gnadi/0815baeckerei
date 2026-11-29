@@ -318,7 +318,9 @@ html[data-ziel] .vorab-zettel { display: block; max-width: 728px; height: 85vh; 
 .pruefer-stand > * + * { margin-top: 10px; }
 .pruefer-vorschlaege { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 @media (max-width: 480px) { .pruefer-zeile { flex-direction: column; } }
-.landing-aktionen { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+.landing-aktionen { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 26px; }
+.mit-symbol { display: inline-flex; align-items: center; gap: 8px; }
+.mit-symbol svg { flex: none; }
 .knopf.gesperrt { opacity: .55; cursor: default; gap: 6px; }
 .knopf small { font-weight: 400; }
 .landing-gebaeck { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
