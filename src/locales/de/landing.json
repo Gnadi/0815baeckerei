@@ -41,5 +41,13 @@
     "fehler": "Das hat nicht geklappt. Seid ihr online? Bitte nochmal versuchen."
   },
   "impressum": "Impressum",
-  "datenschutz": "Datenschutz"
+  "datenschutz": "Datenschutz",
+  "offen": {
+    "titel": "Offen für alle",
+    "quelle": "Semmelpost ist Open Source: Der ganze Quellcode ist öffentlich, unter der MIT-Lizenz.",
+    "aendern": "Fehlt euch etwas? Änderungen und Wünsche sind jederzeit möglich – ihr könnt mitreden oder selbst mitbauen.",
+    "selbst": "Ihr wollt es lieber selbst betreiben? Nur zu – die Software darf jede:r auf eigenen Servern laufen lassen.",
+    "immer": "Die Software bleibt kostenlos und bleibt öffentlich. Versprochen.",
+    "link": "Quellcode auf GitHub ansehen"
+  }
 }

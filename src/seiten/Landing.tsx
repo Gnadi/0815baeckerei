@@ -6,6 +6,9 @@ import { Sprachwahl } from '../components/Sprachwahl'
 import { Stempel } from '../components/Stempel'
 import { AdressPruefer } from './AdressPruefer'
 
+/** Wo der Quellcode liegt – öffentlich, unter MIT-Lizenz. */
+const QUELLCODE = 'https://github.com/Gnadi/0815baeckerei'
+
 // Wird beim Build vorgerendert (src/entry-server.tsx): beim Rendern kein window, document oder Speicher.
 export default function Landing() {
   const { t, i18n } = useTranslation('landing')
@@ -62,6 +65,17 @@ export default function Landing() {
           <section className="blatt">
             <h2>{t('gratis.titel')}</h2>
             <p>{t('gratis.text')}</p>
+          </section>
+
+          <section className="blatt">
+            <h2>{t('offen.titel')}</h2>
+            <ul className="haekchen-liste">
+              <li>{t('offen.quelle')}</li>
+              <li>{t('offen.aendern')}</li>
+              <li>{t('offen.selbst')}</li>
+              <li>{t('offen.immer')}</li>
+            </ul>
+            <p><a href={QUELLCODE} rel="noopener">{t('offen.link')}</a></p>
           </section>
         </div>
       </main>
