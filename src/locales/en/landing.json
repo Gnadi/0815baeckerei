@@ -41,5 +41,13 @@
     "fehler": "That didn't work. Are you online? Please try again."
   },
   "impressum": "Legal notice",
-  "datenschutz": "Privacy"
+  "datenschutz": "Privacy",
+  "offen": {
+    "titel": "Open to everyone",
+    "quelle": "Semmelpost is open source: all of the source code is public, under the MIT licence.",
+    "aendern": "Missing something? Changes and requests are welcome at any time – have your say or build along.",
+    "selbst": "Prefer to run it yourselves? Go ahead – anyone may run the software on their own servers.",
+    "immer": "The software stays free and stays public. Promise.",
+    "link": "View the source code on GitHub"
+  }
 }
