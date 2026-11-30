@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocale } from '../i18n/useFormat'
 import { Fehler } from '../konto/Fehler'
-import { ladeAbos, type VerwaltetesAbo } from '../services/abos'
+import { aboVerwalten, ladeAbos, type VerwaltetesAbo } from '../services/abos'
+import type { AboAktion } from '../shared/abo'
 import { fehlerCode } from '../services/konto'
 import type { VerwalteteBaeckerei } from '../services/pruefeBaeckerei'
 import { datumKurz, wochentag } from '../shared/format'
-import { ausSchluessel } from '../shared/zeit'
+import { ausSchluessel, tagSchluessel, wandzeit } from '../shared/zeit'
 
 const WOCHE = [1, 2, 3, 4, 5, 6, 0]
 const tagMit = (w: number) => new Date(2026, 10, 1 + w)
@@ -22,16 +23,64 @@ export function aboSummen(abos: VerwaltetesAbo[]): { name: string; menge: number
 }
 
 /**
- * Die Abos der Bäckerei zum Planen. Verwalten kann sie nur die Kundschaft (über ihren Link);
- * eine Bestellung aus einem Abo storniert die Bäckerei wie jede andere unter „Bestellungen“.
+ * Pausieren, fortsetzen und kündigen – für Kundschaft, die anruft. Wer eine E-Mail hat, kann
+ * das auch selbst über den Link und bekommt Bescheid, wenn die Bäckerei etwas ändert.
+ */
+function AboAktionen({ a, fertig }: { a: VerwaltetesAbo; fertig: (fehler: string | null) => void }) {
+  const { t } = useTranslation('verwaltung')
+  const heute = tagSchluessel(wandzeit(new Date()))
+  const [bis, setBis] = useState('')
+  const [laeuft, setLaeuft] = useState(false)
+
+  const los = async (aktion: AboAktion) => {
+    if (aktion.art === 'kuendigen' && !window.confirm(t('abos.kuendigenFrage', { name: a.name }))) return
+    setLaeuft(true)
+    try {
+      await aboVerwalten(a.id, aktion)
+      fertig(null)
+    } catch (f) {
+      fertig(fehlerCode(f))
+    } finally {
+      setLaeuft(false)
+    }
+  }
+
+  return (
+    <div className="knopf-reihe abo-aktionen">
+      {a.status === 'aktiv' ? (
+        <>
+          <label className="feld klein">
+            <span>{t('abos.pausierenBis')}</span>
+            <input type="date" min={heute} value={bis} onChange={(ev) => setBis(ev.target.value)} />
+          </label>
+          <button type="button" className="knopf klein leise" disabled={laeuft || !bis || bis < heute} onClick={() => los({ art: 'pausieren', bis })}>
+            {t('abos.pausieren')}
+          </button>
+        </>
+      ) : (
+        <button type="button" className="knopf klein leise" disabled={laeuft} onClick={() => los({ art: 'fortsetzen' })}>{t('abos.fortsetzen')}</button>
+      )}
+      <button type="button" className="link-knopf gefahr" disabled={laeuft} onClick={() => los({ art: 'kuendigen' })}>{t('abos.kuendigen')}</button>
+    </div>
+  )
+}
+
+/**
+ * Die Abos der Bäckerei zum Planen und Verwalten. Eine einzelne Bestellung aus einem Abo
+ * storniert die Bäckerei wie jede andere unter „Bestellungen“.
  */
 export function Abos({ b }: { b: VerwalteteBaeckerei }) {
   const { t } = useTranslation('verwaltung')
   const loc = useLocale()
   const [abos, setAbos] = useState<VerwaltetesAbo[] | null>(null)
   const [fehler, setFehler] = useState<string | null>(null)
+  const [stand, setStand] = useState(0)
 
-  useEffect(() => { ladeAbos(b.id).then(setAbos).catch((f) => { setFehler(fehlerCode(f)); setAbos([]) }) }, [b.id])
+  useEffect(() => { ladeAbos(b.id).then(setAbos).catch((f) => { setFehler(fehlerCode(f)); setAbos([]) }) }, [b.id, stand])
+  const nachAktion = (f: string | null) => {
+    setFehler(f)
+    if (!f) setStand((n) => n + 1)
+  }
 
   if (!abos) return <section className="verwaltung-abschnitt erster"><h2>{t('abos.titel')}</h2><p className="hand kuli">…</p></section>
 
@@ -55,14 +104,16 @@ export function Abos({ b }: { b: VerwalteteBaeckerei }) {
                 <li key={a.id} className={`bestell-karte ${a.status === 'aktiv' ? '' : 'status-storniert'}`}>
                   <div className="bestell-kopf">
                     <strong>{a.zeit}</strong> · {a.name}
+                    {!a.email && <span className="abzeichen">{t('abos.ohneEmail')}</span>}
                     {a.status === 'pausiert' && (
                       <span className="abzeichen">
                         {a.pausiertBis ? t('abos.pausiertBis', { bis: datumKurz(ausSchluessel(a.pausiertBis)!, loc) }) : t('abos.pausiert')}
                       </span>
                     )}
                   </div>
-                  <p>{a.adresse.strasse} {a.adresse.hausnummer}{a.adresse.stock && `/${a.adresse.stock}`}, {a.adresse.plz}</p>
+                  <p>{a.adresse.strasse} {a.adresse.hausnummer}{a.adresse.stock && `/${a.adresse.stock}`}, {a.adresse.plz}{a.telefon && ` · ${a.telefon}`}</p>
                   <p>{a.positionen.map((p) => `${p.menge}× ${p.name}`).join(', ')}</p>
+                  <AboAktionen a={a} fertig={nachAktion} />
                 </li>
               ))}
             </ol>

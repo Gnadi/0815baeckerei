@@ -127,6 +127,17 @@ describe('Abo ausführen', () => {
     expect((await db.doc(`abos/${abo.id}`).get()).data()?.letzterTag).toBe('2026-12-12')
   })
 
+  it('an einem Schließtag fällt das Abo mit E-Mail aus und läuft danach weiter', async () => {
+    const abo = await mitAbo()
+    await db.doc(`baeckereiSeiten/${baeckereiId}`).update({ einstellungen: { ...EINSTELLUNGEN, geschlossen: [{ von: '2026-12-04', bis: '2026-12-06' }] } })
+    expect(await fuehreAboAus(db, abo.id, am(DI_1))).toBe('geschlossen')
+    expect((await db.doc(`abos/${abo.id}`).get()).data()?.letzterTag).toBe('2026-12-05')
+    expect((await aboBestellungen(abo.id)).map((b) => b.liefertag)).toEqual(['2026-11-28'])
+    expect((await betreffe()).some((b) => b.startsWith('Diesmal ohne Lieferung'))).toBe(true)
+    expect(await fuehreAboAus(db, abo.id, am(DI_8))).toBe('angelegt')
+    expect((await aboBestellungen(abo.id)).map((b) => b.liefertag)).toEqual(['2026-11-28', '2026-12-12'])
+  })
+
   it('fuehreAbosAus geht alle laufenden Abos durch', async () => {
     await mitAbo()
     expect(await fuehreAbosAus(db, am(DI_1))).toMatchObject({ angelegt: 1 })

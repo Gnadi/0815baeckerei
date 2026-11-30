@@ -30,6 +30,12 @@ export interface Produkt {
   allergene: Allergen[]
 }
 
+/** Ganze Tage von `von` bis einschließlich `bis`, als "2026-12-24". */
+export interface Zeitraum {
+  von: string
+  bis: string
+}
+
 export interface Einstellungen {
   /** An diesen Wochentagen wird geliefert. */
   liefertage: Wochentag[]
@@ -52,6 +58,11 @@ export interface Einstellungen {
   liefergebiet: { plz: string[]; strassen: string[] }
   /** Wie viele kommende Liefertage man auf dem Zettel auswählen kann. */
   vorausTage: number
+  /**
+   * Feiertage und Urlaub: An diesen Tagen wird nicht geliefert, auch wenn der Wochentag passt.
+   * Abos fallen an solchen Tagen mit einer E-Mail aus.
+   */
+  geschlossen: Zeitraum[]
 }
 
 /**

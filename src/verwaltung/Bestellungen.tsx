@@ -8,13 +8,19 @@ import type { VerwalteteBaeckerei } from '../services/pruefeBaeckerei'
 import { backliste, nachTour, type VerwalteteBestellung } from '../services/pruefeBestellung'
 import { datumKurz, datumLang, euro } from '../shared/format'
 import type { BestellStatus } from '../shared/bestellung'
+import { istGeschlossen } from '../shared/liefertage'
 import { tagSchluessel, wandzeit } from '../shared/zeit'
+import { Eintragen } from './Eintragen'
 import { alsCsv, kartenAdresse, kartenLink, routenLinks } from '../lib/tour'
 
 type Ansicht = 'liste' | 'tour' | 'backliste' | 'packzettel'
 const STATUS: Exclude<BestellStatus, 'storniert'>[] = ['neu', 'gepackt', 'geliefert']
 
-/** Liefertage von gestern bis in zwei Wochen – gestern, falls noch etwas nachzutragen ist. */
+/**
+ * Liefertage von gestern bis in zwei Wochen – gestern, falls noch etwas nachzutragen ist.
+ * Geschlossene Tage bleiben in der Auswahl: Bestellungen von vor dem Eintragen der Schließzeit
+ * müssen sich finden und stornieren lassen.
+ */
 function tageZurAuswahl(liefertage: number[]): Date[] {
   const heute = wandzeit(new Date())
   heute.setHours(0, 0, 0, 0)
@@ -36,6 +42,8 @@ export function Bestellungen({ b }: { b: VerwalteteBaeckerei }) {
   const [ansicht, setAnsicht] = useState<Ansicht>('liste')
   const [liste, setListe] = useState<VerwalteteBestellung[] | null>(null)
   const [fehler, setFehler] = useState<string | null>(null)
+  const [eintragen, setEintragen] = useState(false)
+  const [eingetragen, setEingetragen] = useState(false)
 
   const laden = async (d: Date) => {
     setListe(null)
@@ -77,6 +85,16 @@ export function Bestellungen({ b }: { b: VerwalteteBaeckerei }) {
     URL.revokeObjectURL(url)
   }
 
+  const nachEintrag = (tagText: string) => {
+    setEintragen(false)
+    setEingetragen(true)
+    const d = tage.find((x) => tagSchluessel(x) === tagText)
+    if (!d) return
+    if (tag && tagSchluessel(tag) === tagText) laden(d)
+    else setTag(d)
+  }
+  const zu = (d: Date) => istGeschlossen(d, b.einstellungen)
+
   if (!tag) return <section className="verwaltung-abschnitt erster"><h2>{t('bestellungen.titel')}</h2><p>{t('bestellungen.keineTage')}</p></section>
 
   return (
@@ -87,10 +105,17 @@ export function Bestellungen({ b }: { b: VerwalteteBaeckerei }) {
           const aktiv = tagSchluessel(d) === tagSchluessel(tag)
           return (
             <button key={d.getTime()} type="button" className={aktiv ? 'aktiv' : ''} aria-pressed={aktiv} onClick={() => setTag(d)}>
-              {datumKurz(d, loc)}{tagSchluessel(d) === heute ? ` · ${t('bestellungen.heute')}` : ''}
+              {datumKurz(d, loc)}{tagSchluessel(d) === heute ? ` · ${t('bestellungen.heute')}` : ''}{zu(d) ? ` · ${t('bestellungen.geschlossen')}` : ''}
             </button>
           )
         })}
+      </div>
+
+      <div className="nicht-drucken eintragen-bereich">
+        {eintragen
+          ? <Eintragen b={b} fertig={nachEintrag} abbrechen={() => setEintragen(false)} />
+          : <button type="button" className="knopf klein leise" onClick={() => { setEintragen(true); setEingetragen(false) }}>{t('eintragen.oeffnen')}</button>}
+        {eingetragen && !eintragen && <p className="erfolg" role="status">{t('eintragen.erfolg')}</p>}
       </div>
 
       <h3 className="nur-drucken">{datumLang(tag, loc)}</h3>
@@ -121,6 +146,7 @@ export function Bestellungen({ b }: { b: VerwalteteBaeckerei }) {
               <div className="bestell-kopf">
                 <strong>{x.zeit}</strong> · {x.kunde.name} <span className="bestell-nr">{x.nummer}</span>
                 {x.ausserhalbGebiet && <span className="abzeichen">{t('bestellungen.ausserhalb')}</span>}
+                {x.eingetragen && <span className="abzeichen">{t('bestellungen.eingetragen')}</span>}
                 {x.status === 'storniert' && <span className="abzeichen">{t('bestellungen.status.storniert')}</span>}
               </div>
               <p>{x.adresse.strasse} {x.adresse.hausnummer}{x.adresse.stock && `/${x.adresse.stock}`}, {x.adresse.plz}{x.kunde.telefon && ` · ${x.kunde.telefon}`}</p>

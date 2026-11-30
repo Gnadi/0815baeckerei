@@ -36,9 +36,16 @@ Steht ausführlicher in der [README](../README.md) („Sicherheit und Missbrauch
 
 ## 2. Bald nach dem Start (sollte)
 
-- **Schließtage und Betriebsurlaub.** Heute kennt der Zettel nur Liefertage je Wochentag. Eine Liste geschlossener
-  Tage (Feiertage, Urlaub) in den Einstellungen; der Zettel überspringt sie, Abos fallen an diesen Tagen mit E-Mail
-  aus (wie heute bei vollem Tag). Österreichische Feiertage könnten vorgeschlagen werden.
+- ✅ **Schließtage und Betriebsurlaub.** Zeiträume unter „Lieferung“ (`einstellungen.geschlossen`), österreichische
+  Feiertage an Liefertagen werden vorgeschlagen (`src/shared/feiertage.ts`). Der Zettel überspringt sie und nennt sie
+  unter „Hierhin liefern wir“; Abos fallen an diesen Tagen mit E-Mail aus. Bestellungen, die es vorher schon gab,
+  storniert die Bäckerei selbst.
+- ✅ **Bestellungen für Telefon- und Ladenkundschaft** (Function `bestellungEintragen`, `functions/src/eintragen.ts`):
+  dieselben Grenzen wie auf dem Zettel, aber bis zum Backbeginn und ohne Pflicht-E-Mail. Ohne E-Mail geht keine Post
+  raus (`verschicke` in `functions/src/mail.ts`). Abos verwaltet die Bäckerei unter „Abos“ (Function `aboVerwalten`).
+- ✅ **Sortiment-Vorlage** (`src/shared/sortimentVorlage.ts`): Grundsortiment zum Ankreuzen, landet pausiert, weil
+  die Allergene am Rezept der Bäckerei hängen.
+- ✅ **Flyer und Aushang** mit QR-Code zum Zettel (Reiter „Flyer“, 4 × A6 oder A4, Drucken bzw. als PDF speichern).
 - **Hinweise in der Verwaltung** zu Allergenen und Belegpflicht (siehe oben), am besten in der Bereitschafts-Liste.
 - **Fehlerüberwachung:** Logs der Functions mit Alarm bei Fehlern (Cloud Logging, Error Reporting); im Browser
   ein einfacher Fehler-Endpunkt oder Sentry – dann aber in die CSP (`scripts/csp.mjs`) eintragen.
@@ -56,6 +63,10 @@ Steht ausführlicher in der [README](../README.md) („Sicherheit und Missbrauch
 | Die Drossel zählt je IP-Adresse; IPv6-Adressen wechseln leicht. Besser je /64-Präfix zählen. App Check ist der eigentliche Schutz. | klein | klein |
 
 ## 4. Produkt (Ideen)
+
+Aus der Marktanalyse (November 2026), als Nächstes sinnvoll: Abholung im Geschäft oder an Abholstellen,
+eine Monatsabrechnung für Stammkundschaft (offen: passt das Modell?), eine „Geliefert“-Meldung und eine
+Wochenübersicht mit Abo-Vorschau für die Backmenge.
 
 - Übersicht für die Bäckerei: Bestellungen und Umsatz je Woche, beliebteste Gebäcke.
 - „Wieder bestellen“ in der Bestätigungs-E-Mail (Link mit vorausgefülltem Zettel, ohne Konto).

@@ -74,7 +74,9 @@
     "falsche-email": "Diese Einladung gilt für eine andere E-Mail-Adresse.",
     "einladung-ungueltig": "Diese Einladung gilt nicht mehr.",
     "gleiche-adresse": "Das ist schon eure Adresse.",
-    "zu-oft": "Die Adresse wurde in den letzten zwölf Monaten schon dreimal geändert."
+    "zu-oft": "Die Adresse wurde in den letzten zwölf Monaten schon dreimal geändert.",
+    "nicht-gefunden": "Das gibt es nicht mehr. Bitte lad die Seite neu.",
+    "gekuendigt": "Dieses Abo ist schon gekündigt."
   },
   "einladung": {
     "titel": "Einladung ins Team",

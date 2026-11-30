@@ -9,7 +9,8 @@ import { aendereAdresse, raeumeWeiterleitungenAuf } from './adresse'
 import { legeBaeckereiAn } from './anlegen'
 import { raeumeAuf } from './aufraeumen'
 import { LOESCHFRISTEN } from '../../src/shared/fristen'
-import { aendereAbo, fuehreAbosAus, sieheAbo } from './abo'
+import { aendereAbo, aendereAboAlsBaeckerei, fuehreAbosAus, sieheAbo } from './abo'
+import { trageEin } from './eintragen'
 import { aendere, bestelle, erinnere, sieheBestellung, storniere } from './bestellung'
 import { aendereMitglied, entferneMitglied, ladeEin, nimmAn, sieheEinladung, zieheEinladungZurueck, type Anrufer, type TeamErgebnis } from './team'
 import { spiegeleSeite } from './spiegel'
@@ -103,6 +104,7 @@ const BESTELL_CODES: Record<string, FunctionsErrorCode> = {
   'zu-wenig': 'resource-exhausted',
   'zu-viele-bestellungen': 'resource-exhausted',
   gedrosselt: 'resource-exhausted',
+  'nicht-erlaubt': 'permission-denied',
 }
 
 /**
@@ -116,6 +118,17 @@ export const bestellen = onCall(async (anfrage) => {
   const e = await bestelle(db, anfrage.data, { url: urlVon })
   if (!e.ok) throw new HttpsError(BESTELL_CODES[e.grund] ?? 'invalid-argument', e.grund, { produkte: e.produkte ?? [] })
   return { id: e.id, nummer: e.nummer, schluessel: e.token, abo: e.abo ? { id: e.abo.id, schluessel: e.abo.token } : null }
+})
+
+/**
+ * Die Bäckerei trägt eine Bestellung (oder ein Abo) für Kundschaft ein, die anruft oder im
+ * Geschäft bestellt – nur angemeldet und mit dem Recht „bestellungen“ (functions/src/eintragen.ts).
+ */
+export const bestellungEintragen = onCall(async (anfrage) => {
+  if (!anfrage.auth) throw new HttpsError('unauthenticated', 'nicht-angemeldet')
+  const e = await trageEin(db, anfrage.auth.uid, anfrage.data, { url: urlVon })
+  if (!e.ok) throw new HttpsError(BESTELL_CODES[e.grund] ?? 'invalid-argument', e.grund, { produkte: e.produkte ?? [] })
+  return { id: e.id, nummer: e.nummer }
 })
 
 export const bestellungAnsehen = onCall(async (anfrage) => {
@@ -174,6 +187,14 @@ export const aboAnsehen = onCall(async (anfrage) => {
 /** Pausieren, fortsetzen, ändern oder kündigen – mit dem Schlüssel aus einer Abo-E-Mail. */
 export const aboAendern = onCall(async (anfrage) => {
   const e = await aendereAbo(db, anfrage.data?.id, anfrage.data?.schluessel, anfrage.data?.aktion, { url: urlVon })
+  if (!e.ok) throw new HttpsError(e.grund === 'nicht-gefunden' ? 'not-found' : 'failed-precondition', e.grund)
+  return { ok: true }
+})
+
+/** Pausieren, fortsetzen oder kündigen durch die Bäckerei (angemeldet, Recht „bestellungen“). */
+export const aboVerwalten = onCall(async (anfrage) => {
+  if (!anfrage.auth) throw new HttpsError('unauthenticated', 'nicht-angemeldet')
+  const e = await aendereAboAlsBaeckerei(db, anfrage.auth.uid, anfrage.data?.id, anfrage.data?.aktion, { url: urlVon })
   if (!e.ok) throw new HttpsError(e.grund === 'nicht-gefunden' ? 'not-found' : 'failed-precondition', e.grund)
   return { ok: true }
 })

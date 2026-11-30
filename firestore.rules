@@ -55,11 +55,13 @@ service cloud.firestore {
 
     // Typen und Grenzen der Einstellungen, wie pruefeEinstellungen in src/shared/pruefen.ts.
     // Jedes Element einer Liste können Regeln nicht prüfen; das übernimmt die Bereinigung
-    // beim Veröffentlichen (src/shared/bereinigen.ts).
+    // beim Veröffentlichen (src/shared/bereinigen.ts). `geschlossen` (Schließzeiten) kam später
+    // dazu und ist deshalb optional: Ältere Bäckereien haben es nicht.
     function gueltigeEinstellungen(e) {
       let felder = ['liefertage', 'bestellschluss', 'backbeginn', 'zeitfenster', 'fensterMinuten', 'liefergebuehr',
                     'gratisAb', 'kapazitaet', 'kartenzahlung', 'liefergebiet', 'vorausTage'];
-      return e is map && e.keys().hasOnly(felder) && e.keys().hasAll(felder)
+      return e is map && e.keys().hasOnly(felder.concat(['geschlossen'])) && e.keys().hasAll(felder)
+        && (e.get('geschlossen', []) is list && e.get('geschlossen', []).size() <= 50)
         && e.liefertage is list && e.liefertage.size() >= 1 && e.liefertage.size() <= 7
         && e.liefertage.toSet().size() == e.liefertage.size()
         && e.liefertage.toSet().hasOnly([0, 1, 2, 3, 4, 5, 6])

@@ -35,7 +35,8 @@
     "bestellungen": "Orders",
     "abos": "Repeat orders",
     "team": "Team",
-    "auftritt": "Branding"
+    "auftritt": "Branding",
+    "flyer": "Flyer"
   },
   "bereit": {
     "titel": "Ready for orders?",
@@ -88,6 +89,14 @@
       "form": "Please choose a drawing.",
       "kontingent": "Please enter a whole number between 0 and 10,000.",
       "allergene": "The allergens don’t look right."
+    },
+    "vorlage": {
+      "oeffnen": "Start from a template",
+      "titel": "Add a basic range",
+      "text": "Tick what you bake. Prices, quantities and allergens are only suggestions – allergens depend on your recipe. That is why everything is added paused: open each item, check the details and then switch it on for the order sheet.",
+      "schonDa": "already in your range",
+      "uebernehmen_one": "Add {{count}} item",
+      "uebernehmen_other": "Add {{count}} items"
     }
   },
   "lieferung": {
@@ -135,7 +144,35 @@
       "kapazitaet": "Please enter a whole number between 1 and 500 orders.",
       "liefergebiet": "Postcodes (3–10 characters) or streets don’t look right.",
       "vorausTage": "Please choose 1 to 14 delivery days.",
-      "reihenfolge": "The order is off: deadline, then baking, then the first delivery slot."
+      "reihenfolge": "The order is off: deadline, then baking, then the first delivery slot.",
+      "geschlossen": "A closing period is invalid (at most 50, “until” not before “from”)."
+    },
+    "geschlossen": {
+      "titel": "Closed (holidays, vacation)",
+      "leer": "No closing days yet.",
+      "von": "from",
+      "bis": "until (empty = one day only)",
+      "hinzufuegen": "Add",
+      "entfernen": "Remove",
+      "feiertage_one": "Add {{count}} public holiday in the next 12 months that falls on a delivery day",
+      "feiertage_other": "Add {{count}} public holidays in the next 12 months that fall on delivery days",
+      "feiertageKeine": "All public holidays on delivery days are already added.",
+      "hilfe": "Nobody can order for these days, and repeat orders skip them with an email. Orders that already exist for a day stay – cancel them under “Orders”."
+    },
+    "feiertage": {
+      "neujahr": "New Year’s Day",
+      "dreikoenig": "Epiphany",
+      "ostermontag": "Easter Monday",
+      "staatsfeiertag": "Labour Day",
+      "himmelfahrt": "Ascension Day",
+      "pfingstmontag": "Whit Monday",
+      "fronleichnam": "Corpus Christi",
+      "mariaHimmelfahrt": "Assumption Day",
+      "nationalfeiertag": "National Day",
+      "allerheiligen": "All Saints’ Day",
+      "mariaEmpfaengnis": "Immaculate Conception",
+      "christtag": "Christmas Day",
+      "stefanitag": "St. Stephen’s Day"
     }
   },
   "bestellungen": {
@@ -175,7 +212,9 @@
     "karte": "Map",
     "tourHinweis": "The links open Google Maps; the address is sent to Google.",
     "halt": "Stop {{n}}",
-    "spalten": "Number;Status;Time slot;Name;Email;Phone;Street;No.;Flat;Postcode;Note;Order;Total;Payment;Outside area;Repeat"
+    "spalten": "Number;Status;Time slot;Name;Email;Phone;Street;No.;Flat;Postcode;Note;Order;Total;Payment;Outside area;Repeat",
+    "geschlossen": "closed",
+    "eingetragen": "added by you"
   },
   "benachrichtigung": {
     "titel": "Notifications",
@@ -188,10 +227,16 @@
     "titel": "Repeat orders",
     "summe_one": "{{count}} running repeat order · {{pausiert}} paused",
     "summe_other": "{{count}} running repeat orders · {{pausiert}} paused",
-    "hinweis": "Orders from repeat orders are placed as soon as the delivery day can be ordered and then appear under “Orders”. Only customers can pause or cancel them, with their link.",
+    "hinweis": "Orders from repeat orders are created as soon as the delivery day can be ordered and then show up under “Orders”. Customers with an email also manage their repeat order themselves via their link; those without one call you.",
     "leer": "No repeat orders yet.",
     "pausiert": "paused",
-    "pausiertBis": "paused until {{bis}}"
+    "pausiertBis": "paused until {{bis}}",
+    "ohneEmail": "no email",
+    "pausierenBis": "pause until and including",
+    "pausieren": "Pause",
+    "fortsetzen": "Resume",
+    "kuendigen": "Cancel",
+    "kuendigenFrage": "Cancel the repeat order of {{name}}? Open orders from it will be cancelled."
   },
   "rolle": {
     "inhaber": "Owner",
@@ -280,5 +325,78 @@
     "gleich": "This is already your address.",
     "aendern": "Change address",
     "frage": "Change the address from {{alt}} to {{neu}}?\n\nThe old address redirects for twelve months. Please update flyers and notices. Afterwards, sign in once more at the new address."
+  },
+  "eintragen": {
+    "oeffnen": "+ Add an order (phone, shop)",
+    "titel": "Add an order",
+    "text": "For customers who call or order in the shop. The same quantities and slots apply as on the order sheet – but you can add orders after the cut-off, until baking starts.",
+    "tag": "Delivery day",
+    "nachSchluss": "The cut-off for this day has passed – you can still add the order, but the customer can no longer change it.",
+    "gebaeck": "Baked goods",
+    "rest": "{{n}} left",
+    "summe": "{{stueck}} items · {{betrag}} incl. delivery",
+    "name": "Name",
+    "telefon": "Phone",
+    "email": "Email (optional)",
+    "emailHilfe": "With an email, the customer gets a confirmation with a link to change or cancel. Without one, nothing is sent.",
+    "strasse": "Street",
+    "hausnummer": "No.",
+    "stock": "Floor/door",
+    "plz": "Postcode",
+    "zeit": "Delivery slot",
+    "ab": "from {{zeit}}",
+    "zahlung": "Payment",
+    "hinweis": "Note",
+    "abo": "Again every {{wochentag}} (repeat order)",
+    "erinnern": "Reminder by email the evening before",
+    "speichern": "Add order",
+    "abbrechen": "Cancel",
+    "erfolg": "Order added.",
+    "keineSeite": "The range could not be loaded. Please try again in a moment.",
+    "keineTage": "Nothing can be added right now: there is nothing on the order sheet, or no delivery day on which baking has not started yet.",
+    "fehler": {
+      "unbekannt": "That didn’t work. Please try again.",
+      "korb-leer": "Please add at least one item.",
+      "eingabe-ungueltig": "Please check name, address and – if given – the email.",
+      "tag-nicht-bestellbar": "Nothing can be added for this day any more.",
+      "zeit-ungueltig": "This delivery slot no longer exists.",
+      "zahlung-ungueltig": "Card payment is switched off.",
+      "produkt-fehlt": "An item is no longer on the order sheet.",
+      "zu-wenig": "There is not enough of an item left – the remaining quantities are updated.",
+      "voll": "All slots for this day are taken. You can allow more under “Delivery”.",
+      "abo-schon-da": "There is already a repeat order for this weekday with this email.",
+      "nicht-erlaubt": "You need the “Orders” permission for this.",
+      "functions/unavailable": "No connection. Are you online?"
+    }
+  },
+  "flyer": {
+    "titel": "Flyer and poster",
+    "text": "To lay out in your shop, put into letterboxes in your delivery area or hang in the window. The QR code leads straight to your order sheet.",
+    "format": "Format",
+    "formate": {
+      "a6": "4 flyers per A4 page (A6)",
+      "a4": "Poster (A4)"
+    },
+    "ueberschrift": "Heading",
+    "satz": "Text",
+    "drucken": "Print, or choose “Save as PDF” in the print dialog. Set margins to “None”. The QR code leads to {{adresse}}.",
+    "druckenKnopf": "Print / save as PDF",
+    "fehler": "Your page could not be loaded. Please try again in a moment.",
+    "leer": "There is nothing on your order sheet yet – whoever scans the code cannot order anything.",
+    "inhalt": {
+      "titel": "Breakfast to your door",
+      "text": "Order {{schluss}} – early in the morning, a bag of fresh bakes hangs on your door.",
+      "schlussVorher_one": "by {{uhr}} the day before",
+      "schlussVorher_other": "by {{uhr}}, {{count}} days before",
+      "schlussAmTag": "by {{uhr}} on the delivery day",
+      "wann": "When",
+      "wo": "Where",
+      "zahlen": "Payment",
+      "bar": "at the door, cash",
+      "barKarte": "at the door, cash or card",
+      "scannen": "Scan and order:",
+      "telefon": "or call: {{telefon}}",
+      "ohneKonto": "No account needed, pause your repeat order any time."
+    }
   }
 }

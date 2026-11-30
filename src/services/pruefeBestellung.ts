@@ -20,6 +20,8 @@ export interface VerwalteteBestellung {
   hinweis: string
   ausserhalbGebiet: boolean
   abo: boolean
+  /** Von der Bäckerei eingetragen (Anruf, Geschäft) statt vom Zettel. */
+  eingetragen: boolean
 }
 
 const text = (v: unknown) => (typeof v === 'string' ? v : '')
@@ -49,6 +51,7 @@ export function pruefeBestellung(id: string, roh: unknown): VerwalteteBestellung
     hinweis: text(d.hinweis),
     ausserhalbGebiet: d.ausserhalbGebiet === true,
     abo: d.abo === true,
+    eingetragen: typeof d.eingetragenVon === 'string' && d.eingetragenVon !== '',
   }
 }
 

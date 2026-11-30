@@ -93,6 +93,13 @@ describe('baeckereien', () => {
     await assertSucceeds(updateDoc(doc(inhaber(), 'baeckereien/b1'), { einstellungen: { ...EINSTELLUNGEN, liefertage: [1, 2, 3, 4, 5, 6], kartenzahlung: true, gratisAb: null } }))
     await assertSucceeds(updateDoc(doc(inhaber(), 'baeckereien/b1'), { einstellungen: { ...EINSTELLUNGEN, liefergebuehr: 2.5 } }))
   })
+  it('Schließzeiten sind optional und auf 50 begrenzt', async () => {
+    const zu = { von: '2026-12-24', bis: '2026-12-26' }
+    await assertSucceeds(updateDoc(doc(inhaber(), 'baeckereien/b1'), { einstellungen: { ...EINSTELLUNGEN, geschlossen: [zu] } }))
+    await assertSucceeds(updateDoc(doc(inhaber(), 'baeckereien/b1'), { einstellungen: { ...EINSTELLUNGEN, geschlossen: [] } }))
+    await assertFails(updateDoc(doc(inhaber(), 'baeckereien/b1'), { einstellungen: { ...EINSTELLUNGEN, geschlossen: Array.from({ length: 51 }, () => zu) } }))
+    await assertFails(updateDoc(doc(inhaber(), 'baeckereien/b1'), { einstellungen: { ...EINSTELLUNGEN, geschlossen: 'Weihnachten' } }))
+  })
   it('aber keine ungültigen', async () => {
     const falsch = [
       { kapazitaet: 9999 }, { kapazitaet: 2.5 }, { liefertage: [] }, { liefertage: [6, 6] }, { liefertage: [7] },

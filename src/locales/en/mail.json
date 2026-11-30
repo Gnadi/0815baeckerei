@@ -50,6 +50,7 @@
     "verwalten": "Pause, change or cancel your repeat order:",
     "ausgefallenBetreff": "No delivery this time: {{tag}}",
     "ausgefallen": "for {{tag}} {{baeckerei}} was already sold out – nothing will come this time, and you won't pay anything. Your repeat order continues.",
+    "geschlossen": "{{baeckerei}} is closed on {{tag}} – nothing will be delivered this time, and you pay nothing. Your repeat order carries on afterwards.",
     "betreff": "Your repeat order from {{baeckerei}}",
     "pausiert": "your repeat order for every {{wochentag}} is paused until {{bis}}. It continues by itself afterwards.",
     "fortgesetzt": "your repeat order for every {{wochentag}} is running again.",

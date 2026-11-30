@@ -17,13 +17,13 @@ import { Zahl } from '../components/Zahl'
 import { ZEITPUNKTE, Zeitmaschine } from '../components/Zeitmaschine'
 import { LEERE_BELEGUNG, type BestellEingabe, type Belegung } from '../shared/bestellung'
 import { useLocale } from '../i18n/useFormat'
-import { datumKurz, datumLang, euro, restzeit, uhr, wochentag, wochentagKurz } from '../shared/format'
+import { datumKurz, datumLang, euro, restzeit, tagMonat, uhr, wochentag, wochentagKurz } from '../shared/format'
 import { leereLieferdaten, liesGemerkt, merke, type Lieferdaten } from '../lib/lieferdaten'
 import { plattformUrl } from '../lib/ziel'
-import { backbeginn, bestellschluss, lieferzeit, naechsteLiefertage, tagesStand, type Phase } from '../shared/liefertage'
+import { backbeginn, bestellschluss, kommendeSchliesszeiten, lieferzeit, naechsteLiefertage, tagesStand, type Phase } from '../shared/liefertage'
 import { bestellnummer, summen } from '../shared/preise'
 import type { BaeckereiSeite, Warenkorb } from '../shared/typen'
-import { tagSchluessel, wandzeit } from '../shared/zeit'
+import { ausSchluessel, tagSchluessel, wandzeit } from '../shared/zeit'
 
 /**
  * Die Wiener Wanduhr, wie in den Functions: Liefertage und Bestellschluss gelten in Wien, auch
@@ -209,6 +209,12 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
     .sort((x, y) => ((x + 6) % 7) - ((y + 6) % 7))
     .map((w) => { const d = new Date(2026, 10, 1 + w); return wochentagKurz(d, loc) })
     .join(', ')
+  const zu = kommendeSchliesszeiten(jetzt, e)
+    .map((z) => {
+      const von = tagMonat(ausSchluessel(z.von)!, loc)
+      return z.von === z.bis ? von : `${von}–${tagMonat(ausSchluessel(z.bis)!, loc)}`
+    })
+    .join(', ')
 
   return (
     <>
@@ -333,6 +339,7 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
               {e.liefergebiet.strassen.length > 0 && (<><dt>{t('gebiet.strassen')}</dt><dd>{e.liefergebiet.strassen.join(', ')}</dd></>)}
               <dt>{t('gebiet.zeiten')}</dt>
               <dd>{t('gebiet.zeitenWert', { tage: liefertageText, von: uhr(beginn, loc), bis: uhr(ende, loc) })}</dd>
+              {zu && (<><dt>{t('gebiet.geschlossen')}</dt><dd>{zu}</dd></>)}
             </dl>
           </section>
 

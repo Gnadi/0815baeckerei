@@ -35,7 +35,7 @@ export const STATUS_DER_BAECKEREI: BestellStatus[] = ['neu', 'gepackt', 'geliefe
 export type BestellAblehnung =
   | 'eingabe-ungueltig' | 'korb-leer' | 'baeckerei-fehlt' | 'tag-nicht-bestellbar' | 'zeit-ungueltig'
   | 'zahlung-ungueltig' | 'produkt-fehlt' | 'zu-wenig' | 'voll' | 'zu-viele-bestellungen' | 'gedrosselt'
-  | 'nicht-gefunden' | 'zu-spaet' | 'abo-schon-da'
+  | 'nicht-gefunden' | 'zu-spaet' | 'abo-schon-da' | 'nicht-erlaubt'
 
 /** Längen der Lieferdaten. Die Function prüft sie; firestore.rules schreibt Bestellungen nie selbst. */
 export const GRENZEN_LIEFERDATEN = {
@@ -67,8 +67,19 @@ export interface BestellAenderung {
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-/** Prüft die Form einer Bestellung und schneidet Leerzeichen ab. */
-export function pruefeBestellEingabe(roh: unknown): { ok: true; wert: BestellEingabe } | { ok: false; grund: BestellAblehnung } {
+/**
+ * Was die Bäckerei für Kund:innen einträgt, die anrufen oder im Geschäft bestellen. Wie eine
+ * Bestellung vom Zettel, nur über die ID statt die Adresse – und die E-Mail darf fehlen.
+ */
+export interface EintragEingabe extends Omit<BestellEingabe, 'slug'> {
+  baeckereiId: string
+}
+
+/**
+ * Prüft die Form einer Bestellung und schneidet Leerzeichen ab. Ohne `emailPflicht` darf die
+ * E-Mail leer sein (Eintrag durch die Bäckerei); ist eine da, muss sie stimmen.
+ */
+export function pruefeBestellEingabe(roh: unknown, { emailPflicht = true } = {}): { ok: true; wert: BestellEingabe } | { ok: false; grund: BestellAblehnung } {
   const d = (typeof roh === 'object' && roh !== null ? roh : {}) as Record<string, unknown>
   const l = (typeof d.daten === 'object' && d.daten !== null ? d.daten : {}) as Record<string, unknown>
   const korbRoh = (typeof d.korb === 'object' && d.korb !== null ? d.korb : {}) as Record<string, unknown>
@@ -76,10 +87,11 @@ export function pruefeBestellEingabe(roh: unknown): { ok: true; wert: BestellEin
   const daten = {} as Record<keyof typeof GRENZEN_LIEFERDATEN, string>
   for (const [feld, [min, max]] of Object.entries(GRENZEN_LIEFERDATEN) as [keyof typeof GRENZEN_LIEFERDATEN, readonly [number, number]][]) {
     const wert = typeof l[feld] === 'string' ? (l[feld] as string).trim() : ''
-    if (wert.length < min || wert.length > max) return { ok: false, grund: 'eingabe-ungueltig' }
+    const ohneEmail = feld === 'email' && !emailPflicht && wert === ''
+    if (!ohneEmail && (wert.length < min || wert.length > max)) return { ok: false, grund: 'eingabe-ungueltig' }
     daten[feld] = wert
   }
-  if (!EMAIL.test(daten.email)) return { ok: false, grund: 'eingabe-ungueltig' }
+  if ((emailPflicht || daten.email) && !EMAIL.test(daten.email)) return { ok: false, grund: 'eingabe-ungueltig' }
   if (typeof d.slug !== 'string' || typeof d.liefertag !== 'string' || typeof l.zeit !== 'string') return { ok: false, grund: 'eingabe-ungueltig' }
   if (l.zahlung !== 'bar' && l.zahlung !== 'karte') return { ok: false, grund: 'zahlung-ungueltig' }
 

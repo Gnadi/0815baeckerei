@@ -1,5 +1,6 @@
-import { minuten, normalZeit, ZEIT_MUSTER } from './bereinigen'
+import { MAX_SCHLIESSZEITEN, minuten, normalZeit, ZEIT_MUSTER } from './bereinigen'
 import { ALLERGENE, FORMEN, type Einstellungen } from './typen'
+import { ausSchluessel } from './zeit'
 
 // Die strenge Prüfung für die Formulare der Verwaltung: Sie sagt, welches Feld nicht passt.
 // firestore.rules prüft dieselben Bereiche (Typen, Grenzen); was die Regeln nicht können
@@ -53,7 +54,7 @@ export function fensterAus(von: string, bis: string, laenge: number): string[] {
 
 export type EinstellungsFehler =
   | 'liefertage' | 'bestellschluss' | 'backbeginn' | 'zeitfenster' | 'fensterMinuten' | 'liefergebuehr'
-  | 'gratisAb' | 'kapazitaet' | 'liefergebiet' | 'vorausTage' | 'reihenfolge'
+  | 'gratisAb' | 'kapazitaet' | 'liefergebiet' | 'vorausTage' | 'reihenfolge' | 'geschlossen'
 
 const ganz = (v: number, min: number, max: number) => Number.isInteger(v) && v >= min && v <= max
 const zahl = (v: number, min: number, max: number) => Number.isFinite(v) && v >= min && v <= max
@@ -70,6 +71,7 @@ export function pruefeEinstellungen(e: Einstellungen): EinstellungsFehler | null
   if (e.liefergebiet.plz.length > 50 || e.liefergebiet.strassen.length > 300) return 'liefergebiet'
   if (e.liefergebiet.plz.some((p) => !/^[0-9A-Za-z -]{3,10}$/.test(p)) || e.liefergebiet.strassen.some((s) => s.length < 2 || s.length > 80)) return 'liefergebiet'
   if (!ganz(e.vorausTage, 1, 14)) return 'vorausTage'
+  if (e.geschlossen.length > MAX_SCHLIESSZEITEN || !e.geschlossen.every((z) => ausSchluessel(z.von) && ausSchluessel(z.bis) && z.von <= z.bis)) return 'geschlossen'
   // Bestellschluss → Backstube → erstes Lieferfenster: sonst backt man vor dem Bestellschluss.
   const erstes = minuten(normalZeit(e.zeitfenster[0]))
   if (minuten(e.backbeginn) > erstes) return 'reihenfolge'

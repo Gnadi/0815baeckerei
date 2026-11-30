@@ -21,6 +21,7 @@ const WOCHENENDE: Einstellungen = {
   kartenzahlung: true,
   liefergebiet: { plz: ['4020'], strassen: [] },
   vorausTage: 4,
+  geschlossen: [],
 }
 
 // 2026-11-27 ist ein Freitag, 28. Samstag, 29. Sonntag

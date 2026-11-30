@@ -1,5 +1,6 @@
 import { GRENZEN_KONTAKT, LEERER_KONTAKT, type Kontakt } from './neueBaeckerei'
-import { ALLERGENE, FORMEN, type Allergen, type Einstellungen, type GebaeckForm, type Produkt, type Wochentag } from './typen'
+import { ALLERGENE, FORMEN, type Allergen, type Einstellungen, type GebaeckForm, type Produkt, type Wochentag, type Zeitraum } from './typen'
+import { ausSchluessel } from './zeit'
 
 // Aus Firestore kommt Ungetipptes. Diese Funktionen machen daraus immer etwas Gültiges:
 // Fehlendes oder Falsches bekommt einen harmlosen Standardwert, statt den Zettel abstürzen zu
@@ -13,6 +14,22 @@ const texte = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => t
 const objekt = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {})
 const zeit = (v: unknown, standard: string) => (typeof v === 'string' && ZEIT_MUSTER.test(v) ? normalZeit(v) : standard)
 const begrenzt = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))
+
+/** Mehr Schließzeiten braucht niemand; die Grenze steht auch in firestore.rules. */
+export const MAX_SCHLIESSZEITEN = 50
+
+/**
+ * Schließzeiten: nur gültige Tage, `von` nicht nach `bis`, nach Beginn sortiert. Vergangene
+ * bleiben stehen – wegräumen ist Sache der Verwaltung, die weiß, welcher Tag heute ist.
+ */
+export function bereinigeSchliesszeiten(roh: unknown): Zeitraum[] {
+  return (Array.isArray(roh) ? roh : [])
+    .map((z) => objekt(z))
+    .filter((z) => ausSchluessel(z.von) !== null && ausSchluessel(z.bis) !== null && String(z.von) <= String(z.bis))
+    .map((z) => ({ von: String(z.von), bis: String(z.bis) }))
+    .sort((a, b) => a.von.localeCompare(b.von))
+    .slice(0, MAX_SCHLIESSZEITEN)
+}
 
 /** "06:30" → "6:30", wie der Zettel Zeiten zeigt. */
 export function normalZeit(z: string): string {
@@ -40,6 +57,7 @@ export function bereinigeEinstellungen(roh: unknown): Einstellungen {
     kartenzahlung: e.kartenzahlung === true,
     liefergebiet: { plz: texte(gebiet.plz).slice(0, 50), strassen: texte(gebiet.strassen).slice(0, 300) },
     vorausTage: begrenzt(Math.round(zahl(e.vorausTage, 5)), 1, 14),
+    geschlossen: bereinigeSchliesszeiten(e.geschlossen),
   }
 }
 

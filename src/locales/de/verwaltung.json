@@ -35,7 +35,8 @@
     "bestellungen": "Bestellungen",
     "abos": "Abos",
     "team": "Team",
-    "auftritt": "Auftritt"
+    "auftritt": "Auftritt",
+    "flyer": "Flyer"
   },
   "bereit": {
     "titel": "Bereit für Bestellungen?",
@@ -88,6 +89,14 @@
       "form": "Bitte eine Zeichnung wählen.",
       "kontingent": "Bitte eine ganze Zahl zwischen 0 und 10.000 eingeben.",
       "allergene": "Die Allergene passen nicht."
+    },
+    "vorlage": {
+      "oeffnen": "Aus der Vorlage übernehmen",
+      "titel": "Grundsortiment übernehmen",
+      "text": "Kreuz an, was ihr backt. Preise, Mengen und Allergene sind nur Vorschläge – die Allergene hängen an eurem Rezept. Deshalb kommt alles pausiert ins Sortiment: Öffne jedes Gebäck, prüf die Angaben und schalte es dann auf den Zettel.",
+      "schonDa": "schon im Sortiment",
+      "uebernehmen_one": "{{count}} Gebäck übernehmen",
+      "uebernehmen_other": "{{count}} Gebäcke übernehmen"
     }
   },
   "lieferung": {
@@ -135,7 +144,35 @@
       "kapazitaet": "Bitte eine ganze Zahl zwischen 1 und 500 Bestellungen.",
       "liefergebiet": "Postleitzahlen (3–10 Zeichen) oder Straßen passen nicht.",
       "vorausTage": "Bitte 1 bis 14 Liefertage.",
-      "reihenfolge": "Die Reihenfolge stimmt nicht: Bestellschluss, dann Backstube, dann erstes Lieferfenster."
+      "reihenfolge": "Die Reihenfolge stimmt nicht: Bestellschluss, dann Backstube, dann erstes Lieferfenster.",
+      "geschlossen": "Eine Schließzeit passt nicht (höchstens 50, „bis“ nicht vor „von“)."
+    },
+    "geschlossen": {
+      "titel": "Geschlossen (Feiertage, Urlaub)",
+      "leer": "Keine Schließtage eingetragen.",
+      "von": "von",
+      "bis": "bis (leer = nur ein Tag)",
+      "hinzufuegen": "Eintragen",
+      "entfernen": "Entfernen",
+      "feiertage_one": "{{count}} Feiertag der nächsten 12 Monate an einem Liefertag eintragen",
+      "feiertage_other": "{{count}} Feiertage der nächsten 12 Monate an Liefertagen eintragen",
+      "feiertageKeine": "Alle Feiertage an Liefertagen sind schon eingetragen.",
+      "hilfe": "An diesen Tagen kann niemand bestellen, und Abos fallen mit einer E-Mail aus. Bestellungen, die es für einen Tag schon gibt, bleiben bestehen – die stornierst du unter „Bestellungen“."
+    },
+    "feiertage": {
+      "neujahr": "Neujahr",
+      "dreikoenig": "Heilige Drei Könige",
+      "ostermontag": "Ostermontag",
+      "staatsfeiertag": "Staatsfeiertag",
+      "himmelfahrt": "Christi Himmelfahrt",
+      "pfingstmontag": "Pfingstmontag",
+      "fronleichnam": "Fronleichnam",
+      "mariaHimmelfahrt": "Mariä Himmelfahrt",
+      "nationalfeiertag": "Nationalfeiertag",
+      "allerheiligen": "Allerheiligen",
+      "mariaEmpfaengnis": "Mariä Empfängnis",
+      "christtag": "Christtag",
+      "stefanitag": "Stefanitag"
     }
   },
   "bestellungen": {
@@ -175,7 +212,9 @@
     "karte": "Karte",
     "tourHinweis": "Die Links öffnen Google Maps; dabei geht die Adresse an Google.",
     "halt": "Halt {{n}}",
-    "spalten": "Nummer;Status;Lieferfenster;Name;E-Mail;Telefon;Straße;Nr.;Stock/Tür;PLZ;Notiz;Bestellung;Summe;Zahlung;Außerhalb;Abo"
+    "spalten": "Nummer;Status;Lieferfenster;Name;E-Mail;Telefon;Straße;Nr.;Stock/Tür;PLZ;Notiz;Bestellung;Summe;Zahlung;Außerhalb;Abo",
+    "geschlossen": "geschlossen",
+    "eingetragen": "eingetragen"
   },
   "benachrichtigung": {
     "titel": "Benachrichtigungen",
@@ -188,10 +227,16 @@
     "titel": "Abos",
     "summe_one": "{{count}} laufendes Abo · {{pausiert}} pausiert",
     "summe_other": "{{count}} laufende Abos · {{pausiert}} pausiert",
-    "hinweis": "Bestellungen aus Abos werden angelegt, sobald der Liefertag bestellbar ist, und stehen dann unter „Bestellungen“. Pausieren und kündigen kann nur die Kundschaft über ihren Link.",
+    "hinweis": "Bestellungen aus Abos werden angelegt, sobald der Liefertag bestellbar ist, und stehen dann unter „Bestellungen“. Kundschaft mit E-Mail verwaltet ihr Abo auch selbst über den Link; wer keine E-Mail hat, ruft euch an.",
     "leer": "Noch keine Abos.",
     "pausiert": "pausiert",
-    "pausiertBis": "pausiert bis {{bis}}"
+    "pausiertBis": "pausiert bis {{bis}}",
+    "ohneEmail": "ohne E-Mail",
+    "pausierenBis": "pausieren bis einschließlich",
+    "pausieren": "Pausieren",
+    "fortsetzen": "Fortsetzen",
+    "kuendigen": "Kündigen",
+    "kuendigenFrage": "Abo von {{name}} kündigen? Offene Bestellungen daraus werden storniert."
   },
   "rolle": {
     "inhaber": "Inhaber:in",
@@ -280,5 +325,78 @@
     "gleich": "Das ist schon eure Adresse.",
     "aendern": "Adresse ändern",
     "frage": "Adresse von {{alt}} auf {{neu}} ändern?\n\nDie alte Adresse leitet zwölf Monate weiter. Flyer und Aushänge bitte erneuern. Danach meldet ihr euch unter der neuen Adresse einmal neu an."
+  },
+  "eintragen": {
+    "oeffnen": "+ Bestellung eintragen (Anruf, Geschäft)",
+    "titel": "Bestellung eintragen",
+    "text": "Für Kundschaft, die anruft oder im Geschäft bestellt. Es gelten dieselben Mengen und Plätze wie auf dem Zettel – eintragen geht aber auch nach dem Bestellschluss, bis die Backstube beginnt.",
+    "tag": "Liefertag",
+    "nachSchluss": "Der Bestellschluss für diesen Tag ist vorbei – eintragen geht trotzdem, ändern kann die Kundschaft dann aber nichts mehr.",
+    "gebaeck": "Gebäck",
+    "rest": "noch {{n}}",
+    "summe": "{{stueck}} Stück · {{betrag}} mit Zustellung",
+    "name": "Name",
+    "telefon": "Telefon",
+    "email": "E-Mail (optional)",
+    "emailHilfe": "Mit E-Mail bekommt die Kundschaft eine Bestätigung mit Link zum Ändern und Stornieren. Ohne E-Mail geht keine Post raus.",
+    "strasse": "Straße",
+    "hausnummer": "Nr.",
+    "stock": "Stock/Tür",
+    "plz": "PLZ",
+    "zeit": "Lieferfenster",
+    "ab": "ab {{zeit}}",
+    "zahlung": "Zahlung",
+    "hinweis": "Notiz",
+    "abo": "Jeden {{wochentag}} wieder (Abo)",
+    "erinnern": "Erinnerung am Vorabend per E-Mail",
+    "speichern": "Eintragen",
+    "abbrechen": "Abbrechen",
+    "erfolg": "Eingetragen.",
+    "keineSeite": "Das Sortiment konnte nicht geladen werden. Bitte versuch es gleich nochmal.",
+    "keineTage": "Gerade lässt sich nichts eintragen: Es gibt kein Gebäck auf dem Zettel oder keinen Liefertag, an dem die Backstube noch nicht läuft.",
+    "fehler": {
+      "unbekannt": "Das hat nicht geklappt. Bitte versuch es nochmal.",
+      "korb-leer": "Bitte mindestens ein Gebäck eintragen.",
+      "eingabe-ungueltig": "Bitte Name, Adresse und – falls angegeben – die E-Mail prüfen.",
+      "tag-nicht-bestellbar": "Für diesen Tag lässt sich nichts mehr eintragen.",
+      "zeit-ungueltig": "Dieses Lieferfenster gibt es nicht mehr.",
+      "zahlung-ungueltig": "Kartenzahlung ist ausgeschaltet.",
+      "produkt-fehlt": "Ein Gebäck ist nicht mehr auf dem Zettel.",
+      "zu-wenig": "Von einem Gebäck ist nicht mehr genug da – die Restmengen sind aktualisiert.",
+      "voll": "Für diesen Tag sind alle Plätze vergeben. Mehr Platz gibt es unter „Lieferung“.",
+      "abo-schon-da": "Mit dieser E-Mail gibt es für diesen Wochentag schon ein Abo.",
+      "nicht-erlaubt": "Dafür brauchst du das Recht „Bestellungen“.",
+      "functions/unavailable": "Keine Verbindung. Bist du online?"
+    }
+  },
+  "flyer": {
+    "titel": "Flyer und Aushang",
+    "text": "Zum Auflegen im Geschäft, für Postkästen in eurem Liefergebiet oder fürs Schaufenster. Der QR-Code führt direkt zu eurem Bestellzettel.",
+    "format": "Format",
+    "formate": {
+      "a6": "4 Flyer pro A4-Seite (A6)",
+      "a4": "Aushang (A4)"
+    },
+    "ueberschrift": "Überschrift",
+    "satz": "Text",
+    "drucken": "Drucken oder im Druckdialog „Als PDF speichern“ wählen. Ränder auf „Keine“ stellen. Der QR-Code führt zu {{adresse}}.",
+    "druckenKnopf": "Drucken / als PDF",
+    "fehler": "Eure Seite konnte nicht geladen werden. Bitte versuch es gleich nochmal.",
+    "leer": "Auf eurem Zettel steht noch kein Gebäck – wer den Code scannt, kann noch nichts bestellen.",
+    "inhalt": {
+      "titel": "Frühstück an die Haustür",
+      "text": "Bestellt {{schluss}} – frühmorgens hängt das Sackerl mit frischem Gebäck an eurer Tür.",
+      "schlussVorher_one": "bis {{uhr}} Uhr am Vortag",
+      "schlussVorher_other": "bis {{uhr}} Uhr, {{count}} Tage vorher",
+      "schlussAmTag": "bis {{uhr}} Uhr am Liefertag",
+      "wann": "Wann",
+      "wo": "Wohin",
+      "zahlen": "Bezahlen",
+      "bar": "an der Tür, bar",
+      "barKarte": "an der Tür, bar oder mit Karte",
+      "scannen": "Scannen und bestellen:",
+      "telefon": "oder anrufen: {{telefon}}",
+      "ohneKonto": "Ohne Konto, Abo jederzeit pausierbar."
+    }
   }
 }

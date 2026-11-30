@@ -12,7 +12,7 @@ import type { Einstellungen, Produkt, Warenkorb } from '../../src/shared/typen'
 import { darf, mitgliedschaftAus } from '../../src/shared/rechte'
 import { ausSchluessel, tagSchluessel, wandzeit } from '../../src/shared/zeit'
 import { BAECKEREIEN, SUBDOMAINS } from './anlegen'
-import { baeckereiMail, bestaetigungsMail, erinnerungsMail, MAIL, stornoMail } from './mail'
+import { baeckereiMail, bestaetigungsMail, erinnerungsMail, stornoMail, verschicke } from './mail'
 import { SEITEN } from './spiegel'
 
 // Bestellungen kommen ohne Konto. Deshalb prüft der Server alles selbst – gegen die
@@ -143,6 +143,8 @@ export function schreibeBestellung(
     tag: Date; korb: Warenkorb; daten: Lieferdaten; sprache: 'de' | 'en'; token: string
     /** Gehört zu diesem Abo; `aboToken` ergibt einen frischen Link zum Abo in der E-Mail. */
     abo?: { id: string; token: string; neu: boolean; gekuerzt?: boolean }
+    /** Von einem Mitglied der Bäckerei eingetragen (uid) – dann bekommt die Bäckerei keine Nachricht darüber. */
+    eingetragenVon?: string
   },
 ): { id: string; nummer: string } {
   const tagText = tagSchluessel(b.tag)
@@ -185,21 +187,46 @@ export function schreibeBestellung(
     sprache: b.sprache,
     zugangHash: hash(b.token),
     erstelltAm: u.jetzt ?? new Date(),
+    eingetragenVon: b.eingetragenVon ?? null,
   }
   const loc = locale(b.sprache)
   tx.set(ref, bestellung)
   tx.set(k.belegungRef, { baeckereiId: k.baeckereiId, liefertag: tagText, bestellungen: k.bestellungenBisher + 1, stueck })
-  tx.set(db.collection(MAIL).doc(), bestaetigungsMail(
+  verschicke(tx, db, bestaetigungsMail(
     { ...bestellung, liefertag: b.tag },
     `${u.url(k.slug)}/bestellung/${ref.id}?k=${b.token}`,
     `${datumKurz(schluss, loc)} ${uhr(schluss, loc)}`,
     b.abo && !b.abo.neu ? 'abo' : 'neu',
     b.abo ? { link: aboLink(u, k.slug, b.abo.id, b.abo.token), gekuerzt: b.abo.gekuerzt } : undefined,
   ))
-  if (k.melden) {
-    tx.set(db.collection(MAIL).doc(), baeckereiMail(k.melden.an, k.melden.sprache, 'neu', { ...bestellung, liefertag: b.tag }, verwaltungsLink(u, k.slug)))
+  if (k.melden && !b.eingetragenVon) {
+    verschicke(tx, db, baeckereiMail(k.melden.an, k.melden.sprache, 'neu', { ...bestellung, liefertag: b.tag }, verwaltungsLink(u, k.slug)))
   }
   return { id: ref.id, nummer }
+}
+
+/** Legt das Abo zu einer gerade geschriebenen Bestellung an (gleiche Transaktion). */
+export function legeAboAn(
+  tx: Transaction, db: Firestore, k: Kontext, u: Umgebung,
+  a: { id: string; token: string; tag: Date; korb: Warenkorb; daten: Lieferdaten; sprache: 'de' | 'en'; eingetragenVon?: string },
+): void {
+  const d = a.daten
+  tx.set(db.collection(ABOS).doc(a.id), {
+    baeckereiId: k.baeckereiId, slug: k.slug, baeckereiName: k.name,
+    wochentag: a.tag.getDay(),
+    korb: a.korb,
+    positionen: positionenAus(k, a.korb).map(({ id: pid, name, menge }) => ({ id: pid, name, menge })),
+    kunde: { name: d.name, email: d.email.toLowerCase(), telefon: d.telefon },
+    adresse: { strasse: d.strasse, hausnummer: d.hausnummer, stock: d.stock, plz: d.plz },
+    hinweis: d.hinweis, zeit: d.zeit, zahlung: d.zahlung, erinnern: d.erinnern,
+    kontakt: k.kontakt, marke: k.marke,
+    sprache: a.sprache, status: 'aktiv', pausiertBis: null,
+    // Der zuletzt erledigte Liefertag: bis hierher gibt es nichts mehr anzulegen.
+    letzterTag: tagSchluessel(a.tag),
+    zugangHashes: [hash(a.token)],
+    erstelltAm: u.jetzt ?? new Date(),
+    eingetragenVon: a.eingetragenVon ?? null,
+  })
 }
 
 export type BestellErgebnis =
@@ -247,23 +274,7 @@ export async function bestelle(db: Firestore, roh: unknown, u: Umgebung): Promis
 
     const abo = daten.abo ? { id: db.collection(ABOS).doc().id, token: (u.token ?? neuerSchluessel)(), neu: true } : undefined
     const { id, nummer } = schreibeBestellung(tx, db, k, u, { tag, korb, daten, sprache, token, abo })
-    if (abo) {
-      tx.set(db.collection(ABOS).doc(abo.id), {
-        baeckereiId, slug: k.slug, baeckereiName: k.name,
-        wochentag: tag.getDay(),
-        korb,
-        positionen: positionenAus(k, korb).map(({ id: pid, name, menge }) => ({ id: pid, name, menge })),
-        kunde: { name: daten.name, email, telefon: daten.telefon },
-        adresse: { strasse: daten.strasse, hausnummer: daten.hausnummer, stock: daten.stock, plz: daten.plz },
-        hinweis: daten.hinweis, zeit: daten.zeit, zahlung: daten.zahlung, erinnern: daten.erinnern,
-        kontakt: k.kontakt, marke: k.marke,
-        sprache, status: 'aktiv', pausiertBis: null,
-        // Der zuletzt erledigte Liefertag: bis hierher gibt es nichts mehr anzulegen.
-        letzterTag: tagText,
-        zugangHashes: [hash(abo.token)],
-        erstelltAm: u.jetzt ?? new Date(),
-      })
-    }
+    if (abo) legeAboAn(tx, db, k, u, { id: abo.id, token: abo.token, tag, korb, daten, sprache })
     return { ok: true, id, nummer, token, abo: abo ? { id: abo.id, token: abo.token } : undefined }
   })
 }
@@ -334,8 +345,8 @@ export async function aendere(db: Firestore, id: unknown, token: unknown, roh: u
     const sprache = d.sprache === 'en' ? 'en' : 'de'
     const loc = locale(sprache)
     const ganz = { ...d, ...neu, sprache, liefertag: tag } as unknown as Parameters<typeof bestaetigungsMail>[0]
-    tx.set(db.collection(MAIL).doc(), bestaetigungsMail(ganz, `${u.url(k.slug)}/bestellung/${id}?k=${token}`, `${datumKurz(schluss, loc)} ${uhr(schluss, loc)}`, 'geaendert'))
-    if (k.melden) tx.set(db.collection(MAIL).doc(), baeckereiMail(k.melden.an, k.melden.sprache, 'geaendert', ganz, verwaltungsLink(u, k.slug)))
+    verschicke(tx, db, bestaetigungsMail(ganz, `${u.url(k.slug)}/bestellung/${id}?k=${token}`, `${datumKurz(schluss, loc)} ${uhr(schluss, loc)}`, 'geaendert'))
+    if (k.melden) verschicke(tx, db, baeckereiMail(k.melden.an, k.melden.sprache, 'geaendert', ganz, verwaltungsLink(u, k.slug)))
     return { ok: true }
   })
 }
@@ -380,9 +391,9 @@ export async function storniere(
     }
     tx.update(ref, { status: 'storniert', storniertVon: von, storniertAm: jetzt })
     const tag = ausSchluessel(d.liefertag) ?? new Date()
-    tx.set(db.collection(MAIL).doc(), stornoMail({ nummer: d.nummer, baeckereiName: d.baeckereiName, sprache: d.sprache === 'en' ? 'en' : 'de', liefertag: tag, kunde: d.kunde, kontakt: k?.kontakt ?? d.kontakt ?? null, marke: k?.marke ?? d.marke ?? null }, von))
+    verschicke(tx, db, stornoMail({ nummer: d.nummer, baeckereiName: d.baeckereiName, sprache: d.sprache === 'en' ? 'en' : 'de', liefertag: tag, kunde: d.kunde, kontakt: k?.kontakt ?? d.kontakt ?? null, marke: k?.marke ?? d.marke ?? null }, von))
     if (von === 'kunde' && k?.melden && u) {
-      tx.set(db.collection(MAIL).doc(), baeckereiMail(k.melden.an, k.melden.sprache, 'storniert', { ...d, liefertag: tag } as Parameters<typeof baeckereiMail>[3], verwaltungsLink(u, k.slug)))
+      verschicke(tx, db, baeckereiMail(k.melden.an, k.melden.sprache, 'storniert', { ...d, liefertag: tag } as Parameters<typeof baeckereiMail>[3], verwaltungsLink(u, k.slug)))
     }
     return { ok: true }
   })
@@ -413,7 +424,7 @@ export async function erinnere(db: Firestore, jetzt = new Date()): Promise<numbe
     const stapel = db.batch()
     for (const dok of faellig.slice(i, i + 200)) {
       const d = dok.data()
-      stapel.set(db.collection(MAIL).doc(), erinnerungsMail({ ...d, sprache: d.sprache === 'en' ? 'en' : 'de', liefertag: morgen } as Parameters<typeof erinnerungsMail>[0]))
+      verschicke(stapel, db, erinnerungsMail({ ...d, sprache: d.sprache === 'en' ? 'en' : 'de', liefertag: morgen } as Parameters<typeof erinnerungsMail>[0]))
       stapel.update(dok.ref, { erinnert: true })
     }
     await stapel.commit()

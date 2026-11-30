@@ -143,7 +143,8 @@
     "plz": "Postleitzahlen",
     "strassen": "Straßen",
     "zeiten": "Liefertage",
-    "zeitenWert": "{{tage}}, {{von}}–{{bis}} Uhr"
+    "zeitenWert": "{{tage}}, {{von}}–{{bis}} Uhr",
+    "geschlossen": "Geschlossen"
   },
   "wer": {
     "titel": "Wer backt hier?"

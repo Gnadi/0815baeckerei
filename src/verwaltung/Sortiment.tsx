@@ -7,7 +7,8 @@ import { Fehler } from '../konto/Fehler'
 import { euro } from '../shared/format'
 import { fehlerCode } from '../services/konto'
 import type { VerwalteteBaeckerei } from '../services/pruefeBaeckerei'
-import { ladeProdukte, loescheProdukt, speichereProdukt, tauscheReihenfolge, type GespeichertesProdukt } from '../services/sortiment'
+import { ladeProdukte, legeProdukteAn, loescheProdukt, speichereProdukt, tauscheReihenfolge, type GespeichertesProdukt } from '../services/sortiment'
+import { ausVorlage, schonDa, SORTIMENT_VORLAGE } from '../shared/sortimentVorlage'
 import { MAX_PRODUKTE, preisAus, pruefeProdukt, type ProduktDaten } from '../shared/pruefen'
 import { ALLERGENE, FORMEN, type Allergen } from '../shared/typen'
 
@@ -25,6 +26,7 @@ export function Sortiment({ b, aendere }: Props) {
   const [offen, setOffen] = useState<string | null>(null)
   const [fehler, setFehler] = useState<string | null>(null)
   const [gespeichert, setGespeichert] = useState(false)
+  const [vorlage, setVorlage] = useState(false)
 
   const laden = async () => {
     const p = await ladeProdukte(b.id)
@@ -103,12 +105,82 @@ export function Sortiment({ b, aendere }: Props) {
 
       <Fehler code={fehler} />
       {gespeichert && <p className="erfolg" role="status">{t('gespeichert')}</p>}
-      {offen === null && (
+      {offen === null && !vorlage && (
         liste.length >= MAX_PRODUKTE
           ? <p className="feld-hilfe">{t('sortiment.voll', { max: MAX_PRODUKTE })}</p>
-          : <button type="button" className="knopf" onClick={() => { setOffen('neu'); setGespeichert(false) }}>{t('sortiment.neu')}</button>
+          : (
+            <div className="knopf-reihe">
+              <button type="button" className="knopf" onClick={() => { setOffen('neu'); setGespeichert(false) }}>{t('sortiment.neu')}</button>
+              <button type="button" className={liste.length === 0 ? 'knopf leise' : 'link-knopf'} onClick={() => { setVorlage(true); setGespeichert(false) }}>
+                {t('sortiment.vorlage.oeffnen')}
+              </button>
+            </div>
+          )
+      )}
+      {vorlage && (
+        <VorlagenAuswahl
+          sprache={b.stammdaten.sprache}
+          namen={liste.map((p) => p.name)}
+          platz={MAX_PRODUKTE - liste.length}
+          uebernehmen={(auswahl) => nachAenderung(() => legeProdukteAn(b.id, auswahl.map((v, i) => ausVorlage(v, b.stammdaten.sprache, naechsteReihenfolge + i)))).then(() => setVorlage(false))}
+          abbrechen={() => setVorlage(false)}
+        />
       )}
     </section>
+  )
+}
+
+/**
+ * Ein Grundsortiment zum Ankreuzen. Was schon im Sortiment steht, ist nicht angekreuzt;
+ * alles Übernommene kommt pausiert, damit es vor dem Zettel jemand prüft (Allergene!).
+ */
+function VorlagenAuswahl({ sprache, namen, platz, uebernehmen, abbrechen }: {
+  sprache: 'de' | 'en'
+  namen: string[]
+  platz: number
+  uebernehmen: (auswahl: typeof SORTIMENT_VORLAGE) => Promise<unknown>
+  abbrechen: () => void
+}) {
+  const { t } = useTranslation('verwaltung')
+  const loc = useLocale()
+  const [gewaehlt, setGewaehlt] = useState(() => new Set(SORTIMENT_VORLAGE.filter((v) => !schonDa(v, namen)).map((v) => v.schluessel)))
+  const [laeuft, setLaeuft] = useState(false)
+  const auswahl = SORTIMENT_VORLAGE.filter((v) => gewaehlt.has(v.schluessel))
+  const umschalten = (s: string) => setGewaehlt((alt) => {
+    const neu = new Set(alt)
+    if (neu.has(s)) neu.delete(s)
+    else neu.add(s)
+    return neu
+  })
+
+  return (
+    <div className="vorlage">
+      <h3>{t('sortiment.vorlage.titel')}</h3>
+      <p className="feld-hilfe">{t('sortiment.vorlage.text')}</p>
+      <ul className="vorlage-liste">
+        {SORTIMENT_VORLAGE.map((v) => (
+          <li key={v.schluessel}>
+            <label className="ankreuzen">
+              <input type="checkbox" checked={gewaehlt.has(v.schluessel)} onChange={() => umschalten(v.schluessel)} />
+              <Haken an={gewaehlt.has(v.schluessel)} />
+              <span>
+                {v.name[sprache]} <small className="feld-hilfe">{euro(v.preis, loc)} · {v.allergene.join(' ')}{schonDa(v, namen) ? ` · ${t('sortiment.vorlage.schonDa')}` : ''}</small>
+              </span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      {auswahl.length > platz && <p className="fehlermeldung">{t('sortiment.voll', { max: MAX_PRODUKTE })}</p>}
+      <div className="knopf-reihe">
+        <button
+          type="button" className="knopf" disabled={laeuft || auswahl.length === 0 || auswahl.length > platz}
+          onClick={() => { setLaeuft(true); uebernehmen(auswahl).catch(() => {}).finally(() => setLaeuft(false)) }}
+        >
+          {t('sortiment.vorlage.uebernehmen', { count: auswahl.length })}
+        </button>
+        <button type="button" className="link-knopf" onClick={abbrechen}>{t('sortiment.abbrechen')}</button>
+      </div>
+    </div>
   )
 }
 

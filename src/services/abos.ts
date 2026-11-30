@@ -16,6 +16,12 @@ export async function aboAendern(id: string, schluessel: string, aktion: AboAkti
   await aufruf({ id, schluessel, aktion })
 }
 
+/** Pausieren, fortsetzen oder kündigen durch die angemeldete Bäckerei. */
+export async function aboVerwalten(id: string, aktion: AboAktion): Promise<void> {
+  const aufruf = httpsCallable<{ id: string; aktion: AboAktion }, { ok: true }>(firebaseFunctions(), 'aboVerwalten')
+  await aufruf({ id, aktion })
+}
+
 export interface VerwaltetesAbo {
   id: string
   wochentag: Wochentag
@@ -24,7 +30,11 @@ export interface VerwaltetesAbo {
   positionen: { id: string; name: string; menge: number }[]
   zeit: string
   name: string
+  telefon: string
+  /** Ohne E-Mail hat die Kundschaft keinen Link: Pausieren und Kündigen geht dann nur über die Bäckerei. */
+  email: string
   adresse: { strasse: string; hausnummer: string; stock: string; plz: string }
+  eingetragen: boolean
 }
 
 const text = (v: unknown) => (typeof v === 'string' ? v : '')
@@ -45,7 +55,10 @@ export function pruefeAbo(id: string, roh: unknown): VerwaltetesAbo {
     }),
     zeit: text(d.zeit),
     name: text(objekt(d.kunde).name),
+    telefon: text(objekt(d.kunde).telefon),
+    email: text(objekt(d.kunde).email),
     adresse: { strasse: text(a.strasse), hausnummer: text(a.hausnummer), stock: text(a.stock), plz: text(a.plz) },
+    eingetragen: typeof d.eingetragenVon === 'string' && d.eingetragenVon !== '',
   }
 }
 

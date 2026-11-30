@@ -87,6 +87,12 @@ describe('bestelle', () => {
     expect((await bestelle(db, eingabe({ semmel: 1 }, { liefertag: '2026-11-29' }), am(FREITAG_ABEND))).ok).toBe(true)
   })
 
+  it('nicht für Tage, an denen die Bäckerei geschlossen hat', async () => {
+    await db.doc(`baeckereiSeiten/${baeckereiId}`).update({ einstellungen: { ...EINSTELLUNGEN, geschlossen: [{ von: '2026-11-28', bis: '2026-11-28' }] } })
+    expect(await bestelle(db, eingabe({ semmel: 1 }), am(FREITAG_VORMITTAG))).toEqual({ ok: false, grund: 'tag-nicht-bestellbar' })
+    expect((await bestelle(db, eingabe({ semmel: 1 }, { liefertag: '2026-11-29' }), am(FREITAG_VORMITTAG))).ok).toBe(true)
+  })
+
   it('lehnt ab, was nicht auf dem Zettel steht', async () => {
     expect(await bestelle(db, eingabe({ torte: 1 }), am(FREITAG_VORMITTAG))).toEqual({ ok: false, grund: 'produkt-fehlt', produkte: ['torte'] })
     expect(await bestelle(db, eingabe({ semmel: 1 }, { daten: { ...daten(), zeit: '5:00' } }), am(FREITAG_VORMITTAG))).toEqual({ ok: false, grund: 'zeit-ungueltig' })

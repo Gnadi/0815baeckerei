@@ -47,6 +47,7 @@ export const STANDARD_EINSTELLUNGEN: Einstellungen = {
   kartenzahlung: false,
   liefergebiet: { plz: [], strassen: [] },
   vorausTage: 4,
+  geschlossen: [],
 }
 
 /**

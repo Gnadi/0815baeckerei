@@ -44,6 +44,13 @@ export async function speichereProdukt(baeckereiId: string, id: string | null, p
   return (await addDoc(produkte(baeckereiId), nurDaten(p))).id
 }
 
+/** Legt mehrere Produkte in einem Schritt an (Vorlage) – jedes vollständig, wie die Regeln es wollen. */
+export async function legeProdukteAn(baeckereiId: string, liste: ProduktDaten[]): Promise<void> {
+  const stapel = writeBatch(firestore())
+  for (const p of liste) stapel.set(doc(produkte(baeckereiId)), nurDaten(p))
+  await stapel.commit()
+}
+
 export async function loescheProdukt(baeckereiId: string, id: string): Promise<void> {
   await deleteDoc(doc(produkte(baeckereiId), id))
 }
