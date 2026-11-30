@@ -1,4 +1,13 @@
 {
-  "indexes": [],
+  "indexes": [
+    {
+      "collectionGroup": "bestellungen",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "baeckereiId", "order": "ASCENDING" },
+        { "fieldPath": "liefertag", "order": "ASCENDING" }
+      ]
+    }
+  ],
   "fieldOverrides": []
 }

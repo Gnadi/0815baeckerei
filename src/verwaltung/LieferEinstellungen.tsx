@@ -9,9 +9,10 @@ import type { VerwalteteBaeckerei } from '../services/pruefeBaeckerei'
 import { speichereEinstellungen } from '../services/sortiment'
 import { normalZeit } from '../shared/bereinigen'
 import { bestellschluss, naechsteLiefertage } from '../shared/liefertage'
-import { wandzeit } from '../shared/zeit'
+import { tagSchluessel, wandzeit } from '../shared/zeit'
 import { fensterAus, preisAus, pruefeEinstellungen } from '../shared/pruefen'
-import type { Einstellungen, Wochentag } from '../shared/typen'
+import type { Einstellungen, Wochentag, Zeitraum } from '../shared/typen'
+import { Schliesszeiten } from './Schliesszeiten'
 
 interface Props {
   b: VerwalteteBaeckerei
@@ -43,6 +44,7 @@ interface Entwurf {
   plz: string
   strassen: string
   vorausTage: number
+  geschlossen: Zeitraum[]
 }
 
 function entwurfAus(e: Einstellungen): Entwurf {
@@ -61,6 +63,8 @@ function entwurfAus(e: Einstellungen): Entwurf {
     plz: e.liefergebiet.plz.join(', '),
     strassen: e.liefergebiet.strassen.join('\n'),
     vorausTage: e.vorausTage,
+    // Vorbei ist vorbei: Beim nächsten Speichern fallen vergangene Schließzeiten weg.
+    geschlossen: e.geschlossen.filter((z) => z.bis >= tagSchluessel(wandzeit(new Date()))),
   }
 }
 
@@ -80,6 +84,7 @@ function einstellungenAus(d: Entwurf): Einstellungen {
       strassen: [...new Set(d.strassen.split('\n').map((s) => s.trim()).filter(Boolean))],
     },
     vorausTage: d.vorausTage,
+    geschlossen: d.geschlossen,
   }
 }
 
@@ -207,6 +212,8 @@ export function LieferEinstellungen({ b, aendere }: Props) {
           {Array.from({ length: 14 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{t('lieferung.vorausTage', { count: n })}</option>)}
         </select>
       </label>
+
+      <Schliesszeiten wert={d.geschlossen} setze={(z) => setze('geschlossen', z)} liefertage={d.liefertage} />
 
       <div className="vorschau">
         <h3>{t('lieferung.vorschau')}</h3>

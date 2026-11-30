@@ -1,4 +1,5 @@
-import type { Einstellungen } from './typen'
+import type { Einstellungen, Wochentag } from './typen'
+import { tagSchluessel } from './zeit'
 
 // Alle Daten hier sind Uhrzeit „an der Wand“ in der Zeitzone der Bäckerei. Der Browser
 // rechnet in seiner eigenen Zeitzone, und die Kund:innen wohnen neben der Bäckerei.
@@ -43,20 +44,51 @@ export function backbeginn(liefertag: Date, e: Einstellungen): Date {
   return amTag(liefertag, e.backbeginn)
 }
 
+/** Fällt der Tag in einen Zeitraum, in dem die Bäckerei geschlossen hat? */
+export function istGeschlossen(tag: Date, e: Pick<Einstellungen, 'geschlossen'>): boolean {
+  const s = tagSchluessel(tag)
+  return e.geschlossen.some((z) => z.von <= s && s <= z.bis)
+}
+
+/** Wird an diesem Tag geliefert? Der Wochentag muss passen, und die Bäckerei darf nicht geschlossen haben. */
+export function istLiefertag(tag: Date, e: Pick<Einstellungen, 'liefertage' | 'geschlossen'>): boolean {
+  return e.liefertage.includes(tag.getDay() as Wochentag) && !istGeschlossen(tag, e)
+}
+
+/** Schließzeiten, die heute noch nicht vorbei sind – für den Hinweis auf dem Zettel. */
+export function kommendeSchliesszeiten(jetzt: Date, e: Pick<Einstellungen, 'geschlossen'>, anzahl = 3) {
+  const heute = tagSchluessel(jetzt)
+  return e.geschlossen.filter((z) => z.bis >= heute).slice(0, anzahl)
+}
+
 // Weiter als zwei Monate schaut niemand voraus; die Grenze schützt vor Einstellungen ohne Liefertage.
 const HORIZONT_TAGE = 62
 
-/** Die nächsten Liefertage, für die man jetzt noch bestellen kann. */
-export function naechsteLiefertage(jetzt: Date, e: Einstellungen, anzahl = e.vorausTage): Date[] {
+/** Liefertage ab heute, an denen `jetzt` noch vor `grenze` des Tages liegt. */
+function tageVor(jetzt: Date, e: Einstellungen, anzahl: number, grenze: (tag: Date) => Date): Date[] {
   const tage: Date[] = []
   const tag = tagesbeginn(jetzt)
   for (let i = 0; i <= HORIZONT_TAGE && tage.length < anzahl; i++) {
     const d = new Date(tag)
     d.setDate(d.getDate() + i)
-    if (!e.liefertage.includes(d.getDay() as Einstellungen['liefertage'][number])) continue
-    if (jetzt.getTime() < bestellschluss(d, e).getTime()) tage.push(d)
+    if (!istLiefertag(d, e)) continue
+    if (jetzt.getTime() < grenze(d).getTime()) tage.push(d)
   }
   return tage
+}
+
+/** Die nächsten Liefertage, für die man jetzt noch bestellen kann. */
+export function naechsteLiefertage(jetzt: Date, e: Einstellungen, anzahl = e.vorausTage): Date[] {
+  return tageVor(jetzt, e, anzahl, (d) => bestellschluss(d, e))
+}
+
+/**
+ * Liefertage, für die die Bäckerei selbst noch etwas eintragen kann (Anruf, Zettel im Geschäft):
+ * auch nach dem Bestellschluss, aber nur, bis die Backstube anfängt – danach ist gebacken.
+ * Zwei Liefertage mehr als auf dem Zettel, weil Stammkundschaft gern weiter vorausplant.
+ */
+export function eintragbareTage(jetzt: Date, e: Einstellungen): Date[] {
+  return tageVor(jetzt, e, e.vorausTage + 2, (d) => backbeginn(d, e))
 }
 
 /**
@@ -88,7 +120,7 @@ export function tagesStand(jetzt: Date, e: Einstellungen): TagesStand | null {
   for (let i = 0; i <= HORIZONT_TAGE; i++) {
     const d = new Date(tag)
     d.setDate(d.getDate() + i)
-    if (!e.liefertage.includes(d.getDay() as Einstellungen['liefertage'][number])) continue
+    if (!istLiefertag(d, e)) continue
     const { beginn, ende } = lieferzeit(d, e)
     const schluss = bestellschluss(d, e)
     const ofen = backbeginn(d, e)

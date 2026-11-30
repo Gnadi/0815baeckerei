@@ -1,3 +1,4 @@
+import type { Firestore, Transaction, WriteBatch } from 'firebase-admin/firestore'
 import deTexte from '../../src/locales/de/mail.json'
 import enTexte from '../../src/locales/en/mail.json'
 import { datumKurz, datumLang, euro, locale, wochentag } from '../../src/shared/format'
@@ -40,11 +41,22 @@ export interface MailKontakt {
   email: string
 }
 
-interface Mail {
+export interface Mail {
   to: string
   /** Antworten gehen an die Bäckerei, nicht an den Absender von Semmelpost. */
   replyTo?: string
   message: { subject: string; text: string; html: string }
+}
+
+/**
+ * Legt eine E-Mail zum Verschicken an – aber nur, wenn es eine Empfängerin gibt. Bestellungen,
+ * die die Bäckerei für Kund:innen ohne E-Mail einträgt (Telefon), bekommen keine Post.
+ */
+export function verschicke(schreiber: Transaction | WriteBatch, db: Firestore, mail: Mail): void {
+  if (!mail.to) return
+  // Transaction und WriteBatch haben dieselbe set-Signatur, aber TypeScript vereint die Überladungen nicht.
+  if ('commit' in schreiber) schreiber.set(db.collection(MAIL).doc(), mail)
+  else schreiber.set(db.collection(MAIL).doc(), mail)
 }
 
 /** „Fragen? +43 … · hallo@…“ – nur, wenn die Bäckerei etwas eingetragen hat. */
@@ -88,6 +100,8 @@ const adresseText = (a: MailBestellung['adresse']) => `${a.strasse} ${a.hausnumm
 export function bestaetigungsMail(
   b: MailBestellung, link: string, schluss: string, art: 'neu' | 'geaendert' | 'abo' = 'neu',
   abo?: { link: string; gekuerzt?: boolean },
+  /** Öffnet den Zettel mit dieser Bestellung vorausgefüllt. Nicht bei Abos – die kommen ohnehin wieder. */
+  wieder?: string,
 ): Mail {
   const t = TEXTE[b.sprache]
   const loc = locale(b.sprache)
@@ -116,12 +130,13 @@ export function bestaetigungsMail(
     ersetze(t.bestaetigung.link, w),
     { link },
     ...aboTeil,
+    ...(wieder && !abo ? [t.bestaetigung.wieder, { link: wieder }] : []),
     ...fragen(t, b.kontakt),
     ersetze(t.fuss, w),
   ], b.marke), b.kontakt)
 }
 
-type AboMailArt = 'pausiert' | 'fortgesetzt' | 'geaendert' | 'gekuendigt' | 'ausgefallen'
+type AboMailArt = 'pausiert' | 'fortgesetzt' | 'geaendert' | 'gekuendigt' | 'ausgefallen' | 'geschlossen'
 
 /** Nachrichten rund ums Abo: Bestätigung einer Aktion oder „diesmal ausverkauft“. */
 export function aboMail(
@@ -136,7 +151,7 @@ export function aboMail(
     wochentag: wochentag(new Date(2026, 10, 1 + a.wochentag), loc),
     tag: werte.tag ? datumLang(werte.tag, loc) : '', bis: werte.bis ? datumKurz(werte.bis, loc) : '',
   }
-  const betreff = art === 'ausgefallen' ? t.abo.ausgefallenBetreff : t.abo.betreff
+  const betreff = art === 'ausgefallen' || art === 'geschlossen' ? t.abo.ausgefallenBetreff : t.abo.betreff
   return mitAntwort(zusammensetzen(a.kunde.email, ersetze(betreff, w), [
     ersetze(t.bestaetigung.hallo, w),
     ersetze(t.abo[art], w),

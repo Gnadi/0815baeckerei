@@ -1,6 +1,6 @@
-import { collection, doc, firestore, getDoc, getDocs, query, updateDoc, where } from '../config/firestore'
+import { collection, doc, firestore, getDoc, getDocs, orderBy, query, updateDoc, where } from '../config/firestore'
 import { firebaseFunctions, httpsCallable, mitAppCheck } from '../config/functions'
-import { LEERE_BELEGUNG, type BestellAenderung, type BestellAnsicht, type BestellEingabe, type BestellStatus, type Belegung } from '../shared/bestellung'
+import { LEERE_BELEGUNG, type BestellAenderung, type BestellAnsicht, type BestellEingabe, type BestellStatus, type Belegung, type EintragEingabe } from '../shared/bestellung'
 import { pruefeBestellung, type VerwalteteBestellung } from './pruefeBestellung'
 
 // Bestellungen. Anlegen, Ansehen und Stornieren laufen über Functions (ohne Konto, mit dem
@@ -29,6 +29,12 @@ export async function bestellen(eingabe: BestellEingabe): Promise<Bestaetigung> 
   return (await aufruf(eingabe)).data
 }
 
+/** Die Bäckerei trägt eine Bestellung für Kundschaft ein, die anruft oder im Geschäft bestellt. */
+export async function bestellungEintragen(eingabe: EintragEingabe): Promise<{ id: string; nummer: string }> {
+  const aufruf = httpsCallable<EintragEingabe, { id: string; nummer: string }>(firebaseFunctions(), 'bestellungEintragen')
+  return (await aufruf(eingabe)).data
+}
+
 export async function bestellungAnsehen(id: string, schluessel: string): Promise<BestellAnsicht> {
   const aufruf = httpsCallable<{ id: string; schluessel: string }, BestellAnsicht>(firebaseFunctions(), 'bestellungAnsehen')
   return (await aufruf({ id, schluessel })).data
@@ -47,6 +53,18 @@ export async function bestellungStornieren(id: string, schluessel?: string): Pro
 
 export async function ladeBestellungen(baeckereiId: string, tag: string): Promise<VerwalteteBestellung[]> {
   const q = query(collection(firestore(), 'bestellungen'), where('baeckereiId', '==', baeckereiId), where('liefertag', '==', tag))
+  return (await getDocs(q)).docs.map((d) => pruefeBestellung(d.id, d.data()))
+}
+
+/**
+ * Alle Bestellungen einer Bäckerei mit Liefertag von `von` bis `bis` (je einschließlich, "2026-11-28")
+ * – für Übersicht und Auswertung. Braucht den Index baeckereiId + liefertag (firestore.indexes.json).
+ */
+export async function ladeBestellungenZeitraum(baeckereiId: string, von: string, bis: string): Promise<VerwalteteBestellung[]> {
+  const q = query(
+    collection(firestore(), 'bestellungen'),
+    where('baeckereiId', '==', baeckereiId), where('liefertag', '>=', von), where('liefertag', '<=', bis), orderBy('liefertag'),
+  )
   return (await getDocs(q)).docs.map((d) => pruefeBestellung(d.id, d.data()))
 }
 

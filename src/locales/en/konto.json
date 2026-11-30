@@ -74,7 +74,9 @@
     "falsche-email": "This invitation is for a different email address.",
     "einladung-ungueltig": "This invitation is no longer valid.",
     "gleiche-adresse": "This is already your address.",
-    "zu-oft": "The address has already been changed three times in the last twelve months."
+    "zu-oft": "The address has already been changed three times in the last twelve months.",
+    "nicht-gefunden": "This no longer exists. Please reload the page.",
+    "gekuendigt": "This repeat order has already been cancelled."
   },
   "einladung": {
     "titel": "Invitation to the team",

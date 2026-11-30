@@ -56,6 +56,6 @@
 
 ## Bekannte Grenzen (kein Blocker)
 
-- Keine Schließtage oder Betriebsurlaub – an solchen Tagen müsste die Bäckerei Bestellungen stornieren. Erstes Thema nach dem Start.
+- ~~Keine Schließtage oder Betriebsurlaub~~ – erledigt (siehe NAECHSTE-SCHRITTE.md).
 - Die Drossel zählt je IP-Adresse; ein Haushalt hinter einer gemeinsamen Adresse kann nach 20 Bestellungen in einer Stunde nicht mehr bestellen. Für Bäckereikundschaft unkritisch.
 - Weitere technische Schulden: [NAECHSTE-SCHRITTE.md](NAECHSTE-SCHRITTE.md), Abschnitt 3.

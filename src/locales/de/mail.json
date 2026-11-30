@@ -11,7 +11,8 @@
     "adresse": "Lieferadresse: {{adresse}}",
     "hinweis": "Deine Notiz: {{hinweis}}",
     "ausserhalb": "Deine Adresse liegt außerhalb des üblichen Liefergebiets – die Bäckerei meldet sich, falls sie nicht liefern kann.",
-    "link": "Bestellung ansehen oder stornieren (bis {{schluss}}):"
+    "link": "Bestellung ansehen oder stornieren (bis {{schluss}}):",
+    "wieder": "Nächstes Mal dasselbe? Mit diesem Link ist der Zettel schon ausgefüllt – nur noch Liefertag wählen und abschicken:"
   },
   "storno": {
     "betreff": "Storniert: deine Bestellung {{nummer}} bei {{baeckerei}}",
@@ -50,6 +51,7 @@
     "verwalten": "Dein Abo pausieren, ändern oder kündigen:",
     "ausgefallenBetreff": "Diesmal ohne Lieferung: {{tag}}",
     "ausgefallen": "für {{tag}} war bei {{baeckerei}} leider schon alles ausverkauft – diesmal kommt nichts, und du zahlst nichts. Dein Abo läuft weiter.",
+    "geschlossen": "für {{tag}} hat {{baeckerei}} geschlossen – diesmal kommt nichts, und du zahlst nichts. Dein Abo läuft danach weiter.",
     "betreff": "Dein Abo bei {{baeckerei}}",
     "pausiert": "dein Abo für jeden {{wochentag}} ist bis {{bis}} pausiert. Danach geht es von selbst weiter.",
     "fortgesetzt": "dein Abo für jeden {{wochentag}} läuft wieder.",

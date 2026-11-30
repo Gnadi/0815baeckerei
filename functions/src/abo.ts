@@ -1,16 +1,18 @@
-import type { DocumentData, Firestore } from 'firebase-admin/firestore'
+import type { DocumentData, Firestore, Transaction } from 'firebase-admin/firestore'
 import { MAX_ABO_SCHLUESSEL, type AboAktion, type AboAnsicht, type AboStatus } from '../../src/shared/abo'
 import { pruefeKorb, type Lieferdaten } from '../../src/shared/bestellung'
 import { bereinigeEinstellungen } from '../../src/shared/bereinigen'
-import { naechsteLiefertage } from '../../src/shared/liefertage'
+import { istGeschlossen, naechsteLiefertage } from '../../src/shared/liefertage'
 import type { Einstellungen, Warenkorb, Wochentag } from '../../src/shared/typen'
 import { ausSchluessel, tagSchluessel, wandzeit } from '../../src/shared/zeit'
-import { aboMail, MAIL } from './mail'
+import { aboMail, verschicke } from './mail'
 import {
   ABOS, BESTELLUNGEN, gleich, hash, ladeKontext, neuerSchluessel, schreibeBestellung, storniere,
   type Umgebung,
 } from './bestellung'
 import { SEITEN } from './spiegel'
+import { BAECKEREIEN } from './anlegen'
+import { darf, mitgliedschaftAus } from '../../src/shared/rechte'
 
 // Abos ohne Konto (Phase 5). Angelegt werden sie in bestelle(); hier werden sie ausgeführt
 // (regelmäßige Function) und über den Link mit Schlüssel verwaltet. Wie überall: Firestore
@@ -56,11 +58,33 @@ export async function sieheAbo(db: Firestore, id: unknown, token: unknown, jetzt
 
 export type AboErgebnis = { ok: true } | { ok: false; grund: 'nicht-gefunden' | 'eingabe-ungueltig' | 'gekuendigt' | 'produkt-fehlt' | 'zeit-ungueltig' }
 
+/** Wer ein Abo verwalten will: die Kundschaft mit dem Schlüssel aus einer E-Mail oder ein Mitglied der Bäckerei. */
+type AboZugang = { token: unknown } | { uid: string }
+
+async function darfAbo(tx: Transaction, db: Firestore, d: DocumentData, wer: AboZugang): Promise<boolean> {
+  if ('token' in wer) return mitAboSchluessel(d, wer.token)
+  const b = await tx.get(db.collection(BAECKEREIEN).doc(String(d.baeckereiId)))
+  return darf(mitgliedschaftAus(b.data(), wer.uid), 'bestellungen')
+}
+
 /**
  * Pausieren (bis einschließlich eines Liefertags), fortsetzen, ändern oder kündigen.
  * Pausieren und Kündigen stornieren schon angelegte Bestellungen, die noch zu ändern sind.
  */
-export async function aendereAbo(db: Firestore, id: unknown, token: unknown, aktion: unknown, u: Umgebung): Promise<AboErgebnis> {
+export function aendereAbo(db: Firestore, id: unknown, token: unknown, aktion: unknown, u: Umgebung): Promise<AboErgebnis> {
+  return aboAktion(db, id, { token }, aktion, u)
+}
+
+/**
+ * Dasselbe für die Bäckerei – vor allem für Abos, die sie für Kund:innen ohne E-Mail
+ * eingetragen hat: Die haben keinen Link und rufen an, wenn sie auf Urlaub fahren.
+ * Gibt es eine E-Mail, bekommt die Kundschaft Bescheid wie sonst auch.
+ */
+export function aendereAboAlsBaeckerei(db: Firestore, uid: string, id: unknown, aktion: unknown, u: Umgebung): Promise<AboErgebnis> {
+  return aboAktion(db, id, { uid }, aktion, u)
+}
+
+async function aboAktion(db: Firestore, id: unknown, wer: AboZugang, aktion: unknown, u: Umgebung): Promise<AboErgebnis> {
   if (typeof id !== 'string' || !id || id.length > 100) return { ok: false, grund: 'nicht-gefunden' }
   const a = (typeof aktion === 'object' && aktion !== null ? aktion : {}) as AboAktion
   const jetzt = u.jetzt ?? new Date()
@@ -68,7 +92,7 @@ export async function aendereAbo(db: Firestore, id: unknown, token: unknown, akt
 
   const ergebnis = await db.runTransaction(async (tx): Promise<AboErgebnis & { storniereBis?: string }> => {
     const d = (await tx.get(ref)).data()
-    if (!d || !mitAboSchluessel(d, token)) return { ok: false, grund: 'nicht-gefunden' }
+    if (!d || !(await darfAbo(tx, db, d, wer))) return { ok: false, grund: 'nicht-gefunden' }
     if (d.status === 'gekuendigt') return { ok: false, grund: 'gekuendigt' }
     // Die Adresse der Bäckerei kann sich seit dem Anlegen geändert haben: Links nennen die heutige.
     const slug = (await tx.get(db.collection(SEITEN).doc(String(d.baeckereiId)))).data()?.slug ?? d.slug
@@ -83,17 +107,17 @@ export async function aendereAbo(db: Firestore, id: unknown, token: unknown, akt
         return { ok: false, grund: 'eingabe-ungueltig' }
       }
       tx.update(ref, { status: 'pausiert', pausiertBis: a.bis, zugangHashes: mitNeuemSchluessel(d, neuerToken) })
-      tx.set(db.collection(MAIL).doc(), aboMail(k, 'pausiert', { bis, link }))
+      verschicke(tx, db, aboMail(k, 'pausiert', { bis, link }))
       return { ok: true, storniereBis: a.bis }
     }
     if (a.art === 'fortsetzen') {
       tx.update(ref, { status: 'aktiv', pausiertBis: null, zugangHashes: mitNeuemSchluessel(d, neuerToken) })
-      tx.set(db.collection(MAIL).doc(), aboMail(k, 'fortgesetzt', { link }))
+      verschicke(tx, db, aboMail(k, 'fortgesetzt', { link }))
       return { ok: true }
     }
     if (a.art === 'kuendigen') {
       tx.update(ref, { status: 'gekuendigt', gekuendigtAm: jetzt })
-      tx.set(db.collection(MAIL).doc(), aboMail(k, 'gekuendigt', {}))
+      verschicke(tx, db, aboMail(k, 'gekuendigt', {}))
       return { ok: true, storniereBis: '9999-12-31' }
     }
     if (a.art === 'aendern') {
@@ -110,7 +134,7 @@ export async function aendereAbo(db: Firestore, id: unknown, token: unknown, akt
         positionen: Object.entries(korb).map(([pid, menge]) => ({ id: pid, name: produkte.get(pid)!.name, menge })),
         zugangHashes: mitNeuemSchluessel(d, neuerToken),
       })
-      tx.set(db.collection(MAIL).doc(), aboMail(k, 'geaendert', { link }))
+      verschicke(tx, db, aboMail(k, 'geaendert', { link }))
       return { ok: true }
     }
     return { ok: false, grund: 'eingabe-ungueltig' }
@@ -125,17 +149,24 @@ export async function aendereAbo(db: Firestore, id: unknown, token: unknown, akt
     for (const b of offen.docs) {
       if (b.data().ausAbo !== true) continue
       const tag = String(b.data().liefertag)
-      if (tag >= heute && tag <= ergebnis.storniereBis) await storniere(db, b.id, { imAuftragDesAbos: true }, jetzt, u)
+      // Handelt die Bäckerei, storniert sie als Bäckerei – dann bekommt sie keine Nachricht über ihre eigene Änderung.
+      const als = 'uid' in wer ? { uid: wer.uid } : { imAuftragDesAbos: true }
+      if (tag >= heute && tag <= ergebnis.storniereBis) await storniere(db, b.id, als, jetzt, u)
     }
   }
   return ergebnis.ok ? { ok: true } : ergebnis
 }
 
-export type AboLauf = 'angelegt' | 'gekuerzt' | 'ausgefallen' | 'pausiert' | 'nichts'
+export type AboLauf = 'angelegt' | 'gekuerzt' | 'ausgefallen' | 'geschlossen' | 'pausiert' | 'nichts'
 
-/** Der nächste bestellbare Liefertag des Abos nach dem zuletzt erledigten, oder undefined. */
+/**
+ * Der nächste bestellbare Liefertag des Abos nach dem zuletzt erledigten, oder undefined.
+ * Schließzeiten zählen hier nicht: Fällt der Tag in eine, soll das Abo ihn trotzdem
+ * „erledigen“ und Bescheid geben, statt ihn stillschweigend zu überspringen.
+ */
 function faelligerTag(jetzt: Date, e: Einstellungen, d: DocumentData): Date | undefined {
-  return naechsteLiefertage(jetzt, e, e.vorausTage).find((t) => t.getDay() === d.wochentag && tagSchluessel(t) > String(d.letzterTag ?? ''))
+  return naechsteLiefertage(jetzt, { ...e, geschlossen: [] }, e.vorausTage)
+    .find((t) => t.getDay() === d.wochentag && tagSchluessel(t) > String(d.letzterTag ?? ''))
 }
 
 /**
@@ -152,13 +183,19 @@ export async function fuehreAboAus(db: Firestore, id: string, u: Umgebung): Prom
     if (!d || d.status === 'gekuendigt') return 'nichts'
     const seite = (await tx.get(db.collection(SEITEN).doc(String(d.baeckereiId)))).data()
     if (!seite) return 'nichts'
-    const tag = faelligerTag(jetzt, bereinigeEinstellungen(seite.einstellungen), d)
+    const e = bereinigeEinstellungen(seite.einstellungen)
+    const tag = faelligerTag(jetzt, e, d)
     if (!tag) return 'nichts'
     const tagText = tagSchluessel(tag)
 
     if (d.status === 'pausiert' && d.pausiertBis && tagText <= String(d.pausiertBis)) {
       tx.update(ref, { letzterTag: tagText })
       return 'pausiert'
+    }
+    if (istGeschlossen(tag, e)) {
+      tx.update(ref, { letzterTag: tagText })
+      verschicke(tx, db, aboMail(kundeAus(d), 'geschlossen', { tag }))
+      return 'geschlossen'
     }
     const k = await ladeKontext(tx, db, String(d.baeckereiId), tagText)
     if (!k) return 'nichts'
@@ -176,7 +213,7 @@ export async function fuehreAboAus(db: Firestore, id: string, u: Umgebung): Prom
 
     if (Object.keys(korb).length === 0 || k.bestellungenBisher >= k.e.kapazitaet) {
       tx.update(ref, { letzterTag: tagText, ...status })
-      tx.set(db.collection(MAIL).doc(), aboMail(kundeAus(d), 'ausgefallen', { tag }))
+      verschicke(tx, db, aboMail(kundeAus(d), 'ausgefallen', { tag }))
       return 'ausgefallen'
     }
 
@@ -206,7 +243,7 @@ export async function fuehreAboAus(db: Firestore, id: string, u: Umgebung): Prom
  * danach alles noch einmal – die Vorauswahl spart nur Arbeit, sie entscheidet nichts.
  */
 export async function fuehreAbosAus(db: Firestore, u: Umgebung): Promise<Record<AboLauf, number>> {
-  const zaehler: Record<AboLauf, number> = { angelegt: 0, gekuerzt: 0, ausgefallen: 0, pausiert: 0, nichts: 0 }
+  const zaehler: Record<AboLauf, number> = { angelegt: 0, gekuerzt: 0, ausgefallen: 0, geschlossen: 0, pausiert: 0, nichts: 0 }
   const jetzt = wandzeit(u.jetzt ?? new Date())
   const laufend = await db.collection(ABOS).where('status', 'in', ['aktiv', 'pausiert']).get()
   const seiten = new Map<string, Promise<Einstellungen | null>>()

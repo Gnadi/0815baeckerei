@@ -318,7 +318,9 @@ html[data-ziel] .vorab-zettel { display: block; max-width: 728px; height: 85vh; 
 .pruefer-stand > * + * { margin-top: 10px; }
 .pruefer-vorschlaege { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 @media (max-width: 480px) { .pruefer-zeile { flex-direction: column; } }
-.landing-aktionen { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+.landing-aktionen { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 26px; }
+.mit-symbol { display: inline-flex; align-items: center; gap: 8px; }
+.mit-symbol svg { flex: none; }
 .knopf.gesperrt { opacity: .55; cursor: default; gap: 6px; }
 .knopf small { font-weight: 400; }
 .landing-gebaeck { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
@@ -467,3 +469,134 @@ a.reiter-tab { text-decoration: none; }
 .farb-probe { display: flex; align-items: center; gap: 14px; }
 .farb-probe-text { color: var(--akzent); font-family: var(--hand); }
 label.knopf { cursor: pointer; position: relative; }
+
+/* Schließzeiten, Bestellung eintragen, Abo-Aktionen, Sortiment-Vorlage */
+.schliess-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.schliess-liste li { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; border-bottom: 1px dashed var(--linie); padding: 4px 0; }
+.schliess-neu { align-items: end; }
+.eintragen-bereich { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.eintragen { display: flex; flex-direction: column; gap: 12px; width: 100%; border: 1.5px dashed var(--tusche); padding: 14px; border-radius: 4px; }
+.eintragen h3 { margin: 0; }
+.eintragen-produkte { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.eintragen-produkte li { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.eintragen-produkte input { width: 5.5em; }
+.abo-aktionen { align-items: flex-end; margin-top: 6px; }
+.feld.klein { flex: 0 1 auto; }
+.feld.klein span { font-size: .8rem; }
+.vorlage { display: flex; flex-direction: column; gap: 10px; border: 1.5px dashed var(--tusche); padding: 14px; border-radius: 4px; }
+.vorlage h3 { margin: 0; }
+.vorlage-liste { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 4px 16px; }
+
+
+/* Flyer zum Ausdrucken. Alle Maße hängen an der Breite des Bogens (cqw), damit Vorschau und
+   Druck (210 mm) gleich aussehen; --s verdoppelt alles für den Aushang in A4. */
+.flyer-huelle { container-type: inline-size; width: 100%; max-width: 640px; }
+.flyer-bogen { width: 100%; aspect-ratio: 210 / 297; background: #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, .15); display: grid; }
+.flyer-a6 { grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); --s: 1; }
+.flyer-a4 { --s: 2; }
+.flyer { box-sizing: border-box; min-width: 0; overflow: hidden; display: flex; flex-direction: column; gap: calc(var(--s) * 1.3cqw); padding: calc(var(--s) * 3.6cqw); color: #24211d; font-family: var(--druck); font-size: calc(var(--s) * 1.9cqw); line-height: 1.3; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.flyer-a6 .flyer { outline: 1px dashed #c9c0b2; outline-offset: -1px; }
+.flyer p, .flyer dl, .flyer dd { margin: 0; }
+.flyer-kopf { display: flex; align-items: center; gap: calc(var(--s) * 2cqw); }
+.flyer-logo { width: calc(var(--s) * 9cqw); height: calc(var(--s) * 9cqw); object-fit: contain; flex: none; }
+.flyer-name { font-family: var(--titel); font-size: calc(var(--s) * 3.4cqw); line-height: 1.05; }
+.flyer-ort { font-size: .85em; color: #5b5248; }
+.flyer-titel { font-family: var(--hand); color: var(--akzent, var(--kuli)); font-size: calc(var(--s) * 3cqw); line-height: 1.1; }
+.flyer-daten { display: grid; grid-template-columns: auto 1fr; gap: .15em .8em; }
+.flyer-daten dt { font-weight: 600; }
+.flyer-fuss { margin-top: auto; display: flex; align-items: center; gap: calc(var(--s) * 2cqw); }
+.flyer-qr { width: calc(var(--s) * 15cqw); height: calc(var(--s) * 15cqw); flex: none; }
+.flyer-scan { font-family: var(--hand); color: var(--akzent, var(--kuli)); }
+.flyer-adresse { font-weight: 600; overflow-wrap: anywhere; }
+.flyer-klein { font-size: .8em; color: #5b5248; }
+
+/* Die Seitengröße (A4 ohne Seitenrand) setzt Flyer.tsx nur, solange die Seite offen ist –
+   sonst druckten auch Backliste und Packzettel randlos. Der Bogen selbst hält 4 mm Abstand
+   zum Papierrand, weil kaum ein Drucker bis an die Kante druckt, und lässt unten Luft, damit
+   nichts auf eine zweite Seite rutscht. Geschnitten wird an den gestrichelten Linien. */
+@media print {
+  .flyer-seite { display: block; margin: 0; padding: 0; border: 0; }
+  .flyer-huelle { max-width: none; width: 202mm; margin: 0 4mm; }
+  .flyer-bogen { box-shadow: none; width: 202mm; height: 284mm; aspect-ratio: auto; }
+  .flyer-a6 { grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); }
+}
+.flyer-gebaeck { flex: 1; display: flex; align-items: center; justify-content: center; gap: calc(var(--s) * 3cqw); min-height: 0; }
+.flyer-gebaeck svg { width: calc(var(--s) * 10cqw); height: calc(var(--s) * 7cqw); }
+
+/* Übersicht und Auswertung (docs/AUSWERTUNG.md). Farben der Markierungen kommen aus
+   components/Diagramme.tsx; Text bleibt in Tusche. */
+.blick h3, .auswertung h3 { margin: 6px 0 0; font-size: 1.15rem; }
+.auswertung h4, .blick h4 { margin: 10px 0 4px; font-size: .95rem; font-weight: 600; }
+.filter-zeile { align-items: center; }
+.filter-spanne { margin-left: 6px; }
+.chips.klein button { min-height: 28px; padding: 2px 10px; font-size: .8rem; }
+.laedt { opacity: .55; transition: opacity .2s; }
+.kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.kachel { border: 1px solid var(--linie); border-radius: 6px; padding: 10px 12px 8px; background: rgba(255, 255, 255, .45); display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.kachel p { margin: 0; }
+.kachel-titel { font-size: .85rem; color: #6b6258; }
+.kachel-wert { font-size: 1.6rem; font-weight: 600; line-height: 1.15; }
+.kachel-delta { font-size: .82rem; color: #6b6258; }
+.kachel-delta.gut { color: #1f6b2e; }
+.kachel-delta.schlecht { color: #a3321a; }
+.kachel-vergleich, .kachel-zusatz { color: #6b6258; font-size: .8rem; }
+.verlaufslinie { width: 100%; height: 32px; margin-top: 4px; }
+.diagramm { display: flex; flex-direction: column; gap: 8px; padding-top: 14px; border-top: 1px dashed var(--linie); }
+.diagramm-kopf { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.diagramm-kopf p { margin: 2px 0 0; }
+.diagramm-aktionen { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.saeulen { position: relative; width: 100%; }
+.saeulen svg { display: block; overflow: visible; }
+.saeule { outline: none; cursor: default; }
+.saeule:focus-visible rect:first-child { stroke: var(--tusche); stroke-width: 1; }
+.achse-text { font-size: 11px; fill: #6b6258; font-variant-numeric: tabular-nums; }
+.tooltip { position: absolute; top: 28px; transform: translateX(-50%); background: #fff; border: 1px solid var(--linie); border-radius: 6px; box-shadow: 0 4px 14px rgba(60, 40, 10, .14); padding: 6px 10px; font-size: .85rem; display: flex; flex-direction: column; gap: 1px; pointer-events: none; white-space: nowrap; z-index: 2; }
+.tooltip strong { font-size: 1rem; }
+.tooltip-titel { color: #6b6258; }
+.tooltip-zeile i { display: inline-block; width: 12px; height: 2px; vertical-align: middle; margin-right: 4px; }
+.legende { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .85rem; color: #4a433b; }
+.legende i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.balkenliste { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.balkenliste li > div, .balkenliste li > button { display: grid; grid-template-columns: minmax(110px, 34%) 1fr auto; align-items: center; gap: 10px; width: 100%; padding: 5px 4px; border: 0; background: none; text-align: left; font: inherit; color: inherit; border-radius: 4px; }
+.balkenliste li > button { cursor: pointer; }
+.balkenliste li > button:hover, .balkenliste li.gewaehlt > button { background: rgba(45, 71, 168, .07); }
+.balken-name { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.balken-name small { color: #6b6258; font-size: .78rem; }
+.balken-spur { height: 14px; display: block; }
+.balken { display: block; height: 100%; border-radius: 0 4px 4px 0; min-width: 2px; }
+.balken-zahl { font-variant-numeric: tabular-nums; font-size: .9rem; white-space: nowrap; }
+.meter { position: relative; display: block; height: 10px; border-radius: 5px; background: #ebe3d4; overflow: hidden; min-width: 60px; }
+.meter-fuellung { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 5px; }
+.meter-fuellung.zweite { border-radius: 0 5px 5px 0; border-left: 2px solid #fbf8f1; }
+.meterliste { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.meterliste li, .meter-zeile { display: grid; grid-template-columns: minmax(110px, 34%) 1fr auto; align-items: center; gap: 10px; margin: 0; }
+.meter-name { display: flex; flex-direction: column; }
+.meter-name small { color: #6b6258; font-size: .78rem; }
+.meter-zahl { font-variant-numeric: tabular-nums; font-size: .9rem; min-width: 3.2em; text-align: right; }
+.segmente { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px 20px; }
+.segmentbalken-huelle { display: flex; flex-direction: column; gap: 6px; }
+.segmentbalken { display: flex; height: 8px; border-radius: 4px; overflow: hidden; gap: 2px; background: #fbf8f1; }
+.segmentbalken span { min-width: 2px; }
+.segmentbalken-huelle .legende { flex-direction: column; gap: 2px; }
+.gebaeck-detail { border: 1.5px dashed var(--tusche); border-radius: 4px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.gebaeck-detail h4 { margin: 0; }
+.tabelle-huelle { overflow-x: auto; }
+.daten-tabelle { border-collapse: collapse; width: 100%; font-size: .9rem; font-variant-numeric: tabular-nums; }
+.daten-tabelle th, .daten-tabelle td { border-bottom: 1px solid var(--linie); padding: 4px 8px; text-align: right; }
+.daten-tabelle th:first-child, .daten-tabelle thead th:first-child { text-align: left; font-weight: 400; }
+.daten-tabelle thead th { font-weight: 600; }
+.planung { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.planung summary { display: grid; grid-template-columns: minmax(100px, 22%) minmax(80px, 1fr) minmax(0, 1.6fr); align-items: center; gap: 12px; padding: 6px 4px; cursor: pointer; list-style: none; border-bottom: 1px dashed var(--linie); }
+.planung summary::-webkit-details-marker { display: none; }
+.planung li.zu summary { color: #8a8073; }
+.plan-zahlen { font-size: .9rem; }
+.plan-zahlen small { color: #6b6258; display: block; }
+.plan-gebaeck { list-style: none; margin: 6px 0 10px; padding: 0 4px; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 2px 18px; }
+.plan-gebaeck li { display: flex; justify-content: space-between; border-bottom: 1px dotted var(--linie); }
+.leer-auswertung { padding: 20px 0; }
+@media (max-width: 560px) {
+  .planung summary { grid-template-columns: 1fr 1fr; }
+  .planung summary .plan-zahlen { grid-column: 1 / -1; }
+  .balkenliste li > div, .balkenliste li > button, .meterliste li, .meter-zeile { grid-template-columns: 1fr auto; }
+  .balkenliste .balken-spur, .meterliste .meter, .meter-zeile .meter { grid-column: 1 / -1; grid-row: 2; }
+}

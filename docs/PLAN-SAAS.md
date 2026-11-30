@@ -55,8 +55,8 @@ Bewusst **anders** als Kaydo:
 | `baeckereien/{id}` | Stammdaten, `mitglieder`, `inhaberUid`, Einstellungen – die Quelle für den Spiegel | Function (anlegen), Mitglieder (Stammdaten) | ✅ |
 | `baeckereiSeiten/{id}` | öffentlicher Teil (Typ `BaeckereiSeite`), Allowlist in `functions/src/spiegel.ts` | Function `seiteSpiegeln` | ✅ |
 | `baeckereien/{id}/produkte/{pid}` | Sortiment mit `reihenfolge`, `aktiv` | Mitglieder | ✅ |
-| `bestellungen/{id}` | `baeckereiId`, Liefertag, Positionen mit Preis, Kunde, Adresse, Zeitfenster, Zahlart, Status, Hash des Zugangsschlüssels | Function `bestellen` / Mitglieder (Status bis „geliefert“) | ✅ |
-| `abos/{id}` | Korb, Wochentag, Kunde, Adresse, Fenster, Status, pausiert bis, zuletzt erledigter Liefertag, Hashes der letzten zehn Links | Functions `bestellen`, `aboAendern`, `regelmaessig` | ✅ |
+| `bestellungen/{id}` | `baeckereiId`, Liefertag, Positionen mit Preis, Kunde, Adresse, Zeitfenster, Zahlart, Status, Hash des Zugangsschlüssels, `eingetragenVon` (uid, wenn die Bäckerei sie eingetragen hat) | Functions `bestellen`, `bestellungEintragen` / Mitglieder (Status bis „geliefert“) | ✅ |
+| `abos/{id}` | Korb, Wochentag, Kunde, Adresse, Fenster, Status, pausiert bis, zuletzt erledigter Liefertag, Hashes der letzten zehn Links | Functions `bestellen`, `bestellungEintragen`, `aboAendern`, `aboVerwalten`, `regelmaessig` | ✅ |
 | `belegung/{baeckereiId_datum}` | vergebene Sackerl und Stück pro Produkt, öffentlich lesbar | Functions `bestellen`, `bestellungStornieren` | ✅ |
 | `mail/{id}` | E-Mails für die Erweiterung „Trigger Email“ | Functions | ✅ |
 

@@ -25,6 +25,7 @@ export const DEMO_BAECKEREI: BaeckereiSeite = {
     kartenzahlung: true,
     liefergebiet: { plz: ['4020', '4040'], strassen: [] },
     vorausTage: 5,
+    geschlossen: [],
   },
   logoUrl: null,
   symbolUrl: null,

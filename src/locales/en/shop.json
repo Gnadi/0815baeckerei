@@ -143,7 +143,8 @@
     "plz": "Postcodes",
     "strassen": "Streets",
     "zeiten": "Delivery days",
-    "zeitenWert": "{{tage}}, {{von}}–{{bis}}"
+    "zeitenWert": "{{tage}}, {{von}}–{{bis}}",
+    "geschlossen": "Closed"
   },
   "wer": {
     "titel": "Who bakes here?"
@@ -265,5 +266,9 @@
     "behoerde": "Chamber and authority",
     "fehlt": "The bakery hasn't filled in its legal notice yet.",
     "plattform": "Semmelpost provides this order page; the bakery is responsible for its products and delivery."
+  },
+  "wieder": {
+    "hinweis": "Your last order is filled in – pick the delivery day and check the quantities.",
+    "ok": "Got it"
   }
 }

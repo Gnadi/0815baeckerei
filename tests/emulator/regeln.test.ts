@@ -1,5 +1,5 @@
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing'
-import { collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, updateDoc, where } from 'firebase/firestore'
+import { collection, deleteDoc, doc, getDoc, getDocs, orderBy, query, setDoc, updateDoc, where } from 'firebase/firestore'
 import { readFileSync } from 'node:fs'
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
 
@@ -93,6 +93,13 @@ describe('baeckereien', () => {
     await assertSucceeds(updateDoc(doc(inhaber(), 'baeckereien/b1'), { einstellungen: { ...EINSTELLUNGEN, liefertage: [1, 2, 3, 4, 5, 6], kartenzahlung: true, gratisAb: null } }))
     await assertSucceeds(updateDoc(doc(inhaber(), 'baeckereien/b1'), { einstellungen: { ...EINSTELLUNGEN, liefergebuehr: 2.5 } }))
   })
+  it('Schließzeiten sind optional und auf 50 begrenzt', async () => {
+    const zu = { von: '2026-12-24', bis: '2026-12-26' }
+    await assertSucceeds(updateDoc(doc(inhaber(), 'baeckereien/b1'), { einstellungen: { ...EINSTELLUNGEN, geschlossen: [zu] } }))
+    await assertSucceeds(updateDoc(doc(inhaber(), 'baeckereien/b1'), { einstellungen: { ...EINSTELLUNGEN, geschlossen: [] } }))
+    await assertFails(updateDoc(doc(inhaber(), 'baeckereien/b1'), { einstellungen: { ...EINSTELLUNGEN, geschlossen: Array.from({ length: 51 }, () => zu) } }))
+    await assertFails(updateDoc(doc(inhaber(), 'baeckereien/b1'), { einstellungen: { ...EINSTELLUNGEN, geschlossen: 'Weihnachten' } }))
+  })
   it('aber keine ungültigen', async () => {
     const falsch = [
       { kapazitaet: 9999 }, { kapazitaet: 2.5 }, { liefertage: [] }, { liefertage: [6, 6] }, { liefertage: [7] },
@@ -183,6 +190,11 @@ describe('Rechte der Mitarbeit', () => {
     await assertSucceeds(getDocs(query(collection(helfer(), 'bestellungen'), where('baeckereiId', '==', 'b1'), where('liefertag', '==', '2026-11-28'))))
     await assertFails(getDoc(doc(leser(), 'bestellungen/o1')))
     await assertFails(getDocs(query(collection(leser(), 'bestellungen'), where('baeckereiId', '==', 'b1'))))
+    // Übersicht und Auswertung fragen einen Zeitraum ab (Index baeckereiId + liefertag).
+    const zeitraum = (fs: ReturnType<typeof helfer>) =>
+      query(collection(fs, 'bestellungen'), where('baeckereiId', '==', 'b1'), where('liefertag', '>=', '2026-11-01'), where('liefertag', '<=', '2026-11-30'), orderBy('liefertag'))
+    await assertSucceeds(getDocs(zeitraum(helfer())))
+    await assertFails(getDocs(zeitraum(leser())))
     await assertFails(updateDoc(doc(leser(), 'bestellungen/o1'), { status: 'geliefert' }))
   })
   it('mit Recht „sortiment“: Produkte schreiben; ohne: nicht', async () => {

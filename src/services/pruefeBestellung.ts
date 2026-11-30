@@ -7,6 +7,8 @@ import type { Zahlart } from '../shared/typen'
 
 export interface VerwalteteBestellung {
   id: string
+  /** "2026-11-28" */
+  liefertag: string
   nummer: string
   status: BestellStatus
   zeit: string
@@ -20,6 +22,12 @@ export interface VerwalteteBestellung {
   hinweis: string
   ausserhalbGebiet: boolean
   abo: boolean
+  /** Von der Bäckerei eingetragen (Anruf, Geschäft) statt vom Zettel. */
+  eingetragen: boolean
+  /** Bei stornierten Bestellungen: wer storniert hat. */
+  storniertVon: 'kunde' | 'baeckerei' | null
+  /** Das Abo, zu dem die Bestellung gehört, oder null. */
+  aboId: string | null
 }
 
 const text = (v: unknown) => (typeof v === 'string' ? v : '')
@@ -33,6 +41,7 @@ export function pruefeBestellung(id: string, roh: unknown): VerwalteteBestellung
   const a = objekt(d.adresse)
   return {
     id,
+    liefertag: text(d.liefertag),
     nummer: text(d.nummer),
     status: STATUS.includes(d.status as BestellStatus) ? (d.status as BestellStatus) : 'neu',
     zeit: text(d.zeit),
@@ -49,6 +58,9 @@ export function pruefeBestellung(id: string, roh: unknown): VerwalteteBestellung
     hinweis: text(d.hinweis),
     ausserhalbGebiet: d.ausserhalbGebiet === true,
     abo: d.abo === true,
+    eingetragen: typeof d.eingetragenVon === 'string' && d.eingetragenVon !== '',
+    storniertVon: d.storniertVon === 'kunde' || d.storniertVon === 'baeckerei' ? d.storniertVon : null,
+    aboId: typeof d.aboId === 'string' && d.aboId ? d.aboId : null,
   }
 }
 

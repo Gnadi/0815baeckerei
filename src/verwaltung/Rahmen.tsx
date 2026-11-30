@@ -6,7 +6,9 @@ import { abmelden } from '../services/konto'
 import type { VerwalteteBaeckerei } from '../services/pruefeBaeckerei'
 import { darf, type Recht } from '../shared/rechte'
 import { Abos } from './Abos'
+import { Auswertung } from './Auswertung'
 import { Bestellungen } from './Bestellungen'
+import { Flyer } from './Flyer'
 import { LieferEinstellungen } from './LieferEinstellungen'
 import { Auftritt } from './Auftritt'
 import { Sortiment } from './Sortiment'
@@ -19,10 +21,13 @@ const BEREICHE: { pfad: string; schluessel: string; recht: Recht | 'team' | null
   { pfad: '', schluessel: 'uebersicht', recht: null },
   { pfad: 'bestellungen', schluessel: 'bestellungen', recht: 'bestellungen' },
   { pfad: 'abos', schluessel: 'abos', recht: 'bestellungen' },
+  { pfad: 'auswertung', schluessel: 'auswertung', recht: 'bestellungen' },
   { pfad: 'sortiment', schluessel: 'sortiment', recht: 'sortiment' },
   { pfad: 'lieferung', schluessel: 'lieferung', recht: 'lieferung' },
   { pfad: 'auftritt', schluessel: 'auftritt', recht: 'auftritt' },
   { pfad: 'team', schluessel: 'team', recht: 'team' },
+  // Flyer drucken darf das ganze Team: Er zeigt nur, was ohnehin öffentlich ist.
+  { pfad: 'flyer', schluessel: 'flyer', recht: null },
 ]
 
 /**
@@ -75,7 +80,9 @@ export function Rahmen({ start, email, uid }: { start: VerwalteteBaeckerei; emai
         <Route path="auftritt" element={nur('auftritt', <Auftritt b={b} aendere={aendere} />)} />
         <Route path="bestellungen" element={nur('bestellungen', <Bestellungen b={b} />)} />
         <Route path="abos" element={nur('bestellungen', <Abos b={b} />)} />
+        <Route path="auswertung" element={nur('bestellungen', <Auswertung b={b} />)} />
         <Route path="sortiment" element={nur('sortiment', <Sortiment b={b} aendere={aendere} />)} />
+        <Route path="flyer" element={<Flyer b={b} />} />
         <Route path="lieferung" element={nur('lieferung', <LieferEinstellungen b={b} aendere={aendere} />)} />
         <Route path="*" element={<Navigate to="/verwaltung" replace />} />
       </Routes>
