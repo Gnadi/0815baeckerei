@@ -1,5 +1,5 @@
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing'
-import { collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, updateDoc, where } from 'firebase/firestore'
+import { collection, deleteDoc, doc, getDoc, getDocs, orderBy, query, setDoc, updateDoc, where } from 'firebase/firestore'
 import { readFileSync } from 'node:fs'
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
 
@@ -190,6 +190,11 @@ describe('Rechte der Mitarbeit', () => {
     await assertSucceeds(getDocs(query(collection(helfer(), 'bestellungen'), where('baeckereiId', '==', 'b1'), where('liefertag', '==', '2026-11-28'))))
     await assertFails(getDoc(doc(leser(), 'bestellungen/o1')))
     await assertFails(getDocs(query(collection(leser(), 'bestellungen'), where('baeckereiId', '==', 'b1'))))
+    // Übersicht und Auswertung fragen einen Zeitraum ab (Index baeckereiId + liefertag).
+    const zeitraum = (fs: ReturnType<typeof helfer>) =>
+      query(collection(fs, 'bestellungen'), where('baeckereiId', '==', 'b1'), where('liefertag', '>=', '2026-11-01'), where('liefertag', '<=', '2026-11-30'), orderBy('liefertag'))
+    await assertSucceeds(getDocs(zeitraum(helfer())))
+    await assertFails(getDocs(zeitraum(leser())))
     await assertFails(updateDoc(doc(leser(), 'bestellungen/o1'), { status: 'geliefert' }))
   })
   it('mit Recht „sortiment“: Produkte schreiben; ohne: nicht', async () => {

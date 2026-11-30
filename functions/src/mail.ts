@@ -100,6 +100,8 @@ const adresseText = (a: MailBestellung['adresse']) => `${a.strasse} ${a.hausnumm
 export function bestaetigungsMail(
   b: MailBestellung, link: string, schluss: string, art: 'neu' | 'geaendert' | 'abo' = 'neu',
   abo?: { link: string; gekuerzt?: boolean },
+  /** Öffnet den Zettel mit dieser Bestellung vorausgefüllt. Nicht bei Abos – die kommen ohnehin wieder. */
+  wieder?: string,
 ): Mail {
   const t = TEXTE[b.sprache]
   const loc = locale(b.sprache)
@@ -128,6 +130,7 @@ export function bestaetigungsMail(
     ersetze(t.bestaetigung.link, w),
     { link },
     ...aboTeil,
+    ...(wieder && !abo ? [t.bestaetigung.wieder, { link: wieder }] : []),
     ...fragen(t, b.kontakt),
     ersetze(t.fuss, w),
   ], b.marke), b.kontakt)

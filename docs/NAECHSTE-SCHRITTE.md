@@ -68,8 +68,9 @@ Aus der Marktanalyse (November 2026), als Nächstes sinnvoll: Abholung im Gesch�
 eine Monatsabrechnung für Stammkundschaft (offen: passt das Modell?), eine „Geliefert“-Meldung und eine
 Wochenübersicht mit Abo-Vorschau für die Backmenge.
 
-- Übersicht für die Bäckerei: Bestellungen und Umsatz je Woche, beliebteste Gebäcke.
-- „Wieder bestellen“ in der Bestätigungs-E-Mail (Link mit vorausgefülltem Zettel, ohne Konto).
+- ✅ Übersicht und Auswertung für die Bäckerei – Konzept in [AUSWERTUNG.md](AUSWERTUNG.md).
+- ✅ „Wieder bestellen“ in der Bestätigungs-E-Mail (`?wieder=<id>&k=<schlüssel>`, der Zettel holt die Bestellung über `bestellungAnsehen`).
+- Vor dem Start: den Index `bestellungen (baeckereiId, liefertag)` aus `firestore.indexes.json` deployen, sonst schlagen Übersicht und Auswertung fehl.
 - Gutscheine oder Stammkunden-Rabatt – nur, wenn es ohne Online-Zahlung bleibt.
 - Mehrere Lieferrouten je Tag (Fahrer:innen) mit eigener Tourliste.
 

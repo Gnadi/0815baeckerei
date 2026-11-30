@@ -11,6 +11,7 @@ import type { Benachrichtigung } from '../shared/bestellung'
 import { Haken } from '../components/Kreis'
 import { GRENZEN, GRENZEN_KONTAKT, kontaktVollstaendig, pruefeKontakt, type Kontakt } from '../shared/neueBaeckerei'
 import { darf } from '../shared/rechte'
+import { AufEinenBlick } from './AufEinenBlick'
 import { ADRESS_WECHSEL } from '../shared/adresse'
 import { istReserviert, istSlug } from '../shared/subdomain'
 
@@ -31,9 +32,12 @@ export function Uebersicht({ b, aendere, uid }: Props) {
   ]
   const alles = punkte.every((p) => p.ok)
 
+  // Mit dem Recht „Bestellungen“ steht oben, was ansteht und wie es läuft; sonst der Zettel.
+  const blick = darf(b.mitgliedschaft, 'bestellungen')
   return (
     <>
-      <section className="verwaltung-abschnitt erster">
+      {blick && <AufEinenBlick b={b} />}
+      <section className={`verwaltung-abschnitt ${blick ? '' : 'erster'}`}>
         <h2>{t('zettel.titel')}</h2>
         <p>{t('zettel.text')} <strong className="hand kuli">{adresseVon(b.slug)}</strong></p>
         <p className="feld-hilfe">{b.produktAnzahl > 0 ? t('zettel.produkte', { count: b.produktAnzahl }) : t('zettel.leer')}</p>

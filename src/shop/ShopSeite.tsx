@@ -3,13 +3,14 @@ import { useTranslation } from 'react-i18next'
 import { Briefmarke } from '../components/Marke'
 import { Sprachwahl } from '../components/Sprachwahl'
 import { DEMO_BAECKEREI, DEMO_LETZTES_MAL, demoBelegung } from '../demo/demoBaeckerei'
-import type { Belegung, BestellEingabe } from '../shared/bestellung'
+import type { Belegung, BestellAnsicht, BestellEingabe, Lieferdaten } from '../shared/bestellung'
 import { tagSchluessel } from '../shared/zeit'
 import { plattformUrl } from '../lib/ziel'
-import type { BaeckereiSeite } from '../shared/typen'
+import type { BaeckereiSeite, Warenkorb } from '../shared/typen'
 import { Zettel } from './Zettel'
 
-type Zustand = { art: 'laden' } | { art: 'fehlt' } | { art: 'fehler' } | { art: 'da'; b: BaeckereiSeite }
+type Wieder = { korb: Warenkorb; daten: Partial<Lieferdaten> }
+type Zustand = { art: 'laden' } | { art: 'fehlt' } | { art: 'fehler' } | { art: 'da'; b: BaeckereiSeite; wieder?: Wieder }
 
 // Bestellen, Belegung und Fehlercodes brauchen Firebase; sie werden erst geladen, wenn sie
 // gebraucht werden, damit der Zettel schnell da ist.
@@ -18,6 +19,34 @@ const fehlerCode = (f: unknown) => {
   const c = (f as { code?: string; message?: string })
   // Functions melden den Grund als Nachricht (functions/src/index.ts), Netzfehler als Code.
   return c.code === 'functions/unavailable' || c.code === 'functions/internal' ? c.code : (c.message ?? 'unbekannt')
+}
+
+/**
+ * „Wieder bestellen“ (?wieder=<id>&k=<schlüssel> aus der Bestätigungs-E-Mail): die frühere
+ * Bestellung holen und den Schlüssel gleich wieder aus der Adresszeile nehmen, damit er nicht
+ * im Verlauf oder in einem geteilten Link landet. Klappt es nicht, gibt es einen leeren Zettel.
+ */
+async function ladeWieder(): Promise<Wieder | undefined> {
+  const q = new URLSearchParams(window.location.search)
+  const id = q.get('wieder')
+  const k = q.get('k')
+  if (!id || !k) return undefined
+  q.delete('wieder')
+  q.delete('k')
+  window.history.replaceState(null, '', `${window.location.pathname}${q.size ? `?${q}` : ''}${window.location.hash}`)
+  try {
+    const a: BestellAnsicht = await (await import('../services/bestellungen')).bestellungAnsehen(id, k)
+    return {
+      korb: Object.fromEntries(a.positionen.map((p) => [p.id, p.menge])),
+      daten: {
+        name: a.name, strasse: a.adresse.strasse, hausnummer: a.adresse.hausnummer, stock: a.adresse.stock,
+        plz: a.adresse.plz, hinweis: a.hinweis, zeit: a.zeit, zahlung: a.zahlung,
+      },
+    }
+  } catch (f) {
+    console.error('Frühere Bestellung nicht geladen', f)
+    return undefined
+  }
 }
 
 export function ShopSeite({ slug, demo }: { slug: string; demo: boolean }) {
@@ -29,9 +58,8 @@ export function ShopSeite({ slug, demo }: { slug: string; demo: boolean }) {
     if (demo) return
     let aktiv = true
     setZustand({ art: 'laden' })
-    import('../services/baeckereien')
-      .then(({ ladeBaeckereiSeite }) => ladeBaeckereiSeite(slug))
-      .then((b) => { if (aktiv) setZustand(b ? { art: 'da', b } : { art: 'fehlt' }) })
+    Promise.all([import('../services/baeckereien').then(({ ladeBaeckereiSeite }) => ladeBaeckereiSeite(slug)), ladeWieder()])
+      .then(([b, wieder]) => { if (aktiv) setZustand(b ? { art: 'da', b, wieder } : { art: 'fehlt' }) })
       .catch((fehler: unknown) => {
         console.error('Bäckerei konnte nicht geladen werden', fehler)
         if (aktiv) setZustand({ art: 'fehler' })
@@ -56,6 +84,7 @@ export function ShopSeite({ slug, demo }: { slug: string; demo: boolean }) {
         fehlerCode={fehlerCode}
         demo={demo}
         letztesMalDemo={demo ? DEMO_LETZTES_MAL : undefined}
+        wieder={zustand.wieder}
       />
     )
   }

@@ -266,5 +266,9 @@
     "behoerde": "Kammer und Behörde",
     "fehlt": "Die Bäckerei hat ihr Impressum noch nicht ausgefüllt.",
     "plattform": "Die Bestellseite stellt Semmelpost zur Verfügung; für Angebot und Lieferung ist die Bäckerei verantwortlich."
+  },
+  "wieder": {
+    "hinweis": "Deine letzte Bestellung ist eingetragen – such dir den Liefertag aus und prüf die Mengen.",
+    "ok": "Passt"
   }
 }

@@ -131,6 +131,12 @@ const korbAus = (positionen: unknown): Warenkorb =>
   Object.fromEntries((Array.isArray(positionen) ? positionen : []).map((p: { id: string; menge: number }) => [p.id, p.menge]))
 
 const verwaltungsLink = (u: Umgebung, slug: string) => `${u.url(slug)}/verwaltung/bestellungen`
+/**
+ * Der Zettel, vorausgefüllt mit dieser Bestellung („Wieder bestellen“). Derselbe Schlüssel wie
+ * im Link zum Ansehen: Der Zettel holt Korb und Adresse damit über bestellungAnsehen, so steht
+ * nichts davon in der URL, und es geht auch auf einem anderen Gerät.
+ */
+export const wiederLink = (u: Umgebung, slug: string, id: string, token: string) => `${u.url(slug)}/?wieder=${id}&k=${token}`
 export const aboLink = (u: Umgebung, slug: string, id: string, token: string) => `${u.url(slug)}/abo/${id}?k=${token}`
 
 /**
@@ -198,6 +204,7 @@ export function schreibeBestellung(
     `${datumKurz(schluss, loc)} ${uhr(schluss, loc)}`,
     b.abo && !b.abo.neu ? 'abo' : 'neu',
     b.abo ? { link: aboLink(u, k.slug, b.abo.id, b.abo.token), gekuerzt: b.abo.gekuerzt } : undefined,
+    wiederLink(u, k.slug, ref.id, b.token),
   ))
   if (k.melden && !b.eingetragenVon) {
     verschicke(tx, db, baeckereiMail(k.melden.an, k.melden.sprache, 'neu', { ...bestellung, liefertag: b.tag }, verwaltungsLink(u, k.slug)))
@@ -345,7 +352,7 @@ export async function aendere(db: Firestore, id: unknown, token: unknown, roh: u
     const sprache = d.sprache === 'en' ? 'en' : 'de'
     const loc = locale(sprache)
     const ganz = { ...d, ...neu, sprache, liefertag: tag } as unknown as Parameters<typeof bestaetigungsMail>[0]
-    verschicke(tx, db, bestaetigungsMail(ganz, `${u.url(k.slug)}/bestellung/${id}?k=${token}`, `${datumKurz(schluss, loc)} ${uhr(schluss, loc)}`, 'geaendert'))
+    verschicke(tx, db, bestaetigungsMail(ganz, `${u.url(k.slug)}/bestellung/${id}?k=${token}`, `${datumKurz(schluss, loc)} ${uhr(schluss, loc)}`, 'geaendert', undefined, d.abo === true ? undefined : wiederLink(u, k.slug, id, String(token))))
     if (k.melden) verschicke(tx, db, baeckereiMail(k.melden.an, k.melden.sprache, 'geaendert', ganz, verwaltungsLink(u, k.slug)))
     return { ok: true }
   })

@@ -62,9 +62,11 @@ interface Props {
   /** Demo: Zeitmaschine zeigen, „wie letztes Mal“ vorbelegen. */
   demo: boolean
   letztesMalDemo?: Warenkorb
+  /** „Wieder bestellen“ aus der Bestätigungs-E-Mail: Korb und Lieferdaten einer früheren Bestellung. */
+  wieder?: { korb: Warenkorb; daten: Partial<Lieferdaten> }
 }
 
-export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDemo }: Props) {
+export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDemo, wieder }: Props) {
   const { t } = useTranslation('shop')
   const { t: tc } = useTranslation('common')
   const loc = useLocale()
@@ -84,8 +86,19 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
 
   const gemerkt = useMemo(() => (demo ? null : liesGemerkt(b.slug)), [demo, b.slug])
   const letztesMal = gemerkt?.korb ?? letztesMalDemo ?? null
-  const [korb, setKorb] = useState<Warenkorb>({})
-  const [daten, setDaten] = useState<Lieferdaten>(() => ({ ...leereLieferdaten(e), ...gemerkt?.daten }))
+  // Aus „Wieder bestellen“ nur, was noch auf dem Zettel steht; Lieferfenster und Kartenzahlung
+  // nur, wenn es sie noch gibt. Mengen prüft wie immer der Server.
+  const [korb, setKorb] = useState<Warenkorb>(() =>
+    Object.fromEntries(Object.entries(wieder?.korb ?? {}).filter(([id]) => b.produkte.some((p) => p.id === id))))
+  const [daten, setDaten] = useState<Lieferdaten>(() => {
+    const w = wieder?.daten ?? {}
+    return {
+      ...leereLieferdaten(e), ...gemerkt?.daten, ...w,
+      zeit: w.zeit && e.zeitfenster.includes(w.zeit) ? w.zeit : (gemerkt?.daten?.zeit ?? leereLieferdaten(e).zeit),
+      zahlung: w.zahlung === 'karte' && !e.kartenzahlung ? 'bar' : (w.zahlung ?? gemerkt?.daten?.zahlung ?? 'bar'),
+    }
+  })
+  const [wiederHinweis, setWiederHinweis] = useState(!!wieder)
   const [merken, setMerken] = useState(true)
   const [stand, setStand] = useState<Stand>({ art: 'zettel' })
   const [hinweis, setHinweis] = useState(false)
@@ -282,6 +295,11 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
                     </button>
                   )}
                 </div>
+                {wiederHinweis && (
+                  <p className="hand kuli hinweis" role="status">
+                    {t('wieder.hinweis')} <button type="button" className="link-knopf" onClick={() => setWiederHinweis(false)}>{t('wieder.ok')}</button>
+                  </p>
+                )}
                 <AnimatePresence>
                   {hinweis && s.stueck === 0 && (
                     <m.p className="hand kuli hinweis" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>

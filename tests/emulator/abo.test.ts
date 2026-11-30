@@ -79,6 +79,8 @@ describe('Abo anlegen', () => {
     expect(erste).toMatchObject({ liefertag: '2026-11-28', abo: true })
     const text = (await db.collection('mail').where('to', '==', 'anna@beispiel.at').get()).docs[0].data().message.text
     expect(text).toContain(`https://kornblume.semmelpost.test/abo/${abo.id}?k=${abo.token}`)
+    // Wer ein Abo hat, braucht kein „Wieder bestellen“.
+    expect(text).not.toContain('?wieder=')
   })
 
   it('ein Abo pro E-Mail und Wochentag', async () => {

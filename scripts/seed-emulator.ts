@@ -79,6 +79,78 @@ await schreibe(`baeckereien/${ID}/team/${helfer}`, { email: DEMO_MITARBEIT.email
 // Die Function seiteSpiegeln schreibt das auch – aber nur, wenn die Functions im Emulator laufen.
 await schreibe(`baeckereiSeiten/${ID}`, { ...seite, gruss, slug: SLUG, produkte })
 
-console.log(`Seed: ${SLUG} → ${ID} (${PROJEKT})`)
+// Erfundene Bestellungen der letzten 26 Wochen und ein paar Abos, damit Übersicht und Auswertung
+// lokal etwas zeigen. Zufällig, aber jedes Mal gleich (fester Startwert); alle E-Mails enden auf .test.
+let zufallsStand = 20261128
+const zufall = () => { zufallsStand = (zufallsStand * 1103515245 + 12345) % 2 ** 31; return zufallsStand / 2 ** 31 }
+const wahl = <T,>(l: T[]) => l[Math.floor(zufall() * l.length)]
+const zwei = (n: number) => String(n).padStart(2, '0')
+const tagText = (d: Date) => `${d.getFullYear()}-${zwei(d.getMonth() + 1)}-${zwei(d.getDate())}`
+const e = seite.einstellungen
+const haushalte = Array.from({ length: 48 }, (_, i) => ({
+  name: `${wahl(['Anna', 'Bernd', 'Clara', 'David', 'Eva', 'Franz', 'Gabi', 'Hans', 'Iris', 'Jakob'])} ${wahl(['Huber', 'Gruber', 'Bauer', 'Wagner', 'Pichler', 'Moser'])}`,
+  email: i % 7 === 6 ? '' : `kunde${i}@beispiel.test`,
+  plz: wahl(['4020', '4020', '4020', '4040', '4040', '4030']),
+  strasse: wahl(['Kornblumengasse', 'Hauptstraße', 'Lindenweg', 'Mühlgasse', 'Am Hang']),
+  hausnummer: String(1 + Math.floor(zufall() * 40)),
+  treue: zufall(),
+}))
+const abos = haushalte.slice(0, 9).map((h, i) => ({ id: `demo-abo-${i}`, h, wochentag: wahl(e.liefertage), korb: { semmel: 2 + Math.floor(zufall() * 6), ...(zufall() < 0.5 ? { bauernbrot: 1 } : {}) } }))
+const preis = new Map(produkte.map((p) => [p.id, p]))
+const schreibvorgaenge: unknown[] = []
+const doku = (pfad: string, daten: Record<string, unknown>) =>
+  schreibvorgaenge.push({ update: { name: `projects/${PROJEKT}/databases/(default)/documents/${pfad}`, fields: felder(daten) } })
+const heute = new Date()
+let nr = 0
+for (let i = -182; i <= 3; i++) {
+  const d = new Date(heute.getFullYear(), heute.getMonth(), heute.getDate() + i)
+  if (!e.liefertage.includes(d.getDay() as never)) continue
+  // Mehr am Wochenende, langsam wachsend, und um Weihnachten herum ein Knick.
+  const basis = (d.getDay() === 0 || d.getDay() === 6 ? 26 : 12) * (0.7 + 0.3 * ((i + 182) / 185))
+  const bestellungen: { h: typeof haushalte[number]; korb: Record<string, number>; aboId: string | null }[] = []
+  for (const a of abos) if (a.wochentag === d.getDay() && i < 1) bestellungen.push({ h: a.h, korb: a.korb, aboId: a.id })
+  const anzahl = Math.round(basis * (0.8 + zufall() * 0.4)) - bestellungen.length
+  for (let j = 0; j < anzahl; j++) {
+    const h = zufall() < 0.6 ? haushalte.filter((x) => x.treue > 0.5)[Math.floor(zufall() * 20) % 24] ?? wahl(haushalte) : wahl(haushalte)
+    const korb: Record<string, number> = {}
+    for (let k = 0; k < 1 + Math.floor(zufall() * 3); k++) {
+      const p = zufall() < 0.45 ? 'semmel' : wahl(produkte).id
+      korb[p] = (korb[p] ?? 0) + (p === 'semmel' ? 2 + Math.floor(zufall() * 5) : 1 + Math.floor(zufall() * 2))
+    }
+    bestellungen.push({ h, korb, aboId: null })
+  }
+  for (const { h, korb, aboId } of bestellungen) {
+    const positionen = Object.entries(korb).map(([id, menge]) => ({ id, name: preis.get(id)!.name, preis: preis.get(id)!.preis, menge }))
+    const zwischensumme = Math.round(positionen.reduce((s, p) => s + p.preis * p.menge, 0) * 100) / 100
+    const lieferung = e.gratisAb !== null && zwischensumme >= e.gratisAb ? 0 : e.liefergebuehr
+    const storniert = i < 0 && zufall() < 0.04
+    nr++
+    doku(`bestellungen/demo-${nr}`, {
+      baeckereiId: ID, baeckereiName: seite.name, slug: SLUG, liefertag: tagText(d), bestellschluss: `${tagText(new Date(d.getTime() - 86_400_000))}T18:00`,
+      nummer: `D${zwei(nr % 100)}-${nr}`, status: storniert ? 'storniert' : i < 0 ? 'geliefert' : 'neu', positionen,
+      zwischensumme, lieferung, gesamt: Math.round((zwischensumme + lieferung) * 100) / 100,
+      kunde: { name: h.name, email: h.email, telefon: '' }, adresse: { strasse: h.strasse, hausnummer: h.hausnummer, stock: '', plz: h.plz },
+      hinweis: '', zeit: wahl(e.zeitfenster.slice(0, 4).concat(e.zeitfenster)), zahlung: e.kartenzahlung && zufall() < 0.3 ? 'karte' : 'bar',
+      abo: !!aboId, aboId, ausAbo: !!aboId, erinnern: false, erinnert: true, ausserhalbGebiet: h.plz === '4030',
+      eingetragenVon: h.email ? null : uid, storniertVon: storniert ? wahl(['kunde', 'kunde', 'baeckerei']) : null,
+      sprache: 'de', zugangHash: '', erstelltAm: new Date(d.getTime() - 86_400_000 * 2),
+    })
+  }
+}
+for (const a of abos) {
+  doku(`abos/${a.id}`, {
+    baeckereiId: ID, slug: SLUG, baeckereiName: seite.name, wochentag: a.wochentag, korb: a.korb,
+    positionen: Object.entries(a.korb).map(([id, menge]) => ({ id, name: preis.get(id)!.name, menge })),
+    kunde: { name: a.h.name, email: a.h.email, telefon: '' }, adresse: { strasse: a.h.strasse, hausnummer: a.h.hausnummer, stock: '', plz: a.h.plz },
+    hinweis: '', zeit: '7:00', zahlung: 'bar', erinnern: true, sprache: 'de', status: 'aktiv', pausiertBis: null,
+    letzterTag: tagText(heute), zugangHashes: [], erstelltAm: new Date(),
+  })
+}
+for (let i = 0; i < schreibvorgaenge.length; i += 400) {
+  const r = await anfrage(`http://${FIRESTORE}/v1/projects/${PROJEKT}/databases/(default)/documents:commit`, { writes: schreibvorgaenge.slice(i, i + 400) })
+  if (!r.ok) throw new Error(`Demo-Bestellungen: ${JSON.stringify(r.daten)}`)
+}
+
+console.log(`Seed: ${SLUG} → ${ID} (${PROJEKT}), ${nr} erfundene Bestellungen`)
 console.log(`      Verwaltung: ${DEMO_KONTO.email} / ${DEMO_KONTO.passwort} (Inhaberin)`)
 console.log(`                  ${DEMO_MITARBEIT.email} / ${DEMO_MITARBEIT.passwort} (Mitarbeit, nur Bestellungen)`)

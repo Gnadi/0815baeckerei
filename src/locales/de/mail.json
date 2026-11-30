@@ -11,7 +11,8 @@
     "adresse": "Lieferadresse: {{adresse}}",
     "hinweis": "Deine Notiz: {{hinweis}}",
     "ausserhalb": "Deine Adresse liegt außerhalb des üblichen Liefergebiets – die Bäckerei meldet sich, falls sie nicht liefern kann.",
-    "link": "Bestellung ansehen oder stornieren (bis {{schluss}}):"
+    "link": "Bestellung ansehen oder stornieren (bis {{schluss}}):",
+    "wieder": "Nächstes Mal dasselbe? Mit diesem Link ist der Zettel schon ausgefüllt – nur noch Liefertag wählen und abschicken:"
   },
   "storno": {
     "betreff": "Storniert: deine Bestellung {{nummer}} bei {{baeckerei}}",

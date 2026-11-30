@@ -73,6 +73,8 @@ describe('bestelle', () => {
     expect(mail.to).toBe('anna@beispiel.at')
     expect(mail.message.subject).toContain('Backstube Kornblume')
     expect(mail.message.text).toContain(`https://kornblume.semmelpost.test/bestellung/${e.id}?k=${e.token}`)
+    // „Wieder bestellen“: derselbe Schlüssel öffnet den Zettel vorausgefüllt.
+    expect(mail.message.text).toContain(`https://kornblume.semmelpost.test/?wieder=${e.id}&k=${e.token}`)
     expect(mail.message.html).not.toContain('<script')
   })
 

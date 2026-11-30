@@ -11,7 +11,8 @@
     "adresse": "Delivery address: {{adresse}}",
     "hinweis": "Your note: {{hinweis}}",
     "ausserhalb": "Your address is outside the usual delivery area – the bakery will get in touch if they can't deliver.",
-    "link": "View or cancel your order (until {{schluss}}):"
+    "link": "View or cancel your order (until {{schluss}}):",
+    "wieder": "Same again next time? This link opens the order sheet already filled in – just pick the delivery day and send it:"
   },
   "storno": {
     "betreff": "Cancelled: your order {{nummer}} from {{baeckerei}}",

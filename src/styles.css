@@ -522,3 +522,81 @@ label.knopf { cursor: pointer; position: relative; }
 }
 .flyer-gebaeck { flex: 1; display: flex; align-items: center; justify-content: center; gap: calc(var(--s) * 3cqw); min-height: 0; }
 .flyer-gebaeck svg { width: calc(var(--s) * 10cqw); height: calc(var(--s) * 7cqw); }
+
+/* Übersicht und Auswertung (docs/AUSWERTUNG.md). Farben der Markierungen kommen aus
+   components/Diagramme.tsx; Text bleibt in Tusche. */
+.blick h3, .auswertung h3 { margin: 6px 0 0; font-size: 1.15rem; }
+.auswertung h4, .blick h4 { margin: 10px 0 4px; font-size: .95rem; font-weight: 600; }
+.filter-zeile { align-items: center; }
+.filter-spanne { margin-left: 6px; }
+.chips.klein button { min-height: 28px; padding: 2px 10px; font-size: .8rem; }
+.laedt { opacity: .55; transition: opacity .2s; }
+.kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.kachel { border: 1px solid var(--linie); border-radius: 6px; padding: 10px 12px 8px; background: rgba(255, 255, 255, .45); display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.kachel p { margin: 0; }
+.kachel-titel { font-size: .85rem; color: #6b6258; }
+.kachel-wert { font-size: 1.6rem; font-weight: 600; line-height: 1.15; }
+.kachel-delta { font-size: .82rem; color: #6b6258; }
+.kachel-delta.gut { color: #1f6b2e; }
+.kachel-delta.schlecht { color: #a3321a; }
+.kachel-vergleich, .kachel-zusatz { color: #6b6258; font-size: .8rem; }
+.verlaufslinie { width: 100%; height: 32px; margin-top: 4px; }
+.diagramm { display: flex; flex-direction: column; gap: 8px; padding-top: 14px; border-top: 1px dashed var(--linie); }
+.diagramm-kopf { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.diagramm-kopf p { margin: 2px 0 0; }
+.diagramm-aktionen { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.saeulen { position: relative; width: 100%; }
+.saeulen svg { display: block; overflow: visible; }
+.saeule { outline: none; cursor: default; }
+.saeule:focus-visible rect:first-child { stroke: var(--tusche); stroke-width: 1; }
+.achse-text { font-size: 11px; fill: #6b6258; font-variant-numeric: tabular-nums; }
+.tooltip { position: absolute; top: 28px; transform: translateX(-50%); background: #fff; border: 1px solid var(--linie); border-radius: 6px; box-shadow: 0 4px 14px rgba(60, 40, 10, .14); padding: 6px 10px; font-size: .85rem; display: flex; flex-direction: column; gap: 1px; pointer-events: none; white-space: nowrap; z-index: 2; }
+.tooltip strong { font-size: 1rem; }
+.tooltip-titel { color: #6b6258; }
+.tooltip-zeile i { display: inline-block; width: 12px; height: 2px; vertical-align: middle; margin-right: 4px; }
+.legende { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .85rem; color: #4a433b; }
+.legende i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.balkenliste { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.balkenliste li > div, .balkenliste li > button { display: grid; grid-template-columns: minmax(110px, 34%) 1fr auto; align-items: center; gap: 10px; width: 100%; padding: 5px 4px; border: 0; background: none; text-align: left; font: inherit; color: inherit; border-radius: 4px; }
+.balkenliste li > button { cursor: pointer; }
+.balkenliste li > button:hover, .balkenliste li.gewaehlt > button { background: rgba(45, 71, 168, .07); }
+.balken-name { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.balken-name small { color: #6b6258; font-size: .78rem; }
+.balken-spur { height: 14px; display: block; }
+.balken { display: block; height: 100%; border-radius: 0 4px 4px 0; min-width: 2px; }
+.balken-zahl { font-variant-numeric: tabular-nums; font-size: .9rem; white-space: nowrap; }
+.meter { position: relative; display: block; height: 10px; border-radius: 5px; background: #ebe3d4; overflow: hidden; min-width: 60px; }
+.meter-fuellung { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 5px; }
+.meter-fuellung.zweite { border-radius: 0 5px 5px 0; border-left: 2px solid #fbf8f1; }
+.meterliste { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.meterliste li, .meter-zeile { display: grid; grid-template-columns: minmax(110px, 34%) 1fr auto; align-items: center; gap: 10px; margin: 0; }
+.meter-name { display: flex; flex-direction: column; }
+.meter-name small { color: #6b6258; font-size: .78rem; }
+.meter-zahl { font-variant-numeric: tabular-nums; font-size: .9rem; min-width: 3.2em; text-align: right; }
+.segmente { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px 20px; }
+.segmentbalken-huelle { display: flex; flex-direction: column; gap: 6px; }
+.segmentbalken { display: flex; height: 8px; border-radius: 4px; overflow: hidden; gap: 2px; background: #fbf8f1; }
+.segmentbalken span { min-width: 2px; }
+.segmentbalken-huelle .legende { flex-direction: column; gap: 2px; }
+.gebaeck-detail { border: 1.5px dashed var(--tusche); border-radius: 4px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.gebaeck-detail h4 { margin: 0; }
+.tabelle-huelle { overflow-x: auto; }
+.daten-tabelle { border-collapse: collapse; width: 100%; font-size: .9rem; font-variant-numeric: tabular-nums; }
+.daten-tabelle th, .daten-tabelle td { border-bottom: 1px solid var(--linie); padding: 4px 8px; text-align: right; }
+.daten-tabelle th:first-child, .daten-tabelle thead th:first-child { text-align: left; font-weight: 400; }
+.daten-tabelle thead th { font-weight: 600; }
+.planung { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.planung summary { display: grid; grid-template-columns: minmax(100px, 22%) minmax(80px, 1fr) minmax(0, 1.6fr); align-items: center; gap: 12px; padding: 6px 4px; cursor: pointer; list-style: none; border-bottom: 1px dashed var(--linie); }
+.planung summary::-webkit-details-marker { display: none; }
+.planung li.zu summary { color: #8a8073; }
+.plan-zahlen { font-size: .9rem; }
+.plan-zahlen small { color: #6b6258; display: block; }
+.plan-gebaeck { list-style: none; margin: 6px 0 10px; padding: 0 4px; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 2px 18px; }
+.plan-gebaeck li { display: flex; justify-content: space-between; border-bottom: 1px dotted var(--linie); }
+.leer-auswertung { padding: 20px 0; }
+@media (max-width: 560px) {
+  .planung summary { grid-template-columns: 1fr 1fr; }
+  .planung summary .plan-zahlen { grid-column: 1 / -1; }
+  .balkenliste li > div, .balkenliste li > button, .meterliste li, .meter-zeile { grid-template-columns: 1fr auto; }
+  .balkenliste .balken-spur, .meterliste .meter, .meter-zeile .meter { grid-column: 1 / -1; grid-row: 2; }
+}
