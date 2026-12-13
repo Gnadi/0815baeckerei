@@ -638,3 +638,25 @@ label.knopf { cursor: pointer; position: relative; }
 @media (min-width: 1500px) {
   .tisch > .reiter, .zettel.formular.breit { zoom: 1.35; max-width: 1000px; }
 }
+
+/* „Bereit für Bestellungen?“: ganz oben und nicht zu übersehen, solange etwas fehlt. */
+.einrichtung { border: 2px solid var(--kuli); border-radius: 8px; padding: 20px 22px 22px; background: #fffdf5; gap: 12px; }
+.einrichtung.offen { background: #fff7c9; border-color: var(--stempel); box-shadow: 0 6px 14px -10px rgba(80,60,0,.4); }
+.einrichtung.erster, .einrichtung { margin-top: 8px; border-top-width: 2px; padding-top: 20px; }
+.einrichtung-kopf { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+.einrichtung-kopf h2 { margin: 0; font-size: 1.9rem; }
+.einrichtung.fertig .einrichtung-kopf h2 { font-size: 1.3rem; color: #2f7a3b; }
+.einrichtung-zahl { margin: 0; font-family: var(--hand); font-size: 1.25rem; color: var(--stempel); }
+.einrichtung-text { font-size: 1.05rem; }
+.einrichtung-balken { height: 10px; border-radius: 5px; background: rgba(0,0,0,.09); overflow: hidden; }
+.einrichtung-balken span { display: block; height: 100%; background: #2f7a3b; border-radius: 5px; transition: width .4s; }
+.einrichtung .bereit-liste { display: flex; flex-direction: column; gap: 8px; }
+.einrichtung .bereit-liste li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px 10px 44px; background: rgba(255,255,255,.7); border-radius: 6px; }
+.einrichtung .bereit-liste li::before { left: 14px; top: 50%; transform: translateY(-50%); font-size: 1.5rem; }
+.einrichtung .bereit-liste li.offen { border: 1.5px solid var(--stempel); }
+.einrichtung .bereit-liste li.ok { opacity: .85; }
+.einrichtung .punkt-text { font-size: 1.05rem; min-width: 0; }
+.einrichtung .bereit-liste .knopf { flex: 0 0 auto; white-space: nowrap; }
+.einrichtung-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; background: #fff7c9; border: 1.5px solid var(--stempel); border-radius: 6px; padding: 10px 14px; margin: 0 0 18px; }
+.einrichtung-banner span { font-family: var(--hand); font-size: 1.15rem; color: var(--stempel); }
+.einrichtung { margin-bottom: 30px; }

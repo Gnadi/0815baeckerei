@@ -14,6 +14,7 @@ import { Auftritt } from './Auftritt'
 import { Sortiment } from './Sortiment'
 import { Team } from './Team'
 import { Uebersicht } from './Uebersicht'
+import { bereitPunkte } from './bereit'
 
 // Welche Bereiche es gibt und welches Recht sie brauchen (src/shared/rechte.ts). Die Regeln
 // schützen die Daten; hier wird nur ausgeblendet, was die Person ohnehin nicht darf.
@@ -47,6 +48,8 @@ export function Rahmen({ start, email, uid }: { start: VerwalteteBaeckerei; emai
   const sichtbar = BEREICHE.filter((r) => erlaubt(r.recht))
   const nur = (recht: Recht | 'team', element: ReactNode) => (erlaubt(recht) ? element : <Navigate to="/verwaltung" replace />)
 
+  const offen = bereitPunkte(b).filter((p) => !p.ok).length
+
   const reiter = (
     <nav className="reiter" aria-label={t('reiter.label')}>
       {sichtbar.map((r) => (
@@ -74,6 +77,12 @@ export function Rahmen({ start, email, uid }: { start: VerwalteteBaeckerei; emai
         </div>
       }
     >
+      {offen > 0 && aktiv !== '' && (
+        <div className="einrichtung-banner nicht-drucken" role="status">
+          <span>{t('bereit.banner', { count: offen })}</span>
+          <Link className="knopf klein" to="/verwaltung">{t('bereit.zurEinrichtung')}</Link>
+        </div>
+      )}
       <Routes>
         <Route index element={<Uebersicht b={b} aendere={aendere} uid={uid} />} />
         <Route path="team" element={nur('team', <Team b={b} uid={uid} />)} />

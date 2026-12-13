@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { Fehler } from '../konto/Fehler'
 import { adresseVon, baeckereiUrl, HAUPTDOMAIN } from '../lib/ziel'
 import { adresseFuer, aendereAdresse, speichereBenachrichtigung, speichereKontakt, speichereStammdaten } from '../services/baeckereien'
@@ -9,9 +9,11 @@ import { fehlerCode } from '../services/konto'
 import type { Stammdaten, VerwalteteBaeckerei } from '../services/pruefeBaeckerei'
 import type { Benachrichtigung } from '../shared/bestellung'
 import { Haken } from '../components/Kreis'
-import { GRENZEN, GRENZEN_KONTAKT, kontaktVollstaendig, pruefeKontakt, type Kontakt } from '../shared/neueBaeckerei'
+import { GRENZEN, GRENZEN_KONTAKT, pruefeKontakt, type Kontakt } from '../shared/neueBaeckerei'
 import { darf } from '../shared/rechte'
 import { AufEinenBlick } from './AufEinenBlick'
+import { Einrichtung } from './Einrichtung'
+import { bereitPunkte } from './bereit'
 import { ADRESS_WECHSEL } from '../shared/adresse'
 import { istReserviert, istSlug } from '../shared/subdomain'
 
@@ -23,39 +25,29 @@ interface Props {
 
 export function Uebersicht({ b, aendere, uid }: Props) {
   const { t } = useTranslation('verwaltung')
-  const e = b.einstellungen
-  const punkte = [
-    { ok: b.produktAnzahl > 0, text: t('bereit.sortiment'), zu: '/verwaltung/sortiment' },
-    { ok: e.liefertage.length > 0 && e.zeitfenster.length > 0, text: t('bereit.tage'), zu: '/verwaltung/lieferung' },
-    { ok: e.liefergebiet.plz.length > 0 || e.liefergebiet.strassen.length > 0, text: t('bereit.gebiet'), zu: '/verwaltung/lieferung' },
-    { ok: kontaktVollstaendig(b.kontakt), text: t('bereit.impressum'), zu: '/verwaltung#kontakt' },
-  ]
+  const punkte = bereitPunkte(b)
   const alles = punkte.every((p) => p.ok)
+  // Ein Link wie /verwaltung#kontakt führt auf dieser Seite zu einem Abschnitt weiter unten;
+  // der Router scrollt dabei nicht von selbst.
+  const ort = useLocation()
+  useEffect(() => {
+    if (ort.hash) document.getElementById(ort.hash.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [ort.hash, ort.key])
 
   // Mit dem Recht „Bestellungen“ steht oben, was ansteht und wie es läuft; sonst der Zettel.
   const blick = darf(b.mitgliedschaft, 'bestellungen')
   return (
     <>
+      {!alles && <Einrichtung punkte={punkte} erste />}
       {blick && <AufEinenBlick b={b} />}
-      <section className={`verwaltung-abschnitt ${blick ? '' : 'erster'}`}>
+      <section className={`verwaltung-abschnitt ${blick || !alles ? '' : 'erster'}`}>
         <h2>{t('zettel.titel')}</h2>
         <p>{t('zettel.text')} <strong className="hand kuli">{adresseVon(b.slug)}</strong></p>
         <p className="feld-hilfe">{b.produktAnzahl > 0 ? t('zettel.produkte', { count: b.produktAnzahl }) : t('zettel.leer')}</p>
         <Link className="knopf leise" to="/">{t('zettel.oeffnen')}</Link>
       </section>
 
-      <section className="verwaltung-abschnitt">
-        <h2>{t('bereit.titel')}</h2>
-        <ul className="bereit-liste">
-          {punkte.map((p) => (
-            <li key={p.text} className={p.ok ? 'ok' : 'offen'}>
-              {p.ok ? p.text : <Link to={p.zu}>{p.text}</Link>}
-            </li>
-          ))}
-        </ul>
-        {alles && <p className="erfolg">{t('bereit.alles')}</p>}
-        <p className="feld-hilfe">{t('bereit.hinweis')}</p>
-      </section>
+      {alles && <Einrichtung punkte={punkte} />}
 
       {b.mitgliedschaft.rolle === 'mitarbeit' && <Verlassen b={b} uid={uid} />}
       {darf(b.mitgliedschaft, 'stammdaten') && (

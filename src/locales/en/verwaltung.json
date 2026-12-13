@@ -46,7 +46,15 @@
     "tage": "Delivery days and time slots set",
     "alles": "All set – your customers can fill in the slip.",
     "hinweis": "You’ll find orders under “Orders”; customers get confirmations by email.",
-    "impressum": "Legal notice filled in"
+    "impressum": "Legal notice filled in",
+    "fortschritt": "{{fertig}} of {{gesamt}} done",
+    "offenText_one": "{{count}} step left, then your customers can order. Until then the slip stays closed.",
+    "offenText_other": "{{count}} steps left, then your customers can order. Until then the slip stays closed.",
+    "erledigen": "Do it",
+    "aendern": "Change",
+    "banner_one": "{{count}} step left before customers can order.",
+    "banner_other": "{{count}} steps left before customers can order.",
+    "zurEinrichtung": "Go to setup"
   },
   "gespeichert": "Saved – the slip updates in a few seconds.",
   "sortiment": {

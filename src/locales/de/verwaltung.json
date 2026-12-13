@@ -46,7 +46,15 @@
     "tage": "Liefertage und Lieferfenster festgelegt",
     "alles": "Alles da – deine Kundschaft kann den Zettel ausfüllen.",
     "hinweis": "Bestellungen siehst du unter „Bestellungen“; Bestätigungen gehen per E-Mail an die Kundschaft.",
-    "impressum": "Impressum ausgefüllt"
+    "impressum": "Impressum ausgefüllt",
+    "fortschritt": "{{fertig}} von {{gesamt}} erledigt",
+    "offenText_one": "Noch {{count}} Schritt, dann kann deine Kundschaft bestellen. Vorher bleibt der Zettel zu.",
+    "offenText_other": "Noch {{count}} Schritte, dann kann deine Kundschaft bestellen. Vorher bleibt der Zettel zu.",
+    "erledigen": "Erledigen",
+    "aendern": "Ändern",
+    "banner_one": "Noch {{count}} Schritt, dann kann bestellt werden.",
+    "banner_other": "Noch {{count}} Schritte, dann kann bestellt werden.",
+    "zurEinrichtung": "Zur Einrichtung"
   },
   "gespeichert": "Gespeichert – der Zettel ist in ein paar Sekunden aktuell.",
   "sortiment": {
