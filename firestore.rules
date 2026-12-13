@@ -224,7 +224,7 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // E-Mails für die Erweiterung „Trigger Email“; nur Functions schreiben, niemand liest.
+    // E-Mails, die die Function mailVersenden verschickt; nur Functions schreiben, niemand liest.
     match /mail/{mailId} {
       allow read, write: if false;
     }

@@ -3,9 +3,9 @@ import deTexte from '../../src/locales/de/mail.json'
 import enTexte from '../../src/locales/en/mail.json'
 import { datumKurz, datumLang, euro, locale, wochentag } from '../../src/shared/format'
 
-// E-Mails gehen über die Firebase-Erweiterung „Trigger Email“ (firestore-send-email): Ein
-// Dokument in `mail/` wird verschickt. Absender und SMTP-Zugang stehen in der Erweiterung,
-// nicht hier. Die Texte liegen bei den anderen Übersetzungen (src/locales/*/mail.json).
+// E-Mails gehen über `mail/`: Ein Dokument dort verschickt die Function `mailVersenden`
+// (`versand.ts`, SMTP über Brevo). Absender und SMTP-Zugang stehen in ihrer Konfiguration, nicht
+// im Dokument. Die Texte liegen bei den anderen Übersetzungen (src/locales/*/mail.json).
 
 export const MAIL = 'mail'
 

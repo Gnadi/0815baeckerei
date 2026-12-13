@@ -47,7 +47,7 @@
 - [ ] Firestore: **TTL-Richtlinie** auf `drossel.ablauf`; Point-in-Time-Recovery oder tägliche Sicherung.
 - [ ] Authentication: E-Mail/Passwort, Schutz vor E-Mail-Aufzählung, Passwort-Richtlinie, autorisierte Domain `semmelpost.at`, deutsche Vorlagen.
 - [ ] API-Schlüssel im Browser auf `semmelpost.at` und `*.semmelpost.at` beschränken.
-- [ ] **Trigger Email** (Collection `mail`) mit SMTP-Dienst; SPF, DKIM und DMARC für die Absenderdomain.
+- [ ] **E-Mail-Versand** (Function `mailVersenden`, Secret `BREVO_SMTP_KEY`, Brevo-SMTP); SPF, DKIM und DMARC für die Absenderdomain.
 - [ ] **App Check** mit reCAPTCHA Enterprise; `VITE_RECAPTCHA_ENTERPRISE_KEY` setzen, danach `APP_CHECK_PFLICHT=true` – nur für Functions erzwingen.
 - [ ] Cloud Scheduler aktiv (für `regelmaessig`), Budget mit Warnung, Alarm auf Fehler in den Functions-Logs.
 - [ ] Vercel: Domain `semmelpost.at` plus Wildcard `*.semmelpost.at` (Vercel-Nameserver), alle `VITE_*`-Variablen (auch für `api/manifest`).
