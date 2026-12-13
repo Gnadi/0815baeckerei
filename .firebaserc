@@ -1,5 +1,6 @@
 {
   "projects": {
-    "default": "demo-semmelpost"
+    "default": "demo-semmelpost",
+    "produktion": "baeckerei-9bcde"
   }
 }
