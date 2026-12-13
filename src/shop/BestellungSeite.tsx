@@ -56,7 +56,7 @@ export default function BestellungSeite({ slug }: { slug: string }) {
         <div className="formular-inhalt">
           <h1>{t('bestellung.titel')}</h1>
           <p className="unterzeile">{t('bestellung.fehlt')}</p>
-          <Link className="knopf leise" to="/">{t('bestellung.zumZettel')}</Link>
+          <Link className="link-knopf" to="/">{t('bestellung.zumZettel')}</Link>
         </div>
       </Seitenblatt>
     )
@@ -108,7 +108,7 @@ export default function BestellungSeite({ slug }: { slug: string }) {
         {fehler && <p className="fehlermeldung" role="alert">{t(`bestellung.fehler.${fehler}`, { defaultValue: t('abgelehnt.unbekannt') })}</p>}
         {geaendert && <p className="erfolg" role="status">{t('bestellung.geaendert')}</p>}
         {ansicht.abo && <p className="feld-hilfe">{t('bestellung.ausAbo')}</p>}
-        <div className="knopf-reihe">
+        <div className="aktionen">
           {ansicht.stornierbar && (
             <button type="button" className="knopf" onClick={() => { setGeaendert(false); setBearbeiten(true) }}>{t('bestellung.aendern')}</button>
           )}

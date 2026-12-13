@@ -147,7 +147,7 @@ export function LieferEinstellungen({ b, aendere }: Props) {
         </label>
       </div>
 
-      <label className="feld">
+      <label className="feld halb">
         <span>{t('lieferung.backbeginn')}</span>
         <input type="time" required value={d.backbeginn} onChange={(ev) => setze('backbeginn', ev.target.value)} />
         <small className="feld-hilfe">{t('lieferung.backbeginnHilfe')}</small>
@@ -202,7 +202,7 @@ export function LieferEinstellungen({ b, aendere }: Props) {
       </label>
       <label className="feld">
         <span>{t('lieferung.strassen')}</span>
-        <textarea rows={4} value={d.strassen} onChange={(ev) => setze('strassen', ev.target.value)} />
+        <textarea rows={2} value={d.strassen} onChange={(ev) => setze('strassen', ev.target.value)} />
         <small className="feld-hilfe">{t('lieferung.strassenHilfe')}</small>
       </label>
 

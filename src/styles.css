@@ -688,3 +688,10 @@ label.knopf { cursor: pointer; position: relative; }
   .kacheln:has(> .kachel:nth-child(6)) { grid-template-columns: repeat(3, 1fr); }
 }
 .kacheln + * { margin-top: 12px; }
+
+/* Eine Uhrzeit allein muss nicht die ganze Breite füllen. */
+.feld.halb { max-width: calc(50% - 8px); }
+@media (max-width: 720px) { .feld.halb { max-width: none; } }
+/* Schließzeiten: Knopf auf der Linie der Felder, der Link darunter mit Abstand. */
+.schliess-neu > .knopf { align-self: flex-end; flex: none; margin-bottom: 2px; }
+.schliess-neu + .knopf-reihe { margin-top: 12px; }
