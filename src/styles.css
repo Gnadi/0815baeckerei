@@ -195,7 +195,7 @@ a { color: inherit; }
 .abriss-kopf { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1.5px solid var(--tusche); padding-bottom: 8px; margin-bottom: 16px; }
 .abriss-label { font-size: .75rem; text-transform: uppercase; letter-spacing: .14em; color: var(--grau); }
 .abriss-nr { font-size: 1.3rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-.abriss .stempel { position: absolute; right: 22px; top: 76px; font-size: 1.05rem; }
+.abriss .stempel { position: absolute; right: 22px; top: 92px; font-size: 1.05rem; }
 .gross-hand { font-size: 1.7rem; color: var(--kuli); margin: 6px 0 16px; line-height: 1.2; max-width: 8.5em; }
 .abriss-daten { display: grid; grid-template-columns: 80px 1fr; gap: 6px 12px; margin: 0 0 20px; }
 .abriss-daten dt { font-size: .75rem; text-transform: uppercase; letter-spacing: .1em; color: var(--grau); padding-top: 3px; }
@@ -204,7 +204,7 @@ a { color: inherit; }
 .abriss-ablauf strong { display: inline-block; min-width: 78px; }
 .abriss-aktionen { display: flex; flex-direction: column; gap: 10px; }
 .abriss-aktionen .knopf { width: 100%; text-align: center; justify-content: center; }
-.abriss > .gross-hand { margin-top: 56px; }
+.abriss > .gross-hand { margin-top: 64px; }
 .knopf { display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid var(--tusche); background: var(--tusche); color: var(--papier); padding: 10px 18px; border-radius: 4px; text-decoration: none; font-weight: 600; }
 .knopf.leise { background: none; color: var(--tusche); }
 
@@ -370,7 +370,7 @@ html[data-ziel] .vorab-zettel { display: block; max-width: 728px; height: 85vh; 
 .formular-inhalt h1 { overflow-wrap: anywhere; font-size: clamp(1.9rem, 6vw, 2.3rem); }
 .knopf-reihe { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
 .knopf:disabled { opacity: .5; cursor: default; }
-.link-knopf { border: 0; background: none; padding: 0; color: var(--kuli); text-decoration: underline; text-underline-offset: 3px; font-size: .95rem; cursor: pointer; }
+.link-knopf { display: inline-flex; align-items: center; min-height: 40px; border: 0; background: none; padding: 0 4px; color: var(--kuli); text-decoration: underline; text-underline-offset: 3px; font-size: .95rem; cursor: pointer; }
 .fehlermeldung { margin: 0; color: var(--stempel); font-weight: 600; }
 .erfolg { margin: 0; color: #2f7a3b; }
 .verwaltung-abschnitt { display: flex; flex-direction: column; gap: 14px; margin-top: 38px; padding-top: 18px; border-top: 1px dashed var(--linie); }
@@ -387,7 +387,13 @@ html[data-ziel] .vorab-zettel { display: block; max-width: 728px; height: 85vh; 
 .kontakt-raster .ganz { grid-column: 1 / -1; }
 .abriss-daten.impressum { grid-template-columns: 150px 1fr; }
 @media (max-width: 720px) { .abriss-daten.impressum { grid-template-columns: 1fr; } .abriss-daten.impressum dd { margin-bottom: 8px; } }
-@media (max-width: 720px) { .kontakt-raster { grid-template-columns: 1fr; } }
+@media (max-width: 720px) {
+  /* PLZ und Ort sind kurz und stehen nebeneinander, alles andere hat die ganze Breite. */
+  .kontakt-raster { grid-template-columns: repeat(6, 1fr); }
+  .kontakt-raster > .feld { grid-column: 1 / -1; }
+  .kontakt-raster > .kontakt-plz { grid-column: span 2; }
+  .kontakt-raster > .kontakt-ort { grid-column: span 4; }
+}
 .zettel.formular.breit { max-width: 760px; }
 .tisch > .reiter { max-width: 760px; margin: 0 auto; }
 .tisch > .reiter + .formular { margin-top: 0; }
@@ -455,7 +461,7 @@ a.reiter-tab { text-decoration: none; }
 .tour-halte a { color: var(--kuli); font-size: .85rem; }
 .tour-fenster p { margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chips button { border: 1px solid #b9ad99; background: none; border-radius: 999px; padding: 5px 13px; font-size: .85rem; color: #5b5248; min-height: 34px; }
+.chips button { border: 1px solid #b9ad99; background: none; border-radius: 999px; padding: 5px 13px; font-size: .85rem; color: #5b5248; min-height: 40px; }
 .chips button.aktiv { background: var(--tusche); color: var(--papier); border-color: var(--tusche); }
 .chips button.drucken { margin-left: auto; border-style: dashed; }
 .chips button.drucken + button.drucken { margin-left: 0; }
@@ -566,7 +572,7 @@ label.knopf { cursor: pointer; position: relative; }
 .auswertung h4, .blick h4 { margin: 10px 0 4px; font-size: .95rem; font-weight: 600; }
 .filter-zeile { align-items: center; }
 .filter-spanne { margin-left: 6px; }
-.chips.klein button { min-height: 28px; padding: 2px 10px; font-size: .8rem; }
+.chips.klein button { min-height: 40px; padding: 2px 12px; font-size: .8rem; }
 .laedt { opacity: .55; transition: opacity .2s; }
 .kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .kachel { border: 1px solid var(--linie); border-radius: 6px; padding: 10px 12px 8px; background: rgba(255, 255, 255, .45); display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -695,3 +701,37 @@ label.knopf { cursor: pointer; position: relative; }
 /* Schließzeiten: Knopf auf der Linie der Felder, der Link darunter mit Abstand. */
 .schliess-neu > .knopf { align-self: flex-end; flex: none; margin-bottom: 2px; }
 .schliess-neu + .knopf-reihe { margin-top: 12px; }
+
+/* Eingabefelder in einer Reihe sind gleich hoch (Auswahlfelder und Textfelder messen sonst verschieden)
+   und stehen so auf einer Linie. */
+.feld input:not([type=checkbox]):not([type=radio]), .feld select { min-height: 2.5rem; box-sizing: border-box; }
+
+/* Telefon und E-Mail im Impressum sind Tippziele: ausreichend hoch, ohne die Zeilen zu verschieben. */
+.abriss-daten dd a { display: inline-block; padding: 6px 0; margin: -6px 0; }
+
+@media (max-width: 720px) {
+  /* Schließzeiten mobil: Felder untereinander, bündig links, Knopf und Link links statt in der Mitte. */
+  .feld-reihe.schliess-neu { align-items: stretch; }
+  .schliess-neu > .knopf { align-self: flex-start; }
+  .schliess-neu + .knopf-reihe { justify-content: flex-start; text-align: left; }
+  .schliess-neu + .knopf-reihe .link-knopf { text-align: left; }
+}
+
+@media (max-width: 720px) {
+  /* Mobil ist neben der Überschrift kein Platz für den Stempel: eigene Zeile, rechtsbündig. */
+  .abriss .stempel { position: static; display: block; width: fit-content; margin: 14px 4px 18px auto; }
+  .abriss > .gross-hand { margin-top: 4px; }
+}
+
+@media (max-width: 720px) {
+  /* Status einer Bestellung mobil: drei gleich breite Tippflächen, „Stornieren“ rechts darunter. */
+  .status-reihe { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .status-reihe .knopf { min-height: 44px; justify-content: center; text-align: center; }
+  .status-reihe .link-knopf { grid-column: 1 / -1; justify-self: end; margin-left: 0; min-height: 36px; }
+}
+
+@media (max-width: 720px) {
+  /* Vierzehn Tage in vier Reihen verdrängen die Bestellungen; eine Zeile zum Wischen genügt. */
+  .tage-leiste { flex-wrap: nowrap; overflow-x: auto; margin-inline: -4px; padding: 2px 4px 8px; scrollbar-width: thin; }
+  .tage-leiste button { flex: none; white-space: nowrap; }
+}

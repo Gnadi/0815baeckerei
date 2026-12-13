@@ -144,7 +144,7 @@
     "laenge": "each",
     "minuten": "{{n}} minutes",
     "fensterVorschau": "To choose from: {{liste}}",
-    "kapazitaet": "At most orders per delivery day",
+    "kapazitaet": "Orders per day (max.)",
     "gebuehr": "Delivery fee in €",
     "gratisAb": "Free from € (empty = never)",
     "karte": "We bring a card terminal – customers can pay by card at the door",

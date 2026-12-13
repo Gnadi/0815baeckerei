@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router'
 import { Seitenblatt } from '../konto/Seitenblatt'
@@ -47,6 +47,11 @@ export function Rahmen({ start, email, uid }: { start: VerwalteteBaeckerei; emai
   const erlaubt = (recht: Recht | 'team' | null) => recht === null || darf(b.mitgliedschaft, recht)
   const sichtbar = BEREICHE.filter((r) => erlaubt(r.recht))
   const nur = (recht: Recht | 'team', element: ReactNode) => (erlaubt(recht) ? element : <Navigate to="/verwaltung" replace />)
+
+  // Die Reiter scrollen mobil seitlich: der aktive soll nicht halb außerhalb des Bildschirms stehen.
+  useEffect(() => {
+    document.querySelector('.reiter-tab.aktiv')?.scrollIntoView({ inline: 'center', block: 'nearest' })
+  }, [aktiv])
 
   const offen = bereitPunkte(b).filter((p) => !p.ok).length
 

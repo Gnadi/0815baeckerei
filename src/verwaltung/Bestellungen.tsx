@@ -66,6 +66,11 @@ export function Bestellungen({ b }: { b: VerwalteteBaeckerei }) {
   // Neu laden, wenn ein anderer Tag gewählt wird; `laden` selbst ändert sich dabei nicht.
   useEffect(() => { if (tag) laden(tag) }, [tag?.getTime()])
 
+  // Die Tage laufen mobil in einer Zeile seitlich; der gewählte soll sichtbar sein.
+  useEffect(() => {
+    document.querySelector('.tage-leiste .aktiv')?.scrollIntoView({ inline: 'center', block: 'nearest' })
+  }, [tag])
+
   const offen = (liste ?? []).filter((x) => x.status !== 'storniert')
   const summe = offen.reduce((s, x) => s + x.gesamt, 0)
   const stueck = offen.reduce((s, x) => s + x.positionen.reduce((n, p) => n + p.menge, 0), 0)
@@ -112,7 +117,7 @@ export function Bestellungen({ b }: { b: VerwalteteBaeckerei }) {
   return (
     <section className="verwaltung-abschnitt erster bestellungen">
       <h2>{t('bestellungen.titel')}</h2>
-      <div className="chips nicht-drucken" role="group" aria-label={t('bestellungen.tag')}>
+      <div className="chips tage-leiste nicht-drucken" role="group" aria-label={t('bestellungen.tag')}>
         {tage.map((d) => {
           const aktiv = tagSchluessel(d) === tagSchluessel(tag)
           return (
@@ -167,7 +172,7 @@ export function Bestellungen({ b }: { b: VerwalteteBaeckerei }) {
                 {euro(x.gesamt, loc)} · {t(`bestellungen.zahlung.${x.zahlung}`)}{x.hinweis && ` · „${x.hinweis}“`}
               </p>
               {x.status !== 'storniert' && (
-                <div className="knopf-reihe">
+                <div className="knopf-reihe status-reihe">
                   {STATUS.map((s) => (
                     <button key={s} type="button" className={`knopf klein ${x.status === s ? '' : 'leise'}`} aria-pressed={x.status === s} onClick={() => status(x, s)}>
                       {t(`bestellungen.status.${s}`)}

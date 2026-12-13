@@ -144,7 +144,7 @@
     "laenge": "je",
     "minuten": "{{n}} Minuten",
     "fensterVorschau": "Zur Auswahl: {{liste}}",
-    "kapazitaet": "Höchstens Bestellungen pro Liefertag",
+    "kapazitaet": "Bestellungen pro Tag (max.)",
     "gebuehr": "Liefergebühr in €",
     "gratisAb": "Gratis ab € (leer = nie)",
     "karte": "Wir nehmen ein Kartenterminal mit – Kundschaft kann an der Tür mit Karte zahlen",

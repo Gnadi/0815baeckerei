@@ -223,7 +223,7 @@ function KontaktFormular({ b, gespeichert }: { b: VerwalteteBaeckerei; gespeiche
       <p className="feld-hilfe">{t('kontakt.hilfe')}</p>
       <div className="kontakt-raster">
         {KONTAKT_FELDER.map(({ feld, breit, typ, auto }) => (
-          <label key={feld} className={`feld ${breit ? 'ganz' : ''}`}>
+          <label key={feld} className={`feld kontakt-${feld} ${breit ? 'ganz' : ''}`}>
             <span>{t(`kontakt.${feld}`)}</span>
             <input type={typ ?? 'text'} autoComplete={auto ?? 'off'} maxLength={GRENZEN_KONTAKT[feld]} value={k[feld]} onChange={(e) => setze(feld, e.target.value)} />
           </label>
