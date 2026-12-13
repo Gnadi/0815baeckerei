@@ -190,6 +190,15 @@ describe('Benachrichtigung der Bäckerei', () => {
     await bestelle(db, eingabe({ semmel: 1 }), am(FREITAG_VORMITTAG))
     expect(await mailsAn('backstube@kornblume.test')).toEqual([])
   })
+  it('der Link in der E-Mail öffnet gleich den Liefertag der Bestellung', async () => {
+    const e = await bestelle(db, eingabe({ semmel: 1 }), am(FREITAG_VORMITTAG))
+    if (!e.ok) throw new Error(e.grund)
+    const tag = (await db.doc(`bestellungen/${e.id}`).get()).data()!.liefertag as string
+    const mails = (await db.collection('mail').where('to', '==', 'backstube@kornblume.test').get()).docs.map((d) => d.data())
+    const neu = mails.find((m) => m.message.subject.startsWith('Neue Bestellung'))
+    expect(neu?.message.text).toContain(`/verwaltung/bestellungen?tag=${tag}`)
+    expect(tag).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+  })
   it('bei Storno durch die Kundschaft, nicht bei eigenem', async () => {
     const e = await bestelle(db, eingabe({ semmel: 1 }), am(FREITAG_VORMITTAG))
     if (!e.ok) throw new Error(e.grund)

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSearchParams } from 'react-router'
 import { useLocale } from '../i18n/useFormat'
 import { Fehler } from '../konto/Fehler'
 import { bestellungStornieren, ladeBestellungen, setzeStatus } from '../services/bestellungen'
@@ -38,7 +39,18 @@ export function Bestellungen({ b }: { b: VerwalteteBaeckerei }) {
   const loc = useLocale()
   const tage = useMemo(() => tageZurAuswahl(b.einstellungen.liefertage), [b.einstellungen.liefertage])
   const heute = tagSchluessel(wandzeit(new Date()))
-  const [tag, setTag] = useState(() => (tage.find((d) => tagSchluessel(d) >= heute) ?? tage[0]) ?? null)
+  // Die E-Mail an die Bäckerei („neue Bestellung“) führt mit ?tag=2026-12-15 hierher: Dann ist gleich
+  // dieser Liefertag offen. Ist er nicht in der Auswahl (zu weit weg), bleibt es beim nächsten.
+  const [suche] = useSearchParams()
+  const gewuenscht = suche.get('tag')
+  const [tag, setTag] = useState(() => (
+    tage.find((d) => gewuenscht && tagSchluessel(d) === gewuenscht)
+    ?? tage.find((d) => tagSchluessel(d) >= heute) ?? tage[0]) ?? null)
+  // Auch wenn die Seite schon offen ist und ein weiterer Link aus einer E-Mail kommt.
+  useEffect(() => {
+    const d = gewuenscht ? tage.find((x) => tagSchluessel(x) === gewuenscht) : undefined
+    if (d) setTag(d)
+  }, [gewuenscht, tage])
   const [ansicht, setAnsicht] = useState<Ansicht>('liste')
   const [liste, setListe] = useState<VerwalteteBestellung[] | null>(null)
   const [fehler, setFehler] = useState<string | null>(null)

@@ -130,7 +130,8 @@ const positionenAus = (k: Kontext, korb: Warenkorb) =>
 const korbAus = (positionen: unknown): Warenkorb =>
   Object.fromEntries((Array.isArray(positionen) ? positionen : []).map((p: { id: string; menge: number }) => [p.id, p.menge]))
 
-const verwaltungsLink = (u: Umgebung, slug: string) => `${u.url(slug)}/verwaltung/bestellungen`
+/** Öffnet die Bestellungen der Bäckerei gleich auf dem Liefertag der Bestellung (`tag` als „2026-12-15“). */
+export const verwaltungsLink = (u: Umgebung, slug: string, tag: string) => `${u.url(slug)}/verwaltung/bestellungen?tag=${tag}`
 /**
  * Der Zettel, vorausgefüllt mit dieser Bestellung („Wieder bestellen“). Derselbe Schlüssel wie
  * im Link zum Ansehen: Der Zettel holt Korb und Adresse damit über bestellungAnsehen, so steht
@@ -207,7 +208,7 @@ export function schreibeBestellung(
     wiederLink(u, k.slug, ref.id, b.token),
   ))
   if (k.melden && !b.eingetragenVon) {
-    verschicke(tx, db, baeckereiMail(k.melden.an, k.melden.sprache, 'neu', { ...bestellung, liefertag: b.tag }, verwaltungsLink(u, k.slug)))
+    verschicke(tx, db, baeckereiMail(k.melden.an, k.melden.sprache, 'neu', { ...bestellung, liefertag: b.tag }, verwaltungsLink(u, k.slug, tagText)))
   }
   return { id: ref.id, nummer }
 }
@@ -353,7 +354,7 @@ export async function aendere(db: Firestore, id: unknown, token: unknown, roh: u
     const loc = locale(sprache)
     const ganz = { ...d, ...neu, sprache, liefertag: tag } as unknown as Parameters<typeof bestaetigungsMail>[0]
     verschicke(tx, db, bestaetigungsMail(ganz, `${u.url(k.slug)}/bestellung/${id}?k=${token}`, `${datumKurz(schluss, loc)} ${uhr(schluss, loc)}`, 'geaendert', undefined, d.abo === true ? undefined : wiederLink(u, k.slug, id, String(token))))
-    if (k.melden) verschicke(tx, db, baeckereiMail(k.melden.an, k.melden.sprache, 'geaendert', ganz, verwaltungsLink(u, k.slug)))
+    if (k.melden) verschicke(tx, db, baeckereiMail(k.melden.an, k.melden.sprache, 'geaendert', ganz, verwaltungsLink(u, k.slug, d.liefertag)))
     return { ok: true }
   })
 }
@@ -400,7 +401,7 @@ export async function storniere(
     const tag = ausSchluessel(d.liefertag) ?? new Date()
     verschicke(tx, db, stornoMail({ nummer: d.nummer, baeckereiName: d.baeckereiName, sprache: d.sprache === 'en' ? 'en' : 'de', liefertag: tag, kunde: d.kunde, kontakt: k?.kontakt ?? d.kontakt ?? null, marke: k?.marke ?? d.marke ?? null }, von))
     if (von === 'kunde' && k?.melden && u) {
-      verschicke(tx, db, baeckereiMail(k.melden.an, k.melden.sprache, 'storniert', { ...d, liefertag: tag } as Parameters<typeof baeckereiMail>[3], verwaltungsLink(u, k.slug)))
+      verschicke(tx, db, baeckereiMail(k.melden.an, k.melden.sprache, 'storniert', { ...d, liefertag: tag } as Parameters<typeof baeckereiMail>[3], verwaltungsLink(u, k.slug, d.liefertag)))
     }
     return { ok: true }
   })
