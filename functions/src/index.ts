@@ -57,15 +57,28 @@ const MAIL_ABSENDER = defineString('MAIL_ABSENDER', { default: 'Semmelpost <best
  * Schlüssel schlägt der Versand fehl und steht im Dokument und im Log.
  */
 function postausgang(): Postausgang | null {
-  const schluessel = BREVO_SMTP_KEY.value()
+  // trim: Beim Einfügen rutschen gern ein Leerzeichen oder Zeilenumbruch mit, dann lehnt Brevo mit 535 ab.
+  const schluessel = BREVO_SMTP_KEY.value().trim()
+  const login = BREVO_SMTP_LOGIN.value().trim()
   if (!schluessel && process.env.FUNCTIONS_EMULATOR === 'true') return null
   const smtp = createTransport({
     host: 'smtp-relay.brevo.com',
     port: 587,
     requireTLS: true,
-    auth: { user: BREVO_SMTP_LOGIN.value(), pass: schluessel },
+    auth: { user: login, pass: schluessel },
   })
-  return { senden: async (mail) => { await smtp.sendMail(mail) } }
+  return {
+    senden: async (mail) => {
+      try {
+        await smtp.sendMail(mail)
+      } catch (fehler) {
+        // Hilft bei „535 Authentication failed“, ohne das Geheimnis zu verraten: der Login ist
+        // kein Geheimnis, vom Schlüssel nur Länge und ob es ein API- statt SMTP-Schlüssel ist.
+        logger.error('SMTP-Versand fehlgeschlagen', { login, schluesselLaenge: schluessel.length, istApiSchluessel: schluessel.startsWith('xkeysib-'), fehler: String((fehler as Error)?.message ?? fehler) })
+        throw fehler
+      }
+    },
+  }
 }
 
 function pruefeAppCheck(anfrage: { app?: unknown }) {
