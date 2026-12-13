@@ -379,6 +379,9 @@ a.reiter-tab { text-decoration: none; }
 .bereit-liste li::before { position: absolute; left: 2px; font-family: var(--hand); font-size: 1.2rem; line-height: 1.2; }
 .bereit-liste li.ok::before { content: '✓'; color: #2f7a3b; }
 .bereit-liste li.offen::before { content: '○'; color: var(--stempel); }
+.pflichten { margin-top: 18px; padding-top: 12px; border-top: 1px dashed var(--grau); }
+.pflichten h3 { margin: 0 0 6px; font-size: 1rem; }
+.pflichten p { margin: 0 0 6px; font-size: .9rem; }
 .sortiment-liste { list-style: none; margin: 0; padding: 0; }
 .sortiment-liste > li { border-bottom: 1px dashed var(--linie); padding: 10px 0; }
 .sortiment-liste > li.pausiert .zeile-bild, .sortiment-liste > li.pausiert .zeile-name { opacity: .55; }

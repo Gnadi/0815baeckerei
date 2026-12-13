@@ -46,7 +46,14 @@
     "tage": "Delivery days and time slots set",
     "alles": "All set – your customers can fill in the slip.",
     "hinweis": "You’ll find orders under “Orders”; customers get confirmations by email.",
-    "impressum": "Legal notice filled in"
+    "impressum": "Legal notice filled in",
+    "pflichten": {
+      "titel": "Good to know",
+      "belegTitel": "Receipts:",
+      "beleg": "Semmelpost doesn’t issue invoices or till receipts. The Austrian cash register and receipt obligation also applies to payments at the door – check with your tax adviser whether an exemption covers your deliveries.",
+      "allergeneTitel": "Allergens:",
+      "allergene": "Customers see the allergens you enter for each item before they order. Keep them up to date when a recipe changes."
+    }
   },
   "gespeichert": "Saved – the slip updates in a few seconds.",
   "sortiment": {

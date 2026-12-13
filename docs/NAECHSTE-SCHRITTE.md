@@ -46,7 +46,7 @@ Steht ausführlicher in der [README](../README.md) („Sicherheit und Missbrauch
 - ✅ **Sortiment-Vorlage** (`src/shared/sortimentVorlage.ts`): Grundsortiment zum Ankreuzen, landet pausiert, weil
   die Allergene am Rezept der Bäckerei hängen.
 - ✅ **Flyer und Aushang** mit QR-Code zum Zettel (Reiter „Flyer“, 4 × A6 oder A4, Drucken bzw. als PDF speichern).
-- **Hinweise in der Verwaltung** zu Allergenen und Belegpflicht (siehe oben), am besten in der Bereitschafts-Liste.
+- ✅ **Hinweise in der Verwaltung** zu Allergenen und Belegpflicht: Block „Gut zu wissen“ unter der Bereitschafts-Liste (`src/verwaltung/Uebersicht.tsx`).
 - **Fehlerüberwachung:** Logs der Functions mit Alarm bei Fehlern (Cloud Logging, Error Reporting); im Browser
   ein einfacher Fehler-Endpunkt oder Sentry – dann aber in die CSP (`scripts/csp.mjs`) eintragen.
 - **CI** läuft mit `.github/workflows/pruefen.yml` (Unit-Tests, Build, Emulator-Tests). Als Nächstes die

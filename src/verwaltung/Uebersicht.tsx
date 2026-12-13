@@ -55,6 +55,13 @@ export function Uebersicht({ b, aendere, uid }: Props) {
         </ul>
         {alles && <p className="erfolg">{t('bereit.alles')}</p>}
         <p className="feld-hilfe">{t('bereit.hinweis')}</p>
+        {/* Pflichten, die Semmelpost nicht abnehmen kann: Belege stellt die Kasse der Bäckerei aus, die Allergene
+            hängen an ihrem Rezept. Deshalb stehen sie dort, wo sie vor der ersten Bestellung hinschaut. */}
+        <div className="pflichten">
+          <h3>{t('bereit.pflichten.titel')}</h3>
+          <p><strong>{t('bereit.pflichten.belegTitel')}</strong> {t('bereit.pflichten.beleg')}</p>
+          <p><strong>{t('bereit.pflichten.allergeneTitel')}</strong> {t('bereit.pflichten.allergene')}</p>
+        </div>
       </section>
 
       {b.mitgliedschaft.rolle === 'mitarbeit' && <Verlassen b={b} uid={uid} />}

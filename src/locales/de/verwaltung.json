@@ -46,7 +46,14 @@
     "tage": "Liefertage und Lieferfenster festgelegt",
     "alles": "Alles da – deine Kundschaft kann den Zettel ausfüllen.",
     "hinweis": "Bestellungen siehst du unter „Bestellungen“; Bestätigungen gehen per E-Mail an die Kundschaft.",
-    "impressum": "Impressum ausgefüllt"
+    "impressum": "Impressum ausgefüllt",
+    "pflichten": {
+      "titel": "Gut zu wissen",
+      "belegTitel": "Belege:",
+      "beleg": "Semmelpost stellt keine Rechnungen oder Kassenbelege aus. Die Registrierkassen- und Belegerteilungspflicht gilt auch für Zahlungen an der Tür – ob für eure Zustellung eine Ausnahme greift, klärt am besten mit eurer Steuerberatung.",
+      "allergeneTitel": "Allergene:",
+      "allergene": "Was ihr beim Gebäck angebt, sieht die Kundschaft vor dem Bestellen. Haltet die Angaben aktuell, wenn sich ein Rezept ändert."
+    }
   },
   "gespeichert": "Gespeichert – der Zettel ist in ein paar Sekunden aktuell.",
   "sortiment": {
