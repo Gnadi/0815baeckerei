@@ -39,7 +39,10 @@ interface Entwurf {
   laenge: number
   gebuehr: string
   gratisAb: string
+  /** Ob die Zahl der Bestellungen pro Liefertag begrenzt ist; sonst wird 0 („unbegrenzt“) gespeichert. */
+  begrenzt: boolean
   kapazitaet: string
+  plaetzeZeigen: boolean
   karte: boolean
   plz: string
   strassen: string
@@ -58,7 +61,9 @@ function entwurfAus(e: Einstellungen): Entwurf {
     laenge: e.fensterMinuten,
     gebuehr: betrag(e.liefergebuehr),
     gratisAb: e.gratisAb === null ? '' : betrag(e.gratisAb),
-    kapazitaet: String(e.kapazitaet),
+    begrenzt: e.kapazitaet > 0,
+    kapazitaet: e.kapazitaet > 0 ? String(e.kapazitaet) : '30',
+    plaetzeZeigen: e.plaetzeZeigen !== false,
     karte: e.kartenzahlung,
     plz: e.liefergebiet.plz.join(', '),
     strassen: e.liefergebiet.strassen.join('\n'),
@@ -77,7 +82,9 @@ function einstellungenAus(d: Entwurf): Einstellungen {
     fensterMinuten: d.laenge,
     liefergebuehr: preisAus(d.gebuehr || '0'),
     gratisAb: d.gratisAb.trim() ? preisAus(d.gratisAb) : null,
-    kapazitaet: Number(d.kapazitaet),
+    // Begrenzt, aber leer oder 0: ungültig (NaN), nicht heimlich „unbegrenzt“.
+    kapazitaet: d.begrenzt ? (Number(d.kapazitaet) || NaN) : 0,
+    plaetzeZeigen: d.plaetzeZeigen,
     kartenzahlung: d.karte,
     liefergebiet: {
       plz: [...new Set(d.plz.split(/[,;\s]+/).map((p) => p.trim()).filter(Boolean))],
@@ -174,7 +181,7 @@ export function LieferEinstellungen({ b, aendere }: Props) {
         <small className="feld-hilfe">{t('lieferung.fensterVorschau', { liste: e.zeitfenster.join(', ') || '–' })}</small>
       </fieldset>
 
-      <div className="feld-reihe dreispaltig">
+      <div className="feld-reihe zweispaltig">
         <label className="feld">
           <span>{t('lieferung.gebuehr')}</span>
           <input inputMode="decimal" value={d.gebuehr} onChange={(ev) => setze('gebuehr', ev.target.value)} />
@@ -183,11 +190,30 @@ export function LieferEinstellungen({ b, aendere }: Props) {
           <span>{t('lieferung.gratisAb')}</span>
           <input inputMode="decimal" value={d.gratisAb} onChange={(ev) => setze('gratisAb', ev.target.value)} />
         </label>
-        <label className="feld">
-          <span>{t('lieferung.kapazitaet')}</span>
-          <input type="number" min={1} max={500} step={1} inputMode="numeric" value={d.kapazitaet} onChange={(ev) => setze('kapazitaet', ev.target.value)} />
-        </label>
       </div>
+
+      <fieldset className="kreis-gruppe begrenzung">
+        <legend>{t('lieferung.begrenzung')}</legend>
+        <label className="ankreuzen">
+          <input type="checkbox" checked={d.begrenzt} onChange={(ev) => setze('begrenzt', ev.target.checked)} />
+          <Haken an={d.begrenzt} />
+          <span>{t('lieferung.begrenzen')}</span>
+        </label>
+        <small className="feld-hilfe">{d.begrenzt ? t('lieferung.begrenztHilfe') : t('lieferung.unbegrenztHilfe')}</small>
+        {d.begrenzt && (
+          <>
+            <label className="feld halb">
+              <span>{t('lieferung.kapazitaet')}</span>
+              <input type="number" min={1} max={500} step={1} inputMode="numeric" value={d.kapazitaet} onChange={(ev) => setze('kapazitaet', ev.target.value)} />
+            </label>
+            <label className="ankreuzen">
+              <input type="checkbox" checked={d.plaetzeZeigen} onChange={(ev) => setze('plaetzeZeigen', ev.target.checked)} />
+              <Haken an={d.plaetzeZeigen} />
+              <span>{t('lieferung.plaetzeZeigen')}</span>
+            </label>
+          </>
+        )}
+      </fieldset>
 
       <label className="ankreuzen">
         <input type="checkbox" checked={d.karte} onChange={(ev) => setze('karte', ev.target.checked)} />

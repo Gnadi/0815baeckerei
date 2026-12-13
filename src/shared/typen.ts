@@ -50,8 +50,13 @@ export interface Einstellungen {
   liefergebuehr: number
   /** Ab diesem Bestellwert ist die Zustellung gratis; null = nie. */
   gratisAb: number | null
-  /** Höchstzahl an Bestellungen (Sackerl) pro Liefertag. */
+  /** Höchstzahl an Bestellungen (Sackerl) pro Liefertag; 0 = nicht begrenzt. */
   kapazitaet: number
+  /**
+   * Ob der Zettel die Plätze als Sackerl zeigt („Platz in der Backstube“). Nur bei einer Begrenzung
+   * sinnvoll. Fehlt das Feld (ältere Bäckereien), werden sie gezeigt.
+   */
+  plaetzeZeigen?: boolean
   /** Bezahlt wird immer an der Tür. Bar geht immer, Karte nur, wenn die Bäckerei ein Terminal mitnimmt. */
   kartenzahlung: boolean
   /** Postleitzahlen, die beliefert werden; optional zusätzlich eine Straßenliste. */

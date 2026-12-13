@@ -12,7 +12,8 @@ describe('pruefeEinstellungen', () => {
     expect(pruefeEinstellungen({ ...E, liefertage: [] })).toBe('liefertage')
     expect(pruefeEinstellungen({ ...E, bestellschluss: { tageVorher: 1, uhrzeit: '25:00' } })).toBe('bestellschluss')
     expect(pruefeEinstellungen({ ...E, zeitfenster: [] })).toBe('zeitfenster')
-    expect(pruefeEinstellungen({ ...E, kapazitaet: 0 })).toBe('kapazitaet')
+    expect(pruefeEinstellungen({ ...E, kapazitaet: -1 })).toBe('kapazitaet')
+    expect(pruefeEinstellungen({ ...E, kapazitaet: 501 })).toBe('kapazitaet')
     expect(pruefeEinstellungen({ ...E, gratisAb: -1 })).toBe('gratisAb')
     expect(pruefeEinstellungen({ ...E, liefergebiet: { plz: ['x'], strassen: [] } })).toBe('liefergebiet')
   })
@@ -57,6 +58,7 @@ describe('bereinigen', () => {
     expect(e.liefertage).toEqual([6])
     expect(e.zeitfenster).toEqual(['6:30', '8:00'])
     expect(e.kapazitaet).toBe(500)
+    expect(e.plaetzeZeigen).toBe(true)
     expect(e.bestellschluss).toEqual({ tageVorher: 1, uhrzeit: '18:00' })
   })
   it('Produkte ohne Namen oder mit negativem Preis fallen weg', () => {
@@ -65,4 +67,16 @@ describe('bereinigen', () => {
     expect(bereinigeProdukt('c', { name: 'X', preis: -1 })).toBeNull()
   })
   it('normalisiert Uhrzeiten', () => expect(normalZeit('06:05')).toBe('6:05'))
+})
+
+describe('Begrenzung der Bestellungen', () => {
+  it('0 heißt unbegrenzt und ist gültig', () => {
+    expect(pruefeEinstellungen({ ...E, kapazitaet: 0 })).toBeNull()
+    expect(bereinigeEinstellungen({ ...E, kapazitaet: 0 }).kapazitaet).toBe(0)
+  })
+  it('die Anzeige der Plätze ist standardmäßig an und lässt sich abschalten', () => {
+    expect(bereinigeEinstellungen({ ...E }).plaetzeZeigen).toBe(true)
+    expect(bereinigeEinstellungen({ ...E, plaetzeZeigen: false }).plaetzeZeigen).toBe(false)
+    expect(pruefeEinstellungen({ ...E, plaetzeZeigen: 'ja' as unknown as boolean })).toBe('kapazitaet')
+  })
 })

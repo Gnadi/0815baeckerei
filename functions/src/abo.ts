@@ -211,7 +211,7 @@ export async function fuehreAboAus(db: Firestore, id: string, u: Umgebung): Prom
     const gekuerzt = Object.entries(gewuenscht).some(([pid, menge]) => (korb[pid] ?? 0) < menge)
     const status = d.status === 'pausiert' ? { status: 'aktiv', pausiertBis: null } : {}
 
-    if (Object.keys(korb).length === 0 || k.bestellungenBisher >= k.e.kapazitaet) {
+    if (Object.keys(korb).length === 0 || (k.e.kapazitaet > 0 && k.bestellungenBisher >= k.e.kapazitaet)) {
       tx.update(ref, { letzterTag: tagText, ...status })
       verschicke(tx, db, aboMail(kundeAus(d), 'ausgefallen', { tag }))
       return 'ausgefallen'

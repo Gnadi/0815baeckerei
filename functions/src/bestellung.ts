@@ -271,7 +271,7 @@ export async function bestelle(db: Firestore, roh: unknown, u: Umgebung): Promis
     if (daten.zahlung === 'karte' && !k.e.kartenzahlung) return { ok: false, grund: 'zahlung-ungueltig' }
     const fehlt = pruefeVerfuegbar(k, korb)
     if (fehlt?.grund === 'produkt-fehlt') return { ok: false, ...fehlt }
-    if (k.bestellungenBisher >= k.e.kapazitaet) return { ok: false, grund: 'voll' }
+    if (k.e.kapazitaet > 0 && k.bestellungenBisher >= k.e.kapazitaet) return { ok: false, grund: 'voll' }
     if (fehlt) return { ok: false, ...fehlt }
     if (gleicheEmail.docs.filter((d) => d.data().status !== 'storniert').length >= MAX_BESTELLUNGEN_PRO_EMAIL) {
       return { ok: false, grund: 'zu-viele-bestellungen' }

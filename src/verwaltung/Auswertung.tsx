@@ -119,6 +119,8 @@ function Inhalt({ b, alle, fenster, kontingente }: { b: VerwalteteBaeckerei; all
 
   if (r.jetzt.length === 0) return <p className="feld-hilfe leer-auswertung">{t('auswertung.leer')}</p>
 
+  const begrenzt = b.einstellungen.kapazitaet > 0
+  const staerkster = Math.max(0, ...r.wochentage.map((w) => w.sackerlSchnitt))
   const reihen: Reihe[] = [{ name: t('auswertung.ausAbo'), farbe: FARBEN.eins }, { name: t('auswertung.einzeln'), farbe: FARBEN.zwei }]
   const eimerT = (e: string) => eimerText(e, fenster.eimer, loc)
   const format = mass === 'umsatz' ? geld : zahl
@@ -189,21 +191,23 @@ function Inhalt({ b, alle, fenster, kontingente }: { b: VerwalteteBaeckerei; all
 
       <Diagrammabschnitt
         titel={t('auswertung.tage.titel')}
-        unter={t('auswertung.tage.unter', { kapazitaet: b.einstellungen.kapazitaet })}
+        unter={begrenzt ? t('auswertung.tage.unter', { kapazitaet: b.einstellungen.kapazitaet }) : t('auswertung.tage.unterOhneGrenze')}
         tabelle={{
-          kopf: [t('auswertung.tage.tag'), t('auswertung.tage.liefertage'), t('auswertung.tage.sackerl'), t('auswertung.tage.stueck'), t('auswertung.tage.auslastung')],
-          zeilen: r.wochentage.map((w) => [wochentag(new Date(2026, 10, 1 + w.wochentag), loc), w.tage, zahl(w.sackerlSchnitt), zahl(w.stueckSchnitt), prozent(w.sackerlSchnitt / b.einstellungen.kapazitaet)]),
+          kopf: [t('auswertung.tage.tag'), t('auswertung.tage.liefertage'), t('auswertung.tage.sackerl'), t('auswertung.tage.stueck'), ...(begrenzt ? [t('auswertung.tage.auslastung')] : [])],
+          zeilen: r.wochentage.map((w) => [wochentag(new Date(2026, 10, 1 + w.wochentag), loc), w.tage, zahl(w.sackerlSchnitt), zahl(w.stueckSchnitt), ...(begrenzt ? [prozent(w.sackerlSchnitt / b.einstellungen.kapazitaet)] : [])]),
         }}
       >
         <ul className="meterliste">
           {r.wochentage.map((w) => {
             const name = wochentag(new Date(2026, 10, 1 + w.wochentag), loc)
-            const a = w.sackerlSchnitt / b.einstellungen.kapazitaet
+            // Ohne Begrenzung misst der Balken am stärksten Wochentag und zeigt die Zahl statt eines Prozentwerts.
+            const a = begrenzt ? w.sackerlSchnitt / b.einstellungen.kapazitaet : (staerkster > 0 ? w.sackerlSchnitt / staerkster : 0)
+            const text = begrenzt ? prozent(a) : zahl(w.sackerlSchnitt)
             return (
               <li key={w.wochentag}>
                 <span className="meter-name">{name}<small>{t('auswertung.tage.zeile', { sackerl: zahl(w.sackerlSchnitt), stueck: zahl(w.stueckSchnitt) })}</small></span>
-                <Meter anteil={a} beschriftung={`${name}: ${prozent(a)}`} />
-                <span className="meter-zahl">{prozent(a)}</span>
+                <Meter anteil={a} beschriftung={`${name}: ${text}`} />
+                <span className="meter-zahl">{text}</span>
               </li>
             )
           })}

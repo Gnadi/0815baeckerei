@@ -110,6 +110,14 @@ describe('bestelle', () => {
     expect(await bestelle(db, eingabe({ brot: 1 }, { daten: daten('d@x.at') }), am(FREITAG_VORMITTAG))).toEqual({ ok: false, grund: 'voll' })
   })
 
+  it('ohne Begrenzung (Kapazität 0) nimmt sie jede Bestellung an, bis das Gebäck ausgeht', async () => {
+    await db.doc(`baeckereiSeiten/${baeckereiId}`).update({ 'einstellungen.kapazitaet': 0 })
+    for (const email of ['a@x.at', 'b@x.at', 'c@x.at', 'd@x.at', 'e@x.at']) {
+      expect((await bestelle(db, eingabe({ brot: 1 }, { daten: daten(email) }), am(FREITAG_VORMITTAG))).ok).toBe(true)
+    }
+    expect((await belegung())?.bestellungen).toBe(5)
+  })
+
   it('verkauft das letzte Gebäck auch bei gleichzeitigen Bestellungen nur einmal', async () => {
     const ergebnisse = await Promise.all(['a@x.at', 'b@x.at', 'c@x.at'].map((email) =>
       bestelle(db, eingabe({ semmel: 2 }, { daten: daten(email) }), am(FREITAG_VORMITTAG))))

@@ -47,7 +47,7 @@ export async function trageEin(db: Firestore, uid: string, roh: unknown, u: Umge
     if (daten.zahlung === 'karte' && !k.e.kartenzahlung) return { ok: false, grund: 'zahlung-ungueltig' }
     const fehlt = pruefeVerfuegbar(k, korb)
     if (fehlt?.grund === 'produkt-fehlt') return { ok: false, ...fehlt }
-    if (k.bestellungenBisher >= k.e.kapazitaet) return { ok: false, grund: 'voll' }
+    if (k.e.kapazitaet > 0 && k.bestellungenBisher >= k.e.kapazitaet) return { ok: false, grund: 'voll' }
     if (fehlt) return { ok: false, ...fehlt }
     if (gleichesAbo?.docs.some((x) => x.data().status !== 'gekuendigt')) return { ok: false, grund: 'abo-schon-da' }
 

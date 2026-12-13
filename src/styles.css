@@ -735,3 +735,8 @@ label.knopf { cursor: pointer; position: relative; }
   .tage-leiste { flex-wrap: nowrap; overflow-x: auto; margin-inline: -4px; padding: 2px 4px 8px; scrollbar-width: thin; }
   .tage-leiste button { flex: none; white-space: nowrap; }
 }
+
+/* Begrenzung der Bestellungen: Ankreuzfeld, Hilfe, Zahl und Anzeige-Option mit Luft dazwischen. */
+.begrenzung { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.begrenzung .feld-hilfe { margin: -4px 0 0; }
+.begrenzung .feld.halb { width: 100%; }

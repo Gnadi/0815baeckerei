@@ -94,6 +94,11 @@ describe('trageEin', () => {
     expect(await trageEin(db, 'inhaber', eintrag({ semmel: 1 }), am(FREITAG_ABEND))).toEqual({ ok: false, grund: 'tag-nicht-bestellbar' })
   })
 
+  it('ohne Begrenzung (Kapazität 0) ist ein Tag nie voll', async () => {
+    await db.doc(`baeckereiSeiten/${baeckereiId}`).update({ 'einstellungen.kapazitaet': 0 })
+    for (let i = 0; i < 5; i++) expect((await trageEin(db, 'inhaber', eintrag({ brot: 1 }), am(FREITAG_ABEND))).ok).toBe(true)
+  })
+
   it('dieselben Grenzen wie auf dem Zettel', async () => {
     expect(await trageEin(db, 'inhaber', eintrag({ semmel: 6 }), am(FREITAG_ABEND))).toEqual({ ok: false, grund: 'zu-wenig', produkte: ['semmel'] })
     expect(await trageEin(db, 'inhaber', eintrag({ semmel: 1 }, { daten: daten({ zeit: '5:00' }) }), am(FREITAG_ABEND))).toEqual({ ok: false, grund: 'zeit-ungueltig' })
