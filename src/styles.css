@@ -427,8 +427,14 @@ a.reiter-tab { text-decoration: none; }
 .vorschau ul { margin: 0; padding-left: 18px; }
 
 @media (max-width: 720px) {
-  .sortiment-zeile { grid-template-columns: auto 56px 1fr; }
-  .sortiment-aktionen { grid-column: 1 / -1; justify-content: flex-end; }
+  /* Eine Zeile pro Gebäck: Haken, Bild, Text und rechts „Bearbeiten“ über den beiden Pfeilen. */
+  .sortiment-zeile { grid-template-columns: auto 44px 1fr auto; gap: 10px; }
+  .sortiment-aktionen { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; width: 92px; }
+  .sortiment-aktionen .knopf { min-height: 32px; padding: 4px 6px; justify-content: center; }
+  .sortiment-aktionen .knopf:last-child { grid-column: 1 / -1; grid-row: 1; }
+  .sortiment-liste > li { padding: 8px 0; }
+  .sortiment-zeile .zeile-rest { text-transform: none; letter-spacing: 0; font-size: .8rem; }
+  .sortiment-zeile .zeile-text { min-width: 0; }
   .sammelleiste { margin: 16px -8px 0; padding: 12px 8px; }
   .feld-reihe.dreispaltig { flex-direction: column; gap: 18px; }
   .produkt-editor { margin: 4px -8px; padding: 12px; }
