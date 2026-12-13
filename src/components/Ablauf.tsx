@@ -5,7 +5,7 @@ import { uhr, wochentagKurz } from '../shared/format'
 import { backbeginn, bestellschluss, lieferzeit, type Phase, type TagesStand } from '../shared/liefertage'
 import type { Einstellungen } from '../shared/typen'
 
-const BREITE: Record<Phase, number> = { offen: 40, zu: 20, backstube: 12, unterwegs: 14, danke: 14 }
+const BREITE: Record<Phase, number> = { offen: 26, zu: 18, backstube: 20, unterwegs: 18, danke: 18 }
 const REIHE: Phase[] = ['offen', 'zu', 'backstube', 'unterwegs', 'danke']
 
 /** Wo der nächste Liefertag gerade steht – vom Bestellen bis zum Frühstück. */

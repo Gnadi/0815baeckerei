@@ -195,14 +195,16 @@ a { color: inherit; }
 .abriss-kopf { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1.5px solid var(--tusche); padding-bottom: 8px; margin-bottom: 16px; }
 .abriss-label { font-size: .75rem; text-transform: uppercase; letter-spacing: .14em; color: var(--grau); }
 .abriss-nr { font-size: 1.3rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-.abriss .stempel { position: absolute; right: 22px; top: 70px; font-size: 1.05rem; }
+.abriss .stempel { position: absolute; right: 22px; top: 76px; font-size: 1.05rem; }
 .gross-hand { font-size: 1.7rem; color: var(--kuli); margin: 6px 0 16px; line-height: 1.2; max-width: 8.5em; }
 .abriss-daten { display: grid; grid-template-columns: 80px 1fr; gap: 6px 12px; margin: 0 0 20px; }
 .abriss-daten dt { font-size: .75rem; text-transform: uppercase; letter-spacing: .1em; color: var(--grau); padding-top: 3px; }
 .abriss-daten dd { margin: 0; }
 .abriss-ablauf { list-style: none; padding: 12px 0 0; margin: 0 0 22px; border-top: 1px dashed var(--linie); font-size: .92rem; display: grid; gap: 2px; }
 .abriss-ablauf strong { display: inline-block; min-width: 78px; }
-.abriss-aktionen { display: flex; flex-wrap: wrap; gap: 10px; }
+.abriss-aktionen { display: flex; flex-direction: column; gap: 10px; }
+.abriss-aktionen .knopf { width: 100%; text-align: center; justify-content: center; }
+.abriss > .gross-hand { margin-top: 56px; }
 .knopf { display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid var(--tusche); background: var(--tusche); color: var(--papier); padding: 10px 18px; border-radius: 4px; text-decoration: none; font-weight: 600; }
 .knopf.leise { background: none; color: var(--tusche); }
 
@@ -263,7 +265,7 @@ a { color: inherit; }
   .feld.klein { flex-basis: 46px; }
   .feld.klein:last-child { flex-basis: 78px; }
   .feld.klein > span { letter-spacing: 0; white-space: nowrap; }
-  .abschnitt-titel { font-size: .7rem; text-overflow: clip; }
+  .abschnitt-titel { font-size: .7rem; white-space: normal; overflow-wrap: normal; line-height: 1.15; }
   .abschnitt { padding-left: 4px; }
   .abschnitt-zeit { display: none; }
   .wer { grid-template-columns: 1fr; }
@@ -631,12 +633,12 @@ label.knopf { cursor: pointer; position: relative; }
    Platz und größere Schrift. `zoom` vergrößert alles gleichmäßig (Text, Felder, Diagramme); die Breite ist
    deshalb schon durch den Faktor geteilt (1000px × 1,2 ≈ 1200px wirksam). */
 @media (min-width: 1024px) {
-  .tisch:has(> .reiter) { max-width: 1480px; padding-inline: 32px; }
-  .tisch > .reiter, .zettel.formular.breit { zoom: 1.2; max-width: 1000px; }
+  .tisch:has(> nav.reiter) { max-width: 1480px; padding-inline: 32px; }
+  .tisch > nav.reiter, .zettel.formular.breit { zoom: 1.2; max-width: 1000px; }
   .zettel.formular.breit { padding: 44px 56px 36px; }
 }
 @media (min-width: 1500px) {
-  .tisch > .reiter, .zettel.formular.breit { zoom: 1.35; max-width: 1000px; }
+  .tisch > nav.reiter, .zettel.formular.breit { zoom: 1.35; max-width: 1000px; }
 }
 
 /* „Bereit für Bestellungen?“: ganz oben und nicht zu übersehen, solange etwas fehlt. */
@@ -660,3 +662,7 @@ label.knopf { cursor: pointer; position: relative; }
 .einrichtung-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; background: #fff7c9; border: 1.5px solid var(--stempel); border-radius: 6px; padding: 10px 14px; margin: 0 0 18px; }
 .einrichtung-banner span { font-family: var(--hand); font-size: 1.15rem; color: var(--stempel); }
 .einrichtung { margin-bottom: 30px; }
+
+@media (max-width: 720px) {
+  .konto-leiste { flex-direction: column; align-items: flex-end; gap: 8px; }
+}
