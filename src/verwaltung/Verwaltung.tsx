@@ -35,9 +35,10 @@ export default function Verwaltung({ slug }: { slug: string }) {
   useEffect(() => { document.title = `${t('titel')} · ${adresseVon(slug)}` }, [slug, t])
 
   const kopf = konto ? (
-    <p className="formular-konto">
-      {tk('angemeldetAls', { email: konto.email })} · <button type="button" className="link-knopf" onClick={() => abmelden()}>{tk('abmelden')}</button>
-    </p>
+    <div className="konto-leiste">
+      <span className="konto-mail">{tk('angemeldetAls', { email: konto.email })}</span>
+      <button type="button" className="knopf klein leise" onClick={() => abmelden()}>{tk('abmelden')}</button>
+    </div>
   ) : null
 
   if (konto === undefined) return <Seitenblatt><p className="hand kuli">{tk('laden')}</p></Seitenblatt>
@@ -49,7 +50,7 @@ export default function Verwaltung({ slug }: { slug: string }) {
           text={tk('anmelden.verwaltungText')}
           weiter={plattformSeite('anmelden', plattformUrl(window.location))}
         />
-        <p className="feld-hilfe"><Link to="/">{t('zurueck')}</Link></p>
+        <p className="nebenlink"><Link to="/">{t('zurueck')}</Link></p>
       </Seitenblatt>
     )
   }

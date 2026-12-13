@@ -128,11 +128,9 @@ export function Eintragen({ b, fertig, abbrechen }: Props) {
         <input type="email" maxLength={120} value={daten.email} onChange={(ev) => setze('email', ev.target.value)} />
         <small className="feld-hilfe">{t('eintragen.emailHilfe')}</small>
       </label>
-      <div className="feld-reihe zweispaltig">
-        <label className="feld"><span>{t('eintragen.strasse')}</span><input required maxLength={80} value={daten.strasse} onChange={(ev) => setze('strasse', ev.target.value)} /></label>
+      <label className="feld"><span>{t('eintragen.strasse')}</span><input required maxLength={80} value={daten.strasse} onChange={(ev) => setze('strasse', ev.target.value)} /></label>
+      <div className="feld-reihe adresse-klein">
         <label className="feld"><span>{t('eintragen.hausnummer')}</span><input required maxLength={15} value={daten.hausnummer} onChange={(ev) => setze('hausnummer', ev.target.value)} /></label>
-      </div>
-      <div className="feld-reihe zweispaltig">
         <label className="feld"><span>{t('eintragen.stock')}</span><input maxLength={20} value={daten.stock} onChange={(ev) => setze('stock', ev.target.value)} /></label>
         <label className="feld"><span>{t('eintragen.plz')}</span><input required maxLength={10} inputMode="numeric" value={daten.plz} onChange={(ev) => setze('plz', ev.target.value)} /></label>
       </div>

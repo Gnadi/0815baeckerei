@@ -68,10 +68,10 @@ export function Rahmen({ start, email, uid }: { start: VerwalteteBaeckerei; emai
       breit
       reiter={reiter}
       kopf={
-        <p className="formular-konto">
-          <strong>{b.stammdaten.name}</strong> · {t(`rolle.${b.mitgliedschaft.rolle}`)}<br />
-          {tk('angemeldetAls', { email })} · <button type="button" className="link-knopf" onClick={() => abmelden()}>{tk('abmelden')}</button>
-        </p>
+        <div className="konto-leiste">
+          <span className="konto-mail"><strong>{b.stammdaten.name}</strong> · {t(`rolle.${b.mitgliedschaft.rolle}`)}<br />{tk('angemeldetAls', { email })}</span>
+          <button type="button" className="knopf klein leise" onClick={() => abmelden()}>{tk('abmelden')}</button>
+        </div>
       }
     >
       <Routes>

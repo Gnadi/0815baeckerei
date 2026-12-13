@@ -152,6 +152,10 @@ a { color: inherit; }
 .feld-reihe { display: flex; gap: 16px; }
 .feld { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .feld-reihe.adresse { gap: 12px; }
+/* Hausnummer, Stock und PLZ sind kurz: gleich breit in einer Reihe, die Straße hat darüber die ganze Breite. */
+.feld-reihe.adresse-klein { gap: 12px; }
+.feld-reihe.adresse-klein > .feld { flex: 1 1 0; }
+.feld-reihe.adresse-klein > .feld:last-child { flex: 1.5 1 0; }
 .feld.klein { flex: 0 0 76px; }
 .feld > span { font-size: .78rem; text-transform: uppercase; letter-spacing: .1em; color: var(--grau); }
 .feld em, legend em, .ankreuzen em { font-style: italic; text-transform: none; letter-spacing: 0; color: var(--grau); font-weight: 400; }
@@ -279,7 +283,14 @@ html[data-ziel] .vorab-zettel { display: block; max-width: 728px; height: 85vh; 
 
 /* Marke: Briefmarke mit Semmel */
 .briefmarke { display: block; filter: drop-shadow(0 2px 3px rgba(70,50,20,.25)); }
-.marke-zeichen { width: 40px; flex: 0 0 auto; transform: rotate(-5deg); }
+.marke-zeichen { width: 52px; flex: 0 0 auto; transform: rotate(-5deg); }
+/* Das Logo einer Bäckerei: groß und ohne Rahmen, in der Höhe festgelegt, damit breite und hohe Logos gleich präsent sind. */
+.logo-bild { display: block; object-fit: contain; object-position: left center; }
+.marke-zeichen.logo-bild { width: auto; height: 76px; max-width: min(46vw, 200px); flex: 0 1 auto; transform: none; }
+.leer-marke.logo-bild { width: auto; height: 130px; max-width: 70%; transform: none; object-position: center; }
+.abriss-marke.logo-bild { width: auto; height: 96px; max-width: 70%; transform: none; object-position: center; }
+.wer-marke.logo-bild { width: auto; height: 150px; max-width: 100%; transform: none; object-position: center; }
+.logo-vorschau.logo-bild { width: auto; height: 150px; max-width: 100%; transform: none; }
 .leer-marke { width: 64px; margin: 0 0 18px; transform: rotate(-5deg); }
 .abriss-marke { width: 58px; margin: 22px auto 0; transform: rotate(6deg); }
 .wer-marke { width: 96px; transform: rotate(-4deg); justify-self: center; }
@@ -348,6 +359,13 @@ html[data-ziel] .vorab-zettel { display: block; max-width: 728px; height: 85vh; 
 .adresse-frei { color: #2f7a3b; font-style: normal; }
 .adresse-vergeben, .adresse-ungueltig, .adresse-reserviert { color: var(--stempel); font-style: normal; }
 .zaehler-text { text-align: right; }
+.aktionen { display: flex; flex-direction: column; align-items: stretch; gap: 14px; margin-top: 4px; }
+.aktionen .knopf { width: 100%; text-align: center; justify-content: center; }
+.aktionen .link-knopf { align-self: center; padding: 6px 4px; }
+.nebenlink { margin: 4px 0 0; text-align: center; font-size: .95rem; }
+.konto-leiste { display: flex; align-items: center; justify-content: flex-end; gap: 12px; min-width: 0; }
+.konto-mail { font-size: .82rem; color: var(--grau); text-align: right; overflow-wrap: anywhere; min-width: 0; }
+.formular-inhalt h1 { overflow-wrap: anywhere; }
 .knopf-reihe { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
 .knopf:disabled { opacity: .5; cursor: default; }
 .link-knopf { border: 0; background: none; padding: 0; color: var(--kuli); text-decoration: underline; text-underline-offset: 3px; font-size: .95rem; cursor: pointer; }
@@ -382,7 +400,12 @@ a.reiter-tab { text-decoration: none; }
 .sortiment-liste { list-style: none; margin: 0; padding: 0; }
 .sortiment-liste > li { border-bottom: 1px dashed var(--linie); padding: 10px 0; }
 .sortiment-liste > li.pausiert .zeile-bild, .sortiment-liste > li.pausiert .zeile-name { opacity: .55; }
-.sortiment-zeile { display: grid; grid-template-columns: 84px 1fr auto; gap: 14px; align-items: center; }
+.sortiment-zeile { display: grid; grid-template-columns: auto 84px 1fr auto; gap: 14px; align-items: center; }
+.zeile-haken { align-self: center; }
+.sortiment-alle { padding: 8px 0 10px; border-bottom: 1px dashed var(--linie); }
+.sortiment-hinweis { background: #fff7c9; padding: 10px 14px; margin: 0 0 12px; border-radius: 4px; font-size: .95rem; }
+.sammelleiste { position: sticky; bottom: 0; z-index: 20; display: flex; flex-direction: column; gap: 10px; margin: 16px -16px 0; padding: 14px 16px; background: #fffdf5; border-top: 2px solid var(--kuli); box-shadow: 0 -6px 14px -10px rgba(0,0,0,.3); }
+.sammel-zahl { margin: 0; font-family: var(--hand); font-size: 1.15rem; color: var(--kuli); }
 .sortiment-aktionen { display: flex; gap: 6px; }
 .knopf.klein { padding: 6px 12px; font-size: .9rem; min-height: 36px; }
 .abzeichen { display: inline-block; font-size: .7rem; text-transform: uppercase; letter-spacing: .1em; color: var(--stempel); border: 1px solid var(--stempel); border-radius: 3px; padding: 0 5px; vertical-align: middle; }
@@ -402,12 +425,15 @@ a.reiter-tab { text-decoration: none; }
 .vorschau ul { margin: 0; padding-left: 18px; }
 
 @media (max-width: 720px) {
-  .sortiment-zeile { grid-template-columns: 56px 1fr; }
+  .sortiment-zeile { grid-template-columns: auto 56px 1fr; }
   .sortiment-aktionen { grid-column: 1 / -1; justify-content: flex-end; }
+  .sammelleiste { margin: 16px -8px 0; padding: 12px 8px; }
   .feld-reihe.dreispaltig { flex-direction: column; gap: 18px; }
   .produkt-editor { margin: 4px -8px; padding: 12px; }
   .formular-kopf { align-items: flex-start; }
-  .marke-zeichen { width: 32px; }
+  .marke-zeichen { width: 44px; }
+  .marke-zeichen.logo-bild { height: 60px; max-width: 44vw; }
+  .wer-marke.logo-bild { height: 120px; }
   .feld-reihe.zweispaltig { flex-direction: column; gap: 18px; }
   .landing-gebaeck svg { width: 64px; height: 45px; }
 }
@@ -599,4 +625,16 @@ label.knopf { cursor: pointer; position: relative; }
   .planung summary .plan-zahlen { grid-column: 1 / -1; }
   .balkenliste li > div, .balkenliste li > button, .meterliste li, .meter-zeile { grid-template-columns: 1fr auto; }
   .balkenliste .balken-spur, .meterliste .meter, .meter-zeile .meter { grid-column: 1 / -1; grid-row: 2; }
+}
+
+/* Verwaltung am Desktop: Der Zettel der Kundschaft bleibt schmal wie ein Zettel, die Verwaltung braucht mehr
+   Platz und größere Schrift. `zoom` vergrößert alles gleichmäßig (Text, Felder, Diagramme); die Breite ist
+   deshalb schon durch den Faktor geteilt (1000px × 1,2 ≈ 1200px wirksam). */
+@media (min-width: 1024px) {
+  .tisch:has(> .reiter) { max-width: 1480px; padding-inline: 32px; }
+  .tisch > .reiter, .zettel.formular.breit { zoom: 1.2; max-width: 1000px; }
+  .zettel.formular.breit { padding: 44px 56px 36px; }
+}
+@media (min-width: 1500px) {
+  .tisch > .reiter, .zettel.formular.breit { zoom: 1.35; max-width: 1000px; }
 }

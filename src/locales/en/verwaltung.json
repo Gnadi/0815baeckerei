@@ -52,6 +52,23 @@
   "sortiment": {
     "titel": "Products",
     "text": "What appears on the slip, in this order. Paused items stay here but can’t be ordered.",
+    "pausiertHinweis_one": "{{count}} item is still paused and not on the slip. Tick it, check the allergens and release it below.",
+    "pausiertHinweis_other": "{{count}} items are still paused and not on the slip. Tick them, check the allergens and release them below.",
+    "alleAuswaehlen": "Select all",
+    "auswaehlen": "Select {{name}}",
+    "allergeneKurz": "Allergens:",
+    "sammel": {
+      "titel": "Edit selection",
+      "gewaehlt_one": "{{count}} item selected",
+      "gewaehlt_other": "{{count}} items selected",
+      "geprueft": "I have checked the price and allergens of the selected items.",
+      "freigeben": "Put on the slip",
+      "pausieren": "Pause",
+      "loeschen": "Delete",
+      "loeschenFrage_one": "Really delete {{count}} item?",
+      "loeschenFrage_other": "Really delete {{count}} items?",
+      "aufheben": "Clear selection"
+    },
     "leer": "No items yet. Add the first one!",
     "neu": "+ Add an item",
     "voll": "More than {{max}} items don’t fit on a slip.",
@@ -94,7 +111,7 @@
     "vorlage": {
       "oeffnen": "Start from a template",
       "titel": "Add a basic range",
-      "text": "Tick what you bake. Prices, quantities and allergens are only suggestions – allergens depend on your recipe. That is why everything is added paused: open each item, check the details and then switch it on for the order sheet.",
+      "text": "Tick what you bake. Prices, quantities and allergens are only suggestions – allergens depend on your recipe. That is why everything is added paused: check the details in the list and then put the items on the slip together.",
       "schonDa": "already in your range",
       "uebernehmen_one": "Add {{count}} item",
       "uebernehmen_other": "Add {{count}} items"

@@ -52,6 +52,23 @@
   "sortiment": {
     "titel": "Sortiment",
     "text": "Was auf dem Zettel steht, in dieser Reihenfolge. Pausiertes bleibt hier, ist aber nicht bestellbar.",
+    "pausiertHinweis_one": "{{count}} Gebäck ist noch pausiert und steht nicht auf dem Zettel. Kreuz es an, prüf die Allergene und gib es unten frei.",
+    "pausiertHinweis_other": "{{count}} Gebäcke sind noch pausiert und stehen nicht auf dem Zettel. Kreuz sie an, prüf die Allergene und gib sie unten frei.",
+    "alleAuswaehlen": "Alle auswählen",
+    "auswaehlen": "{{name}} auswählen",
+    "allergeneKurz": "Allergene:",
+    "sammel": {
+      "titel": "Auswahl bearbeiten",
+      "gewaehlt_one": "{{count}} Gebäck ausgewählt",
+      "gewaehlt_other": "{{count}} Gebäcke ausgewählt",
+      "geprueft": "Ich habe Preis und Allergene der ausgewählten Gebäcke geprüft.",
+      "freigeben": "Auf den Zettel stellen",
+      "pausieren": "Pausieren",
+      "loeschen": "Löschen",
+      "loeschenFrage_one": "{{count}} Gebäck wirklich löschen?",
+      "loeschenFrage_other": "{{count}} Gebäcke wirklich löschen?",
+      "aufheben": "Auswahl aufheben"
+    },
     "leer": "Noch kein Gebäck. Leg das erste an!",
     "neu": "+ Gebäck hinzufügen",
     "voll": "Mehr als {{max}} Gebäcke passen nicht auf einen Zettel.",
@@ -94,7 +111,7 @@
     "vorlage": {
       "oeffnen": "Aus der Vorlage übernehmen",
       "titel": "Grundsortiment übernehmen",
-      "text": "Kreuz an, was ihr backt. Preise, Mengen und Allergene sind nur Vorschläge – die Allergene hängen an eurem Rezept. Deshalb kommt alles pausiert ins Sortiment: Öffne jedes Gebäck, prüf die Angaben und schalte es dann auf den Zettel.",
+      "text": "Kreuz an, was ihr backt. Preise, Mengen und Allergene sind nur Vorschläge – die Allergene hängen an eurem Rezept. Deshalb kommt alles pausiert ins Sortiment: Prüf die Angaben in der Liste und stell die Gebäcke dann gemeinsam auf den Zettel.",
       "schonDa": "schon im Sortiment",
       "uebernehmen_one": "{{count}} Gebäck übernehmen",
       "uebernehmen_other": "{{count}} Gebäcke übernehmen"

@@ -10,6 +10,9 @@ export function Briefmarke({ className, bild }: { className?: string; bild?: str
   // Ohne ausdrückliches Bild das Logo der Bäckerei, deren Seiten offen sind (sonst die Semmel).
   const { logoUrl } = useAuftritt()
   const logo = bild === undefined ? logoUrl : bild
+  // Das Logo einer Bäckerei steht frei und groß, nicht klein in einer Briefmarke: Es ist das Gesicht
+  // der Bäckerei. Die Marke mit der Semmel bleibt das Zeichen der Plattform, wo es kein Logo gibt.
+  if (logo) return <img src={logo} alt="" className={`logo-bild ${className ?? ''}`} />
   const zacken: [number, number][] = []
   for (let x = 4; x <= 60; x += 8) zacken.push([x, 0], [x, 72])
   for (let y = 4; y <= 68; y += 8) zacken.push([0, y], [64, y])
@@ -23,16 +26,12 @@ export function Briefmarke({ className, bild }: { className?: string; bild?: str
       </defs>
       <rect width="64" height="72" fill="#fffdf7" mask={`url(#${id})`} />
       <rect x="7" y="7" width="50" height="58" fill="none" stroke="var(--stempel)" strokeWidth="1.6" />
-      {logo ? (
-        <image href={logo} x="10" y="10" width="44" height="52" preserveAspectRatio="xMidYMid meet" />
-      ) : (
-        <g style={{ filter: 'url(#krakel)' }}>
-          <circle cx="32" cy="36" r="17" fill="var(--kruste-hell)" stroke="var(--tusche)" strokeWidth="2" />
-          {[0, 72, 144, 216, 288].map((w) => (
-            <path key={w} d="M32 36q-6-6-3.4-15" fill="none" stroke="var(--tusche)" strokeWidth="1.8" strokeLinecap="round" transform={`rotate(${w} 32 36)`} />
-          ))}
-        </g>
-      )}
+      <g style={{ filter: 'url(#krakel)' }}>
+        <circle cx="32" cy="36" r="17" fill="var(--kruste-hell)" stroke="var(--tusche)" strokeWidth="2" />
+        {[0, 72, 144, 216, 288].map((w) => (
+          <path key={w} d="M32 36q-6-6-3.4-15" fill="none" stroke="var(--tusche)" strokeWidth="1.8" strokeLinecap="round" transform={`rotate(${w} 32 36)`} />
+        ))}
+      </g>
     </svg>
   )
 }
