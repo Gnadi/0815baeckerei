@@ -508,7 +508,10 @@ label.knopf { cursor: pointer; position: relative; }
 .eintragen-produkte { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .eintragen-produkte li { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .eintragen-produkte input { width: 5.5em; }
-.abo-aktionen { align-items: flex-end; margin-top: 6px; }
+.abo-aktionen { display: grid; grid-template-columns: minmax(0, 240px) auto 1fr; align-items: end; gap: 10px 16px; margin-top: 8px; }
+.abo-aktionen .feld.klein { flex: none; }
+.abo-aktionen .link-knopf { justify-self: end; }
+@media (max-width: 720px) { .abo-aktionen { grid-template-columns: minmax(0, 1fr) auto; } .abo-aktionen .link-knopf { grid-column: 1 / -1; justify-self: end; } }
 .feld.klein { flex: 0 1 auto; }
 .feld.klein span { font-size: .8rem; }
 .vorlage { display: flex; flex-direction: column; gap: 10px; border: 1.5px dashed var(--tusche); padding: 14px; border-radius: 4px; }
@@ -666,3 +669,10 @@ label.knopf { cursor: pointer; position: relative; }
 @media (max-width: 720px) {
   .konto-leiste { flex-direction: column; align-items: flex-end; gap: 8px; }
 }
+
+/* Flyer-Formular: Überschriften, Format-Auswahl und Felder brauchen Luft, sonst kleben sie mobil aneinander. */
+.flyer-seite .nicht-drucken > h2 { margin-bottom: 6px; }
+.flyer-seite .chips { margin: 14px 0 6px; }
+.flyer-seite .feld { margin-top: 16px; }
+.flyer-seite .feld-hilfe { margin: 6px 0 0; }
+.flyer-seite .knopf { margin-top: 18px; }
