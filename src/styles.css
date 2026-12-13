@@ -367,7 +367,7 @@ html[data-ziel] .vorab-zettel { display: block; max-width: 728px; height: 85vh; 
 .nebenlink { margin: 4px 0 0; text-align: center; font-size: .95rem; }
 .konto-leiste { display: flex; align-items: center; justify-content: flex-end; gap: 12px; min-width: 0; }
 .konto-mail { font-size: .82rem; color: var(--grau); text-align: right; overflow-wrap: anywhere; min-width: 0; }
-.formular-inhalt h1 { overflow-wrap: anywhere; }
+.formular-inhalt h1 { overflow-wrap: anywhere; font-size: clamp(1.9rem, 6vw, 2.3rem); }
 .knopf-reihe { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
 .knopf:disabled { opacity: .5; cursor: default; }
 .link-knopf { border: 0; background: none; padding: 0; color: var(--kuli); text-decoration: underline; text-underline-offset: 3px; font-size: .95rem; cursor: pointer; }
@@ -682,3 +682,9 @@ label.knopf { cursor: pointer; position: relative; }
 .flyer-seite .feld { margin-top: 16px; }
 .flyer-seite .feld-hilfe { margin: 6px 0 0; }
 .flyer-seite .knopf { margin-top: 18px; }
+
+/* Sechs Kennzahlen (Auswertung) als 3 × 2, nicht fünf in einer Reihe und eine allein darunter. */
+@media (min-width: 720px) {
+  .kacheln:has(> .kachel:nth-child(6)) { grid-template-columns: repeat(3, 1fr); }
+}
+.kacheln + * { margin-top: 12px; }
