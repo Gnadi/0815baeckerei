@@ -12,6 +12,8 @@ export const SLUG_MUSTER = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])$/
 export const RESERVIERT = [
   'www', 'api', 'app', 'admin', 'login', 'auth', 'konto', 'account', 'verwaltung', 'support', 'hilfe', 'help',
   'mail', 'status', 'billing', 'security', 'semmelpost', 'demo', 'static', 'assets', 'cdn', 'b',
+  // Namen, die für E-Mail und Outlook-Einrichtung in der DNS-Zone der Plattform stehen.
+  'email', 'autodiscover', 'lyncdiscover', 'msoid', 'sip', 'smtp', 'imap', 'webmail', 'img', 'r',
 ]
 
 export const istSlug = (s: string) => SLUG_MUSTER.test(s)

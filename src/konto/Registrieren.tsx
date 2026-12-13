@@ -32,9 +32,10 @@ export default function Registrieren() {
   }, [konto?.uid, konto?.bestaetigt])
 
   const kopf = konto ? (
-    <p className="formular-konto">
-      {t('angemeldetAls', { email: konto.email })} · <button type="button" className="link-knopf" onClick={() => abmelden()}>{t('abmelden')}</button>
-    </p>
+    <div className="konto-leiste">
+      <span className="konto-mail">{t('angemeldetAls', { email: konto.email })}</span>
+      <button type="button" className="knopf klein leise" onClick={() => abmelden()}>{t('abmelden')}</button>
+    </div>
   ) : null
 
   if (konto === undefined || (konto?.bestaetigt && eigene === undefined && !neu)) {
@@ -63,7 +64,7 @@ export function KontoSchritt({ kopf, vorgabeEmail = '' }: { kopf?: ReactNode; vo
     return (
       <>
         <AnmeldeFormular titel={t('registrieren.anmelden')} weiter={weiterUrl()} />
-        <button type="button" className="link-knopf" onClick={() => setSchonKonto(false)}>{t('registrieren.nochKeinKonto')}</button>
+        <p className="nebenlink"><button type="button" className="link-knopf" onClick={() => setSchonKonto(false)}>{t('registrieren.nochKeinKonto')}</button></p>
       </>
     )
   }
@@ -102,7 +103,7 @@ export function KontoSchritt({ kopf, vorgabeEmail = '' }: { kopf?: ReactNode; vo
         <small className="feld-hilfe">{t('passwortHilfe')}</small>
       </label>
       <Fehler code={fehler} />
-      <div className="knopf-reihe">
+      <div className="aktionen">
         <button type="submit" className="knopf" disabled={laeuft}>{t('registrieren.kontoAnlegen')}</button>
         <button type="button" className="link-knopf" onClick={() => setSchonKonto(true)}>{t('registrieren.schonKonto')}</button>
       </div>
@@ -138,7 +139,7 @@ export function BestaetigenSchritt({ email, pruefen }: { email: string; pruefen:
       <WunschZeile />
       {hinweis && <p className={hinweis === 'gesendet' ? 'erfolg' : 'hand kuli'}>{t(`registrieren.${hinweis}`)}</p>}
       <Fehler code={fehler} />
-      <div className="knopf-reihe">
+      <div className="aktionen">
         <button type="button" className="knopf" onClick={async () => { setFehler(null); if (!(await pruefen())) setHinweis('nochNicht') }}>
           {t('registrieren.bestaetigt')}
         </button>
@@ -250,7 +251,7 @@ function BaeckereiSchritt({ fertig }: { fertig: (slug: string) => void }) {
         <small className="feld-hilfe">{t('registrieren.sprachHilfe')}</small>
       </label>
       <Fehler code={fehler} />
-      <div className="knopf-reihe">
+      <div className="aktionen">
         <button type="submit" className="knopf" disabled={laeuft || adresse === 'vergeben'}>{t('registrieren.anlegen')}</button>
       </div>
     </form>
@@ -264,7 +265,7 @@ function Fertig({ slug, schonDa }: { slug: string; schonDa: boolean }) {
       <h1>{schonDa ? t('registrieren.titel') : t('registrieren.fertigTitel')}</h1>
       <p className="unterzeile">{schonDa ? t('registrieren.schonBaeckerei') : t('registrieren.fertigText')}</p>
       <p className="landing-adresse hand kuli">{slug}<span className="landing-domain">.{HAUPTDOMAIN}</span></p>
-      <div className="knopf-reihe">
+      <div className="aktionen">
         <a className="knopf" href={baeckereiUrl(slug, '/verwaltung', window.location)}>{t('registrieren.zurVerwaltung')}</a>
         <a className="knopf leise" href={baeckereiUrl(slug, '/', window.location)}>{t('registrieren.zumZettel')}</a>
       </div>

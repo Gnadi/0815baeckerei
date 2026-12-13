@@ -310,13 +310,16 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
                 <Bestellliste produkte={b.produkte} korb={korb} vergeben={beleg.stueck} setzeMenge={(id, n) => { setzeMenge(id, n); setHinweis(false) }} />
               </section>
 
-              <section className="abschnitt-zettel">
-                <div className="abschnitt-kopf">
-                  <h2>{t('plaetze.titel')}</h2>
-                  <p className="randnotiz hand">{t('plaetze.randnotiz')}</p>
-                </div>
-                <Plaetze kapazitaet={e.kapazitaet} vergeben={beleg.bestellungen} eigenes={s.stueck > 0} />
-              </section>
+              {/* Ohne Begrenzung (kapazitaet 0) oder wenn die Bäckerei sie nicht zeigen will, gibt es keine Plätze. */}
+              {e.kapazitaet > 0 && e.plaetzeZeigen !== false && (
+                <section className="abschnitt-zettel">
+                  <div className="abschnitt-kopf">
+                    <h2>{t('plaetze.titel')}</h2>
+                    <p className="randnotiz hand">{t('plaetze.randnotiz')}</p>
+                  </div>
+                  <Plaetze kapazitaet={e.kapazitaet} vergeben={beleg.bestellungen} eigenes={s.stueck > 0} />
+                </section>
+              )}
 
               <section className="abschnitt-zettel">
                 <div className="abschnitt-kopf">

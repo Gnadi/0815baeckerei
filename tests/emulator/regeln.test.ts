@@ -93,6 +93,13 @@ describe('baeckereien', () => {
     await assertSucceeds(updateDoc(doc(inhaber(), 'baeckereien/b1'), { einstellungen: { ...EINSTELLUNGEN, liefertage: [1, 2, 3, 4, 5, 6], kartenzahlung: true, gratisAb: null } }))
     await assertSucceeds(updateDoc(doc(inhaber(), 'baeckereien/b1'), { einstellungen: { ...EINSTELLUNGEN, liefergebuehr: 2.5 } }))
   })
+  it('Begrenzung: 0 heißt unbegrenzt, die Anzeige der Plätze ist ein optionales Ja/Nein', async () => {
+    await assertSucceeds(updateDoc(doc(inhaber(), 'baeckereien/b1'), { einstellungen: { ...EINSTELLUNGEN, kapazitaet: 0 } }))
+    await assertSucceeds(updateDoc(doc(inhaber(), 'baeckereien/b1'), { einstellungen: { ...EINSTELLUNGEN, kapazitaet: 20, plaetzeZeigen: false } }))
+    await assertSucceeds(updateDoc(doc(inhaber(), 'baeckereien/b1'), { einstellungen: { ...EINSTELLUNGEN, plaetzeZeigen: true } }))
+    await assertFails(updateDoc(doc(inhaber(), 'baeckereien/b1'), { einstellungen: { ...EINSTELLUNGEN, kapazitaet: -1 } }))
+    await assertFails(updateDoc(doc(inhaber(), 'baeckereien/b1'), { einstellungen: { ...EINSTELLUNGEN, plaetzeZeigen: 'ja' } }))
+  })
   it('Schließzeiten sind optional und auf 50 begrenzt', async () => {
     const zu = { von: '2026-12-24', bis: '2026-12-26' }
     await assertSucceeds(updateDoc(doc(inhaber(), 'baeckereien/b1'), { einstellungen: { ...EINSTELLUNGEN, geschlossen: [zu] } }))

@@ -110,6 +110,14 @@ describe('bestelle', () => {
     expect(await bestelle(db, eingabe({ brot: 1 }, { daten: daten('d@x.at') }), am(FREITAG_VORMITTAG))).toEqual({ ok: false, grund: 'voll' })
   })
 
+  it('ohne Begrenzung (Kapazität 0) nimmt sie jede Bestellung an, bis das Gebäck ausgeht', async () => {
+    await db.doc(`baeckereiSeiten/${baeckereiId}`).update({ 'einstellungen.kapazitaet': 0 })
+    for (const email of ['a@x.at', 'b@x.at', 'c@x.at', 'd@x.at', 'e@x.at']) {
+      expect((await bestelle(db, eingabe({ brot: 1 }, { daten: daten(email) }), am(FREITAG_VORMITTAG))).ok).toBe(true)
+    }
+    expect((await belegung())?.bestellungen).toBe(5)
+  })
+
   it('verkauft das letzte Gebäck auch bei gleichzeitigen Bestellungen nur einmal', async () => {
     const ergebnisse = await Promise.all(['a@x.at', 'b@x.at', 'c@x.at'].map((email) =>
       bestelle(db, eingabe({ semmel: 2 }, { daten: daten(email) }), am(FREITAG_VORMITTAG))))
@@ -189,6 +197,15 @@ describe('Benachrichtigung der Bäckerei', () => {
     await db.doc(`baeckereien/${baeckereiId}`).update({ benachrichtigung: { email: 'backstube@kornblume.test', bestellungen: false } })
     await bestelle(db, eingabe({ semmel: 1 }), am(FREITAG_VORMITTAG))
     expect(await mailsAn('backstube@kornblume.test')).toEqual([])
+  })
+  it('der Link in der E-Mail öffnet gleich den Liefertag der Bestellung', async () => {
+    const e = await bestelle(db, eingabe({ semmel: 1 }), am(FREITAG_VORMITTAG))
+    if (!e.ok) throw new Error(e.grund)
+    const tag = (await db.doc(`bestellungen/${e.id}`).get()).data()!.liefertag as string
+    const mails = (await db.collection('mail').where('to', '==', 'backstube@kornblume.test').get()).docs.map((d) => d.data())
+    const neu = mails.find((m) => m.message.subject.startsWith('Neue Bestellung'))
+    expect(neu?.message.text).toContain(`/verwaltung/bestellungen?tag=${tag}`)
+    expect(tag).toMatch(/^\d{4}-\d{2}-\d{2}$/)
   })
   it('bei Storno durch die Kundschaft, nicht bei eigenem', async () => {
     const e = await bestelle(db, eingabe({ semmel: 1 }), am(FREITAG_VORMITTAG))

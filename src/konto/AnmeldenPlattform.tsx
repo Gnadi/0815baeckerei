@@ -36,7 +36,7 @@ export default function AnmeldenPlattform() {
           </span>
         </label>
         <Fehler code={fehler} />
-        <div className="knopf-reihe">
+        <div className="aktionen">
           <button type="submit" className="knopf">{t('anmelden.weiter')}</button>
         </div>
         <p className="feld-hilfe"><Trans t={t} i18nKey="anmelden.keineBaeckerei" components={{ a: <Link to="/registrieren" /> }} /></p>

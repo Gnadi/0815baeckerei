@@ -57,22 +57,27 @@ die regelmäßige Function gibt sie danach frei.
 Die Hauptdomain kommt aus `VITE_HAUPTDOMAIN` (Standard `semmelpost.at`). Für Subdomains braucht Vercel eine
 Wildcard-Domain `*.semmelpost.at` – das geht nur mit den Vercel-Nameservern.
 
-## E-Mails (Firebase „Trigger Email“)
+## E-Mails (Brevo über eine eigene Function)
 
 Bestätigungen, Änderungen, Stornos, Erinnerungen am Vorabend und Nachrichten an die Bäckerei schreiben die
-Functions als Dokument in die Collection `mail/`
-(`functions/src/mail.ts`). Verschickt werden sie von der offiziellen Firebase-Erweiterung
-**Trigger Email from Firestore** (`firebase/firestore-send-email`):
+Functions als Dokument in die Collection `mail/` (`functions/src/mail.ts`). Verschickt werden sie von der Function
+`mailVersenden` (`functions/src/versand.ts`) über den SMTP-Dienst **Brevo**. Die Firebase-Erweiterung „Trigger
+Email“ wird nicht benutzt: Google schaltet Extensions am 31. März 2027 ab.
 
-1. Einen SMTP-Dienst wählen (z. B. Brevo, Postmark, Mailgun) und die Absenderdomain dort bestätigen (SPF/DKIM).
-2. `firebase ext:install firebase/firestore-send-email` (oder in der Firebase-Konsole unter *Extensions*):
-   - *Email documents collection*: `mail`
-   - *SMTP connection URI* bzw. Passwort: aus dem SMTP-Dienst (das Passwort landet im Secret Manager)
-   - *Default FROM address*: z. B. `Semmelpost <bestellung@semmelpost.at>`
-3. Die Functions-Variable `BAECKEREI_URL` steht standardmäßig auf `https://{slug}.semmelpost.at`
+1. Bei Brevo die Absenderdomain bestätigen (SPF/DKIM/DMARC) und unter *SMTP & API* einen SMTP-Schlüssel erzeugen.
+2. Den Schlüssel als Secret setzen (er landet im Secret Manager, nicht im Repository):
+   `firebase functions:secrets:set BREVO_SMTP_KEY`
+3. In `functions/.env.<projekt-id>` den Login eintragen (kein Geheimnis, steht bei Brevo unter *SMTP*):
+   `BREVO_SMTP_LOGIN=xxxx@smtp-brevo.com`. Optional `MAIL_ABSENDER` (Standard `Semmelpost <bestellung@semmelpost.at>`).
+4. `firebase deploy --only functions`.
+5. Die Functions-Variable `BAECKEREI_URL` steht standardmäßig auf `https://{slug}.semmelpost.at`
    (Links in den E-Mails). Nur bei einer anderen Domain in `functions/.env.<projekt-id>` überschreiben.
 
-Lokal ist die Erweiterung nicht nötig: Die E-Mails liegen in der Emulator-Oberfläche unter Firestore → `mail`.
+Ein Dokument in `mail/` bekommt das Feld `delivery` (`PROCESSING`, `SUCCESS`, `RETRY`, `ERROR`). Schlägt der Versand fehl,
+versucht es die regelmäßige Function alle 15 Minuten erneut, höchstens fünfmal. Fehler stehen im Dokument und im
+Log der Function (Alarm darauf einrichten).
+
+Lokal ist kein Schlüssel nötig: Im Emulator bleiben die E-Mails unverschickt in der Emulator-Oberfläche unter Firestore → `mail`.
 
 ## Logos (Firebase Storage)
 

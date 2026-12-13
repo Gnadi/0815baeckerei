@@ -62,7 +62,7 @@ export function AnmeldeFormular({ titel, text, weiter }: Props) {
         </label>
       )}
       <Fehler code={fehler} />
-      <div className="knopf-reihe">
+      <div className="aktionen">
         <button type="submit" className="knopf" disabled={laeuft}>{modus === 'anmelden' ? t('anmelden.knopf') : t('anmelden.vergessenKnopf')}</button>
         <button type="button" className="link-knopf" onClick={() => { setFehler(null); setModus(modus === 'anmelden' ? 'vergessen' : 'anmelden') }}>
           {modus === 'anmelden' ? t('anmelden.vergessen') : t('anmelden.zurueck')}

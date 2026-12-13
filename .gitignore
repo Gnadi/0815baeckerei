@@ -11,3 +11,7 @@ ui-debug.log
 .env
 database-debug.log
 pubsub-debug.log
+
+# Konfiguration der echten Projekte (z. B. Brevo-Login); nur die Datei für den Emulator gehört ins Repository.
+functions/.env.*
+!functions/.env.demo-semmelpost

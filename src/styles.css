@@ -152,6 +152,10 @@ a { color: inherit; }
 .feld-reihe { display: flex; gap: 16px; }
 .feld { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .feld-reihe.adresse { gap: 12px; }
+/* Hausnummer, Stock und PLZ sind kurz: gleich breit in einer Reihe, die Straße hat darüber die ganze Breite. */
+.feld-reihe.adresse-klein { gap: 12px; }
+.feld-reihe.adresse-klein > .feld { flex: 1 1 0; }
+.feld-reihe.adresse-klein > .feld:last-child { flex: 1.5 1 0; }
 .feld.klein { flex: 0 0 76px; }
 .feld > span { font-size: .78rem; text-transform: uppercase; letter-spacing: .1em; color: var(--grau); }
 .feld em, legend em, .ankreuzen em { font-style: italic; text-transform: none; letter-spacing: 0; color: var(--grau); font-weight: 400; }
@@ -191,14 +195,16 @@ a { color: inherit; }
 .abriss-kopf { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1.5px solid var(--tusche); padding-bottom: 8px; margin-bottom: 16px; }
 .abriss-label { font-size: .75rem; text-transform: uppercase; letter-spacing: .14em; color: var(--grau); }
 .abriss-nr { font-size: 1.3rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-.abriss .stempel { position: absolute; right: 22px; top: 70px; font-size: 1.05rem; }
+.abriss .stempel { position: absolute; right: 22px; top: 92px; font-size: 1.05rem; }
 .gross-hand { font-size: 1.7rem; color: var(--kuli); margin: 6px 0 16px; line-height: 1.2; max-width: 8.5em; }
 .abriss-daten { display: grid; grid-template-columns: 80px 1fr; gap: 6px 12px; margin: 0 0 20px; }
 .abriss-daten dt { font-size: .75rem; text-transform: uppercase; letter-spacing: .1em; color: var(--grau); padding-top: 3px; }
 .abriss-daten dd { margin: 0; }
 .abriss-ablauf { list-style: none; padding: 12px 0 0; margin: 0 0 22px; border-top: 1px dashed var(--linie); font-size: .92rem; display: grid; gap: 2px; }
 .abriss-ablauf strong { display: inline-block; min-width: 78px; }
-.abriss-aktionen { display: flex; flex-wrap: wrap; gap: 10px; }
+.abriss-aktionen { display: flex; flex-direction: column; gap: 10px; }
+.abriss-aktionen .knopf { width: 100%; text-align: center; justify-content: center; }
+.abriss > .gross-hand { margin-top: 64px; }
 .knopf { display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid var(--tusche); background: var(--tusche); color: var(--papier); padding: 10px 18px; border-radius: 4px; text-decoration: none; font-weight: 600; }
 .knopf.leise { background: none; color: var(--tusche); }
 
@@ -259,7 +265,7 @@ a { color: inherit; }
   .feld.klein { flex-basis: 46px; }
   .feld.klein:last-child { flex-basis: 78px; }
   .feld.klein > span { letter-spacing: 0; white-space: nowrap; }
-  .abschnitt-titel { font-size: .7rem; text-overflow: clip; }
+  .abschnitt-titel { font-size: .7rem; white-space: normal; overflow-wrap: normal; line-height: 1.15; }
   .abschnitt { padding-left: 4px; }
   .abschnitt-zeit { display: none; }
   .wer { grid-template-columns: 1fr; }
@@ -279,7 +285,14 @@ html[data-ziel] .vorab-zettel { display: block; max-width: 728px; height: 85vh; 
 
 /* Marke: Briefmarke mit Semmel */
 .briefmarke { display: block; filter: drop-shadow(0 2px 3px rgba(70,50,20,.25)); }
-.marke-zeichen { width: 40px; flex: 0 0 auto; transform: rotate(-5deg); }
+.marke-zeichen { width: 52px; flex: 0 0 auto; transform: rotate(-5deg); }
+/* Das Logo einer Bäckerei: groß und ohne Rahmen, in der Höhe festgelegt, damit breite und hohe Logos gleich präsent sind. */
+.logo-bild { display: block; object-fit: contain; object-position: left center; }
+.marke-zeichen.logo-bild { width: auto; height: 76px; max-width: min(46vw, 200px); flex: 0 1 auto; transform: none; }
+.leer-marke.logo-bild { width: auto; height: 130px; max-width: 70%; transform: none; object-position: center; }
+.abriss-marke.logo-bild { width: auto; height: 96px; max-width: 70%; transform: none; object-position: center; }
+.wer-marke.logo-bild { width: auto; height: 150px; max-width: 100%; transform: none; object-position: center; }
+.logo-vorschau.logo-bild { width: auto; height: 150px; max-width: 100%; transform: none; }
 .leer-marke { width: 64px; margin: 0 0 18px; transform: rotate(-5deg); }
 .abriss-marke { width: 58px; margin: 22px auto 0; transform: rotate(6deg); }
 .wer-marke { width: 96px; transform: rotate(-4deg); justify-self: center; }
@@ -348,9 +361,16 @@ html[data-ziel] .vorab-zettel { display: block; max-width: 728px; height: 85vh; 
 .adresse-frei { color: #2f7a3b; font-style: normal; }
 .adresse-vergeben, .adresse-ungueltig, .adresse-reserviert { color: var(--stempel); font-style: normal; }
 .zaehler-text { text-align: right; }
+.aktionen { display: flex; flex-direction: column; align-items: stretch; gap: 14px; margin-top: 4px; }
+.aktionen .knopf { width: 100%; text-align: center; justify-content: center; }
+.aktionen .link-knopf { align-self: center; padding: 6px 4px; }
+.nebenlink { margin: 4px 0 0; text-align: center; font-size: .95rem; }
+.konto-leiste { display: flex; align-items: center; justify-content: flex-end; gap: 12px; min-width: 0; }
+.konto-mail { font-size: .82rem; color: var(--grau); text-align: right; overflow-wrap: anywhere; min-width: 0; }
+.formular-inhalt h1 { overflow-wrap: anywhere; font-size: clamp(1.9rem, 6vw, 2.3rem); }
 .knopf-reihe { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
 .knopf:disabled { opacity: .5; cursor: default; }
-.link-knopf { border: 0; background: none; padding: 0; color: var(--kuli); text-decoration: underline; text-underline-offset: 3px; font-size: .95rem; cursor: pointer; }
+.link-knopf { display: inline-flex; align-items: center; min-height: 40px; border: 0; background: none; padding: 0 4px; color: var(--kuli); text-decoration: underline; text-underline-offset: 3px; font-size: .95rem; cursor: pointer; }
 .fehlermeldung { margin: 0; color: var(--stempel); font-weight: 600; }
 .erfolg { margin: 0; color: #2f7a3b; }
 .verwaltung-abschnitt { display: flex; flex-direction: column; gap: 14px; margin-top: 38px; padding-top: 18px; border-top: 1px dashed var(--linie); }
@@ -367,7 +387,13 @@ html[data-ziel] .vorab-zettel { display: block; max-width: 728px; height: 85vh; 
 .kontakt-raster .ganz { grid-column: 1 / -1; }
 .abriss-daten.impressum { grid-template-columns: 150px 1fr; }
 @media (max-width: 720px) { .abriss-daten.impressum { grid-template-columns: 1fr; } .abriss-daten.impressum dd { margin-bottom: 8px; } }
-@media (max-width: 720px) { .kontakt-raster { grid-template-columns: 1fr; } }
+@media (max-width: 720px) {
+  /* PLZ und Ort sind kurz und stehen nebeneinander, alles andere hat die ganze Breite. */
+  .kontakt-raster { grid-template-columns: repeat(6, 1fr); }
+  .kontakt-raster > .feld { grid-column: 1 / -1; }
+  .kontakt-raster > .kontakt-plz { grid-column: span 2; }
+  .kontakt-raster > .kontakt-ort { grid-column: span 4; }
+}
 .zettel.formular.breit { max-width: 760px; }
 .tisch > .reiter { max-width: 760px; margin: 0 auto; }
 .tisch > .reiter + .formular { margin-top: 0; }
@@ -382,7 +408,12 @@ a.reiter-tab { text-decoration: none; }
 .sortiment-liste { list-style: none; margin: 0; padding: 0; }
 .sortiment-liste > li { border-bottom: 1px dashed var(--linie); padding: 10px 0; }
 .sortiment-liste > li.pausiert .zeile-bild, .sortiment-liste > li.pausiert .zeile-name { opacity: .55; }
-.sortiment-zeile { display: grid; grid-template-columns: 84px 1fr auto; gap: 14px; align-items: center; }
+.sortiment-zeile { display: grid; grid-template-columns: auto 84px 1fr auto; gap: 14px; align-items: center; }
+.zeile-haken { align-self: center; }
+.sortiment-alle { padding: 8px 0 10px; border-bottom: 1px dashed var(--linie); }
+.sortiment-hinweis { background: #fff7c9; padding: 10px 14px; margin: 0 0 12px; border-radius: 4px; font-size: .95rem; }
+.sammelleiste { position: sticky; bottom: 0; z-index: 20; display: flex; flex-direction: column; gap: 10px; margin: 16px -16px 0; padding: 14px 16px; background: #fffdf5; border-top: 2px solid var(--kuli); box-shadow: 0 -6px 14px -10px rgba(0,0,0,.3); }
+.sammel-zahl { margin: 0; font-family: var(--hand); font-size: 1.15rem; color: var(--kuli); }
 .sortiment-aktionen { display: flex; gap: 6px; }
 .knopf.klein { padding: 6px 12px; font-size: .9rem; min-height: 36px; }
 .abzeichen { display: inline-block; font-size: .7rem; text-transform: uppercase; letter-spacing: .1em; color: var(--stempel); border: 1px solid var(--stempel); border-radius: 3px; padding: 0 5px; vertical-align: middle; }
@@ -402,12 +433,21 @@ a.reiter-tab { text-decoration: none; }
 .vorschau ul { margin: 0; padding-left: 18px; }
 
 @media (max-width: 720px) {
-  .sortiment-zeile { grid-template-columns: 56px 1fr; }
-  .sortiment-aktionen { grid-column: 1 / -1; justify-content: flex-end; }
+  /* Eine Zeile pro Gebäck: Haken, Bild, Text und rechts „Bearbeiten“ über den beiden Pfeilen. */
+  .sortiment-zeile { grid-template-columns: auto 44px 1fr auto; gap: 10px; }
+  .sortiment-aktionen { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; width: 92px; }
+  .sortiment-aktionen .knopf { min-height: 32px; padding: 4px 6px; justify-content: center; }
+  .sortiment-aktionen .knopf:last-child { grid-column: 1 / -1; grid-row: 1; }
+  .sortiment-liste > li { padding: 8px 0; }
+  .sortiment-zeile .zeile-rest { text-transform: none; letter-spacing: 0; font-size: .8rem; }
+  .sortiment-zeile .zeile-text { min-width: 0; }
+  .sammelleiste { margin: 16px -8px 0; padding: 12px 8px; }
   .feld-reihe.dreispaltig { flex-direction: column; gap: 18px; }
   .produkt-editor { margin: 4px -8px; padding: 12px; }
   .formular-kopf { align-items: flex-start; }
-  .marke-zeichen { width: 32px; }
+  .marke-zeichen { width: 44px; }
+  .marke-zeichen.logo-bild { height: 60px; max-width: 44vw; }
+  .wer-marke.logo-bild { height: 120px; }
   .feld-reihe.zweispaltig { flex-direction: column; gap: 18px; }
   .landing-gebaeck svg { width: 64px; height: 45px; }
 }
@@ -421,7 +461,7 @@ a.reiter-tab { text-decoration: none; }
 .tour-halte a { color: var(--kuli); font-size: .85rem; }
 .tour-fenster p { margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chips button { border: 1px solid #b9ad99; background: none; border-radius: 999px; padding: 5px 13px; font-size: .85rem; color: #5b5248; min-height: 34px; }
+.chips button { border: 1px solid #b9ad99; background: none; border-radius: 999px; padding: 5px 13px; font-size: .85rem; color: #5b5248; min-height: 40px; }
 .chips button.aktiv { background: var(--tusche); color: var(--papier); border-color: var(--tusche); }
 .chips button.drucken { margin-left: auto; border-style: dashed; }
 .chips button.drucken + button.drucken { margin-left: 0; }
@@ -480,7 +520,10 @@ label.knopf { cursor: pointer; position: relative; }
 .eintragen-produkte { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .eintragen-produkte li { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .eintragen-produkte input { width: 5.5em; }
-.abo-aktionen { align-items: flex-end; margin-top: 6px; }
+.abo-aktionen { display: grid; grid-template-columns: minmax(0, 240px) auto 1fr; align-items: end; gap: 10px 16px; margin-top: 8px; }
+.abo-aktionen .feld.klein { flex: none; }
+.abo-aktionen .link-knopf { justify-self: end; }
+@media (max-width: 720px) { .abo-aktionen { grid-template-columns: minmax(0, 1fr) auto; } .abo-aktionen .link-knopf { grid-column: 1 / -1; justify-self: end; } }
 .feld.klein { flex: 0 1 auto; }
 .feld.klein span { font-size: .8rem; }
 .vorlage { display: flex; flex-direction: column; gap: 10px; border: 1.5px dashed var(--tusche); padding: 14px; border-radius: 4px; }
@@ -529,7 +572,7 @@ label.knopf { cursor: pointer; position: relative; }
 .auswertung h4, .blick h4 { margin: 10px 0 4px; font-size: .95rem; font-weight: 600; }
 .filter-zeile { align-items: center; }
 .filter-spanne { margin-left: 6px; }
-.chips.klein button { min-height: 28px; padding: 2px 10px; font-size: .8rem; }
+.chips.klein button { min-height: 40px; padding: 2px 12px; font-size: .8rem; }
 .laedt { opacity: .55; transition: opacity .2s; }
 .kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .kachel { border: 1px solid var(--linie); border-radius: 6px; padding: 10px 12px 8px; background: rgba(255, 255, 255, .45); display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -600,3 +643,100 @@ label.knopf { cursor: pointer; position: relative; }
   .balkenliste li > div, .balkenliste li > button, .meterliste li, .meter-zeile { grid-template-columns: 1fr auto; }
   .balkenliste .balken-spur, .meterliste .meter, .meter-zeile .meter { grid-column: 1 / -1; grid-row: 2; }
 }
+
+/* Verwaltung am Desktop: Der Zettel der Kundschaft bleibt schmal wie ein Zettel, die Verwaltung braucht mehr
+   Platz und größere Schrift. `zoom` vergrößert alles gleichmäßig (Text, Felder, Diagramme); die Breite ist
+   deshalb schon durch den Faktor geteilt (1000px × 1,2 ≈ 1200px wirksam). */
+@media (min-width: 1024px) {
+  .tisch:has(> nav.reiter) { max-width: 1480px; padding-inline: 32px; }
+  .tisch > nav.reiter, .zettel.formular.breit { zoom: 1.2; max-width: 1000px; }
+  .zettel.formular.breit { padding: 44px 56px 36px; }
+}
+@media (min-width: 1500px) {
+  .tisch > nav.reiter, .zettel.formular.breit { zoom: 1.35; max-width: 1000px; }
+}
+
+/* „Bereit für Bestellungen?“: ganz oben und nicht zu übersehen, solange etwas fehlt. */
+.einrichtung { border: 2px solid var(--kuli); border-radius: 8px; padding: 20px 22px 22px; background: #fffdf5; gap: 12px; }
+.einrichtung.offen { background: #fff7c9; border-color: var(--stempel); box-shadow: 0 6px 14px -10px rgba(80,60,0,.4); }
+.einrichtung.erster, .einrichtung { margin-top: 8px; border-top-width: 2px; padding-top: 20px; }
+.einrichtung-kopf { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+.einrichtung-kopf h2 { margin: 0; font-size: 1.9rem; }
+.einrichtung.fertig .einrichtung-kopf h2 { font-size: 1.3rem; color: #2f7a3b; }
+.einrichtung-zahl { margin: 0; font-family: var(--hand); font-size: 1.25rem; color: var(--stempel); }
+.einrichtung-text { font-size: 1.05rem; }
+.einrichtung-balken { height: 10px; border-radius: 5px; background: rgba(0,0,0,.09); overflow: hidden; }
+.einrichtung-balken span { display: block; height: 100%; background: #2f7a3b; border-radius: 5px; transition: width .4s; }
+.einrichtung .bereit-liste { display: flex; flex-direction: column; gap: 8px; }
+.einrichtung .bereit-liste li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px 10px 44px; background: rgba(255,255,255,.7); border-radius: 6px; }
+.einrichtung .bereit-liste li::before { left: 14px; top: 50%; transform: translateY(-50%); font-size: 1.5rem; }
+.einrichtung .bereit-liste li.offen { border: 1.5px solid var(--stempel); }
+.einrichtung .bereit-liste li.ok { opacity: .85; }
+.einrichtung .punkt-text { font-size: 1.05rem; min-width: 0; }
+.einrichtung .bereit-liste .knopf { flex: 0 0 auto; white-space: nowrap; }
+.einrichtung-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; background: #fff7c9; border: 1.5px solid var(--stempel); border-radius: 6px; padding: 10px 14px; margin: 0 0 18px; }
+.einrichtung-banner span { font-family: var(--hand); font-size: 1.15rem; color: var(--stempel); }
+.einrichtung { margin-bottom: 30px; }
+
+@media (max-width: 720px) {
+  .konto-leiste { flex-direction: column; align-items: flex-end; gap: 8px; }
+}
+
+/* Flyer-Formular: Überschriften, Format-Auswahl und Felder brauchen Luft, sonst kleben sie mobil aneinander. */
+.flyer-seite .nicht-drucken > h2 { margin-bottom: 6px; }
+.flyer-seite .chips { margin: 14px 0 6px; }
+.flyer-seite .feld { margin-top: 16px; }
+.flyer-seite .feld-hilfe { margin: 6px 0 0; }
+.flyer-seite .knopf { margin-top: 18px; }
+
+/* Sechs Kennzahlen (Auswertung) als 3 × 2, nicht fünf in einer Reihe und eine allein darunter. */
+@media (min-width: 720px) {
+  .kacheln:has(> .kachel:nth-child(6)) { grid-template-columns: repeat(3, 1fr); }
+}
+.kacheln + * { margin-top: 12px; }
+
+/* Eine Uhrzeit allein muss nicht die ganze Breite füllen. */
+.feld.halb { max-width: calc(50% - 8px); }
+@media (max-width: 720px) { .feld.halb { max-width: none; } }
+/* Schließzeiten: Knopf auf der Linie der Felder, der Link darunter mit Abstand. */
+.schliess-neu > .knopf { align-self: flex-end; flex: none; margin-bottom: 2px; }
+.schliess-neu + .knopf-reihe { margin-top: 12px; }
+
+/* Eingabefelder in einer Reihe sind gleich hoch (Auswahlfelder und Textfelder messen sonst verschieden)
+   und stehen so auf einer Linie. */
+.feld input:not([type=checkbox]):not([type=radio]), .feld select { min-height: 2.5rem; box-sizing: border-box; }
+
+/* Telefon und E-Mail im Impressum sind Tippziele: ausreichend hoch, ohne die Zeilen zu verschieben. */
+.abriss-daten dd a { display: inline-block; padding: 6px 0; margin: -6px 0; }
+
+@media (max-width: 720px) {
+  /* Schließzeiten mobil: Felder untereinander, bündig links, Knopf und Link links statt in der Mitte. */
+  .feld-reihe.schliess-neu { align-items: stretch; }
+  .schliess-neu > .knopf { align-self: flex-start; }
+  .schliess-neu + .knopf-reihe { justify-content: flex-start; text-align: left; }
+  .schliess-neu + .knopf-reihe .link-knopf { text-align: left; }
+}
+
+@media (max-width: 720px) {
+  /* Mobil ist neben der Überschrift kein Platz für den Stempel: eigene Zeile, rechtsbündig. */
+  .abriss .stempel { position: static; display: block; width: fit-content; margin: 14px 4px 18px auto; }
+  .abriss > .gross-hand { margin-top: 4px; }
+}
+
+@media (max-width: 720px) {
+  /* Status einer Bestellung mobil: drei gleich breite Tippflächen, „Stornieren“ rechts darunter. */
+  .status-reihe { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .status-reihe .knopf { min-height: 44px; justify-content: center; text-align: center; }
+  .status-reihe .link-knopf { grid-column: 1 / -1; justify-self: end; margin-left: 0; min-height: 36px; }
+}
+
+@media (max-width: 720px) {
+  /* Vierzehn Tage in vier Reihen verdrängen die Bestellungen; eine Zeile zum Wischen genügt. */
+  .tage-leiste { flex-wrap: nowrap; overflow-x: auto; margin-inline: -4px; padding: 2px 4px 8px; scrollbar-width: thin; }
+  .tage-leiste button { flex: none; white-space: nowrap; }
+}
+
+/* Begrenzung der Bestellungen: Ankreuzfeld, Hilfe, Zahl und Anzeige-Option mit Luft dazwischen. */
+.begrenzung { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.begrenzung .feld-hilfe { margin: -4px 0 0; }
+.begrenzung .feld.halb { width: 100%; }

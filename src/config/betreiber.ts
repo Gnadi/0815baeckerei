@@ -11,7 +11,7 @@ export const BETREIBER = {
   uid: env.VITE_BETREIBER_UID ?? '',
   firmenbuch: env.VITE_BETREIBER_FIRMENBUCH ?? '',
   behoerde: env.VITE_BETREIBER_BEHOERDE ?? '',
-  /** Der SMTP-Dienst hinter „Trigger Email“, für die Datenschutzerklärung (z. B. „Brevo“). */
+  /** Der SMTP-Dienst hinter dem E-Mail-Versand, für die Datenschutzerklärung (z. B. „Brevo“). */
   maildienst: env.VITE_MAILDIENST ?? '',
 }
 

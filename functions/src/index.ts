@@ -1,10 +1,12 @@
 import { initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
-import { onDocumentWritten } from 'firebase-functions/firestore'
+import { onDocumentCreated, onDocumentWritten } from 'firebase-functions/firestore'
 import { onSchedule } from 'firebase-functions/scheduler'
 import { HttpsError, onCall, type FunctionsErrorCode } from 'firebase-functions/https'
 import { setGlobalOptions } from 'firebase-functions/options'
-import { defineBoolean, defineInt, defineString } from 'firebase-functions/params'
+import { logger } from 'firebase-functions'
+import { defineBoolean, defineInt, defineSecret, defineString } from 'firebase-functions/params'
+import { createTransport } from 'nodemailer'
 import { aendereAdresse, raeumeWeiterleitungenAuf } from './adresse'
 import { legeBaeckereiAn } from './anlegen'
 import { raeumeAuf } from './aufraeumen'
@@ -15,6 +17,7 @@ import { aendere, bestelle, erinnere, sieheBestellung, storniere } from './beste
 import { aendereMitglied, entferneMitglied, ladeEin, nimmAn, sieheEinladung, zieheEinladungZurueck, type Anrufer, type TeamErgebnis } from './team'
 import { spiegeleSeite } from './spiegel'
 import { drossle, GRENZEN } from './drossel'
+import { versende, wiederhole, type Postausgang } from './versand'
 
 // Alle Functions in Frankfurt, nahe bei den Bäckereien. Die Firestore-Trigger müssen in der
 // Region der Datenbank laufen: Liegt sie woanders (z. B. eur3), ist das hier anzupassen.
@@ -38,6 +41,45 @@ const urlVon = (slug: string) => BAECKEREI_URL.value().replace('{slug}', slug)
  * vor dem Start in functions/.env.<projekt> auf true setzen (README, „Vor dem Start“).
  */
 const APP_CHECK_PFLICHT = defineBoolean('APP_CHECK_PFLICHT', { default: false })
+
+/**
+ * E-Mail-Versand über Brevo (SMTP). Der Schlüssel liegt im Secret Manager
+ * (`firebase functions:secrets:set BREVO_SMTP_KEY`), der Login und der Absender sind Parameter.
+ * Der Absender steht hier, nie im Dokument in `mail/`.
+ */
+const BREVO_SMTP_KEY = defineSecret('BREVO_SMTP_KEY')
+const BREVO_SMTP_LOGIN = defineString('BREVO_SMTP_LOGIN', { default: '' })
+const MAIL_ABSENDER = defineString('MAIL_ABSENDER', { default: 'Semmelpost <bestellung@semmelpost.at>' })
+
+/**
+ * Der Postausgang, oder null im Emulator ohne Schlüssel: Dort bleiben die E-Mails als Dokumente
+ * in `mail/` liegen und sind in der Emulator-Oberfläche zu lesen. Im echten Projekt ohne
+ * Schlüssel schlägt der Versand fehl und steht im Dokument und im Log.
+ */
+function postausgang(): Postausgang | null {
+  // trim: Beim Einfügen rutschen gern ein Leerzeichen oder Zeilenumbruch mit, dann lehnt Brevo mit 535 ab.
+  const schluessel = BREVO_SMTP_KEY.value().trim()
+  const login = BREVO_SMTP_LOGIN.value().trim()
+  if (!schluessel && process.env.FUNCTIONS_EMULATOR === 'true') return null
+  const smtp = createTransport({
+    host: 'smtp-relay.brevo.com',
+    port: 587,
+    requireTLS: true,
+    auth: { user: login, pass: schluessel },
+  })
+  return {
+    senden: async (mail) => {
+      try {
+        await smtp.sendMail(mail)
+      } catch (fehler) {
+        // Hilft bei „535 Authentication failed“, ohne das Geheimnis zu verraten: der Login ist
+        // kein Geheimnis, vom Schlüssel nur Länge und ob es ein API- statt SMTP-Schlüssel ist.
+        logger.error('SMTP-Versand fehlgeschlagen', { login, schluesselLaenge: schluessel.length, istApiSchluessel: schluessel.startsWith('xkeysib-'), fehler: String((fehler as Error)?.message ?? fehler) })
+        throw fehler
+      }
+    },
+  }
+}
 
 function pruefeAppCheck(anfrage: { app?: unknown }) {
   if (APP_CHECK_PFLICHT.value() && !anfrage.app) throw new HttpsError('failed-precondition', 'app-check')
@@ -87,6 +129,14 @@ export const seiteSpiegeln = onDocumentWritten('baeckereien/{id}', async (ereign
 
 export const seiteSpiegelnProdukt = onDocumentWritten('baeckereien/{id}/produkte/{produktId}', async (ereignis) => {
   await spiegeleSeite(db, ereignis.params.id, logoUrl)
+})
+
+/** Verschickt jedes neue Dokument in `mail/` (Ersatz für die Erweiterung „Trigger Email“). */
+export const mailVersenden = onDocumentCreated({ document: 'mail/{id}', secrets: [BREVO_SMTP_KEY] }, async (ereignis) => {
+  const post = postausgang()
+  if (!post) return
+  const ergebnis = await versende(db, ereignis.params.id, post, MAIL_ABSENDER.value())
+  if (ergebnis === 'spaeter' || ergebnis === 'aufgegeben' || ergebnis === 'ungueltig') logger.error('E-Mail nicht verschickt', { id: ereignis.params.id, ergebnis })
 })
 
 const BESTELL_CODES: Record<string, FunctionsErrorCode> = {
@@ -163,13 +213,18 @@ const LOESCHFRIST_ABOS_MONATE = defineInt('LOESCHFRIST_ABOS_MONATE', { default: 
  * ihr Liefertag bestellbar ist, und Erinnerungen am Vorabend verschicken (kurz nach dem
  * Bestellschluss bzw. ab 17 Uhr). Abos zuerst, damit ihre Bestellungen mit erinnert werden.
  */
-export const regelmaessig = onSchedule({ schedule: 'every 15 minutes', timeZone: 'Europe/Vienna' }, async () => {
+export const regelmaessig = onSchedule({ schedule: 'every 15 minutes', timeZone: 'Europe/Vienna', secrets: [BREVO_SMTP_KEY] }, async () => {
   const abos = await fuehreAbosAus(db, { url: urlVon })
   if (abos.angelegt || abos.gekuerzt || abos.ausgefallen) console.log('Abos', abos)
   const erinnert = await erinnere(db)
   if (erinnert) console.log(`Erinnerungen verschickt: ${erinnert}`)
   const frei = await raeumeWeiterleitungenAuf(db)
   if (frei) console.log(`Weiterleitungen abgelaufen: ${frei}`)
+  const post = postausgang()
+  if (post) {
+    const mails = await wiederhole(db, post, MAIL_ABSENDER.value())
+    if (mails.gesendet || mails.aufgegeben || mails.ungueltig) logger.warn('E-Mails, zweiter Anlauf', mails)
+  }
   const geloescht = await raeumeAuf(db, new Date(), {
     bestellungenMonate: LOESCHFRIST_BESTELLUNGEN_MONATE.value(),
     abosMonate: LOESCHFRIST_ABOS_MONATE.value(),

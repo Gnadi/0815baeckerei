@@ -32,26 +32,24 @@ export function Lieferung({ d, setze, e, wochentag, merken, setzeMerken }: Props
           <small className="feld-hilfe">{t('wohin.emailHilfe')}</small>
         </label>
       </div>
-      <div className="feld-reihe adresse">
+      <label className="feld">
+        <span>{t('wohin.strasse')}</span>
+        <input required autoComplete="address-line1" list={gebiet.strassen.length ? 'gebiet-strassen' : undefined} value={d.strasse} onChange={(ev) => setze('strasse', ev.target.value)} placeholder={t('wohin.strasseBeispiel')} />
+        {gebiet.strassen.length > 0 && (
+          <datalist id="gebiet-strassen">
+            {gebiet.strassen.map((s) => <option key={s} value={s} />)}
+          </datalist>
+        )}
+      </label>
+      <div className="feld-reihe adresse-klein">
         <label className="feld">
-          <span>{t('wohin.strasse')}</span>
-          <input required autoComplete="address-line1" list={gebiet.strassen.length ? 'gebiet-strassen' : undefined} value={d.strasse} onChange={(ev) => setze('strasse', ev.target.value)} placeholder={t('wohin.strasseBeispiel')} />
-          {gebiet.strassen.length > 0 && (
-            <datalist id="gebiet-strassen">
-              {gebiet.strassen.map((s) => <option key={s} value={s} />)}
-            </datalist>
-          )}
-        </label>
-        <label className="feld klein">
           <span>{t('wohin.nr')}</span>
           <input required value={d.hausnummer} onChange={(ev) => setze('hausnummer', ev.target.value)} autoComplete="off" />
         </label>
-        <label className="feld klein">
+        <label className="feld">
           <span>{t('wohin.stock')}</span>
           <input value={d.stock} onChange={(ev) => setze('stock', ev.target.value)} placeholder="2/7" autoComplete="off" />
         </label>
-      </div>
-      <div className="feld-reihe zweispaltig">
         <label className="feld">
           <span>{t('wohin.plz')}</span>
           {gebiet.plz.length > 0 ? (
@@ -63,11 +61,11 @@ export function Lieferung({ d, setze, e, wochentag, merken, setzeMerken }: Props
             <input required inputMode="numeric" autoComplete="postal-code" value={d.plz} onChange={(ev) => setze('plz', ev.target.value)} />
           )}
         </label>
-        <label className="feld">
-          <span>{t('wohin.telefon')} <em>{t('wohin.optional')}</em></span>
-          <input type="tel" autoComplete="tel" value={d.telefon} onChange={(ev) => setze('telefon', ev.target.value)} />
-        </label>
       </div>
+      <label className="feld">
+        <span>{t('wohin.telefon')} <em>{t('wohin.optional')}</em></span>
+        <input type="tel" autoComplete="tel" value={d.telefon} onChange={(ev) => setze('telefon', ev.target.value)} />
+      </label>
       <AnimatePresence>
         {ausserhalb && (
           <m.p className="hand kuli runde-hinweis" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>

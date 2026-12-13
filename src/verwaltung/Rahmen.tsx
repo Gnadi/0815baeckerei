@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router'
 import { Seitenblatt } from '../konto/Seitenblatt'
@@ -14,6 +14,7 @@ import { Auftritt } from './Auftritt'
 import { Sortiment } from './Sortiment'
 import { Team } from './Team'
 import { Uebersicht } from './Uebersicht'
+import { bereitPunkte } from './bereit'
 
 // Welche Bereiche es gibt und welches Recht sie brauchen (src/shared/rechte.ts). Die Regeln
 // schützen die Daten; hier wird nur ausgeblendet, was die Person ohnehin nicht darf.
@@ -47,6 +48,13 @@ export function Rahmen({ start, email, uid }: { start: VerwalteteBaeckerei; emai
   const sichtbar = BEREICHE.filter((r) => erlaubt(r.recht))
   const nur = (recht: Recht | 'team', element: ReactNode) => (erlaubt(recht) ? element : <Navigate to="/verwaltung" replace />)
 
+  // Die Reiter scrollen mobil seitlich: der aktive soll nicht halb außerhalb des Bildschirms stehen.
+  useEffect(() => {
+    document.querySelector('.reiter-tab.aktiv')?.scrollIntoView({ inline: 'center', block: 'nearest' })
+  }, [aktiv])
+
+  const offen = bereitPunkte(b).filter((p) => !p.ok).length
+
   const reiter = (
     <nav className="reiter" aria-label={t('reiter.label')}>
       {sichtbar.map((r) => (
@@ -68,12 +76,18 @@ export function Rahmen({ start, email, uid }: { start: VerwalteteBaeckerei; emai
       breit
       reiter={reiter}
       kopf={
-        <p className="formular-konto">
-          <strong>{b.stammdaten.name}</strong> · {t(`rolle.${b.mitgliedschaft.rolle}`)}<br />
-          {tk('angemeldetAls', { email })} · <button type="button" className="link-knopf" onClick={() => abmelden()}>{tk('abmelden')}</button>
-        </p>
+        <div className="konto-leiste">
+          <span className="konto-mail"><strong>{b.stammdaten.name}</strong> · {t(`rolle.${b.mitgliedschaft.rolle}`)}<br />{tk('angemeldetAls', { email })}</span>
+          <button type="button" className="knopf klein leise" onClick={() => abmelden()}>{tk('abmelden')}</button>
+        </div>
       }
     >
+      {offen > 0 && aktiv !== '' && (
+        <div className="einrichtung-banner nicht-drucken" role="status">
+          <span>{t('bereit.banner', { count: offen })}</span>
+          <Link className="knopf klein" to="/verwaltung">{t('bereit.zurEinrichtung')}</Link>
+        </div>
+      )}
       <Routes>
         <Route index element={<Uebersicht b={b} aendere={aendere} uid={uid} />} />
         <Route path="team" element={nur('team', <Team b={b} uid={uid} />)} />

@@ -6,6 +6,7 @@ import { DEMO_BAECKEREI, DEMO_LETZTES_MAL, demoBelegung } from '../demo/demoBaec
 import type { Belegung, BestellAnsicht, BestellEingabe, Lieferdaten } from '../shared/bestellung'
 import { tagSchluessel } from '../shared/zeit'
 import { plattformUrl } from '../lib/ziel'
+import { grundAusNachricht } from '../services/fehlergrund'
 import type { BaeckereiSeite, Warenkorb } from '../shared/typen'
 import { Zettel } from './Zettel'
 
@@ -18,7 +19,8 @@ const bestellen = async (eingabe: BestellEingabe) => (await import('../services/
 const fehlerCode = (f: unknown) => {
   const c = (f as { code?: string; message?: string })
   // Functions melden den Grund als Nachricht (functions/src/index.ts), Netzfehler als Code.
-  return c.code === 'functions/unavailable' || c.code === 'functions/internal' ? c.code : (c.message ?? 'unbekannt')
+  if (c.code === 'functions/unavailable' || c.code === 'functions/internal') return c.code
+  return grundAusNachricht(c.message)
 }
 
 /**

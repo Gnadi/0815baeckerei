@@ -7,7 +7,7 @@ import { Fehler } from '../konto/Fehler'
 import { euro } from '../shared/format'
 import { fehlerCode } from '../services/konto'
 import type { VerwalteteBaeckerei } from '../services/pruefeBaeckerei'
-import { ladeProdukte, legeProdukteAn, loescheProdukt, speichereProdukt, tauscheReihenfolge, type GespeichertesProdukt } from '../services/sortiment'
+import { ladeProdukte, legeProdukteAn, loescheProdukt, loescheProdukte, setzeAktiv, speichereProdukt, tauscheReihenfolge, type GespeichertesProdukt } from '../services/sortiment'
 import { ausVorlage, schonDa, SORTIMENT_VORLAGE } from '../shared/sortimentVorlage'
 import { MAX_PRODUKTE, preisAus, pruefeProdukt, type ProduktDaten } from '../shared/pruefen'
 import { ALLERGENE, FORMEN, type Allergen } from '../shared/typen'
@@ -27,11 +27,18 @@ export function Sortiment({ b, aendere }: Props) {
   const [fehler, setFehler] = useState<string | null>(null)
   const [gespeichert, setGespeichert] = useState(false)
   const [vorlage, setVorlage] = useState(false)
+  // Angekreuzte Gebäcke für „Freigeben“, „Pausieren“ und „Löschen“ am Ende der Liste.
+  const [auswahl, setAuswahl] = useState<Set<string>>(new Set())
+  const [geprueft, setGeprueft] = useState(false)
+  const [arbeitet, setArbeitet] = useState(false)
 
   const laden = async () => {
     const p = await ladeProdukte(b.id)
     setListe(p)
+    // Was es nicht mehr gibt, bleibt nicht angekreuzt.
+    setAuswahl((alt) => new Set([...alt].filter((id) => p.some((x) => x.id === id))))
     aendere({ produktAnzahl: p.filter((x) => x.aktiv).length })
+    return p
   }
 
   useEffect(() => {
@@ -44,9 +51,10 @@ export function Sortiment({ b, aendere }: Props) {
     setGespeichert(false)
     try {
       await aktion()
-      await laden()
+      const neu = await laden()
       setOffen(null)
       setGespeichert(true)
+      return neu
     } catch (f) {
       setFehler(fehlerCode(f))
       throw f
@@ -56,12 +64,43 @@ export function Sortiment({ b, aendere }: Props) {
   if (!liste) return <section className="verwaltung-abschnitt erster"><p className="hand kuli">…</p><Fehler code={fehler} /></section>
 
   const naechsteReihenfolge = liste.reduce((m, p) => Math.max(m, p.reihenfolge), 0) + 1
+  const gewaehlt = liste.filter((p) => auswahl.has(p.id))
+  const allePausiert = liste.filter((p) => !p.aktiv)
+  const umschaltenAuswahl = (id: string) => {
+    setGeprueft(false)
+    setAuswahl((alt) => {
+      const neu = new Set(alt)
+      if (neu.has(id)) neu.delete(id)
+      else neu.add(id)
+      return neu
+    })
+  }
+  const alleAnkreuzen = (an: boolean) => { setGeprueft(false); setAuswahl(an ? new Set(liste.map((p) => p.id)) : new Set()) }
+  // Eine Sammelaktion: danach ist nichts mehr angekreuzt, das Häkchen „Allergene geprüft“ wieder leer.
+  const sammel = async (aktion: () => Promise<unknown>) => {
+    setArbeitet(true)
+    try {
+      await nachAenderung(aktion)
+      setAuswahl(new Set())
+      setGeprueft(false)
+    } catch { /* der Fehler steht schon in der Anzeige */ } finally { setArbeitet(false) }
+  }
 
   return (
     <section className="verwaltung-abschnitt erster">
       <h2>{t('sortiment.titel')}</h2>
       <p className="feld-hilfe">{t('sortiment.text')}</p>
       {liste.length === 0 && offen !== 'neu' && <p className="hand kuli">{t('sortiment.leer')}</p>}
+      {allePausiert.length > 0 && (
+        <p className="sortiment-hinweis" role="status">{t('sortiment.pausiertHinweis', { count: allePausiert.length })}</p>
+      )}
+      {liste.length > 0 && (
+        <label className="ankreuzen sortiment-alle">
+          <input type="checkbox" checked={gewaehlt.length === liste.length} onChange={(e) => alleAnkreuzen(e.target.checked)} />
+          <Haken an={gewaehlt.length === liste.length} />
+          <span>{t('sortiment.alleAuswaehlen')}</span>
+        </label>
+      )}
 
       <ol className="sortiment-liste">
         {liste.map((p, i) => (
@@ -75,11 +114,15 @@ export function Sortiment({ b, aendere }: Props) {
               />
             ) : (
               <div className="sortiment-zeile">
+                <label className="ankreuzen zeile-haken">
+                  <input type="checkbox" checked={auswahl.has(p.id)} onChange={() => umschaltenAuswahl(p.id)} aria-label={t('sortiment.auswaehlen', { name: p.name })} />
+                  <Haken an={auswahl.has(p.id)} />
+                </label>
                 <Gebaeck form={p.form} className="zeile-bild" />
                 <div className="zeile-text">
                   <span className="zeile-name">{p.name} {!p.aktiv && <span className="abzeichen">{t('sortiment.pausiert')}</span>}</span>
                   <span className="zeile-notiz">{p.notiz}</span>
-                  <span className="zeile-rest">{euro(p.preis, loc)} · {t('sortiment.proTag', { n: p.kontingent })} · {p.allergene.join(' ')}</span>
+                  <span className="zeile-rest">{euro(p.preis, loc)} · {t('sortiment.proTag', { n: p.kontingent })} · {t('sortiment.allergeneKurz')} {p.allergene.join(' ')}</span>
                 </div>
                 <div className="sortiment-aktionen">
                   <button type="button" className="knopf klein leise" aria-label={t('sortiment.hoch', { name: p.name })} disabled={i === 0}
@@ -103,6 +146,32 @@ export function Sortiment({ b, aendere }: Props) {
         )}
       </ol>
 
+      {gewaehlt.length > 0 && offen === null && (
+        <div className="sammelleiste" role="region" aria-label={t('sortiment.sammel.titel')}>
+          <p className="sammel-zahl">{t('sortiment.sammel.gewaehlt', { count: gewaehlt.length })}</p>
+          <label className="ankreuzen sammel-pruefung">
+            <input type="checkbox" checked={geprueft} onChange={(e) => setGeprueft(e.target.checked)} />
+            <Haken an={geprueft} />
+            <span>{t('sortiment.sammel.geprueft')}</span>
+          </label>
+          <div className="knopf-reihe">
+            <button type="button" className="knopf" disabled={!geprueft || arbeitet || gewaehlt.every((p) => p.aktiv)}
+              onClick={() => sammel(() => setzeAktiv(b.id, gewaehlt.filter((p) => !p.aktiv), true))}>
+              {t('sortiment.sammel.freigeben')}
+            </button>
+            <button type="button" className="knopf leise" disabled={arbeitet || gewaehlt.every((p) => !p.aktiv)}
+              onClick={() => sammel(() => setzeAktiv(b.id, gewaehlt.filter((p) => p.aktiv), false))}>
+              {t('sortiment.sammel.pausieren')}
+            </button>
+            <button type="button" className="link-knopf gefahr" disabled={arbeitet}
+              onClick={() => { if (window.confirm(t('sortiment.sammel.loeschenFrage', { count: gewaehlt.length }))) sammel(() => loescheProdukte(b.id, gewaehlt.map((p) => p.id))) }}>
+              {t('sortiment.sammel.loeschen')}
+            </button>
+            <button type="button" className="link-knopf" onClick={() => alleAnkreuzen(false)}>{t('sortiment.sammel.aufheben')}</button>
+          </div>
+        </div>
+      )}
+
       <Fehler code={fehler} />
       {gespeichert && <p className="erfolg" role="status">{t('gespeichert')}</p>}
       {offen === null && !vorlage && (
@@ -122,7 +191,11 @@ export function Sortiment({ b, aendere }: Props) {
           sprache={b.stammdaten.sprache}
           namen={liste.map((p) => p.name)}
           platz={MAX_PRODUKTE - liste.length}
-          uebernehmen={(auswahl) => nachAenderung(() => legeProdukteAn(b.id, auswahl.map((v, i) => ausVorlage(v, b.stammdaten.sprache, naechsteReihenfolge + i)))).then(() => setVorlage(false))}
+          uebernehmen={(auswahl) => nachAenderung(() => legeProdukteAn(b.id, auswahl.map((v, i) => ausVorlage(v, b.stammdaten.sprache, naechsteReihenfolge + i)))).then((neu) => {
+            setVorlage(false)
+            // Das eben Übernommene ist pausiert und gleich angekreuzt: prüfen, dann in einem Zug freigeben.
+            if (neu) setAuswahl(new Set(neu.filter((x) => !x.aktiv).map((x) => x.id)))
+          })}
           abbrechen={() => setVorlage(false)}
         />
       )}

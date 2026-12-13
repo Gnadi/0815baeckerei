@@ -49,7 +49,7 @@ export function AufEinenBlick({ b }: { b: VerwalteteBaeckerei }) {
 
       <h3>{t('blick.planTitel')}</h3>
       <p className="feld-hilfe">{t('blick.planText')}</p>
-      <Legende reihen={[{ name: t('blick.bestellt'), farbe: FARBEN.eins }, { name: t('blick.ausAbos'), farbe: FARBEN.zwei }]} />
+      {plan.some((p) => p.kapazitaet > 0) && <Legende reihen={[{ name: t('blick.bestellt'), farbe: FARBEN.eins }, { name: t('blick.ausAbos'), farbe: FARBEN.zwei }]} />}
       <ul className="planung">
         {plan.map((p) => {
           const d = ausSchluessel(p.tag)!
@@ -61,12 +61,17 @@ export function AufEinenBlick({ b }: { b: VerwalteteBaeckerei }) {
                   <span className="plan-tag">{datumKurz(d, loc)}{istHeute && <small> · {t('bestellungen.heute')}</small>}</span>
                   {p.geschlossen ? <span className="plan-zahlen">{t('blick.geschlossen')}</span> : (
                     <>
-                      <Meter
-                        anteil={p.sackerl / p.kapazitaet} zweiter={p.ausAbos.sackerl / p.kapazitaet}
-                        beschriftung={t('blick.meter', { sackerl: p.sackerl, abos: p.ausAbos.sackerl, kapazitaet: p.kapazitaet })}
-                      />
+                      {/* Ohne Begrenzung (kapazitaet 0) gibt es nichts, woran ein Balken sich messen ließe. */}
+                      {p.kapazitaet > 0 && (
+                        <Meter
+                          anteil={p.sackerl / p.kapazitaet} zweiter={p.ausAbos.sackerl / p.kapazitaet}
+                          beschriftung={t('blick.meter', { sackerl: p.sackerl, abos: p.ausAbos.sackerl, kapazitaet: p.kapazitaet })}
+                        />
+                      )}
                       <span className="plan-zahlen">
-                        {t('blick.zahlen', { sackerl: p.sackerl, kapazitaet: p.kapazitaet, stueck: zahl(p.stueck) })}
+                        {p.kapazitaet > 0
+                          ? t('blick.zahlen', { sackerl: p.sackerl, kapazitaet: p.kapazitaet, stueck: zahl(p.stueck) })
+                          : t('blick.zahlenOhneGrenze', { sackerl: p.sackerl, stueck: zahl(p.stueck) })}
                         {p.ausAbos.sackerl > 0 && <small> {t('blick.plusAbos', { sackerl: p.ausAbos.sackerl, stueck: zahl(p.ausAbos.stueck) })}</small>}
                       </span>
                     </>

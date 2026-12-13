@@ -55,12 +55,14 @@ service cloud.firestore {
 
     // Typen und Grenzen der Einstellungen, wie pruefeEinstellungen in src/shared/pruefen.ts.
     // Jedes Element einer Liste können Regeln nicht prüfen; das übernimmt die Bereinigung
-    // beim Veröffentlichen (src/shared/bereinigen.ts). `geschlossen` (Schließzeiten) kam später
-    // dazu und ist deshalb optional: Ältere Bäckereien haben es nicht.
+    // beim Veröffentlichen (src/shared/bereinigen.ts). `geschlossen` (Schließzeiten) und
+    // `plaetzeZeigen` kamen später dazu und sind deshalb optional: Ältere Bäckereien haben sie nicht.
+    // `kapazitaet` 0 heißt: Bestellungen pro Tag nicht begrenzt.
     function gueltigeEinstellungen(e) {
       let felder = ['liefertage', 'bestellschluss', 'backbeginn', 'zeitfenster', 'fensterMinuten', 'liefergebuehr',
                     'gratisAb', 'kapazitaet', 'kartenzahlung', 'liefergebiet', 'vorausTage'];
-      return e is map && e.keys().hasOnly(felder.concat(['geschlossen'])) && e.keys().hasAll(felder)
+      return e is map && e.keys().hasOnly(felder.concat(['geschlossen', 'plaetzeZeigen'])) && e.keys().hasAll(felder)
+        && e.get('plaetzeZeigen', true) is bool
         && (e.get('geschlossen', []) is list && e.get('geschlossen', []).size() <= 50)
         && e.liefertage is list && e.liefertage.size() >= 1 && e.liefertage.size() <= 7
         && e.liefertage.toSet().size() == e.liefertage.size()
@@ -72,7 +74,7 @@ service cloud.firestore {
         && ganzZwischen(e.fensterMinuten, 10, 240)
         && zahlZwischen(e.liefergebuehr, 0, 50)
         && (e.gratisAb == null || zahlZwischen(e.gratisAb, 0, 500))
-        && ganzZwischen(e.kapazitaet, 1, 500)
+        && ganzZwischen(e.kapazitaet, 0, 500)
         && e.kartenzahlung is bool
         && e.liefergebiet is map && e.liefergebiet.keys().hasOnly(['plz', 'strassen'])
         && e.liefergebiet.plz is list && e.liefergebiet.plz.size() <= 50
@@ -224,7 +226,7 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // E-Mails für die Erweiterung „Trigger Email“; nur Functions schreiben, niemand liest.
+    // E-Mails, die die Function mailVersenden verschickt; nur Functions schreiben, niemand liest.
     match /mail/{mailId} {
       allow read, write: if false;
     }

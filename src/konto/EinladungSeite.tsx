@@ -103,7 +103,7 @@ export default function EinladungSeite() {
       <div className="formular-inhalt">
         {kopf}
         <Fehler code={fehler} />
-        <div className="knopf-reihe">
+        <div className="aktionen">
           <button type="button" className="knopf" onClick={annehmen} disabled={laeuft}>{t('einladung.annehmen')}</button>
         </div>
       </div>

@@ -47,8 +47,8 @@ export async function raeumeAuf(db: Firestore, jetzt = new Date(), f: Fristen = 
     bestellungen: await loesche(db, db.collection(BESTELLUNGEN).where('liefertag', '<', tagSchluessel(grenzeTag))),
     abos: await loesche(db, db.collection(ABOS).where('gekuendigtAm', '<=', grenzeAbo)),
     einladungen: await loesche(db, db.collection(EINLADUNGEN).where('ablauf', '<=', grenzeEinladung)),
-    // Verschickte E-Mails: Die Erweiterung „Trigger Email“ trägt delivery.endTime ein. Was sie
-    // (noch) nicht verschickt hat, bleibt liegen, damit nichts verloren geht.
+    // Verschickte E-Mails: `versende` (versand.ts) trägt delivery.endTime ein, bei Erfolg und
+    // nach dem letzten Fehlversuch. Was noch nicht verschickt ist, bleibt liegen, damit nichts verloren geht.
     mails: await loesche(db, db.collection(MAIL).where('delivery.endTime', '<=', grenzeMail)),
   }
 }

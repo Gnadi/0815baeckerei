@@ -55,6 +55,20 @@ export async function loescheProdukt(baeckereiId: string, id: string): Promise<v
   await deleteDoc(doc(produkte(baeckereiId), id))
 }
 
+/** Schaltet mehrere Produkte auf einmal auf den Zettel oder pausiert sie; jedes wird vollständig geschrieben. */
+export async function setzeAktiv(baeckereiId: string, liste: GespeichertesProdukt[], aktiv: boolean): Promise<void> {
+  const stapel = writeBatch(firestore())
+  for (const p of liste) stapel.set(doc(produkte(baeckereiId), p.id), nurDaten({ ...p, aktiv }))
+  await stapel.commit()
+}
+
+/** Löscht mehrere Produkte in einem Schritt. */
+export async function loescheProdukte(baeckereiId: string, ids: string[]): Promise<void> {
+  const stapel = writeBatch(firestore())
+  for (const id of ids) stapel.delete(doc(produkte(baeckereiId), id))
+  await stapel.commit()
+}
+
 /** Tauscht die Plätze zweier Produkte in einem Schritt. */
 export async function tauscheReihenfolge(baeckereiId: string, a: GespeichertesProdukt, b: GespeichertesProdukt): Promise<void> {
   const stapel = writeBatch(firestore())

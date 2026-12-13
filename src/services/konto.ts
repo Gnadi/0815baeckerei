@@ -3,6 +3,7 @@ import {
   sendPasswordResetEmail, signInWithEmailAndPassword, signOut,
 } from 'firebase/auth'
 import { firebaseAuth } from '../config/auth'
+import { grundAusNachricht } from './fehlergrund'
 
 // Konten gibt es nur für Bäckereien. Die Kundschaft bestellt ohne Anmeldung.
 
@@ -74,6 +75,6 @@ export function fehlerCode(fehler: unknown): string {
   if (typeof fehler !== 'object' || fehler === null) return 'unbekannt'
   const f = fehler as { code?: unknown; message?: unknown }
   // Functions melden ihren Grund als Nachricht (siehe functions/src/index.ts).
-  if (typeof f.code === 'string' && f.code.startsWith('functions/') && typeof f.message === 'string') return f.message
+  if (typeof f.code === 'string' && f.code.startsWith('functions/') && typeof f.message === 'string') return grundAusNachricht(f.message)
   return typeof f.code === 'string' ? f.code : 'unbekannt'
 }
