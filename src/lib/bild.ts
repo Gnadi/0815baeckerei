@@ -1,5 +1,7 @@
 // Bilder für Netzwerke, im Browser auf ein Canvas gezeichnet und als PNG heruntergeladen. Nichts
-// wird hochgeladen, und es gibt keine Fotos: nur Name, Logo, Satz und Adresse der Bäckerei.
+// wird hochgeladen, und es gibt keine Fotos. Auch das Logo fehlt mit Absicht: Es liegt in Storage auf
+// einer anderen Adresse, und ein Canvas darf Bilder von dort nur lesen, wenn der Bucket eine
+// CORS-Freigabe hat. Statt den Bucket dafür zu öffnen, steht ein Monogramm in der Akzentfarbe da.
 
 export type BildFormat = 'story' | 'feed' | 'quadrat'
 export const BILDFORMATE: BildFormat[] = ['story', 'feed', 'quadrat']
@@ -33,7 +35,6 @@ export interface BildInhalt {
   adresse: string
   /** Akzentfarbe der Bäckerei, schon lesbar gemacht (Spiegel). */
   farbe: string
-  logo: CanvasImageSource | null
 }
 
 const SCHRIFT = {
@@ -49,17 +50,8 @@ export async function ladeSchriften(): Promise<void> {
   await Promise.all((Object.keys(SCHRIFT) as (keyof typeof SCHRIFT)[]).map((a) => document.fonts.load(schrift(a, 48), 'Äöü Hallo')))
 }
 
-/** Das Logo für das Canvas. Liegt es auf einem Server ohne CORS-Freigabe, gibt es null statt eines Fehlers. */
-export function ladeLogo(url: string | null): Promise<HTMLImageElement | null> {
-  if (!url) return Promise.resolve(null)
-  return new Promise((fertig) => {
-    const bild = new Image()
-    bild.crossOrigin = 'anonymous'
-    bild.onload = () => fertig(bild)
-    bild.onerror = () => fertig(null)
-    bild.src = url
-  })
-}
+/** Der erste Buchstabe des Namens (auch bei Umlauten und Emojis ganz), für das Monogramm im Bild. */
+export const anfangsbuchstabe = (name: string) => ([...name.trim()][0] ?? '').toUpperCase()
 
 /**
  * Zeichnet das Bild. Bei der Story bleiben oben und unten Streifen frei, die Instagram mit
@@ -81,26 +73,26 @@ export function zeichneBild(ctx: CanvasRenderingContext2D, format: BildFormat, i
   ctx.textBaseline = 'alphabetic'
   ctx.textAlign = 'left'
 
-  // Kopf: Logo (rund) und Name.
+  // Kopf: Monogramm (rund, in der Akzentfarbe) und Name.
   let y = oben
-  const logo = Math.round(132 * k)
-  if (inhalt.logo) {
-    ctx.save()
-    ctx.beginPath(); ctx.arc(rand + logo / 2, y + logo / 2, logo / 2, 0, Math.PI * 2); ctx.clip()
-    ctx.fillStyle = '#fff'; ctx.fillRect(rand, y, logo, logo)
-    ctx.drawImage(inhalt.logo, rand, y, logo, logo)
-    ctx.restore()
-  }
-  const textX = inhalt.logo ? rand + logo + 36 : rand
+  const kreis = Math.round(132 * k)
+  ctx.fillStyle = inhalt.farbe
+  ctx.beginPath(); ctx.arc(rand + kreis / 2, y + kreis / 2, kreis / 2, 0, Math.PI * 2); ctx.fill()
+  ctx.fillStyle = '#fff'
+  ctx.textAlign = 'center'
+  ctx.font = schrift('titel', Math.round(76 * k))
+  ctx.fillText(anfangsbuchstabe(inhalt.name), rand + kreis / 2, y + kreis / 2 + 26 * k)
+  ctx.textAlign = 'left'
+  const textX = rand + kreis + 36
   ctx.fillStyle = '#24211d'
   ctx.font = schrift('titel', Math.round(62 * k))
-  ctx.fillText(inhalt.name, textX, y + logo / 2 + (inhalt.ort ? 4 : 20 * k), w - textX - rand)
+  ctx.fillText(inhalt.name, textX, y + kreis / 2 + (inhalt.ort ? 4 : 20 * k), w - textX - rand)
   if (inhalt.ort) {
     ctx.fillStyle = '#5b5248'
     ctx.font = schrift('druck', Math.round(38 * k))
-    ctx.fillText(inhalt.ort, textX, y + logo / 2 + 52 * k, w - textX - rand)
+    ctx.fillText(inhalt.ort, textX, y + kreis / 2 + 52 * k, w - textX - rand)
   }
-  y += logo + 80 * k
+  y += kreis + 80 * k
 
   // Überschrift in der Handschrift, in der Akzentfarbe.
   ctx.fillStyle = inhalt.farbe

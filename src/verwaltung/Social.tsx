@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BILDFORMATE, BILDGROESSE, ladeLogo, ladeSchriften, zeichneBild, type BildFormat } from '../lib/bild'
+import { BILDFORMATE, BILDGROESSE, ladeSchriften, zeichneBild, type BildFormat } from '../lib/bild'
 import { beitrag, hashtags, KANAELE, type Kanal } from '../shared/beitraege'
 import { mitQuelle } from '../shared/quellen'
 import { AnlassFelder } from './AnlassFelder'
 import { KopierKnopf } from './KopierKnopf'
 import type { WerbungsInhalt } from './Werbung'
 
-function Bild({ w, format, logo }: { w: WerbungsInhalt; format: BildFormat; logo: HTMLImageElement | null }) {
+function Bild({ w, format }: { w: WerbungsInhalt; format: BildFormat }) {
   const { t } = useTranslation('verwaltung')
   const leinwand = useRef<HTMLCanvasElement>(null)
   const { seite } = w
@@ -20,11 +20,11 @@ function Bild({ w, format, logo }: { w: WerbungsInhalt; format: BildFormat; logo
       if (!aktiv || !ctx) return
       zeichneBild(ctx, format, {
         name: seite.name, ort: seite.ort, titel: w.titelText, text: w.textText, wann: w.wann,
-        adresse: w.adresse, farbe: seite.farbe ?? '#2d47a8', logo,
+        adresse: w.adresse, farbe: seite.farbe ?? '#2d47a8',
       })
     })
     return () => { aktiv = false }
-  }, [format, seite.name, seite.ort, seite.farbe, w.titelText, w.textText, w.wann, w.adresse, logo])
+  }, [format, seite.name, seite.ort, seite.farbe, w.titelText, w.textText, w.wann, w.adresse])
 
   const datei = `${seite.slug}-${w.anlass}-${format}.png`
   const alsDatei = () => new Promise<File | null>((fertig) => leinwand.current?.toBlob((b) => fertig(b ? new File([b], datei, { type: 'image/png' }) : null), 'image/png'))
@@ -65,15 +65,6 @@ function Bild({ w, format, logo }: { w: WerbungsInhalt; format: BildFormat; logo
 export function Social({ w }: { w: WerbungsInhalt }) {
   const { t } = useTranslation('verwaltung')
   const { seite, f } = w
-  const [logo, setLogo] = useState<HTMLImageElement | null>(null)
-  const [logoGeprueft, setLogoGeprueft] = useState(false)
-
-  useEffect(() => {
-    let aktiv = true
-    ladeLogo(seite.logoUrl).then((l) => { if (aktiv) { setLogo(l); setLogoGeprueft(true) } })
-    return () => { aktiv = false }
-  }, [seite.logoUrl])
-
   const linkFuer = (kanal: Kanal) => mitQuelle(`https://${w.adresse}/`, kanal)
   const tags = hashtags(f('social.inhalt.hashtags'), seite.ort)
   const text = (kanal: Kanal) => beitrag(kanal, {
@@ -90,9 +81,8 @@ export function Social({ w }: { w: WerbungsInhalt }) {
 
       <h3>{t('social.bilder')}</h3>
       <p className="feld-hilfe">{t('social.bilderText')}</p>
-      {seite.logoUrl && logoGeprueft && !logo && <p className="feld-hilfe">{t('social.logoFehlt')}</p>}
       <div className="social-bilder">
-        {BILDFORMATE.map((format) => <Bild key={format} w={w} format={format} logo={logo} />)}
+        {BILDFORMATE.map((format) => <Bild key={format} w={w} format={format} />)}
       </div>
 
       <h3>{t('social.texte')}</h3>

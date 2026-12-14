@@ -608,8 +608,7 @@
     "text": "Bilder und Texte für Instagram, Facebook, WhatsApp-Kanal und Google. Ihr postet selbst in der jeweiligen App – wir veröffentlichen nichts in eurem Namen und laden nichts hoch.",
     "erstEintragen": "Ergänze erst die fehlende Angabe oben, dann stimmen Bilder und Texte.",
     "bilder": "Bilder",
-    "bilderText": "Zum Herunterladen als PNG, mit Name, Logo, Satz, Zeiten und Adresse. Eigene Fotos fügt ihr in der App hinzu. Bei Stories bleiben oben und unten Streifen frei, die Instagram überdeckt.",
-    "logoFehlt": "Euer Logo konnte nicht ins Bild eingebunden werden. Die Bilder kommen ohne.",
+    "bilderText": "Zum Herunterladen als PNG, mit Name, Satz, Zeiten und Adresse. Eigene Fotos und euer Logo fügt ihr in der App hinzu. Bei Stories bleiben oben und unten Streifen frei, die Instagram überdeckt.",
     "formate": {
       "story": "Story und Reel (9:16)",
       "feed": "Feed (4:5)",
