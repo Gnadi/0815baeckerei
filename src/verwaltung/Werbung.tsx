@@ -1,0 +1,93 @@
+import type { TFunction } from 'i18next'
+import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { adresseVon } from '../lib/ziel'
+import { ladeBaeckereiSeite } from '../services/baeckereien'
+import type { VerwalteteBaeckerei } from '../services/pruefeBaeckerei'
+import { anlassWerte, type Anlass, type AnlassEingabe } from '../shared/anlaesse'
+import { locale, uhr, wochentagKurz } from '../shared/format'
+import { lieferzeit, naechsteLiefertage } from '../shared/liefertage'
+import type { BaeckereiSeite } from '../shared/typen'
+import { wandzeit } from '../shared/zeit'
+import { Flyer } from './Flyer'
+import { Social } from './Social'
+
+/**
+ * Was alle Werbeformen gemeinsam brauchen: die veröffentlichte Seite, den gewählten Anlass und den
+ * Text dazu. So bleibt der Text beim Wechsel zwischen Drucken und Social Media stehen.
+ */
+export interface WerbungsInhalt {
+  seite: BaeckereiSeite
+  /** Übersetzt in der Sprache der Bäckerei – Werbung ist für ihre Kundschaft, nicht für die Oberfläche. */
+  f: TFunction<'verwaltung'>
+  loc: string
+  adresse: string
+  /** „Sa, So · 6:00–9:00“ */
+  wann: string
+  anlass: Anlass
+  eingabe: AnlassEingabe
+  werte: Record<string, string>
+  fehlt: 'urlaub' | 'produkt' | null
+  titelText: string
+  textText: string
+  waehleAnlass: (a: Anlass) => void
+  setzeEingabe: (e: AnlassEingabe) => void
+  setzeTitel: (t: string) => void
+  setzeText: (t: string) => void
+}
+
+type Bereich = 'drucken' | 'social'
+
+/** Der Reiter „Werbung“: Drucken, Social Media. Beides zeigt nur, was ohnehin öffentlich ist. */
+export function Werbung({ b }: { b: VerwalteteBaeckerei }) {
+  const { t, i18n } = useTranslation('verwaltung')
+  const [seite, setSeite] = useState<BaeckereiSeite | null | 'fehler'>(null)
+  const [bereich, setBereich] = useState<Bereich>('drucken')
+  const [anlass, setAnlass] = useState<Anlass>('allgemein')
+  const [eingabe, setEingabe] = useState<AnlassEingabe>({})
+  const [titel, setTitel] = useState<string | null>(null)
+  const [text, setText] = useState<string | null>(null)
+
+  useEffect(() => { ladeBaeckereiSeite(b.slug).then(setSeite).catch(() => setSeite('fehler')) }, [b.slug])
+
+  if (seite === null) return <section className="verwaltung-abschnitt erster"><p className="hand kuli">…</p></section>
+  if (seite === 'fehler') return <section className="verwaltung-abschnitt erster"><p className="fehlermeldung">{t('flyer.fehler')}</p></section>
+
+  const f = i18n.getFixedT(seite.sprache, 'verwaltung')
+  const loc = locale(seite.sprache)
+  const e = seite.einstellungen
+  const tage = [...e.liefertage]
+    .sort((x, y) => ((x + 6) % 7) - ((y + 6) % 7))
+    .map((w) => wochentagKurz(new Date(2026, 10, 1 + w), loc))
+    .join(', ')
+  const beispiel = naechsteLiefertage(wandzeit(new Date()), e, 1)[0] ?? new Date(2026, 10, 28)
+  const { beginn, ende } = lieferzeit(beispiel, e)
+  const schluss = e.bestellschluss.tageVorher === 0 ? f('flyer.inhalt.schlussAmTag', { uhr: e.bestellschluss.uhrzeit })
+    : f('flyer.inhalt.schlussVorher', { count: e.bestellschluss.tageVorher, uhr: e.bestellschluss.uhrzeit })
+  const { werte, fehlt } = anlassWerte(anlass, seite, eingabe, loc)
+
+  const w: WerbungsInhalt = {
+    seite, f, loc,
+    adresse: adresseVon(b.slug),
+    wann: `${tage} · ${uhr(beginn, loc)}–${uhr(ende, loc)}`,
+    anlass, eingabe, werte, fehlt,
+    titelText: titel ?? f(`flyer.anlaesse.${anlass}.titel`, werte),
+    textText: text ?? f(`flyer.anlaesse.${anlass}.text`, { ...werte, schluss }),
+    // Mit einem neuen Anlass oder Detail gilt wieder der Textvorschlag.
+    waehleAnlass: (a) => { setAnlass(a); setTitel(null); setText(null) },
+    setzeEingabe: (x) => { setEingabe(x); setTitel(null); setText(null) },
+    setzeTitel: setTitel,
+    setzeText: setText,
+  }
+
+  return (
+    <>
+      <nav className="chips werbung-bereiche nicht-drucken" aria-label={t('werbung.bereiche')}>
+        {(['drucken', 'social'] as Bereich[]).map((x) => (
+          <button key={x} type="button" className={bereich === x ? 'aktiv' : ''} aria-pressed={bereich === x} onClick={() => setBereich(x)}>{t(`werbung.${x}`)}</button>
+        ))}
+      </nav>
+      {bereich === 'drucken' ? <Flyer w={w} /> : <Social w={w} />}
+    </>
+  )
+}

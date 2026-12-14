@@ -752,3 +752,19 @@ label.knopf { cursor: pointer; position: relative; }
 .begrenzung { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 .begrenzung .feld-hilfe { margin: -4px 0 0; }
 .begrenzung .feld.halb { width: 100%; }
+
+/* Werbung: Bereichswahl und Social Media */
+.werbung-bereiche { margin: 0 0 4px; }
+.social-seite h3 { margin: 28px 0 4px; }
+.social-seite h4 { margin: 18px 0 2px; }
+.social-bilder { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-end; margin-top: 12px; }
+.social-bild { margin: 0; }
+.social-bild canvas { display: block; height: auto; background: #fbf7ef; box-shadow: 0 2px 10px rgba(0, 0, 0, .15); }
+.social-story canvas { width: 180px; }
+.social-feed canvas { width: 240px; }
+.social-quadrat canvas { width: 240px; }
+.social-bild figcaption { margin: 6px 0 0; font-size: .85em; color: var(--tusche-leicht, #5b5248); }
+.social-aktionen { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.social-seite .social-aktionen .knopf { margin-top: 0; }
+.social-kanal textarea { width: 100%; box-sizing: border-box; font-family: var(--druck); font-size: 1rem; }
+.social-link code { overflow-wrap: anywhere; }

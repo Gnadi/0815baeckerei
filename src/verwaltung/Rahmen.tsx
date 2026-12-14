@@ -8,13 +8,13 @@ import { darf, type Recht } from '../shared/rechte'
 import { Abos } from './Abos'
 import { Auswertung } from './Auswertung'
 import { Bestellungen } from './Bestellungen'
-import { Flyer } from './Flyer'
 import { LieferEinstellungen } from './LieferEinstellungen'
 import { Auftritt } from './Auftritt'
 import { Sortiment } from './Sortiment'
 import { Team } from './Team'
 import { Uebersicht } from './Uebersicht'
 import { bereitPunkte } from './bereit'
+import { Werbung } from './Werbung'
 
 // Welche Bereiche es gibt und welches Recht sie brauchen (src/shared/rechte.ts). Die Regeln
 // schützen die Daten; hier wird nur ausgeblendet, was die Person ohnehin nicht darf.
@@ -96,7 +96,7 @@ export function Rahmen({ start, email, uid }: { start: VerwalteteBaeckerei; emai
         <Route path="abos" element={nur('bestellungen', <Abos b={b} />)} />
         <Route path="auswertung" element={nur('bestellungen', <Auswertung b={b} />)} />
         <Route path="sortiment" element={nur('sortiment', <Sortiment b={b} aendere={aendere} />)} />
-        <Route path="werbung" element={<Flyer b={b} />} />
+        <Route path="werbung" element={<Werbung b={b} />} />
         {/* Der Reiter hieß früher „Flyer“; Lesezeichen und Anleitungen führen weiter hierher. */}
         <Route path="flyer" element={<Navigate to="/verwaltung/werbung" replace />} />
         <Route path="lieferung" element={nur('lieferung', <LieferEinstellungen b={b} aendere={aendere} />)} />

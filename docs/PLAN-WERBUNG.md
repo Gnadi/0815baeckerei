@@ -116,7 +116,18 @@ Ursprünglicher Entwurf:
   Test anpassen), „Auswertung“ zeigt Bestellungen pro Quelle. Das beantwortet „Bringt der Flyer etwas?“.
   Der QR-Code auf dem Flyer trägt künftig `?q=flyer`.
 
-### Phase B – Social Media (nur Browser)
+### Phase B – Social Media (nur Browser) ✅ größtenteils umgesetzt (14.12.)
+
+Stand: Der Reiter „Werbung“ hat zwei Bereiche, „Drucken“ und „Social Media“; Anlass, Überschrift und Satz gelten für
+beide. Bilder (Story/Reel 9:16, Feed 4:5, Quadrat 1:1) zeichnet `src/lib/bild.ts` im Browser auf ein Canvas, ohne Fotos
+und ohne Upload; Download als PNG, am Handy „Teilen…“ über die Web-Share-API. Texte für Instagram, Facebook,
+WhatsApp-Kanal und Google (`src/shared/beitraege.ts`) mit Kopieren-Knopf und Link mit Quelle (`?q=instagram` und so
+weiter). Teilen-Links nur für WhatsApp und Facebook. **Noch offen:** Felder für die eigenen Kanal-Links (Allowlist,
+Regeln, Grenzen) und der Redaktionskalender. **Bekannt:** Liegt das Logo auf einem Server ohne CORS-Freigabe (Firebase
+Storage braucht dafür eine CORS-Konfiguration des Buckets), bleibt es im Bild weg und die Seite weist darauf hin; die
+CORS-Datei setzt jemand mit Zugriff auf das echte Projekt, wir deployen nichts.
+
+Ursprünglicher Entwurf:
 
 - **Bildvorlagen** als SVG im Browser gezeichnet, als PNG herunterladbar: Story/Reel-Cover 9:16, Feed 4:5 und 1:1,
   WhatsApp-Status. Inhalte: Logo, Akzentfarbe, Gebäck-Zeichnungen (`Gebaeck`), Anlass-Text, QR-Code. **Keine

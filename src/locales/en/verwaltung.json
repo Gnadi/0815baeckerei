@@ -596,5 +596,50 @@
       "kunde": "by customers",
       "baeckerei": "by you"
     }
+  },
+  "werbung": {
+    "bereiche": "Marketing sections",
+    "drucken": "Print",
+    "social": "Social media"
+  },
+  "social": {
+    "titel": "Social media and channels",
+    "text": "Images and texts for Instagram, Facebook, WhatsApp channel and Google. You post in each app yourselves – we publish nothing in your name and upload nothing.",
+    "erstEintragen": "Fill in the missing detail above first, then images and texts are correct.",
+    "bilder": "Images",
+    "bilderText": "Download as PNG with name, logo, line, times and address. Add your own photos in the app. For stories, strips at the top and bottom stay free because Instagram covers them.",
+    "logoFehlt": "Your logo could not be placed in the image. The images come without it.",
+    "formate": {
+      "story": "Story and reel (9:16)",
+      "feed": "Feed (4:5)",
+      "quadrat": "Square (1:1)"
+    },
+    "herunterladen": "Download as PNG",
+    "teilen": "Share…",
+    "texte": "Texts",
+    "kanal": {
+      "instagram": "Instagram",
+      "facebook": "Facebook",
+      "whatsapp": "WhatsApp channel",
+      "google": "Google Business Profile"
+    },
+    "kanalHinweis": {
+      "instagram": "Links in Instagram posts are not clickable. Put the link below in your bio once.",
+      "facebook": "Works for posts, local groups and events.",
+      "whatsapp": "For posts in the channel. Two or three a week are enough; more soon feels like spam.",
+      "google": "Google shows the post in your business profile. The link belongs in the post’s button, not in the text."
+    },
+    "kopieren": "Copy",
+    "kopiert": "Copied",
+    "inWhatsapp": "Open in WhatsApp",
+    "aufFacebook": "Share on Facebook",
+    "linkQuelle": "Link (counts as Facebook or WhatsApp in the analytics):",
+    "linkBio": "Link for your bio:",
+    "linkKnopf": "Link for the post’s button:",
+    "inhalt": {
+      "linkInBio": "Order: link in bio.",
+      "bestellen": "Order here: {{link}}",
+      "hashtags": "#bakery #freshlybaked #breakfast #homedelivery"
+    }
   }
 }
