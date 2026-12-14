@@ -2,6 +2,11 @@
 
 Stand: 2026-12-14. Recherche und Plan, noch keine Umsetzung.
 
+**Entscheidungen (14.12.):** Kampagnen-Versand durch Semmelpost (Phase C) ist **zurückgestellt**, bis Recht und Risiko
+geklärt sind. Versand, falls er je kommt, nur für Inhaber:innen. Das Mail-Kontingent beträgt 300 Mails pro Tag für alle
+Bäckereien zusammen. Anlasstexte gibt es auf Deutsch und Englisch. **Keine hochgeladenen Fotos** in Vorlagen, wegen
+Missbrauchsgefahr. Erste Umsetzung: Phase A und B.
+
 ## Ausgangslage
 
 Der Reiter „Flyer“ (`src/verwaltung/Flyer.tsx`) druckt 4 × A6 oder einen A4-Aushang mit Name, Satz, Liefertagen,
@@ -30,7 +35,7 @@ Die Quellen sind überwiegend Ratgeber und Anbieterblogs, keine Studien. Zahlen 
 | **E-Mail an die Kundschaft** | gehört der Bäckerei, kein Algorithmus; passt zu Bestellungen mit Liefertagen | mittel | Vorlagen, Empfängerliste mit Einwilligung, Versand über `mail/` |
 | **Gemeinde, Vereine, Pfarrblatt, Gemeinde-App** | Reichweite im Ort | gering | druckfertiger Text und Logo |
 
-Nicht empfohlen: Online-Zahlung (steht gegen die Projektregeln), Kundenkonto, eigene Posting-Automatik zu Meta
+Nicht empfohlen: Versand von Werbe-Mails durch Semmelpost (siehe Recht und Phase C), Online-Zahlung (steht gegen die Projektregeln), Kundenkonto, eigene Posting-Automatik zu Meta
 (App-Review, Tokens, hoher Pflegeaufwand für wenig Nutzen, siehe „Später“).
 
 Gemeinsamer Kern aller Kanäle: **ein Anlass, einmal formuliert, in mehreren Formen ausgegeben.**
@@ -55,8 +60,10 @@ RIS) haben wir nicht vollständig gelesen. **Vor dem Start muss das jemand mit F
   Erhebung möglich, Abmeldung in jeder Mail, Eintrag in der ECG-Liste der RTR sperrt auch hier).
 - Werbe-Mails müssen **im Betreff als Werbung erkennbar** sein (§ 7 ECG). Strafen laut WKO bis 50.000 Euro.
 
-**Entscheidung für den Plan:** Wir bauen *nur* auf ausdrückliche Einwilligung, nicht auf die Kundenausnahme. Das ist
-einfacher zu erklären und zu belegen. Folgen:
+**Entscheidung für den Plan:** Wegen dieser Pflichten (Einwilligungsnachweis, Abmeldung, Kennzeichnung, ECG-Liste,
+Strafrahmen, Auftragsverarbeitung) ist für ein kleines Open-Source-Projekt der Versand durch Semmelpost **ein Risiko, das
+erst nach Rechtsprüfung eingegangen wird**. Phase C ist deshalb zurückgestellt. Sollte sie kommen, dann nur auf
+ausdrückliche Einwilligung, nicht auf die Kundenausnahme. Das ist einfacher zu erklären und zu belegen. Folgen:
 
 - Bestätigungen, Erinnerungen und Abo-E-Mails bleiben, was sie sind (Vertragsabwicklung), und werden **nie** mit Werbung
   gemischt.
@@ -74,12 +81,13 @@ als Unterreiter, jeder mit Vorschau, Texten zum Anpassen und einem klaren Ausgab
 
 1. **Drucken** – der heutige Flyer, dazu weitere Formate
 2. **Social Media** – Bilder und Texte
-3. **E-Mail** – Vorlagen, Empfänger:innen, Versand
+3. **E-Mail-Vorlagen** – fertige Texte zum Kopieren in das eigene Mailprogramm der Bäckerei; Semmelpost sendet nichts
+   und speichert keine Empfängerliste (Phase C, falls später, ersetzt das)
 4. **Kanäle & Links** – Einladungslinks, QR-Codes, Quelle der Bestellungen
 
 Rechte: Drucken und Social Media zeigen nur Öffentliches und bleiben für das ganze Team offen (wie heute der Flyer).
-**E-Mail an die Kundschaft** bekommt ein eigenes Recht `kundschaft` in `src/shared/rechte.ts`, standardmäßig nur für
-Inhaber:in, weil damit Adressen verwendet werden.
+Sollte Phase C kommen: eigenes Recht `kundschaft` in `src/shared/rechte.ts`, **nur Inhaber:in**, weil damit Adressen
+verwendet werden.
 
 ## Phasen
 
@@ -100,8 +108,9 @@ Inhaber:in, weil damit Adressen verwendet werden.
 ### Phase B – Social Media (nur Browser)
 
 - **Bildvorlagen** als SVG im Browser gezeichnet, als PNG herunterladbar: Story/Reel-Cover 9:16, Feed 4:5 und 1:1,
-  WhatsApp-Status. Inhalte: Logo, Akzentfarbe, Gebäck-Zeichnungen (`Gebaeck`), Anlass-Text, QR-Code. Keine Fotos
-  nötig, aber eigenes Foto als Hintergrund einsetzbar (Datei bleibt lokal im Browser, wird nicht hochgeladen).
+  WhatsApp-Status. Inhalte: Logo, Akzentfarbe, Gebäck-Zeichnungen (`Gebaeck`), Anlass-Text, QR-Code. **Keine
+  Fotos und keine Uploads:** Nur die eigenen Zeichnungen und das schon veröffentlichte Logo, damit die Funktion nicht
+  missbraucht werden kann. Wer ein Foto möchte, fügt es in der Instagram-App selbst ein.
 - **Textvorschläge** je Kanal (Instagram mit Hashtags und Standort-Hinweis, Facebook, WhatsApp-Kanal kurz,
   Google-Beitrag mit Aufruf) mit **Kopieren-Knopf**. Eine Eingabe, vier Ausgaben.
 - Teilen-Knöpfe: Web-Share-API mit Bild am Handy, `wa.me`-Link, Facebook-Teilen. Kein Posten im Namen der Bäckerei.
@@ -114,7 +123,19 @@ Inhaber:in, weil damit Adressen verwendet werden.
   Entweder SVG in PNG über `<img crossorigin>` mit passender Storage-CORS-Konfiguration, oder Logo beim Zeichnen als
   Blob laden. Früh klären.
 
-### Phase C – E-Mail an die Kundschaft (Functions, Regeln, Recht)
+### Phase A+: E-Mail-Vorlagen zum Kopieren (ohne Versand)
+
+Statt Versand durch Semmelpost: dieselben Anlass-Texte als Betreff (mit „Werbung:“ als Hinweis) und Text zum Kopieren,
+dazu ein Hinweis in Klartext zu Einwilligung und Abmeldung, den die Bäckerei selbst beachten muss (kein Rechtsrat).
+Die Bäckerei ist Absenderin und Verantwortliche, Semmelpost speichert keine Werbe-Einwilligungen. Dazu ein Aushang-Text
+für Gemeinde, Verein und Pfarrblatt. Kein Eingriff in Functions oder Regeln.
+
+### Phase C – E-Mail an die Kundschaft (**zurückgestellt**, erst nach Rechtsprüfung)
+
+Gründe: Pflichten und Strafrahmen (siehe Recht); 300 Mails pro Tag gelten für *alle* Bäckereien zusammen, eine Kampagne
+würde Bestätigungen, Erinnerungen und Abo-Mails verdrängen; Missbrauch und Absenderruf von `semmelpost.at` (Spam-Einstufung
+trifft alle Bäckereien). Offen vor einem Start: Rechtsprüfung, Auftragsverarbeitung, eigener Absender oder Kontingent
+je Bäckerei, harte Obergrenzen. Der folgende Entwurf bleibt als Vorlage erhalten.
 
 Daten (alles nur von Functions geschrieben, ins AGENTS.md-Muster eingefügt):
 
@@ -161,18 +182,18 @@ Segmentierung, Versandgrenzen im Emulator; Vitest für Vorlagen und Betreff-Kenn
 | --- | --- | --- | --- |
 | A | sofort sichtbar, Quelle messbar | klein | gering |
 | B | größter Zugewinn für den Alltag der Bäckerei | mittel | Logo/Canvas, Bildqualität |
-| C | stärkster Hebel für Bestellungen, aber auch die meisten Pflichten | groß | Recht, Zustellbarkeit (Absender, SPF/DKIM bei Brevo), Missbrauch |
+| C | stärkster Hebel für Bestellungen, aber auch die meisten Pflichten | groß | **zurückgestellt**: Recht, 300-Mails-Grenze, Zustellbarkeit, Missbrauch |
 | D | Komfort | klein bis mittel | gering |
 
-Empfehlung: A und B zuerst in einem Zug, C als eigenes Vorhaben nach Rechtsprüfung.
+Empfehlung: A, A+ und B zuerst in einem Zug; C nur als eigenes Vorhaben nach Rechtsprüfung.
 
-## Offene Fragen an dich
+## Entschiedene Fragen
 
-1. Soll Phase C nur auf ausdrücklicher Einwilligung beruhen (so geplant) oder willst du die Kundenausnahme prüfen lassen?
-2. Darf das ganze Team Werbung per E-Mail senden, oder nur Inhaber:innen (so geplant, neues Recht `kundschaft`)?
-3. Welches Kontingent hat der Brevo-Tarif (Mails pro Tag), und soll Semmelpost Obergrenzen pro Bäckerei setzen?
-4. Sprachen: Anlasstexte zuerst nur Deutsch und Englisch wie die Oberfläche, oder nur Deutsch?
-5. Sollen Bäckereien eigene Fotos in Bildvorlagen und E-Mails einsetzen dürfen (Storage-Regeln, Größe, Bildrechte-Hinweis)?
+1. Einwilligung oder Kundenausnahme: Phase C zurückgestellt, vorher neu bewerten und rechtlich prüfen lassen.
+2. Wer darf Werbe-Mails senden: nur Inhaber:innen (falls Phase C kommt).
+3. Brevo-Kontingent: 300 Mails pro Tag, gemeinsam für alle Bäckereien. Ein Grund für die Zurückstellung.
+4. Sprachen: Deutsch und Englisch, mit denselben Schlüsseln (ein Test prüft das).
+5. Eigene Fotos: nein. Keine Uploads für Werbung, wegen Missbrauchsgefahr.
 
 ## Quellen
 
