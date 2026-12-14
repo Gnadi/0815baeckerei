@@ -600,7 +600,8 @@
   "werbung": {
     "bereiche": "Bereiche der Werbung",
     "drucken": "Drucken",
-    "social": "Social Media"
+    "social": "Social Media",
+    "mail": "E-Mail-Vorlagen"
   },
   "social": {
     "titel": "Social Media und Kanäle",
@@ -640,6 +641,37 @@
       "linkInBio": "Bestellen: Link in der Bio.",
       "bestellen": "Hier bestellen: {{link}}",
       "hashtags": "#Bäckerei #FrischGebacken #Frühstück #Hauszustellung"
+    }
+  },
+  "vorlage": {
+    "titel": "E-Mail-Vorlagen",
+    "text": "Fertige Texte für eure Kundschaft zum Kopieren in euer eigenes Mailprogramm. Semmelpost verschickt keine Werbung und speichert keine Empfängerliste: Ihr schreibt selbst, und die Pflichten dazu liegen bei euch.",
+    "regelnTitel": "Bevor ihr eine Werbe-E-Mail verschickt",
+    "regeln": {
+      "einwilligung": "Nur an Personen, die ausdrücklich zugestimmt haben, Werbung per E-Mail zu bekommen. Die Zustimmung lässt sich jederzeit widerrufen, und ihr solltet sie nachweisen können.",
+      "bestellungen": "Eine Bestellung ist keine Zustimmung zu Werbung. Nehmt Adressen aus Bestellungen, Abos oder dem Export nicht für Werbung.",
+      "betreff": "Der Betreff muss die E-Mail als Werbung erkennbar machen. Die Vorlage beginnt deshalb mit „Werbung:“.",
+      "abmeldung": "Jede E-Mail braucht eine einfache Abmeldung. Die Vorlage bittet um eine kurze Antwort; tragt die Person dann sofort aus.",
+      "bcc": "Tragt alle Empfänger:innen in „BCC“ ein, nie offen, sonst sehen alle die Adressen der anderen."
+    },
+    "kein": "Das ist keine Rechtsberatung. Mehr dazu bei der Wirtschaftskammer:",
+    "wko": "E-Mail-Werbung und Telekommunikationsgesetz",
+    "mailTitel": "E-Mail",
+    "betreff": "Betreff",
+    "nachricht": "Nachricht",
+    "kopierenText": "Text kopieren",
+    "kopierenBetreff": "Betreff kopieren",
+    "imProgramm": "Im Mailprogramm öffnen",
+    "hinweisBcc": "„Im Mailprogramm öffnen“ lässt den Empfänger leer. Eure Empfänger:innen tragt ihr selbst in „BCC“ ein.",
+    "gemeindeTitel": "Für Gemeinde, Verein und Pfarrblatt",
+    "gemeindeText": "Ein kurzer Text mit Link für das Gemeindeblatt, die Gemeinde-App, Vereinszeitung oder das Pfarrblatt. Den Link gebt ihr dort so ein, wie er hier steht: Er zählt in der Auswertung als „Gemeinde und Verein“.",
+    "inhalt": {
+      "werbung": "Werbung: ",
+      "anrede": "Liebe Kundschaft,",
+      "bestellen": "Hier bestellen: {{link}}",
+      "gruss": "Herzliche Grüße",
+      "abmelden": "Sie möchten keine Nachrichten mehr von uns? Antworten Sie einfach kurz auf diese E-Mail, wir tragen Sie sofort aus.",
+      "gemeinde": "{{name}} in {{ort}}: {{titel}}\n{{text}}"
     }
   }
 }

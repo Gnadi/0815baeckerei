@@ -4,21 +4,8 @@ import { BILDFORMATE, BILDGROESSE, ladeLogo, ladeSchriften, zeichneBild, type Bi
 import { beitrag, hashtags, KANAELE, type Kanal } from '../shared/beitraege'
 import { mitQuelle } from '../shared/quellen'
 import { AnlassFelder } from './AnlassFelder'
+import { KopierKnopf } from './KopierKnopf'
 import type { WerbungsInhalt } from './Werbung'
-
-/** Kopieren mit kurzer Rückmeldung; ohne Berechtigung des Browsers bleibt der Text zum Markieren stehen. */
-function KopierKnopf({ text }: { text: string }) {
-  const { t } = useTranslation('verwaltung')
-  const [kopiert, setKopiert] = useState(false)
-  const kopiere = async () => {
-    try {
-      await navigator.clipboard.writeText(text)
-      setKopiert(true)
-      setTimeout(() => setKopiert(false), 2000)
-    } catch { /* Der Text steht sichtbar daneben und lässt sich markieren. */ }
-  }
-  return <button type="button" className="knopf klein" onClick={kopiere} aria-live="polite">{kopiert ? t('social.kopiert') : t('social.kopieren')}</button>
-}
 
 function Bild({ w, format, logo }: { w: WerbungsInhalt; format: BildFormat; logo: HTMLImageElement | null }) {
   const { t } = useTranslation('verwaltung')

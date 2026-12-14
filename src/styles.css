@@ -768,3 +768,9 @@ label.knopf { cursor: pointer; position: relative; }
 .social-seite .social-aktionen .knopf { margin-top: 0; }
 .social-kanal textarea { width: 100%; box-sizing: border-box; font-family: var(--druck); font-size: 1rem; }
 .social-link code { overflow-wrap: anywhere; }
+.vorlage-regeln { margin: 14px 0 6px; padding: 12px 16px; border: 1px solid #c9c0b2; border-radius: 6px; background: rgba(255, 255, 255, .5); }
+.vorlage-regeln h3 { margin: 0 0 6px; }
+.vorlage-regeln ul { margin: 0 0 6px; padding-left: 1.2em; }
+.vorlage-regeln li { margin: 4px 0; }
+.vorlage-gemeinde, .feld textarea { box-sizing: border-box; }
+.vorlage-gemeinde { width: 100%; font-family: var(--druck); font-size: 1rem; }

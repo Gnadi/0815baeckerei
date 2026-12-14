@@ -600,7 +600,8 @@
   "werbung": {
     "bereiche": "Marketing sections",
     "drucken": "Print",
-    "social": "Social media"
+    "social": "Social media",
+    "mail": "Email templates"
   },
   "social": {
     "titel": "Social media and channels",
@@ -640,6 +641,37 @@
       "linkInBio": "Order: link in bio.",
       "bestellen": "Order here: {{link}}",
       "hashtags": "#bakery #freshlybaked #breakfast #homedelivery"
+    }
+  },
+  "vorlage": {
+    "titel": "Email templates",
+    "text": "Ready-made texts for your customers to copy into your own email program. Semmelpost sends no advertising and keeps no recipient list: you write yourselves, and the obligations that come with it are yours.",
+    "regelnTitel": "Before you send an advertising email",
+    "regeln": {
+      "einwilligung": "Only to people who have expressly agreed to receive advertising by email. Consent can be withdrawn at any time, and you should be able to prove it.",
+      "bestellungen": "An order is not consent to advertising. Do not use addresses from orders, repeat orders or the export for advertising.",
+      "betreff": "The subject must make the email recognisable as advertising. The template therefore starts with “Advertisement:”.",
+      "abmeldung": "Every email needs a simple way to unsubscribe. The template asks for a short reply; remove the person straight away.",
+      "bcc": "Put all recipients in “BCC”, never openly, or everyone sees the others’ addresses."
+    },
+    "kein": "This is not legal advice. More from the Austrian Economic Chamber (in German):",
+    "wko": "Email advertising and the Telecommunications Act",
+    "mailTitel": "Email",
+    "betreff": "Subject",
+    "nachricht": "Message",
+    "kopierenText": "Copy text",
+    "kopierenBetreff": "Copy subject",
+    "imProgramm": "Open in email program",
+    "hinweisBcc": "“Open in email program” leaves the recipient empty. Add your recipients in “BCC” yourselves.",
+    "gemeindeTitel": "For local council, clubs and parish newsletters",
+    "gemeindeText": "A short text with a link for the local council newsletter or app, a club magazine or a parish bulletin. Enter the link there exactly as shown here: the analytics count it as “Community and clubs”.",
+    "inhalt": {
+      "werbung": "Advertisement: ",
+      "anrede": "Dear customers,",
+      "bestellen": "Order here: {{link}}",
+      "gruss": "Kind regards",
+      "abmelden": "Do not want to hear from us any more? Just reply briefly to this email and we will remove you straight away.",
+      "gemeinde": "{{name}} in {{ort}}: {{titel}}\n{{text}}"
     }
   }
 }

@@ -145,7 +145,16 @@ Ursprünglicher Entwurf:
   Entweder SVG in PNG über `<img crossorigin>` mit passender Storage-CORS-Konfiguration, oder Logo beim Zeichnen als
   Blob laden. Früh klären.
 
-### Phase A+: E-Mail-Vorlagen zum Kopieren (ohne Versand)
+### Phase A+: E-Mail-Vorlagen zum Kopieren (ohne Versand) ✅ umgesetzt (14.12.)
+
+Stand: Dritter Bereich „E-Mail-Vorlagen“ in „Werbung“ (`MailVorlage.tsx`, `src/shared/mailvorlage.ts`). Betreff beginnt mit
+„Werbung:“, dazu Anrede, Anlass-Text, Link mit `?q=mail`, Gruß, Abmelde-Hinweis (kurze Antwort) und Impressumszeilen aus
+dem Kontakt. Alles bleibt bearbeitbar, bis der Anlass wechselt. Kopieren, „Im Mailprogramm öffnen“ (mailto ohne
+Empfänger, BCC trägt die Bäckerei selbst ein) und ein Text für Gemeinde-, Vereins- und Pfarrblatt (`?q=gemeinde`). Über
+der Vorlage steht eine Checkliste (Einwilligung, Bestellung ist keine Zustimmung, Betreff, Abmeldung, BCC) mit Link zur
+WKO; ausdrücklich keine Rechtsberatung. Semmelpost sendet und speichert nichts.
+
+Ursprünglicher Entwurf:
 
 Statt Versand durch Semmelpost: dieselben Anlass-Texte als Betreff (mit „Werbung:“ als Hinweis) und Text zum Kopieren,
 dazu ein Hinweis in Klartext zu Einwilligung und Abmeldung, den die Bäckerei selbst beachten muss (kein Rechtsrat).

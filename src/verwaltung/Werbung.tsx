@@ -10,6 +10,7 @@ import { lieferzeit, naechsteLiefertage } from '../shared/liefertage'
 import type { BaeckereiSeite } from '../shared/typen'
 import { wandzeit } from '../shared/zeit'
 import { Flyer } from './Flyer'
+import { MailVorlage } from './MailVorlage'
 import { Social } from './Social'
 
 /**
@@ -36,7 +37,7 @@ export interface WerbungsInhalt {
   setzeText: (t: string) => void
 }
 
-type Bereich = 'drucken' | 'social'
+type Bereich = 'drucken' | 'social' | 'mail'
 
 /** Der Reiter „Werbung“: Drucken, Social Media. Beides zeigt nur, was ohnehin öffentlich ist. */
 export function Werbung({ b }: { b: VerwalteteBaeckerei }) {
@@ -83,11 +84,11 @@ export function Werbung({ b }: { b: VerwalteteBaeckerei }) {
   return (
     <>
       <nav className="chips werbung-bereiche nicht-drucken" aria-label={t('werbung.bereiche')}>
-        {(['drucken', 'social'] as Bereich[]).map((x) => (
+        {(['drucken', 'social', 'mail'] as Bereich[]).map((x) => (
           <button key={x} type="button" className={bereich === x ? 'aktiv' : ''} aria-pressed={bereich === x} onClick={() => setBereich(x)}>{t(`werbung.${x}`)}</button>
         ))}
       </nav>
-      {bereich === 'drucken' ? <Flyer w={w} /> : <Social w={w} />}
+      {bereich === 'drucken' ? <Flyer w={w} /> : bereich === 'social' ? <Social w={w} /> : <MailVorlage w={w} />}
     </>
   )
 }
