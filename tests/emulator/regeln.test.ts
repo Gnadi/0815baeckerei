@@ -142,6 +142,24 @@ describe('baeckereien', () => {
     await assertFails(updateDoc(doc(inhaber(), 'baeckereien/b1'), { auftritt: { logo: null, farbe: null, symbol: null, extra: 1 } }))
     await assertFails(updateDoc(doc(env.authenticatedContext('helfer').firestore(), 'baeckereien/b1'), { auftritt: { logo: null, farbe: '#000000' } }))
   })
+  it('Kanäle: nur Links des jeweiligen Anbieters, vollständig, mit Recht „auftritt“', async () => {
+    const leer = { instagram: '', facebook: '', whatsapp: '', google: '' }
+    const gut = { instagram: 'https://www.instagram.com/kornblume', facebook: 'https://facebook.com/kornblume', whatsapp: 'https://whatsapp.com/channel/0029VaAbC12345', google: 'https://g.page/r/CabcDEF123/review' }
+    const schreibe = (kanaele: unknown, wer = inhaber()) => updateDoc(doc(wer, 'baeckereien/b1'), { kanaele })
+    await assertSucceeds(schreibe(gut))
+    await assertSucceeds(schreibe(leer))
+    for (const falsch of [
+      { instagram: 'http://instagram.com/k' }, { instagram: 'https://instagram.com.boese.example/k' }, { instagram: 'https://instagram.com@boese.example/k' },
+      { instagram: 'javascript:alert(1)' }, { instagram: 'https://facebook.com/k' }, { facebook: 'https://instagram.com/k' },
+      { whatsapp: 'https://wa.me/436761234567' }, { google: 'https://www.google.com/url?q=https://boese.example' },
+      { instagram: `https://instagram.com/${'a'.repeat(200)}` }, { instagram: 5 }, { instagram: 'https://instagram.com/k y' },
+    ]) await assertFails(schreibe({ ...leer, ...falsch }))
+    const { google: _g, ...ohneGoogle } = leer
+    await assertFails(schreibe(ohneGoogle))
+    await assertFails(schreibe({ ...leer, geheim: 'x' }))
+    await assertFails(schreibe(gut, env.authenticatedContext('helfer').firestore()))
+    await assertFails(schreibe(gut, fremd()))
+  })
   it('Mitglieder stellen die Benachrichtigung ein, aber nur gültig', async () => {
     await assertSucceeds(updateDoc(doc(inhaber(), 'baeckereien/b1'), { benachrichtigung: { email: 'backstube@kornblume.test', bestellungen: true } }))
     await assertSucceeds(updateDoc(doc(inhaber(), 'baeckereien/b1'), { benachrichtigung: { email: '', bestellungen: false } }))

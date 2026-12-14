@@ -1,3 +1,4 @@
+import type { Kanaele } from './kanaele'
 import type { Kontakt } from './neueBaeckerei'
 
 // Datenformen, die Browser und Cloud Functions gemeinsam nutzen.
@@ -97,6 +98,8 @@ export interface BaeckereiSeite {
   /** Quadratisches App-Symbol (PNG, 512 px) aus dem Logo, oder null. */
   symbolUrl: string | null
   farbe: string | null
+  /** Eigene Kanäle (Links), leer, wo es keinen gibt. */
+  kanaele: Kanaele
 }
 
 export type Warenkorb = Record<string, number>

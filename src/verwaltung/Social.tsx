@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BILDFORMATE, BILDGROESSE, ladeSchriften, zeichneBild, type BildFormat } from '../lib/bild'
+import { ANLAESSE } from '../shared/anlaesse'
 import { beitrag, hashtags, KANAELE, type Kanal } from '../shared/beitraege'
 import { mitQuelle } from '../shared/quellen'
 import { AnlassFelder } from './AnlassFelder'
@@ -76,7 +77,7 @@ export function Social({ w }: { w: WerbungsInhalt }) {
     <section className="verwaltung-abschnitt erster social-seite">
       <h2>{t('social.titel')}</h2>
       <p className="feld-hilfe">{t('social.text')}</p>
-      <AnlassFelder w={w} />
+      <AnlassFelder w={w} anlaesse={ANLAESSE} />
       {w.fehlt && <p className="feld-hilfe">{t('social.erstEintragen')}</p>}
 
       <h3>{t('social.bilder')}</h3>

@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next'
-import { ANLAESSE, EINGABE_FUER, type Anlass } from '../shared/anlaesse'
+import { EINGABE_FUER, type Anlass } from '../shared/anlaesse'
 import type { WerbungsInhalt } from './Werbung'
 
 /** Anlass wählen, Angabe dazu, Überschrift und Satz anpassen – für Druck und Social Media gleich. */
-export function AnlassFelder({ w }: { w: WerbungsInhalt }) {
+export function AnlassFelder({ w, anlaesse }: { w: WerbungsInhalt; anlaesse: readonly Anlass[] }) {
   const { t } = useTranslation('verwaltung')
   const eingabe = EINGABE_FUER[w.anlass]
   return (
@@ -11,7 +11,7 @@ export function AnlassFelder({ w }: { w: WerbungsInhalt }) {
       <label className="feld">
         <span>{t('flyer.anlass')}</span>
         <select value={w.anlass} onChange={(ev) => w.waehleAnlass(ev.target.value as Anlass)}>
-          {ANLAESSE.map((a) => <option key={a} value={a}>{t(`flyer.anlassName.${a}`)}</option>)}
+          {anlaesse.map((a) => <option key={a} value={a}>{t(`flyer.anlassName.${a}`)}</option>)}
         </select>
       </label>
       {eingabe === 'produkt' && w.seite.produkte.length > 0 && (
@@ -30,6 +30,7 @@ export function AnlassFelder({ w }: { w: WerbungsInhalt }) {
       )}
       {w.fehlt === 'urlaub' && <p className="fehlermeldung">{t('flyer.eingabe.urlaubLeer')}</p>}
       {w.fehlt === 'produkt' && <p className="fehlermeldung">{t('flyer.eingabe.produktLeer')}</p>}
+      {w.fehlt === 'google' && <p className="fehlermeldung">{t('flyer.eingabe.googleLeer')}</p>}
       <label className="feld">
         <span>{t('flyer.ueberschrift')}</span>
         <input maxLength={60} value={w.titelText} onChange={(ev) => w.setzeTitel(ev.target.value)} />

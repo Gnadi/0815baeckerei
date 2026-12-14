@@ -1,5 +1,6 @@
 import type { Benachrichtigung } from '../shared/bestellung'
 import type { Mitgliedschaft } from '../shared/rechte'
+import type { Kanaele } from '../shared/kanaele'
 import type { Kontakt } from '../shared/neueBaeckerei'
 import type { Einstellungen } from '../shared/typen'
 
@@ -31,6 +32,8 @@ export interface VerwalteteBaeckerei {
   kontakt: Kontakt
   /** Logo als Pfad in Storage und Akzentfarbe, wie gespeichert (nicht abgedunkelt). */
   auftritt: Auftritt
+  /** Eigene Kanäle (Links); leer, wo es keinen gibt. */
+  kanaele: Kanaele
   /** Wie oft die Adresse in den letzten zwölf Monaten geändert wurde. */
   adressWechsel: number
   /** Rolle und Rechte des angemeldeten Kontos bei dieser Bäckerei. */

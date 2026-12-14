@@ -344,6 +344,25 @@
       "typ": "Please choose a PNG, JPEG or WebP image.",
       "zu-gross": "The image is too large.",
       "unlesbar": "This image couldn't be read."
+    },
+    "kanaele": {
+      "titel": "Your channels",
+      "hilfe": "Links to your pages on Instagram, Facebook, WhatsApp and Google. They appear at the bottom of the order sheet, on flyers and in the texts under “Marketing”. Each link has to match its provider, or it will not be saved.",
+      "instagram": "Instagram",
+      "facebook": "Facebook",
+      "whatsapp": "WhatsApp channel",
+      "google": "Google (profile or review)",
+      "platzhalter": {
+        "instagram": "https://www.instagram.com/your-name",
+        "facebook": "https://www.facebook.com/your-name",
+        "whatsapp": "https://whatsapp.com/channel/…",
+        "google": "https://g.page/r/…/review"
+      },
+      "hinweis": {
+        "whatsapp": "In WhatsApp, open the channel and choose “Share” → “Copy link”.",
+        "google": "In your Google Business Profile, copy the link to the review form under “Reviews”; that turns a “thank you” into a link people can tap at once."
+      },
+      "ungueltig": "That is not a matching link. It has to start with https:// and belong to {{kanal}}."
     }
   },
   "adresse": {
@@ -427,7 +446,8 @@
       "barKarte": "at the door, cash or card",
       "scannen": "Scan and order:",
       "telefon": "or call: {{telefon}}",
-      "ohneKonto": "No account needed, pause your repeat order any time."
+      "ohneKonto": "No account needed, pause your repeat order any time.",
+      "folgen": "Follow us:"
     },
     "anlass": "Occasion",
     "anlassName": {
@@ -435,13 +455,15 @@
       "abo": "Promote repeat orders",
       "neu": "New in the range",
       "gebiet": "New delivery area",
-      "urlaub": "Closed for holidays"
+      "urlaub": "Closed for holidays",
+      "bewertung": "Ask for a review"
     },
     "eingabe": {
       "produkt": "Which bake?",
       "ort": "Town or postcode",
       "produktLeer": "There is no bake on your order sheet yet.",
-      "urlaubLeer": "No closing period is entered. Add one under “Delivery” and it will appear here."
+      "urlaubLeer": "No closing period is entered. Add one under “Delivery” and it will appear here.",
+      "googleLeer": "No Google link entered yet. Add it under “Appearance” in “Your channels”."
     },
     "anlaesse": {
       "allgemein": {
@@ -463,6 +485,10 @@
       "urlaub": {
         "titel": "Closed from {{von}} to {{bis}}",
         "text": "We do not deliver during this time. Before and after, we are happy to bring you fresh bakes. Order {{schluss}}."
+      },
+      "bewertung": {
+        "titel": "Thank you for ordering!",
+        "text": "Did you enjoy it? A short review on Google helps us a lot: {{link}}"
       }
     }
   },
@@ -601,7 +627,8 @@
     "bereiche": "Marketing sections",
     "drucken": "Print",
     "social": "Social media",
-    "mail": "Email templates"
+    "mail": "Email templates",
+    "kalender": "Kalender"
   },
   "social": {
     "titel": "Social media and channels",
@@ -671,6 +698,68 @@
       "gruss": "Kind regards",
       "abmelden": "Do not want to hear from us any more? Just reply briefly to this email and we will remove you straight away.",
       "gemeinde": "{{name}} in {{ort}}: {{titel}}\n{{text}}"
+    }
+  },
+  "kalender": {
+    "titel": "Calendar",
+    "text": "What is coming up in the next weeks and when a post is worthwhile. These are suggestions: nothing is published or sent. “View template” opens the matching occasion under social media.",
+    "rhythmusTitel": "The rhythm",
+    "rhythmus": "Two or three posts a week are enough, for example: a breakfast tip on Wednesday, a reminder of the order deadline for the weekend on Friday, a photo from the bakehouse on Saturday. Regular beats plentiful.",
+    "leer": "Nothing special is coming up in the next weeks. The weekly rhythm above is enough.",
+    "jetzt": "Due now",
+    "beitragBis": "Post by {{datum}}",
+    "am": "On {{datum}}",
+    "vonBis": "{{von}} to {{bis}}",
+    "vorlage": "View template",
+    "ereignisse": {
+      "valentinstag": {
+        "name": "Valentine’s Day (14 February)",
+        "tipp": "Bakes as a gift: heart-shaped treats or Linzer biscuits. A small post the day before is enough."
+      },
+      "fasching": {
+        "name": "Shrove Tuesday",
+        "tipp": "Doughnuts (Krapfen) are the classic. Announce the order deadline for Shrove Tuesday early."
+      },
+      "fastenzeit": {
+        "name": "Ash Wednesday, start of Lent",
+        "tipp": "Lenten pretzels and loaves: a post about what comes to the table during Lent."
+      },
+      "ostern": {
+        "name": "Easter",
+        "tipp": "Easter braid, Osterpinze, lamb cake. Say clearly until when people can order for Holy Saturday."
+      },
+      "muttertag": {
+        "name": "Mother’s Day",
+        "tipp": "Breakfast for mum: have a braid or pastries delivered to the door. A post a few days before."
+      },
+      "allerheiligen": {
+        "name": "All Saints’ Day",
+        "tipp": "Allerheiligenstriezel: announce it in good time and state the order deadline. It is a public holiday, check your delivery days."
+      },
+      "martini": {
+        "name": "St Martin’s Day (11 November)",
+        "tipp": "St Martin’s bakes from yeast dough, for example as a little goose. Suits families and kindergartens."
+      },
+      "advent": {
+        "name": "First Sunday of Advent",
+        "tipp": "Biscuits, stollen and gingerbread. An Advent breakfast to order for the weekends."
+      },
+      "nikolaus": {
+        "name": "St Nicholas (6 December)",
+        "tipp": "A St Nicholas figure from yeast dough, or a bag for the children."
+      },
+      "weihnachten": {
+        "name": "Christmas Eve",
+        "tipp": "Say early when the last delivery days before Christmas are and when you take a break."
+      },
+      "silvester": {
+        "name": "New Year’s Eve",
+        "tipp": "Lucky charms (little pigs, clover) and New Year’s braid to pre-order."
+      },
+      "urlaub": {
+        "name": "Closed for holidays",
+        "tipp": "Announce it two weeks ahead and remind people shortly before. The period comes from “Delivery”."
+      }
     }
   }
 }

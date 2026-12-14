@@ -4,12 +4,14 @@ import { useTranslation } from 'react-i18next'
 import { adresseVon } from '../lib/ziel'
 import { ladeBaeckereiSeite } from '../services/baeckereien'
 import type { VerwalteteBaeckerei } from '../services/pruefeBaeckerei'
-import { anlassWerte, type Anlass, type AnlassEingabe } from '../shared/anlaesse'
+import { ANLAESSE_DRUCK, anlassWerte, type Anlass, type AnlassEingabe } from '../shared/anlaesse'
+import { kanalKurz } from '../shared/kanaele'
 import { locale, uhr, wochentagKurz } from '../shared/format'
 import { lieferzeit, naechsteLiefertage } from '../shared/liefertage'
 import type { BaeckereiSeite } from '../shared/typen'
 import { wandzeit } from '../shared/zeit'
 import { Flyer } from './Flyer'
+import { Kalender } from './Kalender'
 import { MailVorlage } from './MailVorlage'
 import { Social } from './Social'
 
@@ -28,7 +30,9 @@ export interface WerbungsInhalt {
   anlass: Anlass
   eingabe: AnlassEingabe
   werte: Record<string, string>
-  fehlt: 'urlaub' | 'produkt' | null
+  fehlt: 'urlaub' | 'produkt' | 'google' | null
+  /** „Folgt uns: instagram.com/…“ für Flyer, leer ohne Kanäle. */
+  folgen: string
   titelText: string
   textText: string
   waehleAnlass: (a: Anlass) => void
@@ -37,7 +41,7 @@ export interface WerbungsInhalt {
   setzeText: (t: string) => void
 }
 
-type Bereich = 'drucken' | 'social' | 'mail'
+type Bereich = 'drucken' | 'social' | 'mail' | 'kalender'
 
 /** Der Reiter „Werbung“: Drucken, Social Media. Beides zeigt nur, was ohnehin öffentlich ist. */
 export function Werbung({ b }: { b: VerwalteteBaeckerei }) {
@@ -67,10 +71,18 @@ export function Werbung({ b }: { b: VerwalteteBaeckerei }) {
     : f('flyer.inhalt.schlussVorher', { count: e.bestellschluss.tageVorher, uhr: e.bestellschluss.uhrzeit })
   const { werte, fehlt } = anlassWerte(anlass, seite, eingabe, loc)
 
+  // Die Bitte um eine Bewertung gibt es nur digital: Wer zum Drucken wechselt, bekommt wieder den Standard.
+  const wechsle = (x: Bereich) => {
+    setBereich(x)
+    if (x === 'drucken' && !ANLAESSE_DRUCK.includes(anlass)) { setAnlass('allgemein'); setTitel(null); setText(null) }
+  }
+  const folgen = (['instagram', 'facebook'] as const).filter((k) => seite.kanaele[k]).map((k) => kanalKurz(seite.kanaele[k])).join(' · ')
+
   const w: WerbungsInhalt = {
     seite, f, loc,
     adresse: adresseVon(b.slug),
     wann: `${tage} · ${uhr(beginn, loc)}–${uhr(ende, loc)}`,
+    folgen: folgen ? `${f('flyer.inhalt.folgen')} ${folgen}` : '',
     anlass, eingabe, werte, fehlt,
     titelText: titel ?? f(`flyer.anlaesse.${anlass}.titel`, werte),
     textText: text ?? f(`flyer.anlaesse.${anlass}.text`, { ...werte, schluss }),
@@ -84,11 +96,12 @@ export function Werbung({ b }: { b: VerwalteteBaeckerei }) {
   return (
     <>
       <nav className="chips werbung-bereiche nicht-drucken" aria-label={t('werbung.bereiche')}>
-        {(['drucken', 'social', 'mail'] as Bereich[]).map((x) => (
-          <button key={x} type="button" className={bereich === x ? 'aktiv' : ''} aria-pressed={bereich === x} onClick={() => setBereich(x)}>{t(`werbung.${x}`)}</button>
+        {(['kalender', 'drucken', 'social', 'mail'] as Bereich[]).map((x) => (
+          <button key={x} type="button" className={bereich === x ? 'aktiv' : ''} aria-pressed={bereich === x} onClick={() => wechsle(x)}>{t(`werbung.${x}`)}</button>
         ))}
       </nav>
-      {bereich === 'drucken' ? <Flyer w={w} /> : bereich === 'social' ? <Social w={w} /> : <MailVorlage w={w} />}
+      {bereich === 'kalender' ? <Kalender w={w} vorlage={(a) => { w.waehleAnlass(a); setBereich('social') }} />
+        : bereich === 'drucken' ? <Flyer w={w} /> : bereich === 'social' ? <Social w={w} /> : <MailVorlage w={w} />}
     </>
   )
 }

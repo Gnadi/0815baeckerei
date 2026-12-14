@@ -122,8 +122,20 @@ Stand: Der Reiter „Werbung“ hat zwei Bereiche, „Drucken“ und „Social M
 beide. Bilder (Story/Reel 9:16, Feed 4:5, Quadrat 1:1) zeichnet `src/lib/bild.ts` im Browser auf ein Canvas, ohne Fotos,
 Logo und Upload; Download als PNG, am Handy „Teilen…“ über die Web-Share-API. Texte für Instagram, Facebook,
 WhatsApp-Kanal und Google (`src/shared/beitraege.ts`) mit Kopieren-Knopf und Link mit Quelle (`?q=instagram` und so
-weiter). Teilen-Links nur für WhatsApp und Facebook. **Noch offen:** Felder für die eigenen Kanal-Links (Allowlist,
-Regeln, Grenzen) und der Redaktionskalender. **Entscheidung:** Das Logo kommt nicht in die Bilder. Ein Canvas darf Bilder von Storage nur lesen, wenn der Bucket
+weiter). Teilen-Links nur für WhatsApp und Facebook.
+
+**Kanal-Links (14.12.):** „Auftritt“ hat den Abschnitt „Eure Kanäle“ (`kanaele` an der Bäckerei, Recht „auftritt“). Jeder Link
+darf nur zu seinem Anbieter führen (https, kein Weiterleitungs-Endpunkt wie `google.com/url`); die Muster stehen in
+`src/shared/kanaele.ts` und `firestore.rules` und werden im Spiegel noch einmal angewendet. Sie erscheinen als „Folgt
+uns“ in der Fußzeile des Zettels (`rel="noopener noreferrer nofollow ugc"`), als Zeile auf Flyern (Instagram, Facebook) und
+liefern den Google-Link für den neuen Anlass „Bewertung erbitten“ (nur digital, nicht für Papier).
+
+**Kalender (14.12.):** Vierter Bereich „Kalender“ (`src/shared/werbekalender.ts`): Saison und Feste (Fasching, Fastenzeit,
+Ostern, Muttertag, Allerheiligen, Martini, Advent, Nikolaus, Weihnachten, Silvester, Valentinstag, bewegliche Feste von Ostern
+aus) und der eingetragene Betriebsurlaub, acht Wochen voraus, mit Beitragstermin, Tipp und Knopf „Vorlage ansehen“. Nur
+Vorschläge; keine Erinnerungen per E-Mail und kein Versand. Der Wochenrhythmus steht als Text darüber.
+
+**Entscheidung:** Das Logo kommt nicht in die Bilder. Ein Canvas darf Bilder von Storage nur lesen, wenn der Bucket
 eine CORS-Freigabe hat; die wollen wir nicht setzen (Einstellung am echten Bucket, nicht testbar, nicht im Repo).
 Stattdessen zeichnet `bild.ts` ein Monogramm in der Akzentfarbe. Das Logo bleibt auf Flyern, wo es als normales Bild
 geladen wird. Ein Weg über eine eigene Server-Route (Logo von der gleichen Adresse ausliefern) wäre möglich, kostet aber

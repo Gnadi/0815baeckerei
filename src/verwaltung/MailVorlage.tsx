@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ANLAESSE } from '../shared/anlaesse'
 import { gemeindeText, impressumZeilen, mailtoLink, mailVorlage } from '../shared/mailvorlage'
 import { mitQuelle } from '../shared/quellen'
 import { AnlassFelder } from './AnlassFelder'
@@ -53,7 +54,7 @@ export function MailVorlage({ w }: { w: WerbungsInhalt }) {
         </p>
       </div>
 
-      <AnlassFelder w={w} />
+      <AnlassFelder w={w} anlaesse={ANLAESSE} />
 
       <h3>{t('vorlage.mailTitel')}</h3>
       <label className="feld">

@@ -99,7 +99,7 @@ describe('spiegeleSeite', () => {
 describe('seiteAus', () => {
   it('lässt fehlende Texte weg und macht Einstellungen gültig', () => {
     const s = seiteAus({ name: 'X', mitglieder: { u: 'inhaber' } }, [])
-    expect(Object.keys(s).sort()).toEqual(['einstellungen', 'farbe', 'kontakt', 'logoUrl', 'name', 'produkte', 'symbolUrl'])
+    expect(Object.keys(s).sort()).toEqual(['einstellungen', 'farbe', 'kanaele', 'kontakt', 'logoUrl', 'name', 'produkte', 'symbolUrl'])
     expect(s.einstellungen.kapazitaet).toBe(40)
   })
   it('Logo-URL nur aus dem Pfad, Farbe lesbar gemacht', () => {
@@ -109,6 +109,11 @@ describe('seiteAus', () => {
     expect(s.farbe).not.toBe('#f5d90a')
     expect(seiteAus({ name: 'X', auftritt: { logo: 'logos/b1/a.webp', symbol: 'logos/b1/a-symbol.png', farbe: null } }, [], url).symbolUrl).toBe('https://speicher.test/logos%2Fb1%2Fa-symbol.png')
     expect(seiteAus({ name: 'X' }, [], url)).toMatchObject({ logoUrl: null, symbolUrl: null, farbe: null })
+  })
+  it('veröffentlicht nur gültige Kanal-Links, auch wenn die Regeln einen durchgelassen hätten', () => {
+    expect(seiteAus({ name: 'X' }, []).kanaele).toEqual({ instagram: '', facebook: '', whatsapp: '', google: '' })
+    expect(seiteAus({ name: 'X', kanaele: { instagram: 'https://instagram.com/k', facebook: 'javascript:alert(1)', whatsapp: 5, google: 'https://www.google.com/url?q=x', geheim: 'x' } }, []).kanaele)
+      .toEqual({ instagram: 'https://instagram.com/k', facebook: '', whatsapp: '', google: '' })
   })
   it('veröffentlicht das Impressum gekürzt, ohne Angaben als null', () => {
     expect(seiteAus({ name: 'X' }, []).kontakt).toBeNull()

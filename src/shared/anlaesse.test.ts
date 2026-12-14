@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ANLAESSE, anlassWerte, EINGABE_FUER } from './anlaesse'
+import { ANLAESSE, ANLAESSE_DRUCK, anlassWerte, EINGABE_FUER } from './anlaesse'
 import type { BaeckereiSeite } from './typen'
 
 const seite = {
@@ -9,7 +9,8 @@ const seite = {
     geschlossen: [{ von: '2026-08-01', bis: '2026-08-14' }, { von: '2026-12-24', bis: '2026-12-26' }],
   },
   produkte: [{ name: 'Mohnsemmel' }, { name: 'Laugenbrezel' }],
-} as unknown as Pick<BaeckereiSeite, 'einstellungen' | 'produkte'>
+  kanaele: { instagram: '', facebook: '', whatsapp: '', google: 'https://g.page/r/Cabc123/review' },
+} as unknown as Pick<BaeckereiSeite, 'einstellungen' | 'produkte' | 'kanaele'>
 
 const jetzt = new Date(2026, 10, 20, 10)
 
@@ -34,6 +35,15 @@ describe('anlassWerte', () => {
     expect(r.fehlt).toBeNull()
     expect(r.werte.von).toContain('24')
     expect(r.werte.bis).toContain('26')
+  })
+  it('nimmt für die Bewertung den Google-Link, und meldet, wenn er fehlt', () => {
+    expect(anlassWerte('bewertung', seite, {}, 'de-AT', jetzt)).toEqual({ werte: { link: 'https://g.page/r/Cabc123/review' }, fehlt: null })
+    const ohne = { ...seite, kanaele: { instagram: '', facebook: '', whatsapp: '', google: '' } }
+    expect(anlassWerte('bewertung', ohne, {}, 'de-AT', jetzt)).toEqual({ werte: { link: '' }, fehlt: 'google' })
+  })
+  it('bietet die Bewertung nicht für Papier an', () => {
+    expect(ANLAESSE_DRUCK).not.toContain('bewertung')
+    expect(ANLAESSE_DRUCK).toContain('urlaub')
   })
   it('meldet, wenn kein Betriebsurlaub eingetragen ist', () => {
     const leer = { ...seite, einstellungen: { ...seite.einstellungen, geschlossen: [] } }

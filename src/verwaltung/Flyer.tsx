@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Gebaeck } from '../components/Gebaeck'
 import { qrPfad } from '../lib/qr'
+import { ANLAESSE_DRUCK } from '../shared/anlaesse'
 import { mitQuelle, type Quelle } from '../shared/quellen'
 import { AnlassFelder } from './AnlassFelder'
 import type { WerbungsInhalt } from './Werbung'
@@ -86,6 +87,7 @@ export function Flyer({ w }: { w: WerbungsInhalt }) {
           <p className="flyer-scan">{f('flyer.inhalt.scannen')}</p>
           <p className="flyer-adresse">{adresse}</p>
           {telefon && <p className="flyer-telefon">{f('flyer.inhalt.telefon', { telefon })}</p>}
+          {w.folgen && <p className="flyer-klein">{w.folgen}</p>}
           <p className="flyer-klein">{f('flyer.inhalt.ohneKonto')}</p>
         </div>
       </footer>
@@ -103,7 +105,7 @@ export function Flyer({ w }: { w: WerbungsInhalt }) {
             <button key={x} type="button" className={format === x ? 'aktiv' : ''} aria-pressed={format === x} onClick={() => setFormat(x)}>{t(`flyer.formate.${x}`)}</button>
           ))}
         </div>
-        <AnlassFelder w={w} />
+        <AnlassFelder w={w} anlaesse={ANLAESSE_DRUCK} />
         {seite.produkte.length === 0 && <p className="fehlermeldung">{t('flyer.leer')}</p>}
         <p className="feld-hilfe">{t('flyer.drucken', { adresse })}</p>
         <p><button type="button" className="knopf" disabled={fehlt !== null} onClick={() => window.print()}>{t('flyer.druckenKnopf')}</button></p>
