@@ -78,6 +78,16 @@ describe('bestelle', () => {
     expect(mail.message.html).not.toContain('<script')
   })
 
+  it('merkt sich die Quelle des Links, aber nur eine bekannte', async () => {
+    const mit = await bestelle(db, eingabe({ semmel: 1 }, { quelle: 'flyer' }), am(FREITAG_VORMITTAG))
+    const ohne = await bestelle(db, eingabe({ semmel: 1 }, { daten: daten('b@beispiel.at') }), am(FREITAG_VORMITTAG))
+    const falsch = await bestelle(db, eingabe({ semmel: 1 }, { daten: daten('c@beispiel.at'), quelle: '<script>alert(1)</script>' }), am(FREITAG_VORMITTAG))
+    if (!mit.ok || !ohne.ok || !falsch.ok) throw new Error('Bestellung abgelehnt')
+    expect((await db.doc(`bestellungen/${mit.id}`).get()).data()?.quelle).toBe('flyer')
+    expect((await db.doc(`bestellungen/${ohne.id}`).get()).data()?.quelle).toBeNull()
+    expect((await db.doc(`bestellungen/${falsch.id}`).get()).data()?.quelle).toBeNull()
+  })
+
   it('markiert Adressen außerhalb des Gebiets, statt abzulehnen', async () => {
     const e = await bestelle(db, eingabe({ semmel: 1 }, { daten: { ...daten(), plz: '1010' } }), am(FREITAG_VORMITTAG))
     if (!e.ok) throw new Error(e.grund)

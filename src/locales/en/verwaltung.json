@@ -36,7 +36,7 @@
     "abos": "Repeat orders",
     "team": "Team",
     "auftritt": "Branding",
-    "flyer": "Flyer",
+    "werbung": "Marketing",
     "auswertung": "Insights"
   },
   "bereit": {
@@ -401,12 +401,14 @@
     }
   },
   "flyer": {
-    "titel": "Flyer and poster",
-    "text": "To lay out in your shop, put into letterboxes in your delivery area or hang in the window. The QR code leads straight to your order sheet.",
+    "titel": "Print marketing",
+    "text": "Flyers, posters and cards for your shop, window and letterboxes in your delivery area. The QR code leads straight to your order sheet; the analytics show which format brings orders.",
     "format": "Format",
     "formate": {
       "a6": "4 flyers per A4 page (A6)",
-      "a4": "Poster (A4)"
+      "a4": "Poster (A4)",
+      "a3": "Poster (A3)",
+      "karte": "10 cards per A4 page (business card)"
     },
     "ueberschrift": "Heading",
     "satz": "Text",
@@ -415,8 +417,6 @@
     "fehler": "Your page could not be loaded. Please try again in a moment.",
     "leer": "There is nothing on your order sheet yet – whoever scans the code cannot order anything.",
     "inhalt": {
-      "titel": "Breakfast to your door",
-      "text": "Order {{schluss}} – early in the morning, a bag of fresh bakes hangs on your door.",
       "schlussVorher_one": "by {{uhr}} the day before",
       "schlussVorher_other": "by {{uhr}}, {{count}} days before",
       "schlussAmTag": "by {{uhr}} on the delivery day",
@@ -428,6 +428,42 @@
       "scannen": "Scan and order:",
       "telefon": "or call: {{telefon}}",
       "ohneKonto": "No account needed, pause your repeat order any time."
+    },
+    "anlass": "Occasion",
+    "anlassName": {
+      "allgemein": "Introduce your bakery",
+      "abo": "Promote repeat orders",
+      "neu": "New in the range",
+      "gebiet": "New delivery area",
+      "urlaub": "Closed for holidays"
+    },
+    "eingabe": {
+      "produkt": "Which bake?",
+      "ort": "Town or postcode",
+      "produktLeer": "There is no bake on your order sheet yet.",
+      "urlaubLeer": "No closing period is entered. Add one under “Delivery” and it will appear here."
+    },
+    "anlaesse": {
+      "allgemein": {
+        "titel": "Breakfast to your door",
+        "text": "Order {{schluss}} – early in the morning, a bag of fresh bakes hangs on your door."
+      },
+      "abo": {
+        "titel": "Fresh rolls every {{wochentag}}",
+        "text": "Order once and the bag arrives by itself every week. Pause or cancel any time with a link, no account needed."
+      },
+      "neu": {
+        "titel": "New: {{produkt}}",
+        "text": "Freshly baked and delivered to your door. Order {{schluss}}."
+      },
+      "gebiet": {
+        "titel": "Now delivering to {{ort}}",
+        "text": "We now deliver to {{ort}} too. Order {{schluss}} – early in the morning, a bag hangs on your door."
+      },
+      "urlaub": {
+        "titel": "Closed from {{von}} to {{bis}}",
+        "text": "We do not deliver during this time. Before and after, we are happy to bring you fresh bakes. Order {{schluss}}."
+      }
     }
   },
   "blick": {
@@ -536,6 +572,22 @@
       "zahlung": "Payment",
       "ausserhalb_one": "{{count}} order came from outside the delivery area.",
       "ausserhalb_other": "{{count}} orders came from outside the delivery area."
+    },
+    "quelle": {
+      "titel": "Where do orders come from?",
+      "unter": "By the link the customer used to reach the order form. Flyers, posters and posts from “Marketing” carry their source in the link and QR code; older flyers count under “direct”.",
+      "direkt": "direct or older flyer",
+      "name": "Source",
+      "flyer": "Flyer",
+      "aushang": "A4 poster",
+      "plakat": "A3 poster",
+      "karte": "Card",
+      "instagram": "Instagram",
+      "facebook": "Facebook",
+      "whatsapp": "WhatsApp",
+      "google": "Google",
+      "mail": "Email",
+      "gemeinde": "Community and clubs"
     },
     "storno": {
       "titel": "Cancellations",

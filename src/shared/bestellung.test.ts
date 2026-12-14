@@ -37,6 +37,13 @@ describe('pruefeBestellEingabe', () => {
     expect(e.wert.daten.name).toBe('Anna')
     expect(e.wert.korb).toEqual({ semmel: 4 })
   })
+  it('nimmt nur eine bekannte Quelle mit', () => {
+    const q = (quelle: unknown) => { const e = pruefeBestellEingabe({ ...gut, quelle }); return e.ok ? e.wert.quelle : 'abgelehnt' }
+    expect(q('flyer')).toBe('flyer')
+    expect(q('irgendwas')).toBeUndefined()
+    expect(q(7)).toBeUndefined()
+    expect(q(undefined)).toBeUndefined()
+  })
   it('lehnt Kaputtes ab', () => {
     expect(pruefeBestellEingabe({ ...gut, korb: {} })).toEqual({ ok: false, grund: 'korb-leer' })
     expect(pruefeBestellEingabe({ ...gut, korb: { semmel: 1.5 } })).toEqual({ ok: false, grund: 'eingabe-ungueltig' })

@@ -36,7 +36,7 @@
     "abos": "Abos",
     "team": "Team",
     "auftritt": "Auftritt",
-    "flyer": "Flyer",
+    "werbung": "Werbung",
     "auswertung": "Auswertung"
   },
   "bereit": {
@@ -401,12 +401,14 @@
     }
   },
   "flyer": {
-    "titel": "Flyer und Aushang",
-    "text": "Zum Auflegen im Geschäft, für Postkästen in eurem Liefergebiet oder fürs Schaufenster. Der QR-Code führt direkt zu eurem Bestellzettel.",
+    "titel": "Werbung zum Ausdrucken",
+    "text": "Flyer, Aushang, Plakat und Karte für Geschäft, Schaufenster und Postkästen in eurem Liefergebiet. Der QR-Code führt direkt zu eurem Bestellzettel; in der Auswertung seht ihr, welches Format Bestellungen bringt.",
     "format": "Format",
     "formate": {
       "a6": "4 Flyer pro A4-Seite (A6)",
-      "a4": "Aushang (A4)"
+      "a4": "Aushang (A4)",
+      "a3": "Plakat (A3)",
+      "karte": "10 Karten pro A4-Seite (Visitenkarte)"
     },
     "ueberschrift": "Überschrift",
     "satz": "Text",
@@ -415,8 +417,6 @@
     "fehler": "Eure Seite konnte nicht geladen werden. Bitte versuch es gleich nochmal.",
     "leer": "Auf eurem Zettel steht noch kein Gebäck – wer den Code scannt, kann noch nichts bestellen.",
     "inhalt": {
-      "titel": "Frühstück an die Haustür",
-      "text": "Bestellt {{schluss}} – frühmorgens hängt das Sackerl mit frischem Gebäck an eurer Tür.",
       "schlussVorher_one": "bis {{uhr}} Uhr am Vortag",
       "schlussVorher_other": "bis {{uhr}} Uhr, {{count}} Tage vorher",
       "schlussAmTag": "bis {{uhr}} Uhr am Liefertag",
@@ -428,6 +428,42 @@
       "scannen": "Scannen und bestellen:",
       "telefon": "oder anrufen: {{telefon}}",
       "ohneKonto": "Ohne Konto, Abo jederzeit pausierbar."
+    },
+    "anlass": "Anlass",
+    "anlassName": {
+      "allgemein": "Bäckerei vorstellen",
+      "abo": "Abo bewerben",
+      "neu": "Neu im Sortiment",
+      "gebiet": "Neues Liefergebiet",
+      "urlaub": "Betriebsurlaub"
+    },
+    "eingabe": {
+      "produkt": "Welches Gebäck?",
+      "ort": "Ort oder Postleitzahl",
+      "produktLeer": "Noch kein Gebäck auf dem Zettel.",
+      "urlaubLeer": "Es ist kein Betriebsurlaub eingetragen. Trag ihn unter „Lieferung“ ein, dann steht er hier."
+    },
+    "anlaesse": {
+      "allgemein": {
+        "titel": "Frühstück an die Haustür",
+        "text": "Bestellt {{schluss}} – frühmorgens hängt das Sackerl mit frischem Gebäck an eurer Tür."
+      },
+      "abo": {
+        "titel": "Jeden {{wochentag}} frische Semmeln",
+        "text": "Einmal bestellen, danach kommt das Sackerl jede Woche von selbst. Pausieren oder kündigen geht jederzeit per Link, ohne Konto."
+      },
+      "neu": {
+        "titel": "Neu bei uns: {{produkt}}",
+        "text": "Frisch gebacken und bis an eure Tür geliefert. Bestellt {{schluss}}."
+      },
+      "gebiet": {
+        "titel": "Jetzt auch in {{ort}}",
+        "text": "Wir liefern ab sofort auch nach {{ort}}. Bestellt {{schluss}} – frühmorgens hängt das Sackerl an eurer Tür."
+      },
+      "urlaub": {
+        "titel": "Betriebsurlaub von {{von}} bis {{bis}}",
+        "text": "In dieser Zeit liefern wir nicht. Davor und danach sind wir gern für euch da. Bestellt {{schluss}}."
+      }
     }
   },
   "blick": {
@@ -536,6 +572,22 @@
       "zahlung": "Zahlart",
       "ausserhalb_one": "{{count}} Bestellung kam von außerhalb des Liefergebiets.",
       "ausserhalb_other": "{{count}} Bestellungen kamen von außerhalb des Liefergebiets."
+    },
+    "quelle": {
+      "titel": "Woher kommen die Bestellungen?",
+      "unter": "Nach dem Link, mit dem die Kundschaft auf den Zettel kam. Flyer, Aushänge und Beiträge aus „Werbung“ tragen ihre Quelle im Link und im QR-Code; ältere Flyer zählen unter „direkt“.",
+      "direkt": "direkt oder älterer Flyer",
+      "name": "Quelle",
+      "flyer": "Flyer",
+      "aushang": "Aushang A4",
+      "plakat": "Plakat A3",
+      "karte": "Karte",
+      "instagram": "Instagram",
+      "facebook": "Facebook",
+      "whatsapp": "WhatsApp",
+      "google": "Google",
+      "mail": "E-Mail",
+      "gemeinde": "Gemeinde und Verein"
     },
     "storno": {
       "titel": "Stornos",

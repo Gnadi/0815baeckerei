@@ -562,7 +562,19 @@ label.knopf { cursor: pointer; position: relative; }
   .flyer-huelle { max-width: none; width: 202mm; margin: 0 4mm; }
   .flyer-bogen { box-shadow: none; width: 202mm; height: 284mm; aspect-ratio: auto; }
   .flyer-a6 { grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); }
+  /* A3 bleibt derselbe Aushang, nur auf größerem Papier (@page setzt Flyer.tsx). */
+  .huelle-a3, .huelle-a3 .flyer-bogen { width: 289mm; }
+  .huelle-a3 .flyer-bogen { height: 402mm; }
+  /* Karten: 2 × 5 zu je 85 × 55 mm. */
+  .huelle-karte, .huelle-karte .flyer-bogen { width: 170mm; }
+  .huelle-karte .flyer-bogen { height: 275mm; }
 }
+.flyer-a3 { --s: 2; }
+.flyer-karte { aspect-ratio: 170 / 275; grid-template: repeat(5, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); --s: .8; }
+.flyer-karte .flyer { outline: 1px dashed #c9c0b2; outline-offset: -1px; }
+.flyer-visitenkarte { flex-direction: row; align-items: center; justify-content: space-between; }
+.flyer-karte-text { display: flex; flex-direction: column; justify-content: center; gap: calc(var(--s) * 1cqw); min-width: 0; }
+.flyer-visitenkarte .flyer-titel { font-size: calc(var(--s) * 2.6cqw); }
 .flyer-gebaeck { flex: 1; display: flex; align-items: center; justify-content: center; gap: calc(var(--s) * 3cqw); min-height: 0; }
 .flyer-gebaeck svg { width: calc(var(--s) * 10cqw); height: calc(var(--s) * 7cqw); }
 

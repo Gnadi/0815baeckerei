@@ -27,8 +27,8 @@ const BEREICHE: { pfad: string; schluessel: string; recht: Recht | 'team' | null
   { pfad: 'lieferung', schluessel: 'lieferung', recht: 'lieferung' },
   { pfad: 'auftritt', schluessel: 'auftritt', recht: 'auftritt' },
   { pfad: 'team', schluessel: 'team', recht: 'team' },
-  // Flyer drucken darf das ganze Team: Er zeigt nur, was ohnehin öffentlich ist.
-  { pfad: 'flyer', schluessel: 'flyer', recht: null },
+  // Werbung drucken darf das ganze Team: Sie zeigt nur, was ohnehin öffentlich ist.
+  { pfad: 'werbung', schluessel: 'werbung', recht: null },
 ]
 
 /**
@@ -96,7 +96,9 @@ export function Rahmen({ start, email, uid }: { start: VerwalteteBaeckerei; emai
         <Route path="abos" element={nur('bestellungen', <Abos b={b} />)} />
         <Route path="auswertung" element={nur('bestellungen', <Auswertung b={b} />)} />
         <Route path="sortiment" element={nur('sortiment', <Sortiment b={b} aendere={aendere} />)} />
-        <Route path="flyer" element={<Flyer b={b} />} />
+        <Route path="werbung" element={<Flyer b={b} />} />
+        {/* Der Reiter hieß früher „Flyer“; Lesezeichen und Anleitungen führen weiter hierher. */}
+        <Route path="flyer" element={<Navigate to="/verwaltung/werbung" replace />} />
         <Route path="lieferung" element={nur('lieferung', <LieferEinstellungen b={b} aendere={aendere} />)} />
         <Route path="*" element={<Navigate to="/verwaltung" replace />} />
       </Routes>

@@ -91,7 +91,18 @@ verwendet werden.
 
 ## Phasen
 
-### Phase A – Fundament und Druck (klein, ohne Functions)
+### Phase A – Fundament und Druck ✅ umgesetzt (14.12.)
+
+Stand: Der Reiter heißt „Werbung“ (`/verwaltung/werbung`, `/verwaltung/flyer` leitet um). Der Anlass-Baukasten
+(`src/shared/anlaesse.ts`: Bäckerei vorstellen, Abo, Neu im Sortiment, neues Liefergebiet, Betriebsurlaub) füllt
+Überschrift und Satz in der Sprache der Bäckerei. Formate: Flyer (4 × A6), Aushang (A4), Plakat (A3), Karte
+(10 × 85 × 55 mm). Jedes Format trägt seine Quelle im QR-Code (`?q=flyer|aushang|plakat|karte`,
+`src/shared/quellen.ts`); die Function `bestellen` speichert nur Bekanntes als `quelle`, die Auswertung zeigt
+„Woher kommen die Bestellungen?“. Unterreiter gibt es erst mit Phase B (heute wäre es einer).
+Abweichend vom ersten Entwurf: Beileger und Gutschein entfallen (ein A6-Flyer lässt sich ebenso beilegen, ein Gutschein
+bräuchte ein Rabattsystem). Ältere Flyer ohne `?q=` zählen in der Auswertung unter „direkt“.
+
+Ursprünglicher Entwurf:
 
 - Reiter umbenennen, Unterreiter, Weiterleitung. Texte in `de` und `en`.
 - **Anlass-Baukasten** `src/shared/anlaesse.ts` (rein, ohne React): Anlass → Titel, Kurztext, Langtext,
