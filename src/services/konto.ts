@@ -1,6 +1,6 @@
 import {
-  createUserWithEmailAndPassword, onAuthStateChanged, reload, sendEmailVerification,
-  sendPasswordResetEmail, signInWithEmailAndPassword, signOut,
+  browserPopupRedirectResolver, createUserWithEmailAndPassword, GoogleAuthProvider, onAuthStateChanged, reload,
+  sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut,
 } from 'firebase/auth'
 import { firebaseAuth } from '../config/auth'
 import { grundAusNachricht } from './fehlergrund'
@@ -55,6 +55,28 @@ export async function pruefeBestaetigung(): Promise<boolean> {
 
 export async function anmelden(email: string, passwort: string): Promise<void> {
   await signInWithEmailAndPassword(firebaseAuth(), email.trim(), passwort)
+}
+
+/**
+ * Anmelden oder Konto anlegen mit Google, im Popup. Google bestätigt die Adresse selbst, der
+ * Schritt „E-Mail bestätigen“ entfällt dann. Das Popup geht auch unter der Adresse einer Bäckerei:
+ * Firebase lässt Subdomains einer autorisierten Domain zu (`semmelpost.at` deckt `*.semmelpost.at`).
+ * `emailHinweis` schlägt Google ein Konto vor, etwa die eingeladene Adresse.
+ * Gibt false zurück, wenn das Popup geschlossen wurde – das ist kein Fehler.
+ */
+export async function mitGoogleAnmelden(emailHinweis?: string): Promise<boolean> {
+  const anbieter = new GoogleAuthProvider()
+  // Wer mehrere Google-Konten hat, soll wählen können, statt still im zuletzt benutzten zu landen.
+  anbieter.setCustomParameters(emailHinweis ? { prompt: 'select_account', login_hint: emailHinweis } : { prompt: 'select_account' })
+  try {
+    // Den Resolver erst hier übergeben, damit er nur im Bundle der Anmeldeseiten landet.
+    await signInWithPopup(firebaseAuth(), anbieter, browserPopupRedirectResolver)
+    return true
+  } catch (fehler) {
+    const code = fehlerCode(fehler)
+    if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return false
+    throw fehler
+  }
 }
 
 export async function abmelden(): Promise<void> {

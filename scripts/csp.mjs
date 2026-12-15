@@ -10,20 +10,28 @@ export function skriptHashes(html) {
 
 /**
  * Was die Seite laden darf: eigene Skripte, Firebase (Firestore, Auth, Functions, Storage),
- * Logos aus Storage und – nur mit Schlüssel – reCAPTCHA für App Check.
+ * Logos aus Storage und – nur mit Schlüssel – reCAPTCHA für App Check. Für „Mit Google anmelden“
+ * lädt Firebase ein Skript von apis.google.com und einen unsichtbaren Rahmen von der authDomain,
+ * über den das Popup das Ergebnis zurückmeldet.
  */
 export function cspFuer(env, hashes) {
   const recaptcha = env.VITE_RECAPTCHA_ENTERPRISE_KEY ? ['https://www.google.com/recaptcha/', 'https://www.gstatic.com/recaptcha/'] : []
   // Gegen die Emulatoren (vite build --mode emulator) laufen alle Dienste auf dem Rechner.
   const emulator = env.VITE_USE_EMULATOR === 'true' ? ['http://127.0.0.1:*', 'http://localhost:*'] : []
+  // Gleicher Standardwert wie in src/config/firebase.ts.
+  const authDomain = `https://${env.VITE_FIREBASE_AUTH_DOMAIN || 'demo-semmelpost.firebaseapp.com'}`
   const richtlinie = {
     'default-src': ["'self'"],
-    'script-src': ["'self'", ...hashes, ...recaptcha],
+    'script-src': ["'self'", ...hashes, 'https://apis.google.com', ...recaptcha],
     'style-src': ["'self'", "'unsafe-inline'"],
     'img-src': ["'self'", 'data:', 'blob:', 'https://firebasestorage.googleapis.com', ...emulator],
     'font-src': ["'self'"],
     'connect-src': ["'self'", 'https://*.googleapis.com', 'https://*.cloudfunctions.net', ...recaptcha, ...emulator],
-    'frame-src': recaptcha.length ? ['https://www.google.com/recaptcha/', 'https://recaptcha.google.com/recaptcha/'] : ["'none'"],
+    'frame-src': [
+      authDomain,
+      ...emulator,
+      ...(recaptcha.length ? ['https://www.google.com/recaptcha/', 'https://recaptcha.google.com/recaptcha/'] : []),
+    ],
     'worker-src': ["'self'"],
     'manifest-src': ["'self'"],
     'object-src': ["'none'"],

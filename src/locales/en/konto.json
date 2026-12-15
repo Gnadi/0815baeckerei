@@ -76,7 +76,11 @@
     "gleiche-adresse": "This is already your address.",
     "zu-oft": "The address has already been changed three times in the last twelve months.",
     "nicht-gefunden": "This no longer exists. Please reload the page.",
-    "gekuendigt": "This repeat order has already been cancelled."
+    "gekuendigt": "This repeat order has already been cancelled.",
+    "auth/popup-blocked": "Your browser blocked the Google window. Allow pop-ups for this page and try again.",
+    "auth/account-exists-with-different-credential": "There is already an account with a password for this email. Sign in with email and password.",
+    "auth/unauthorized-domain": "Signing in with Google isn't enabled at this address. Sign in with email and password.",
+    "auth/operation-not-allowed": "This sign-in method isn't available right now. Sign in with email and password."
   },
   "einladung": {
     "titel": "Invitation to the team",
@@ -85,5 +89,9 @@
     "ungueltig": "This invitation is no longer valid – it expired, was already accepted or withdrawn. Please ask for a new one.",
     "falscheEmail": "The invitation is for {{email}}. Please sign in with that address.",
     "annehmen": "Accept invitation"
+  },
+  "google": {
+    "oder": "or",
+    "knopf": "Sign in with Google"
   }
 }
