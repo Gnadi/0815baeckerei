@@ -2,7 +2,8 @@
 // nicht der Bäckerei und nicht der Person, deshalb liegt sie im localStorage und nicht in Firestore –
 // so geht sie auch für Kund:innen ohne Konto. Die Größe steht als data-groesse am <html>-Element,
 // die Stufen selbst stehen in styles.css.
-export const GROESSEN = ['auto', 'klein', 'normal', 'gross', 'sehrGross'] as const
+// „normal“ ist das, was ohne Wahl gilt; die Verwaltung zoomt dann am Desktop nach Bildschirmbreite.
+export const GROESSEN = ['klein', 'normal', 'gross'] as const
 export type Groesse = (typeof GROESSEN)[number]
 
 const SCHLUESSEL = 'semmelpost:anzeigeGroesse'
@@ -18,23 +19,23 @@ export function anzeigeGroesse(): Groesse {
   if (aktuell) return aktuell
   try {
     const wert = window.localStorage.getItem(SCHLUESSEL)
-    aktuell = istGroesse(wert) ? wert : 'auto'
+    aktuell = istGroesse(wert) ? wert : 'normal'
   } catch {
-    aktuell = 'auto'
+    aktuell = 'normal'
   }
   return aktuell
 }
 
 /** Schreibt die Größe ans <html>-Element; main.tsx ruft das vor dem ersten Rendern, damit nichts springt. */
 export function wendeGroesseAn(groesse: Groesse = anzeigeGroesse()) {
-  if (groesse === 'auto') delete document.documentElement.dataset.groesse
+  if (groesse === 'normal') delete document.documentElement.dataset.groesse
   else document.documentElement.dataset.groesse = groesse
 }
 
 export function setzeGroesse(groesse: Groesse) {
   aktuell = groesse
   try {
-    if (groesse === 'auto') window.localStorage.removeItem(SCHLUESSEL)
+    if (groesse === 'normal') window.localStorage.removeItem(SCHLUESSEL)
     else window.localStorage.setItem(SCHLUESSEL, groesse)
   } catch { /* nur Komfort */ }
   wendeGroesseAn(groesse)

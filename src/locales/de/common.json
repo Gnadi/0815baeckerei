@@ -7,11 +7,9 @@
   },
   "anzeige": {
     "label": "Anzeigegröße",
-    "auto": "Automatisch",
-    "klein": "Klein",
-    "normal": "Mittel",
-    "gross": "Groß",
-    "sehrGross": "Sehr groß"
+    "klein": "Kleine Anzeige",
+    "normal": "Normale Anzeige",
+    "gross": "Große Anzeige"
   },
   "allergene": {
     "A": "Gluten",

@@ -668,25 +668,26 @@ label.knopf { cursor: pointer; position: relative; }
   .tisch > nav.reiter, .zettel.formular.breit { zoom: 1.35; max-width: 1000px; }
 }
 
-/* Selbst gewählte Anzeigegröße (src/lib/anzeigeGroesse.ts) für Kundschaft und Bäckerei. Ohne Wahl gilt das
-   Bisherige. Der Zettel der Kundschaft (und die Verwaltung mobil) wird als Ganzes gezoomt; die Verwaltung am Desktop
-   hat oben schon einen eigenen Zoom, dort ersetzen die Stufen ihn. Die größte Stufe ist dort etwas schmaler, damit sie
-   auf 1500px-Bildschirmen nicht seitlich überläuft. */
-.groessenwahl { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; color: #5b5248; white-space: nowrap; }
-.groessenwahl select { border: 1px solid #b9ad99; border-radius: 999px; padding: 3px 26px 3px 12px; min-height: 32px; cursor: pointer; color: var(--tusche); font-size: .8rem;
-  background-image: linear-gradient(45deg, transparent 50%, var(--tusche) 50%), linear-gradient(135deg, var(--tusche) 50%, transparent 50%);
-  background-position: calc(100% - 14px) 55%, calc(100% - 9px) 55%; background-size: 5px 5px; background-repeat: no-repeat; }
-.kopf-rechts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 14px; min-width: 0; }
-.anzeige-leiste { display: flex; justify-content: flex-end; margin: -14px 0 10px; }
+/* Selbst gewählte Anzeigegröße (src/lib/anzeigeGroesse.ts) für Kundschaft und Bäckerei: drei A ohne Rahmen,
+   das gewählte wie mit Kuli unterstrichen. „Normal“ setzt kein Attribut und lässt alles wie bisher. Der Zettel der
+   Kundschaft (und die Verwaltung mobil) wird als Ganzes gezoomt; die Verwaltung am Desktop hat oben schon einen
+   Zoom nach Bildschirmbreite, Klein und Groß ersetzen ihn. Groß ist dort etwas schmaler, damit es auf
+   1500px-Bildschirmen nicht seitlich überläuft. */
+.groessenwahl { display: inline-flex; align-items: baseline; gap: 2px; }
+.groessenwahl button { border: 0; background: none; padding: 4px 5px 2px; min-width: 28px; min-height: 32px; line-height: 1; font-family: var(--titel); color: #8a8073; cursor: pointer; border-bottom: 2px solid transparent; }
+.groessenwahl button:hover { color: var(--tusche); }
+.groessenwahl button[aria-pressed="true"] { color: var(--tusche); border-bottom-color: var(--kuli); }
+.groessenwahl .groesse-klein { font-size: .8rem; }
+.groessenwahl .groesse-normal { font-size: 1rem; }
+.groessenwahl .groesse-gross { font-size: 1.3rem; font-weight: 600; }
+.kopf-rechts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 16px; min-width: 0; }
+.anzeige-leiste { display: flex; justify-content: flex-end; margin: -18px 0 4px; }
 :root[data-groesse="klein"] :is(.tisch, .fuss) { zoom: .9; }
-:root[data-groesse="gross"] :is(.tisch, .fuss) { zoom: 1.15; }
-:root[data-groesse="sehrGross"] :is(.tisch, .fuss) { zoom: 1.3; }
+:root[data-groesse="gross"] :is(.tisch, .fuss) { zoom: 1.2; }
 @media (min-width: 1024px) {
   :root[data-groesse] .tisch:has(> nav.reiter) { zoom: 1; }
   :root[data-groesse="klein"] .tisch > :is(nav.reiter, .zettel.formular.breit) { zoom: 1; }
-  :root[data-groesse="normal"] .tisch > :is(nav.reiter, .zettel.formular.breit) { zoom: 1.2; }
-  :root[data-groesse="gross"] .tisch > :is(nav.reiter, .zettel.formular.breit) { zoom: 1.35; }
-  :root[data-groesse="sehrGross"] .tisch > :is(nav.reiter, .zettel.formular.breit) { zoom: 1.5; max-width: 940px; }
+  :root[data-groesse="gross"] .tisch > :is(nav.reiter, .zettel.formular.breit) { zoom: 1.5; max-width: 940px; }
 }
 @media print { :root[data-groesse] :is(.tisch, .fuss, .tisch > *) { zoom: 1 !important; } }
 
