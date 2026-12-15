@@ -6,11 +6,14 @@
     "en": "English"
   },
   "anzeige": {
-    "label": "Display size",
-    "klein": "Small display",
-    "normal": "Normal display",
-    "gross": "Large display"
+    "label": "Size",
+    "klein": "Small",
+    "normal": "Normal",
+    "gross": "Large",
+    "kleiner": "Show smaller",
+    "groesser": "Show larger"
   },
+  "kopfleiste": "Display settings",
   "allergene": {
     "A": "Gluten",
     "B": "Crustaceans",

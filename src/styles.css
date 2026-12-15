@@ -668,20 +668,24 @@ label.knopf { cursor: pointer; position: relative; }
   .tisch > nav.reiter, .zettel.formular.breit { zoom: 1.35; max-width: 1000px; }
 }
 
-/* Selbst gewählte Anzeigegröße (src/lib/anzeigeGroesse.ts) für Kundschaft und Bäckerei: drei A ohne Rahmen,
-   das gewählte wie mit Kuli unterstrichen. „Normal“ setzt kein Attribut und lässt alles wie bisher. Der Zettel der
-   Kundschaft (und die Verwaltung mobil) wird als Ganzes gezoomt; die Verwaltung am Desktop hat oben schon einen
-   Zoom nach Bildschirmbreite, Klein und Groß ersetzen ihn. Groß ist dort etwas schmaler, damit es auf
-   1500px-Bildschirmen nicht seitlich überläuft. */
-.groessenwahl { display: inline-flex; align-items: baseline; gap: 2px; }
-.groessenwahl button { border: 0; background: none; padding: 4px 5px 2px; min-width: 28px; min-height: 32px; line-height: 1; font-family: var(--titel); color: #8a8073; cursor: pointer; border-bottom: 2px solid transparent; }
-.groessenwahl button:hover { color: var(--tusche); }
-.groessenwahl button[aria-pressed="true"] { color: var(--tusche); border-bottom-color: var(--kuli); }
-.groessenwahl .groesse-klein { font-size: .8rem; }
-.groessenwahl .groesse-normal { font-size: 1rem; }
-.groessenwahl .groesse-gross { font-size: 1.3rem; font-weight: 600; }
-.kopf-rechts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 16px; min-width: 0; }
-.anzeige-leiste { display: flex; justify-content: flex-end; margin: -18px 0 4px; }
+/* Kopfleiste (components/Kopfleiste.tsx): schmal und ruhig über dem Tisch, nicht auf dem Papier, weil Sprache
+   und Größe Einstellungen des Geräts sind und kein Inhalt des Zettels. Sie wird nie gezoomt, damit sie an derselben
+   Stelle bleibt, egal welche Größe gewählt ist. */
+.kopfleiste { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 4px 22px; padding: 6px max(16px, calc((100vw - 1480px) / 2 + 32px)); border-bottom: 1px solid rgba(120,100,70,.18); background: rgba(255,255,255,.28); font-size: .8rem; color: var(--grau); }
+.kopfleiste .sprachwahl { margin: 0; gap: 2px; }
+.kopfleiste .sprachwahl button { border: 0; border-radius: 4px; padding: 2px 8px; min-height: 30px; font-size: .8rem; color: var(--grau); background: none; cursor: pointer; }
+.kopfleiste .sprachwahl button.aktiv { background: none; color: var(--tusche); font-weight: 600; }
+.kopfleiste .sprachwahl button:hover, .groessenwahl button:hover:not(:disabled) { background: rgba(120,100,70,.1); color: var(--tusche); }
+.groessenwahl { display: inline-flex; align-items: center; gap: 2px; }
+.groessenwahl-titel { margin-right: 6px; }
+.groessenwahl button { border: 0; background: none; border-radius: 4px; width: 30px; min-height: 30px; font-size: 1.05rem; line-height: 1; color: var(--tusche); cursor: pointer; }
+.groessenwahl button:disabled { opacity: .3; cursor: default; }
+.groessenwahl-stufe { min-width: 4.2em; text-align: center; color: var(--tusche); font-weight: 600; }
+
+/* Selbst gewählte Anzeigegröße (src/lib/anzeigeGroesse.ts) für Kundschaft und Bäckerei. „Normal“ setzt kein
+   Attribut und lässt alles wie bisher. Der Zettel der Kundschaft (und die Verwaltung mobil) wird als Ganzes
+   gezoomt; die Verwaltung am Desktop hat oben schon einen Zoom nach Bildschirmbreite, Klein und Groß ersetzen
+   ihn. Groß ist dort etwas schmaler, damit es auf 1500px-Bildschirmen nicht seitlich überläuft. */
 :root[data-groesse="klein"] :is(.tisch, .fuss) { zoom: .9; }
 :root[data-groesse="gross"] :is(.tisch, .fuss) { zoom: 1.2; }
 @media (min-width: 1024px) {

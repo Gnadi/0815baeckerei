@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
-import { Groessenwahl } from '../components/Groessenwahl'
+import { Kopfleiste } from '../components/Kopfleiste'
 import { Briefmarke } from '../components/Marke'
-import { Sprachwahl } from '../components/Sprachwahl'
 
 interface Props {
   children: ReactNode
@@ -16,21 +15,18 @@ interface Props {
 export function Seitenblatt({ children, kopf, reiter, breit }: Props) {
   return (
     <>
+      <Kopfleiste />
       <main className="tisch">
         {reiter}
         <section className={`zettel formular ${breit ? 'breit' : ''}`}>
           <span className="klebestreifen rechts" aria-hidden />
           <div className="formular-kopf">
             <Briefmarke className="marke-zeichen" />
-            <div className="kopf-rechts">
-              {kopf}
-              <Groessenwahl />
-            </div>
+            {kopf}
           </div>
           {children}
         </section>
       </main>
-      <footer className="fuss"><Sprachwahl /></footer>
     </>
   )
 }

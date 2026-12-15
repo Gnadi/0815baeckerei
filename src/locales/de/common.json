@@ -6,11 +6,14 @@
     "en": "English"
   },
   "anzeige": {
-    "label": "Anzeigegröße",
-    "klein": "Kleine Anzeige",
-    "normal": "Normale Anzeige",
-    "gross": "Große Anzeige"
+    "label": "Größe",
+    "klein": "Klein",
+    "normal": "Normal",
+    "gross": "Groß",
+    "kleiner": "Kleiner anzeigen",
+    "groesser": "Größer anzeigen"
   },
+  "kopfleiste": "Einstellungen der Anzeige",
   "allergene": {
     "A": "Gluten",
     "B": "Krebstiere",

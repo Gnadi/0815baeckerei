@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Briefmarke } from '../components/Marke'
-import { Sprachwahl } from '../components/Sprachwahl'
+import { Kopfleiste } from '../components/Kopfleiste'
 import { DEMO_BAECKEREI, DEMO_LETZTES_MAL, demoBelegung } from '../demo/demoBaeckerei'
 import type { Belegung, BestellAnsicht, BestellEingabe, Lieferdaten } from '../shared/bestellung'
 import { pruefeQuelle } from '../shared/quellen'
@@ -95,6 +95,8 @@ export function ShopSeite({ slug, demo }: { slug: string; demo: boolean }) {
   }
 
   return (
+    <>
+    <Kopfleiste />
     <main className="tisch">
       <section className="zettel zettel-leer" aria-busy={zustand.art === 'laden'}>
         <Briefmarke className="leer-marke" />
@@ -114,7 +116,7 @@ export function ShopSeite({ slug, demo }: { slug: string; demo: boolean }) {
           </>
         )}
       </section>
-      <footer className="fuss"><Sprachwahl /></footer>
     </main>
+    </>
   )
 }
