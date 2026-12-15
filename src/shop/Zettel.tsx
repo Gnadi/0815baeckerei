@@ -13,6 +13,7 @@ import { Kanaele } from '../components/Kanaele'
 import { Briefmarke } from '../components/Marke'
 import { Plaetze } from '../components/Plaetze'
 import { Sprachwahl } from '../components/Sprachwahl'
+import { Groessenwahl } from '../components/Groessenwahl'
 import { Stempel } from '../components/Stempel'
 import { Zahl } from '../components/Zahl'
 import { ZEITPUNKTE, Zeitmaschine } from '../components/Zeitmaschine'
@@ -189,6 +190,7 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
     return (
       <>
         <main className="tisch">
+          <div className="anzeige-leiste"><Groessenwahl /></div>
           <section className="zettel zettel-leer">
             <Briefmarke className="leer-marke" />
             <h1>{b.name}</h1>
@@ -237,6 +239,7 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
       <OfflineHinweis />
 
       <main className="tisch">
+        <div className="anzeige-leiste"><Groessenwahl /></div>
         {stand.art === 'zettel' && tage.length > 1 && (
           <LiefertagReiter tage={tage} gewaehlt={tagIndex} waehle={(i) => { setTagIndex(i); setHinweis(false) }} />
         )}

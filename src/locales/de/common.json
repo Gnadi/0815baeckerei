@@ -5,6 +5,14 @@
     "de": "Deutsch",
     "en": "English"
   },
+  "anzeige": {
+    "label": "Anzeigegröße",
+    "auto": "Automatisch",
+    "klein": "Klein",
+    "normal": "Mittel",
+    "gross": "Groß",
+    "sehrGross": "Sehr groß"
+  },
   "allergene": {
     "A": "Gluten",
     "B": "Krebstiere",

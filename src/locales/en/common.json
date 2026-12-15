@@ -5,6 +5,14 @@
     "de": "Deutsch",
     "en": "English"
   },
+  "anzeige": {
+    "label": "Display size",
+    "auto": "Automatic",
+    "klein": "Small",
+    "normal": "Medium",
+    "gross": "Large",
+    "sehrGross": "Extra large"
+  },
   "allergene": {
     "A": "Gluten",
     "B": "Crustaceans",

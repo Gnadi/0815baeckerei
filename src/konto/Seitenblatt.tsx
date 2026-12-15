@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Groessenwahl } from '../components/Groessenwahl'
 import { Briefmarke } from '../components/Marke'
 import { Sprachwahl } from '../components/Sprachwahl'
 
@@ -21,7 +22,10 @@ export function Seitenblatt({ children, kopf, reiter, breit }: Props) {
           <span className="klebestreifen rechts" aria-hidden />
           <div className="formular-kopf">
             <Briefmarke className="marke-zeichen" />
-            {kopf}
+            <div className="kopf-rechts">
+              {kopf}
+              <Groessenwahl />
+            </div>
           </div>
           {children}
         </section>
