@@ -1,6 +1,6 @@
 import { LazyMotion, MotionConfig } from 'motion/react'
 import { StrictMode, type ReactNode } from 'react'
-import { createRoot } from 'react-dom/client'
+import { createRoot, hydrateRoot } from 'react-dom/client'
 import { I18nextProvider } from 'react-i18next'
 import { BrowserRouter } from 'react-router'
 import { registerSW } from 'virtual:pwa-register'
@@ -36,7 +36,7 @@ if (ziel.art === 'baeckerei') {
   seite = <Plattform />
 }
 
-createRoot(document.getElementById('root')!).render(
+const app = (
   <StrictMode>
     <I18nextProvider i18n={i18n}>
       <LazyMotion features={ladeFeatures} strict>
@@ -45,5 +45,16 @@ createRoot(document.getElementById('root')!).render(
         </MotionConfig>
       </LazyMotion>
     </I18nextProvider>
-  </StrictMode>,
+  </StrictMode>
 )
+
+// Die vorgerenderte Startseite (Deutsch, scripts/prerender.mjs) übernehmen statt neu zeichnen:
+// Würde React sie ersetzen, zählte der Browser die Überschrift als neues größtes Element, und
+// der Largest Contentful Paint käme erst nach dem ganzen JavaScript. In jeder anderen Lage
+// (andere Seite, Englisch, Bäckerei) passt das HTML nicht und die Seite wird neu aufgebaut.
+const vorab = document.querySelector('.vorab-landing')
+if (vorab && ziel.art === 'plattform' && window.location.pathname === '/' && i18n.language === 'de') {
+  hydrateRoot(vorab, app)
+} else {
+  createRoot(document.getElementById('root')!).render(app)
+}

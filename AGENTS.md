@@ -51,7 +51,9 @@ Firestore-Abfragen oder an `functions/` zusätzlich `npm run test:emulator` und 
 - **Jeder Text steht in `src/locales/de/` und `src/locales/en/`** mit denselben Schlüsseln (ein Test prüft das).
   Inhalte der Bäckerei (Produktnamen, Gruß) werden nicht übersetzt.
 - **Die Startseite wird in Node vorgerendert** (`src/seiten/Landing.tsx`): beim Rendern kein `window`,
-  `document` oder Speicher.
+  `document` oder Speicher. Auf Deutsch übernimmt der Browser das HTML (`hydrateRoot` in `src/main.tsx`):
+  `src/entry-server.tsx` muss denselben Baum rendern wie der Browser, sonst baut React die Seite neu auf
+  und der LCP kommt erst nach dem JavaScript.
 - **Die Adress-Erkennung gibt es zweimal**: `src/lib/ziel.ts` und das Inline-Skript in `index.html`.
   Ändert sich eine, muss die andere mit.
 - **Kein Kundenkonto.** Kund:innen bestellen und verwalten Abos ohne Anmeldung; nur Bäckereien haben Konten.

@@ -1,0 +1,15 @@
+# Semmelpost
+
+> Semmelpost ist die kostenlose, quelloffene Bestellseite für Bäckereien mit Hauszustellung in Österreich. Kund:innen bestellen bis zum Vorabend ohne Konto unter der eigenen Adresse der Bäckerei (z. B. kornblume.%HAUPTDOMAIN%); morgens hängt das Sackerl an der Tür, bezahlt wird an der Tür.
+
+- Keine Grundgebühr, keine Provision pro Bestellung
+- Für Bäckereien: Sortiment, Liefertage, Bestellschluss, Liefergebiet; Back-, Pack- und Tourliste je Liefertag
+- Für Kundschaft: kein Konto, Abos mit Pausieren per Link, als App aufs Handy
+- Quellcode unter MIT-Lizenz: https://github.com/Gnadi/0815baeckerei
+
+## Seiten
+
+- [Startseite](https://%HAUPTDOMAIN%/): Was Semmelpost ist und wie es funktioniert
+- [Demo-Bäckerei](https://%HAUPTDOMAIN%/demo): Ein Bestellzettel zum Ausprobieren
+- [Bäckerei registrieren](https://%HAUPTDOMAIN%/registrieren)
+- [Impressum](https://%HAUPTDOMAIN%/impressum)

@@ -40,5 +40,20 @@ if (!env.VITE_BETREIBER_NAME || !env.VITE_BETREIBER_ANSCHRIFT || !env.VITE_BETRE
 }
 
 writeFileSync(pfad, html)
+
+// Sitemap, robots.txt und llms.txt mit der Hauptdomain dieses Builds. Nur die Seiten der
+// Plattform: Die Zettel der Bäckereien liegen auf eigenen Subdomains, für die eine Sitemap auf
+// der Hauptdomain nicht zählt. Ohne lastmod – ein Build-Datum wäre bei jedem Deploy „neu“ und
+// brächte Google bei, dem Feld nicht zu trauen.
+const domain = env.VITE_HAUPTDOMAIN || 'semmelpost.at'
+const seiten = ['/', '/demo', '/registrieren', '/anmelden', '/impressum', '/datenschutz']
+writeFileSync('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${seiten.map((s) => `  <url><loc>https://${domain}${s}</loc></url>`).join('\n')}
+</urlset>
+`)
+const robots = readFileSync('dist/robots.txt', 'utf8').trimEnd()
+writeFileSync('dist/robots.txt', `${robots}\n\nSitemap: https://${domain}/sitemap.xml\n`)
+writeFileSync('dist/llms.txt', readFileSync('dist/llms.txt', 'utf8').replaceAll('%HAUPTDOMAIN%', domain))
 rmSync('dist-ssr', { recursive: true, force: true })
 console.log(`prerender: ${schriften.length} Schriften vorgeladen, CSS ${cssLink ? 'eingebettet' : 'nicht gefunden'}, ${Math.round(html.length / 1024)} KB HTML`)
