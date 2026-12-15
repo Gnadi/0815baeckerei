@@ -56,7 +56,7 @@ export default function EinladungSeite() {
         {schonKonto ? (
           <>
             {kopf}
-            <AnmeldeFormular titel={t('anmelden.knopf')} weiter={weiter} />
+            <AnmeldeFormular titel={t('anmelden.knopf')} weiter={weiter} emailHinweis={einladung.email} />
             <button type="button" className="link-knopf" onClick={() => setSchonKonto(false)}>{t('registrieren.nochKeinKonto')}</button>
           </>
         ) : (

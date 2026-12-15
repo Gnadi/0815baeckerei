@@ -20,7 +20,7 @@ Zahlung nur an der Tür (bar, Karte optional), kostenlos, Deutsch und Englisch.
 
 ```
 Browser (React + Vite + TS, PWA, i18next de/en)
- ├── Firebase Auth ───── nur Bäckereien: E-Mail/Passwort, bestätigte Adresse Pflicht
+ ├── Firebase Auth ───── nur Bäckereien: E-Mail/Passwort oder Google, bestätigte Adresse Pflicht
  ├── Firestore ──────── alle Daten; firestore.rules entscheiden jeden Zugriff
  ├── Cloud Functions ── baeckereiAnlegen, seiteSpiegeln(Produkt); später Bestellung, E-Mails
  │   (v2, europe-west3, functions/, mit esbuild gebündelt)
@@ -79,6 +79,10 @@ Jede Phase endet mit `npm test`, `npm run test:emulator` und `npm run build`.
 
 - **Autorisierte Domains in Firebase Auth:** Links in Firebase-E-Mails (Bestätigung, Passwort) führen auf die
   Hauptdomain zurück, weil Firebase keine Wildcards kennt. `semmelpost.at` muss dort eingetragen sein.
+  Für „Mit Google anmelden“ reicht derselbe Eintrag: Das SDK lässt Subdomains einer autorisierten Domain
+  zu, das Popup funktioniert also auch unter `kornblume.semmelpost.at`. Den Anbieter Google in der
+  Konsole einschalten (Authentication → Anmeldemethoden). Mit „ein Konto pro E-Mail-Adresse“ landet,
+  wer sich mit derselben Gmail-Adresse einmal mit Passwort und einmal mit Google anmeldet, im selben Konto.
 - **Eine Anmeldung pro Adresse:** Firebase merkt sich die Anmeldung pro Origin. Wer auf der Hauptdomain
   registriert, meldet sich unter der Adresse der Bäckerei noch einmal an. Ein Single Sign-on über Subdomains
   bräuchte eigene Session-Cookies – vorerst nicht.

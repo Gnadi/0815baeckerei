@@ -25,7 +25,7 @@ Steht ausführlicher in der [README](../README.md) („Sicherheit und Missbrauch
 
 1. **App Check** mit reCAPTCHA Enterprise, dann `APP_CHECK_PFLICHT=true` – nur für die Functions erzwingen.
 2. **TTL-Richtlinie** auf `drossel.ablauf`.
-3. **Authentication:** Schutz vor E-Mail-Aufzählung, Passwort-Richtlinie; Vorlagen der Auth-E-Mails auf Deutsch.
+3. **Authentication:** Anbieter E-Mail/Passwort und Google einschalten, Schutz vor E-Mail-Aufzählung, Passwort-Richtlinie; Vorlagen der Auth-E-Mails auf Deutsch.
 4. **E-Mail-Versand** über Brevo (Function `mailVersenden`, Secret `BREVO_SMTP_KEY`, siehe README); für die Absenderdomain **SPF, DKIM und DMARC** einrichten – große Postfächer
    (Gmail, Yahoo) nehmen sonst E-Mails nur noch als Spam oder gar nicht an.
 5. **Budget mit Warnung** und **Point-in-Time-Recovery** bzw. tägliche Sicherung für Firestore.

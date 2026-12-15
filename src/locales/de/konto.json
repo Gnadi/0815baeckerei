@@ -76,7 +76,11 @@
     "gleiche-adresse": "Das ist schon eure Adresse.",
     "zu-oft": "Die Adresse wurde in den letzten zwölf Monaten schon dreimal geändert.",
     "nicht-gefunden": "Das gibt es nicht mehr. Bitte lad die Seite neu.",
-    "gekuendigt": "Dieses Abo ist schon gekündigt."
+    "gekuendigt": "Dieses Abo ist schon gekündigt.",
+    "auth/popup-blocked": "Der Browser hat das Fenster von Google blockiert. Erlaube Popups für diese Seite und versuch es nochmal.",
+    "auth/account-exists-with-different-credential": "Für diese E-Mail gibt es schon ein Konto mit Passwort. Melde dich mit E-Mail und Passwort an.",
+    "auth/unauthorized-domain": "Die Anmeldung mit Google ist unter dieser Adresse nicht freigeschaltet. Melde dich mit E-Mail und Passwort an.",
+    "auth/operation-not-allowed": "Diese Art der Anmeldung ist gerade nicht möglich. Melde dich mit E-Mail und Passwort an."
   },
   "einladung": {
     "titel": "Einladung ins Team",
@@ -85,5 +89,9 @@
     "ungueltig": "Diese Einladung gilt nicht mehr – sie ist abgelaufen, schon angenommen oder zurückgezogen. Bitte um eine neue.",
     "falscheEmail": "Die Einladung gilt für {{email}}. Melde dich mit dieser Adresse an.",
     "annehmen": "Einladung annehmen"
+  },
+  "google": {
+    "oder": "oder",
+    "knopf": "Mit Google anmelden"
   }
 }

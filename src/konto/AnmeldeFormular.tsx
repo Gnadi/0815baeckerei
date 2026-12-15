@@ -2,16 +2,19 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { anmelden, fehlerCode, passwortVergessen, setzeMailSprache } from '../services/konto'
 import { Fehler } from './Fehler'
+import { GoogleKnopf } from './GoogleKnopf'
 
 interface Props {
   titel: string
   text?: string
   /** Seite, auf die der Link in der Passwort-E-Mail zurückführt (Hauptdomain). */
   weiter: string
+  /** Schlägt Google dieses Konto vor (Einladungen). */
+  emailHinweis?: string
 }
 
-/** E-Mail und Passwort, mit „Passwort vergessen“. Was nach der Anmeldung kommt, entscheidet die Seite. */
-export function AnmeldeFormular({ titel, text, weiter }: Props) {
+/** E-Mail und Passwort, mit „Passwort vergessen“, oder Google. Was nach der Anmeldung kommt, entscheidet die Seite. */
+export function AnmeldeFormular({ titel, text, weiter, emailHinweis }: Props) {
   const { t, i18n } = useTranslation('konto')
   const [modus, setModus] = useState<'anmelden' | 'vergessen' | 'gesendet'>('anmelden')
   const [email, setEmail] = useState('')
@@ -68,6 +71,7 @@ export function AnmeldeFormular({ titel, text, weiter }: Props) {
           {modus === 'anmelden' ? t('anmelden.vergessen') : t('anmelden.zurueck')}
         </button>
       </div>
+      {modus === 'anmelden' && <GoogleKnopf emailHinweis={emailHinweis} />}
     </form>
   )
 }

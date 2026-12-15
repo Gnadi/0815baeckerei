@@ -372,6 +372,11 @@ html[data-ziel] .vorab-zettel { display: block; max-width: 728px; height: 85vh; 
 .knopf:disabled { opacity: .5; cursor: default; }
 .link-knopf { display: inline-flex; align-items: center; min-height: 40px; border: 0; background: none; padding: 0 4px; color: var(--kuli); text-decoration: underline; text-underline-offset: 3px; font-size: .95rem; cursor: pointer; }
 .fehlermeldung { margin: 0; color: var(--stempel); font-weight: 600; }
+.google-anmeldung { display: flex; flex-direction: column; gap: 14px; }
+.oder { display: flex; align-items: center; gap: 12px; margin: 0; color: var(--grau); font-size: .9rem; }
+.oder::before, .oder::after { content: ''; flex: 1; border-top: 1px solid var(--linie); }
+.google-knopf { width: 100%; gap: 10px; }
+.google-zeichen { flex: none; }
 .erfolg { margin: 0; color: #2f7a3b; }
 .verwaltung-abschnitt { display: flex; flex-direction: column; gap: 14px; margin-top: 38px; padding-top: 18px; border-top: 1px dashed var(--linie); }
 .verwaltung-abschnitt h2 { font-size: 1.6rem; }

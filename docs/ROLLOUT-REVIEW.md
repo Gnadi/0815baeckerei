@@ -45,7 +45,7 @@
 - [ ] Firebase-Projekt in `europe-west3`; `.firebaserc` um das echte Projekt ergänzen (Standard bleibt `demo-semmelpost`).
 - [ ] `npm --prefix functions run build && firebase deploy --only firestore,storage,functions --project produktion`; beim ersten Deploy der Storage-Regeln den Zugriff auf Firestore erlauben.
 - [ ] Firestore: **TTL-Richtlinie** auf `drossel.ablauf`; Point-in-Time-Recovery oder tägliche Sicherung.
-- [ ] Authentication: E-Mail/Passwort, Schutz vor E-Mail-Aufzählung, Passwort-Richtlinie, autorisierte Domain `semmelpost.at`, deutsche Vorlagen.
+- [ ] Authentication: E-Mail/Passwort und Google als Anmeldemethoden, Schutz vor E-Mail-Aufzählung, Passwort-Richtlinie, autorisierte Domain `semmelpost.at`, deutsche Vorlagen.
 - [ ] API-Schlüssel im Browser auf `semmelpost.at` und `*.semmelpost.at` beschränken.
 - [ ] **E-Mail-Versand** (Function `mailVersenden`, Secret `BREVO_SMTP_KEY`, Brevo-SMTP); SPF, DKIM und DMARC für die Absenderdomain.
 - [ ] **App Check** mit reCAPTCHA Enterprise; `VITE_RECAPTCHA_ENTERPRISE_KEY` setzen, danach `APP_CHECK_PFLICHT=true` – nur für Functions erzwingen.

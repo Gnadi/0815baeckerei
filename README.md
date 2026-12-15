@@ -27,6 +27,7 @@ Mit `npm run dev:local` ist die Emulator-Bäckerei unter **http://kornblume.loca
 (oder http://localhost:5173/b/kornblume), ihre Verwaltung unter `/verwaltung` mit
 `backstube@kornblume.test` / `kornblume123`. Eine neue Bäckerei legst du unter http://localhost:5173/registrieren an;
 den Bestätigungslink findest du in der Emulator-Oberfläche (http://localhost:4000, Authentication) oder im Terminal.
+„Mit Google anmelden“ öffnet im Emulator ein Testfenster, in dem du ein erfundenes Google-Konto anlegst.
 
 ## Adressen
 

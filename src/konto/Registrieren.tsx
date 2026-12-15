@@ -8,10 +8,12 @@ import { istReserviert, istSlug, slugAus } from '../shared/subdomain'
 import { leseWunsch, vergissWunsch } from '../lib/wunsch'
 import { AnmeldeFormular } from './AnmeldeFormular'
 import { Fehler } from './Fehler'
+import { GoogleKnopf } from './GoogleKnopf'
 import { Seitenblatt } from './Seitenblatt'
 import { plattformSeite, useKonto } from './useKonto'
 
-// Drei Schritte: Konto anlegen → E-Mail bestätigen → Bäckerei mit Adresse anlegen.
+// Drei Schritte: Konto anlegen → E-Mail bestätigen → Bäckerei mit Adresse anlegen. Mit Google
+// entfällt der zweite, weil Google die Adresse schon bestätigt hat.
 // Welcher Schritt dran ist, ergibt sich aus dem Konto – wer die Seite neu lädt oder nach dem
 // Bestätigen zurückkommt, landet von selbst beim richtigen.
 
@@ -63,7 +65,7 @@ export function KontoSchritt({ kopf, vorgabeEmail = '' }: { kopf?: ReactNode; vo
   if (schonKonto) {
     return (
       <>
-        <AnmeldeFormular titel={t('registrieren.anmelden')} weiter={weiterUrl()} />
+        <AnmeldeFormular titel={t('registrieren.anmelden')} weiter={weiterUrl()} emailHinweis={vorgabeEmail || undefined} />
         <p className="nebenlink"><button type="button" className="link-knopf" onClick={() => setSchonKonto(false)}>{t('registrieren.nochKeinKonto')}</button></p>
       </>
     )
@@ -107,6 +109,7 @@ export function KontoSchritt({ kopf, vorgabeEmail = '' }: { kopf?: ReactNode; vo
         <button type="submit" className="knopf" disabled={laeuft}>{t('registrieren.kontoAnlegen')}</button>
         <button type="button" className="link-knopf" onClick={() => setSchonKonto(true)}>{t('registrieren.schonKonto')}</button>
       </div>
+      <GoogleKnopf emailHinweis={vorgabeEmail || undefined} />
     </form>
   )
 }
@@ -119,7 +122,7 @@ function WunschZeile() {
   return <p className="hand kuli">{t('registrieren.wunsch', { adresse: `${wunsch.slug}.${HAUPTDOMAIN}` })}</p>
 }
 
-/** Schritt 2: E-Mail bestätigen; prüft alle paar Sekunden von selbst. */
+/** Schritt 2: E-Mail bestätigen; prüft alle paar Sekunden von selbst. Wer mit Google kommt, ist schon bestätigt. */
 export function BestaetigenSchritt({ email, pruefen }: { email: string; pruefen: () => Promise<boolean> }) {
   const { t, i18n } = useTranslation('konto')
   const [hinweis, setHinweis] = useState<'nochNicht' | 'gesendet' | null>(null)
