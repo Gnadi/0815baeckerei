@@ -43,7 +43,7 @@
 ## Einrichtung des echten Projekts (Checkliste)
 
 - [ ] Firebase-Projekt in `europe-west3`; `.firebaserc` um das echte Projekt ergänzen (Standard bleibt `demo-semmelpost`).
-- [ ] `firebase deploy --only firestore,storage,functions`; beim ersten Deploy der Storage-Regeln den Zugriff auf Firestore erlauben.
+- [ ] `npm --prefix functions run build && firebase deploy --only firestore,storage,functions --project produktion`; beim ersten Deploy der Storage-Regeln den Zugriff auf Firestore erlauben.
 - [ ] Firestore: **TTL-Richtlinie** auf `drossel.ablauf`; Point-in-Time-Recovery oder tägliche Sicherung.
 - [ ] Authentication: E-Mail/Passwort, Schutz vor E-Mail-Aufzählung, Passwort-Richtlinie, autorisierte Domain `semmelpost.at`, deutsche Vorlagen.
 - [ ] API-Schlüssel im Browser auf `semmelpost.at` und `*.semmelpost.at` beschränken.

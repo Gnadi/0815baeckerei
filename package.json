@@ -12,6 +12,7 @@
     "test": "vitest run",
     "emulatoren": "npm --prefix functions run build && firebase emulators:start --only auth,firestore,functions,storage --project demo-semmelpost",
     "seed": "node scripts/seed-emulator.ts",
+    "deploy:backend": "npm --prefix functions run build && firebase deploy --only firestore:rules,functions --project produktion",
     "test:emulator": "firebase emulators:exec --only firestore,storage --project demo-semmelpost \"vitest run --config vitest.emulator.config.ts\""
   },
   "dependencies": {
