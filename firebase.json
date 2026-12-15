@@ -13,9 +13,6 @@
         "src",
         "tsconfig.json",
         ".git"
-      ],
-      "predeploy": [
-        "npm --prefix \"$RESOURCE_DIR\" run build"
       ]
     }
   ],
