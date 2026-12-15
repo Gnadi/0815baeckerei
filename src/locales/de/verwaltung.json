@@ -36,7 +36,7 @@
     "abos": "Abos",
     "team": "Team",
     "auftritt": "Auftritt",
-    "flyer": "Flyer",
+    "werbung": "Werbung",
     "auswertung": "Auswertung"
   },
   "bereit": {
@@ -344,6 +344,25 @@
       "typ": "Bitte ein Bild als PNG, JPEG oder WebP wählen.",
       "zu-gross": "Das Bild ist zu groß.",
       "unlesbar": "Dieses Bild konnte nicht gelesen werden."
+    },
+    "kanaele": {
+      "titel": "Eure Kanäle",
+      "hilfe": "Links zu euren Seiten bei Instagram, Facebook, WhatsApp und Google. Sie stehen unten auf dem Zettel, auf Flyern und in den Texten unter „Werbung“. Jeder Link muss zu seinem Anbieter passen, sonst wird er nicht gespeichert.",
+      "instagram": "Instagram",
+      "facebook": "Facebook",
+      "whatsapp": "WhatsApp-Kanal",
+      "google": "Google (Profil oder Bewertung)",
+      "platzhalter": {
+        "instagram": "https://www.instagram.com/euer-name",
+        "facebook": "https://www.facebook.com/euer-name",
+        "whatsapp": "https://whatsapp.com/channel/…",
+        "google": "https://g.page/r/…/review"
+      },
+      "hinweis": {
+        "whatsapp": "In WhatsApp unter dem Kanal „Teilen“ → „Link kopieren“.",
+        "google": "Im Google-Unternehmensprofil unter „Bewertungen“ den Link zum Bewertungsformular kopieren; so wird aus „Danke“ ein Link, den man gleich antippt."
+      },
+      "ungueltig": "Das ist kein passender Link. Er muss mit https:// beginnen und zu {{kanal}} gehören."
     }
   },
   "adresse": {
@@ -401,12 +420,14 @@
     }
   },
   "flyer": {
-    "titel": "Flyer und Aushang",
-    "text": "Zum Auflegen im Geschäft, für Postkästen in eurem Liefergebiet oder fürs Schaufenster. Der QR-Code führt direkt zu eurem Bestellzettel.",
+    "titel": "Werbung zum Ausdrucken",
+    "text": "Flyer, Aushang, Plakat und Karte für Geschäft, Schaufenster und Postkästen in eurem Liefergebiet. Der QR-Code führt direkt zu eurem Bestellzettel; in der Auswertung seht ihr, welches Format Bestellungen bringt.",
     "format": "Format",
     "formate": {
       "a6": "4 Flyer pro A4-Seite (A6)",
-      "a4": "Aushang (A4)"
+      "a4": "Aushang (A4)",
+      "a3": "Plakat (A3)",
+      "karte": "10 Karten pro A4-Seite (Visitenkarte)"
     },
     "ueberschrift": "Überschrift",
     "satz": "Text",
@@ -415,8 +436,6 @@
     "fehler": "Eure Seite konnte nicht geladen werden. Bitte versuch es gleich nochmal.",
     "leer": "Auf eurem Zettel steht noch kein Gebäck – wer den Code scannt, kann noch nichts bestellen.",
     "inhalt": {
-      "titel": "Frühstück an die Haustür",
-      "text": "Bestellt {{schluss}} – frühmorgens hängt das Sackerl mit frischem Gebäck an eurer Tür.",
       "schlussVorher_one": "bis {{uhr}} Uhr am Vortag",
       "schlussVorher_other": "bis {{uhr}} Uhr, {{count}} Tage vorher",
       "schlussAmTag": "bis {{uhr}} Uhr am Liefertag",
@@ -427,7 +446,50 @@
       "barKarte": "an der Tür, bar oder mit Karte",
       "scannen": "Scannen und bestellen:",
       "telefon": "oder anrufen: {{telefon}}",
-      "ohneKonto": "Ohne Konto, Abo jederzeit pausierbar."
+      "ohneKonto": "Ohne Konto, Abo jederzeit pausierbar.",
+      "folgen": "Folgt uns:"
+    },
+    "anlass": "Anlass",
+    "anlassName": {
+      "allgemein": "Bäckerei vorstellen",
+      "abo": "Abo bewerben",
+      "neu": "Neu im Sortiment",
+      "gebiet": "Neues Liefergebiet",
+      "urlaub": "Betriebsurlaub",
+      "bewertung": "Bewertung erbitten"
+    },
+    "eingabe": {
+      "produkt": "Welches Gebäck?",
+      "ort": "Ort oder Postleitzahl",
+      "produktLeer": "Noch kein Gebäck auf dem Zettel.",
+      "urlaubLeer": "Es ist kein Betriebsurlaub eingetragen. Trag ihn unter „Lieferung“ ein, dann steht er hier.",
+      "googleLeer": "Noch kein Google-Link eingetragen. Trag ihn unter „Auftritt“ bei „Eure Kanäle“ ein."
+    },
+    "anlaesse": {
+      "allgemein": {
+        "titel": "Frühstück an die Haustür",
+        "text": "Bestellt {{schluss}} – frühmorgens hängt das Sackerl mit frischem Gebäck an eurer Tür."
+      },
+      "abo": {
+        "titel": "Jeden {{wochentag}} frische Semmeln",
+        "text": "Einmal bestellen, danach kommt das Sackerl jede Woche von selbst. Pausieren oder kündigen geht jederzeit per Link, ohne Konto."
+      },
+      "neu": {
+        "titel": "Neu bei uns: {{produkt}}",
+        "text": "Frisch gebacken und bis an eure Tür geliefert. Bestellt {{schluss}}."
+      },
+      "gebiet": {
+        "titel": "Jetzt auch in {{ort}}",
+        "text": "Wir liefern ab sofort auch nach {{ort}}. Bestellt {{schluss}} – frühmorgens hängt das Sackerl an eurer Tür."
+      },
+      "urlaub": {
+        "titel": "Betriebsurlaub von {{von}} bis {{bis}}",
+        "text": "In dieser Zeit liefern wir nicht. Davor und danach sind wir gern für euch da. Bestellt {{schluss}}."
+      },
+      "bewertung": {
+        "titel": "Danke fürs Bestellen!",
+        "text": "Hat es geschmeckt? Eine kurze Bewertung bei Google hilft uns sehr: {{link}}"
+      }
     }
   },
   "blick": {
@@ -537,12 +599,167 @@
       "ausserhalb_one": "{{count}} Bestellung kam von außerhalb des Liefergebiets.",
       "ausserhalb_other": "{{count}} Bestellungen kamen von außerhalb des Liefergebiets."
     },
+    "quelle": {
+      "titel": "Woher kommen die Bestellungen?",
+      "unter": "Nach dem Link, mit dem die Kundschaft auf den Zettel kam. Flyer, Aushänge und Beiträge aus „Werbung“ tragen ihre Quelle im Link und im QR-Code; ältere Flyer zählen unter „direkt“.",
+      "direkt": "direkt oder älterer Flyer",
+      "name": "Quelle",
+      "flyer": "Flyer",
+      "aushang": "Aushang A4",
+      "plakat": "Plakat A3",
+      "karte": "Karte",
+      "instagram": "Instagram",
+      "facebook": "Facebook",
+      "whatsapp": "WhatsApp",
+      "google": "Google",
+      "mail": "E-Mail",
+      "gemeinde": "Gemeinde und Verein"
+    },
     "storno": {
       "titel": "Stornos",
       "unter": "{{anzahl}} storniert ({{quote}} aller Bestellungen)",
       "keine": "Keine Stornos in diesem Zeitraum.",
       "kunde": "von der Kundschaft",
       "baeckerei": "von euch"
+    }
+  },
+  "werbung": {
+    "bereiche": "Bereiche der Werbung",
+    "drucken": "Drucken",
+    "social": "Social Media",
+    "mail": "E-Mail-Vorlagen",
+    "kalender": "Kalender"
+  },
+  "social": {
+    "titel": "Social Media und Kanäle",
+    "text": "Bilder und Texte für Instagram, Facebook, WhatsApp-Kanal und Google. Ihr postet selbst in der jeweiligen App – wir veröffentlichen nichts in eurem Namen und laden nichts hoch.",
+    "erstEintragen": "Ergänze erst die fehlende Angabe oben, dann stimmen Bilder und Texte.",
+    "bilder": "Bilder",
+    "bilderText": "Zum Herunterladen als PNG, mit Name, Satz, Zeiten und Adresse. Eigene Fotos und euer Logo fügt ihr in der App hinzu. Bei Stories bleiben oben und unten Streifen frei, die Instagram überdeckt.",
+    "formate": {
+      "story": "Story und Reel (9:16)",
+      "feed": "Feed (4:5)",
+      "quadrat": "Quadrat (1:1)"
+    },
+    "herunterladen": "Als PNG herunterladen",
+    "teilen": "Teilen…",
+    "texte": "Texte",
+    "kanal": {
+      "instagram": "Instagram",
+      "facebook": "Facebook",
+      "whatsapp": "WhatsApp-Kanal",
+      "google": "Google-Unternehmensprofil"
+    },
+    "kanalHinweis": {
+      "instagram": "Links in Beiträgen sind bei Instagram nicht anklickbar. Trag den Link unten einmal in die Bio ein.",
+      "facebook": "Passt für Beiträge, Gruppen im Ort und Veranstaltungen.",
+      "whatsapp": "Für Beiträge im Kanal. Zwei bis drei pro Woche reichen, mehr wirkt schnell wie Spam.",
+      "google": "Google zeigt den Beitrag im Firmenprofil. Der Link gehört in den Knopf des Beitrags, nicht in den Text."
+    },
+    "kopieren": "Kopieren",
+    "kopiert": "Kopiert",
+    "inWhatsapp": "In WhatsApp öffnen",
+    "aufFacebook": "Auf Facebook teilen",
+    "linkQuelle": "Link (zählt in der Auswertung als Facebook bzw. WhatsApp):",
+    "linkBio": "Link für die Bio:",
+    "linkKnopf": "Link für den Knopf des Beitrags:",
+    "inhalt": {
+      "linkInBio": "Bestellen: Link in der Bio.",
+      "bestellen": "Hier bestellen: {{link}}",
+      "hashtags": "#Bäckerei #FrischGebacken #Frühstück #Hauszustellung"
+    }
+  },
+  "vorlage": {
+    "titel": "E-Mail-Vorlagen",
+    "text": "Fertige Texte für eure Kundschaft zum Kopieren in euer eigenes Mailprogramm. Semmelpost verschickt keine Werbung und speichert keine Empfängerliste: Ihr schreibt selbst, und die Pflichten dazu liegen bei euch.",
+    "regelnTitel": "Bevor ihr eine Werbe-E-Mail verschickt",
+    "regeln": {
+      "einwilligung": "Nur an Personen, die ausdrücklich zugestimmt haben, Werbung per E-Mail zu bekommen. Die Zustimmung lässt sich jederzeit widerrufen, und ihr solltet sie nachweisen können.",
+      "bestellungen": "Eine Bestellung ist keine Zustimmung zu Werbung. Nehmt Adressen aus Bestellungen, Abos oder dem Export nicht für Werbung.",
+      "betreff": "Der Betreff muss die E-Mail als Werbung erkennbar machen. Die Vorlage beginnt deshalb mit „Werbung:“.",
+      "abmeldung": "Jede E-Mail braucht eine einfache Abmeldung. Die Vorlage bittet um eine kurze Antwort; tragt die Person dann sofort aus.",
+      "bcc": "Tragt alle Empfänger:innen in „BCC“ ein, nie offen, sonst sehen alle die Adressen der anderen."
+    },
+    "kein": "Das ist keine Rechtsberatung. Mehr dazu bei der Wirtschaftskammer:",
+    "wko": "E-Mail-Werbung und Telekommunikationsgesetz",
+    "mailTitel": "E-Mail",
+    "betreff": "Betreff",
+    "nachricht": "Nachricht",
+    "kopierenText": "Text kopieren",
+    "kopierenBetreff": "Betreff kopieren",
+    "imProgramm": "Im Mailprogramm öffnen",
+    "hinweisBcc": "„Im Mailprogramm öffnen“ lässt den Empfänger leer. Eure Empfänger:innen tragt ihr selbst in „BCC“ ein.",
+    "gemeindeTitel": "Für Gemeinde, Verein und Pfarrblatt",
+    "gemeindeText": "Ein kurzer Text mit Link für das Gemeindeblatt, die Gemeinde-App, Vereinszeitung oder das Pfarrblatt. Den Link gebt ihr dort so ein, wie er hier steht: Er zählt in der Auswertung als „Gemeinde und Verein“.",
+    "inhalt": {
+      "werbung": "Werbung: ",
+      "anrede": "Liebe Kundschaft,",
+      "bestellen": "Hier bestellen: {{link}}",
+      "gruss": "Herzliche Grüße",
+      "abmelden": "Sie möchten keine Nachrichten mehr von uns? Antworten Sie einfach kurz auf diese E-Mail, wir tragen Sie sofort aus.",
+      "gemeinde": "{{name}} in {{ort}}: {{titel}}\n{{text}}"
+    }
+  },
+  "kalender": {
+    "titel": "Kalender",
+    "text": "Was in den nächsten Wochen ansteht und wann ein Beitrag lohnt. Das sind Vorschläge: Nichts wird veröffentlicht oder verschickt. „Vorlage ansehen“ öffnet den passenden Anlass bei Social Media.",
+    "rhythmusTitel": "Der Rhythmus",
+    "rhythmus": "Zwei bis drei Beiträge pro Woche reichen, zum Beispiel: Mittwoch ein Frühstücks-Tipp, Freitag die Erinnerung an den Bestellschluss fürs Wochenende, Samstag ein Foto aus der Backstube. Regelmäßig ist besser als viel.",
+    "leer": "In den nächsten Wochen steht nichts Besonderes an. Der Wochenrhythmus oben reicht.",
+    "jetzt": "Jetzt fällig",
+    "beitragBis": "Beitrag bis {{datum}}",
+    "am": "Am {{datum}}",
+    "vonBis": "{{von}} bis {{bis}}",
+    "vorlage": "Vorlage ansehen",
+    "ereignisse": {
+      "valentinstag": {
+        "name": "Valentinstag (14. Februar)",
+        "tipp": "Gebäck als Gruß: Herzförmiges oder Linzer Augen. Ein kleiner Beitrag am Tag davor reicht."
+      },
+      "fasching": {
+        "name": "Faschingsdienstag",
+        "tipp": "Krapfen sind der Klassiker. Nennt den Bestellschluss für den Faschingsdienstag früh."
+      },
+      "fastenzeit": {
+        "name": "Aschermittwoch, Beginn der Fastenzeit",
+        "tipp": "Fastenbrezen und Fastenlaiberl: ein Beitrag zu dem, was in der Fastenzeit auf den Tisch kommt."
+      },
+      "ostern": {
+        "name": "Ostern",
+        "tipp": "Osterstriezel, Osterpinze, Osterlamm. Sagt klar, bis wann man für den Karsamstag bestellen kann."
+      },
+      "muttertag": {
+        "name": "Muttertag",
+        "tipp": "Frühstück für Mama: Zopf oder Schnitten an die Tür liefern lassen. Ein Beitrag ein paar Tage vorher."
+      },
+      "allerheiligen": {
+        "name": "Allerheiligen",
+        "tipp": "Allerheiligenstriezel: rechtzeitig ankündigen und den Bestellschluss nennen. Es ist ein Feiertag, prüft eure Liefertage."
+      },
+      "martini": {
+        "name": "Martini (11. November)",
+        "tipp": "Martinigebäck aus Germteig, zum Beispiel als Gänsl. Passt für Familien und Kindergärten."
+      },
+      "advent": {
+        "name": "Erster Advent",
+        "tipp": "Kekse, Stollen und Lebkuchen. Ein Adventsfrühstück zum Bestellen für die Wochenenden."
+      },
+      "nikolaus": {
+        "name": "Nikolaus (6. Dezember)",
+        "tipp": "Nikolaus aus Germteig oder ein Sackerl für die Kinder."
+      },
+      "weihnachten": {
+        "name": "Heiligabend",
+        "tipp": "Sagt früh, wann die letzten Liefertage vor Weihnachten sind und wann ihr Pause macht."
+      },
+      "silvester": {
+        "name": "Silvester",
+        "tipp": "Glücksbringer (Glücksschweinderl, Kleeblatt) und Neujahrsstriezel zum Vorbestellen."
+      },
+      "urlaub": {
+        "name": "Betriebsurlaub",
+        "tipp": "Zwei Wochen vorher ankündigen, kurz davor noch einmal erinnern. Der Zeitraum kommt aus „Lieferung“."
+      }
     }
   }
 }

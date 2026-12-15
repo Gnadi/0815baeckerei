@@ -30,6 +30,8 @@ export const DEMO_BAECKEREI: BaeckereiSeite = {
   logoUrl: null,
   symbolUrl: null,
   farbe: '#2f6b4f',
+  // Erfunden. Die Adresse gibt es (hoffentlich) nicht; sie zeigt nur, wie Links auf dem Zettel aussehen.
+  kanaele: { instagram: 'https://www.instagram.com/kornblume_erfunden_demo', facebook: '', whatsapp: '', google: '' },
   // Erfunden – auch Firmenbuch und UID.
   kontakt: {
     firma: 'Backstube Kornblume e.U.', strasse: 'Kornblumengasse 1', plz: '4020', ort: 'Linz',

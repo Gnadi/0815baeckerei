@@ -45,7 +45,8 @@ Steht ausführlicher in der [README](../README.md) („Sicherheit und Missbrauch
   raus (`verschicke` in `functions/src/mail.ts`). Abos verwaltet die Bäckerei unter „Abos“ (Function `aboVerwalten`).
 - ✅ **Sortiment-Vorlage** (`src/shared/sortimentVorlage.ts`): Grundsortiment zum Ankreuzen, landet pausiert, weil
   die Allergene am Rezept der Bäckerei hängen.
-- ✅ **Flyer und Aushang** mit QR-Code zum Zettel (Reiter „Flyer“, 4 × A6 oder A4, Drucken bzw. als PDF speichern).
+- ✅ **Werbung zum Ausdrucken** mit QR-Code zum Zettel (Reiter „Werbung“: Flyer 4 × A6, Aushang A4, Plakat A3, Karten; Anlässe
+  wie Abo oder Betriebsurlaub; Quelle der Bestellung in der Auswertung). Weiter: `docs/PLAN-WERBUNG.md`.
 - **Hinweise in der Verwaltung** zu Allergenen und Belegpflicht (siehe oben), am besten in der Bereitschafts-Liste.
 - **Fehlerüberwachung:** Logs der Functions mit Alarm bei Fehlern (Cloud Logging, Error Reporting); im Browser
   ein einfacher Fehler-Endpunkt oder Sentry – dann aber in die CSP (`scripts/csp.mjs`) eintragen.

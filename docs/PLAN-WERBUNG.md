@@ -1,0 +1,252 @@
+# Plan: Aus „Flyer“ wird „Werbung“
+
+Stand: 2026-12-14. Recherche und Plan, noch keine Umsetzung.
+
+**Entscheidungen (14.12.):** Kampagnen-Versand durch Semmelpost (Phase C) ist **zurückgestellt**, bis Recht und Risiko
+geklärt sind. Versand, falls er je kommt, nur für Inhaber:innen. Das Mail-Kontingent beträgt 300 Mails pro Tag für alle
+Bäckereien zusammen. Anlasstexte gibt es auf Deutsch und Englisch. **Keine hochgeladenen Fotos** in Vorlagen, wegen
+Missbrauchsgefahr. Erste Umsetzung: Phase A und B.
+
+## Ausgangslage
+
+Der Reiter „Flyer“ (`src/verwaltung/Flyer.tsx`) druckt 4 × A6 oder einen A4-Aushang mit Name, Satz, Liefertagen,
+Gebiet und QR-Code. Er liest nur die veröffentlichte Seite (`baeckereiSeiten/`), darf vom ganzen Team benutzt werden
+und braucht keine Function. Das ist die richtige Grundlage: **Alles, was Werbung zeigt, kommt aus dem, was ohnehin
+öffentlich ist.**
+
+Was fehlt:
+
+- keine Kanäle außer Papier,
+- keine Möglichkeit, der Kundschaft zu schreiben (E-Mails gibt es nur als Bestätigung, Erinnerung, Abo),
+- keine Erfolgsmessung: Die Bäckerei sieht nicht, ob der Flyer oder Instagram Bestellungen bringt.
+
+## Recherche: Was bringt einer Bäckerei mit Hauszustellung etwas?
+
+Die Quellen sind überwiegend Ratgeber und Anbieterblogs, keine Studien. Zahlen zu Posting-Frequenzen oder
+Öffnungsraten haben wir nicht belastbar gefunden und planen deshalb nicht damit.
+
+| Kanal | Wofür | Aufwand für die Bäckerei | Was Semmelpost liefern kann |
+| --- | --- | --- | --- |
+| **Druck** (Flyer, Aushang, Schaufenster, Sackerl-Beileger) | Neukundschaft im Liefergebiet | gering | mehr Formate, Beileger in der Lieferung |
+| **Instagram** (Story, Feed, Reels) | Stammkundschaft hält Kontakt; Stories für Tagesangebot, „ausverkauft“, Öffnungszeiten; Feed als Erinnerung; Standort-Tag für lokale Auffindbarkeit | mittel | Bildvorlagen im Hochformat (Story/Reel 9:16) und Feed (4:5, 1:1), Textvorschlag, Bio-Link |
+| **Facebook** | lokale Gemeinschaft, Angebote, Gruppen im Ort | gering | gleiche Bilder, Text für Beitrag und Veranstaltung |
+| **WhatsApp-Kanal** | Einbahn-Kanal, Follower bleiben anonym, kein Algorithmus, also Reichweite nur über eigene Kanäle; WhatsApp selbst nennt „tägliche Angebote beim Bäcker“ als Beispiel | gering, 2–3 Beiträge pro Woche reichen | Kurztexte zum Kopieren, QR-Code und Einladungslink zum Kanal auf Flyer und Zettel |
+| **Google-Unternehmensprofil** | Wer „Bäckerei + Ort“ sucht, sieht Beiträge zu Neuigkeiten, Angeboten, Veranstaltungen | gering, einmal einrichten | Beitragstexte (kurz, mit Aufruf), Link mit Quelle |
+| **E-Mail an die Kundschaft** | gehört der Bäckerei, kein Algorithmus; passt zu Bestellungen mit Liefertagen | mittel | Vorlagen, Empfängerliste mit Einwilligung, Versand über `mail/` |
+| **Gemeinde, Vereine, Pfarrblatt, Gemeinde-App** | Reichweite im Ort | gering | druckfertiger Text und Logo |
+
+Nicht empfohlen: Versand von Werbe-Mails durch Semmelpost (siehe Recht und Phase C), Online-Zahlung (steht gegen die Projektregeln), Kundenkonto, eigene Posting-Automatik zu Meta
+(App-Review, Tokens, hoher Pflegeaufwand für wenig Nutzen, siehe „Später“).
+
+Gemeinsamer Kern aller Kanäle: **ein Anlass, einmal formuliert, in mehreren Formen ausgegeben.**
+Dieselben Anlässe tragen Flyer, Bild, Kurztext und E-Mail:
+
+1. Neu im Sortiment / Saisonware (Krapfen, Allerheiligenstriezel, Weihnachtsgebäck, Osterpinze, Fastenbrezen)
+2. Wir liefern jetzt auch nach … (neue PLZ im Liefergebiet)
+3. Frühstücks-Abo („Jeden Samstag Semmeln“) – wirbt für das Abo
+4. Feiertage und Betriebsurlaub (Schließzeiten gibt es schon in der Verwaltung)
+5. Bestellschluss-Erinnerung („Heute bis 18 Uhr für morgen früh bestellen“)
+6. Tagesangebot / ausverkauft / noch Plätze frei
+7. „Wer backt hier?“ (Team, Hinter den Kulissen)
+8. Danke und Bitte um Bewertung bei Google
+
+## Recht (Österreich, `semmelpost.at`)
+
+Wichtig für den E-Mail-Teil. Stand der Recherche: Zusammenfassungen der WKO; den Gesetzestext (TKG 2021 § 174 auf
+RIS) haben wir nicht vollständig gelesen. **Vor dem Start muss das jemand mit Fachwissen prüfen.**
+
+- E-Mail zu Werbezwecken braucht grundsätzlich die **vorherige Einwilligung** (§ 174 Abs. 1 TKG 2021), jederzeit widerrufbar.
+- Die Ausnahme für bestehende Kundschaft ist eng (Adresse beim Kauf erhoben, ähnliche Produkte, Ablehnung schon bei der
+  Erhebung möglich, Abmeldung in jeder Mail, Eintrag in der ECG-Liste der RTR sperrt auch hier).
+- Werbe-Mails müssen **im Betreff als Werbung erkennbar** sein (§ 7 ECG). Strafen laut WKO bis 50.000 Euro.
+
+**Entscheidung für den Plan:** Wegen dieser Pflichten (Einwilligungsnachweis, Abmeldung, Kennzeichnung, ECG-Liste,
+Strafrahmen, Auftragsverarbeitung) ist für ein kleines Open-Source-Projekt der Versand durch Semmelpost **ein Risiko, das
+erst nach Rechtsprüfung eingegangen wird**. Phase C ist deshalb zurückgestellt. Sollte sie kommen, dann nur auf
+ausdrückliche Einwilligung, nicht auf die Kundenausnahme. Das ist einfacher zu erklären und zu belegen. Folgen:
+
+- Bestätigungen, Erinnerungen und Abo-E-Mails bleiben, was sie sind (Vertragsabwicklung), und werden **nie** mit Werbung
+  gemischt.
+- Beim Bestellen kommt ein **nicht vorangekreuztes** Feld „Ab und zu Neuigkeiten der Bäckerei per E-Mail“ dazu.
+  Gespeichert werden Zeitpunkt und Wortlaut der Einwilligung (Nachweis).
+- Jede Kampagne trägt „Werbung:“ im Betreff und einen Abmelde-Link; Abmelden geht ohne Anmeldung.
+- Wer sich abmeldet, bekommt nie wieder Werbung dieser Bäckerei, auch wenn er wieder bestellt, solange er nicht neu zustimmt.
+- Eintrag im Impressum und Datenschutztext: Bäckerei ist Verantwortliche, Semmelpost Auftragsverarbeiter (Texte in
+  `src/locales/*/recht.json` ergänzen, Auftragsverarbeitungsvertrag klären).
+
+## Umbau der Oberfläche
+
+Reiter „Flyer“ → **„Werbung“** (`/verwaltung/werbung`, alte Adresse `/verwaltung/flyer` leitet um). Darin vier Bereiche
+als Unterreiter, jeder mit Vorschau, Texten zum Anpassen und einem klaren Ausgabeknopf:
+
+1. **Drucken** – der heutige Flyer, dazu weitere Formate
+2. **Social Media** – Bilder und Texte
+3. **E-Mail-Vorlagen** – fertige Texte zum Kopieren in das eigene Mailprogramm der Bäckerei; Semmelpost sendet nichts
+   und speichert keine Empfängerliste (Phase C, falls später, ersetzt das)
+4. **Kanäle & Links** – Einladungslinks, QR-Codes, Quelle der Bestellungen
+
+Rechte: Drucken und Social Media zeigen nur Öffentliches und bleiben für das ganze Team offen (wie heute der Flyer).
+Sollte Phase C kommen: eigenes Recht `kundschaft` in `src/shared/rechte.ts`, **nur Inhaber:in**, weil damit Adressen
+verwendet werden.
+
+## Phasen
+
+### Phase A – Fundament und Druck ✅ umgesetzt (14.12.)
+
+Stand: Der Reiter heißt „Werbung“ (`/verwaltung/werbung`, `/verwaltung/flyer` leitet um). Der Anlass-Baukasten
+(`src/shared/anlaesse.ts`: Bäckerei vorstellen, Abo, Neu im Sortiment, neues Liefergebiet, Betriebsurlaub) füllt
+Überschrift und Satz in der Sprache der Bäckerei. Formate: Flyer (4 × A6), Aushang (A4), Plakat (A3), Karte
+(10 × 85 × 55 mm). Jedes Format trägt seine Quelle im QR-Code (`?q=flyer|aushang|plakat|karte`,
+`src/shared/quellen.ts`); die Function `bestellen` speichert nur Bekanntes als `quelle`, die Auswertung zeigt
+„Woher kommen die Bestellungen?“. Unterreiter gibt es erst mit Phase B (heute wäre es einer).
+Abweichend vom ersten Entwurf: Beileger und Gutschein entfallen (ein A6-Flyer lässt sich ebenso beilegen, ein Gutschein
+bräuchte ein Rabattsystem). Ältere Flyer ohne `?q=` zählen in der Auswertung unter „direkt“.
+
+Ursprünglicher Entwurf:
+
+- Reiter umbenennen, Unterreiter, Weiterleitung. Texte in `de` und `en`.
+- **Anlass-Baukasten** `src/shared/anlaesse.ts` (rein, ohne React): Anlass → Titel, Kurztext, Langtext,
+  Hashtags, aus der veröffentlichten Seite (Name, Ort, Liefertage, PLZ, Produkte, Schließzeiten). Mit Tests.
+  Texte in der Sprache der Bäckerei, nicht der Oberfläche (wie der Flyer heute).
+- Weitere Druckformate aus dem vorhandenen Flyer-Aufbau: **Türanhänger/Sackerl-Beileger** (Abo-Werbung, zum Mitliefern),
+  **Schaufenster-Plakat A3**, **Tischaufsteller**, **Visitenkarte mit QR**, **Gutschein „erste Lieferung“** (nur Text, kein
+  Rabattsystem; Einlösen weiterhin an der Tür).
+- **Quelle der Bestellung messen:** Link-Parameter `?q=flyer|instagram|facebook|whatsapp|google|mail`. Die
+  Function `bestellen` übernimmt nur Werte aus einer festen Liste und speichert sie an der Bestellung (Regeln und
+  Test anpassen), „Auswertung“ zeigt Bestellungen pro Quelle. Das beantwortet „Bringt der Flyer etwas?“.
+  Der QR-Code auf dem Flyer trägt künftig `?q=flyer`.
+
+### Phase B – Social Media (nur Browser) ✅ größtenteils umgesetzt (14.12.)
+
+Stand: Der Reiter „Werbung“ hat zwei Bereiche, „Drucken“ und „Social Media“; Anlass, Überschrift und Satz gelten für
+beide. Bilder (Story/Reel 9:16, Feed 4:5, Quadrat 1:1) zeichnet `src/lib/bild.ts` im Browser auf ein Canvas, ohne Fotos,
+Logo und Upload; Download als PNG, am Handy „Teilen…“ über die Web-Share-API. Texte für Instagram, Facebook,
+WhatsApp-Kanal und Google (`src/shared/beitraege.ts`) mit Kopieren-Knopf und Link mit Quelle (`?q=instagram` und so
+weiter). Teilen-Links nur für WhatsApp und Facebook.
+
+**Kanal-Links (14.12.):** „Auftritt“ hat den Abschnitt „Eure Kanäle“ (`kanaele` an der Bäckerei, Recht „auftritt“). Jeder Link
+darf nur zu seinem Anbieter führen (https, kein Weiterleitungs-Endpunkt wie `google.com/url`); die Muster stehen in
+`src/shared/kanaele.ts` und `firestore.rules` und werden im Spiegel noch einmal angewendet. Sie erscheinen als „Folgt
+uns“ in der Fußzeile des Zettels (`rel="noopener noreferrer nofollow ugc"`), als Zeile auf Flyern (Instagram, Facebook) und
+liefern den Google-Link für den neuen Anlass „Bewertung erbitten“ (nur digital, nicht für Papier).
+
+**Kalender (14.12.):** Vierter Bereich „Kalender“ (`src/shared/werbekalender.ts`): Saison und Feste (Fasching, Fastenzeit,
+Ostern, Muttertag, Allerheiligen, Martini, Advent, Nikolaus, Weihnachten, Silvester, Valentinstag, bewegliche Feste von Ostern
+aus) und der eingetragene Betriebsurlaub, acht Wochen voraus, mit Beitragstermin, Tipp und Knopf „Vorlage ansehen“. Nur
+Vorschläge; keine Erinnerungen per E-Mail und kein Versand. Der Wochenrhythmus steht als Text darüber.
+
+**Entscheidung:** Das Logo kommt nicht in die Bilder. Ein Canvas darf Bilder von Storage nur lesen, wenn der Bucket
+eine CORS-Freigabe hat; die wollen wir nicht setzen (Einstellung am echten Bucket, nicht testbar, nicht im Repo).
+Stattdessen zeichnet `bild.ts` ein Monogramm in der Akzentfarbe. Das Logo bleibt auf Flyern, wo es als normales Bild
+geladen wird. Ein Weg über eine eigene Server-Route (Logo von der gleichen Adresse ausliefern) wäre möglich, kostet aber
+eine neue Angriffsfläche und ist den Gewinn nicht wert.
+
+Ursprünglicher Entwurf:
+
+- **Bildvorlagen** als SVG im Browser gezeichnet, als PNG herunterladbar: Story/Reel-Cover 9:16, Feed 4:5 und 1:1,
+  WhatsApp-Status. Inhalte: Logo, Akzentfarbe, Gebäck-Zeichnungen (`Gebaeck`), Anlass-Text, QR-Code. **Keine
+  Fotos und keine Uploads:** Nur die eigenen Zeichnungen und das schon veröffentlichte Logo, damit die Funktion nicht
+  missbraucht werden kann. Wer ein Foto möchte, fügt es in der Instagram-App selbst ein.
+- **Textvorschläge** je Kanal (Instagram mit Hashtags und Standort-Hinweis, Facebook, WhatsApp-Kanal kurz,
+  Google-Beitrag mit Aufruf) mit **Kopieren-Knopf**. Eine Eingabe, vier Ausgaben.
+- Teilen-Knöpfe: Web-Share-API mit Bild am Handy, `wa.me`-Link, Facebook-Teilen. Kein Posten im Namen der Bäckerei.
+- **Kanäle & Links:** Eingabe der eigenen Instagram-, Facebook-, WhatsApp-Kanal- und Google-Links *als Hinweis für
+  die Bäckerei* (öffentliche Felder, also in die Allowlist in `functions/src/spiegel.ts`, in `GRENZEN`/`pruefen.ts` und
+  in `firestore.rules`, mit Regeltests). Sie erscheinen auf dem Zettel und können auf Flyern stehen.
+- Redaktionsplan: Kalender mit Vorschlägen für die nächsten vier Wochen (Saison, Feiertage, Betriebsurlaub), Wochenrhythmus
+  als Anregung. Nur Anzeige, kein Versand.
+- Technischer Stolperstein: Ein Logo aus Storage verfälscht den Canvas, wenn die Antwort keine CORS-Header hat.
+  Entweder SVG in PNG über `<img crossorigin>` mit passender Storage-CORS-Konfiguration, oder Logo beim Zeichnen als
+  Blob laden. Früh klären.
+
+### Phase A+: E-Mail-Vorlagen zum Kopieren (ohne Versand) ✅ umgesetzt (14.12.)
+
+Stand: Dritter Bereich „E-Mail-Vorlagen“ in „Werbung“ (`MailVorlage.tsx`, `src/shared/mailvorlage.ts`). Betreff beginnt mit
+„Werbung:“, dazu Anrede, Anlass-Text, Link mit `?q=mail`, Gruß, Abmelde-Hinweis (kurze Antwort) und Impressumszeilen aus
+dem Kontakt. Alles bleibt bearbeitbar, bis der Anlass wechselt. Kopieren, „Im Mailprogramm öffnen“ (mailto ohne
+Empfänger, BCC trägt die Bäckerei selbst ein) und ein Text für Gemeinde-, Vereins- und Pfarrblatt (`?q=gemeinde`). Über
+der Vorlage steht eine Checkliste (Einwilligung, Bestellung ist keine Zustimmung, Betreff, Abmeldung, BCC) mit Link zur
+WKO; ausdrücklich keine Rechtsberatung. Semmelpost sendet und speichert nichts.
+
+Ursprünglicher Entwurf:
+
+Statt Versand durch Semmelpost: dieselben Anlass-Texte als Betreff (mit „Werbung:“ als Hinweis) und Text zum Kopieren,
+dazu ein Hinweis in Klartext zu Einwilligung und Abmeldung, den die Bäckerei selbst beachten muss (kein Rechtsrat).
+Die Bäckerei ist Absenderin und Verantwortliche, Semmelpost speichert keine Werbe-Einwilligungen. Dazu ein Aushang-Text
+für Gemeinde, Verein und Pfarrblatt. Kein Eingriff in Functions oder Regeln.
+
+### Phase C – E-Mail an die Kundschaft (**zurückgestellt**, erst nach Rechtsprüfung)
+
+Gründe: Pflichten und Strafrahmen (siehe Recht); 300 Mails pro Tag gelten für *alle* Bäckereien zusammen, eine Kampagne
+würde Bestätigungen, Erinnerungen und Abo-Mails verdrängen; Missbrauch und Absenderruf von `semmelpost.at` (Spam-Einstufung
+trifft alle Bäckereien). Offen vor einem Start: Rechtsprüfung, Auftragsverarbeitung, eigener Absender oder Kontingent
+je Bäckerei, harte Obergrenzen. Der folgende Entwurf bleibt als Vorlage erhalten.
+
+Daten (alles nur von Functions geschrieben, ins AGENTS.md-Muster eingefügt):
+
+- `baeckereien/{id}/empfaenger/{hash}`: E-Mail, Name, Einwilligung (Zeitpunkt, Wortlaut-Version, Quelle: Bestellung,
+  Zettel, Flyer-QR), Abmelde-Schlüssel nur als SHA-256-Hash, `abgemeldet`. Lesen nur mit Recht `kundschaft`,
+  Schreiben nur Functions, Abmelden über Function mit Schlüssel (gleich() zeitkonstant).
+- `baeckereien/{id}/kampagnen/{id}`: Vorlage, Betreff, Inhalt (strukturiert, keine freie HTML-Eingabe), Status,
+  Zahl der Empfänger:innen, Zeitpunkt. Eine Function legt Kampagnen an und verteilt in `mail/`.
+
+Funktionen:
+
+- `bestellen`: Einwilligungsfeld mitnehmen und Empfänger:in anlegen (in derselben Transaktion wie die Bestellung).
+- `werbungAbonnieren`: Anmeldung ohne Bestellung (Formular auf dem Zettel und per Flyer-QR), mit Bestätigungslink
+  (Double-Opt-In, damit niemand fremde Adressen einträgt; die Bestätigungsmail enthält keine Werbung).
+- `werbungAbmelden`: Link in jeder Kampagne, ohne Anmeldung.
+- `kampagneSenden`: prüft Recht, Drosselung (`drossel.ts`), Obergrenze pro Tag und Monat (Brevo-Kontingent,
+  vor Start den Tarif prüfen), schreibt pro Empfänger:in eine Mail mit „Werbung:“ im Betreff und dem Abmelde-Link.
+  Links aus `BAECKEREI_URL` mit aktuellem `slug` (Regel zu Adressänderungen). **Testversand an die eigene Adresse**
+  ist Pflicht vor dem Senden.
+- `kampagnen/`-Texte in `src/locales/*/mail.json` bzw. Anlass-Baukasten; HTML-Maskierung wie in `functions/src/mail.ts`.
+
+Vorlagen (Anfang): Neu im Sortiment, Saison, Betriebsurlaub, Wir liefern jetzt nach …, Abo-Einladung („Samstagssemmeln
+für immer“), Danke + Bewertungsbitte, Bestellschluss-Erinnerung zum Wochenende. Jede mit Platz für ein persönliches
+Wort der Bäckerei. Segmente anfangs nur: alle / nur Abo-Kundschaft / nach PLZ.
+
+Tests: Regeltest je neuer Collection (`tests/emulator/regeln.test.ts`), Logiktests für Einwilligung, Abmeldung,
+Segmentierung, Versandgrenzen im Emulator; Vitest für Vorlagen und Betreff-Kennzeichnung.
+
+### Phase D – Feinschliff
+
+- Wirkung: Bestellungen pro Quelle und pro Kampagne (`?q=mail` plus Kampagnen-ID), einfache Anzeige in „Auswertung“.
+- Vorschlag auf der Übersicht: „Nächste Woche ist Allerheiligen – Vorlage ansehen“.
+- Wiederkehrende Entwürfe, Zeitplan für den Versand (`regelmaessig` läuft ohnehin alle 15 Minuten).
+
+### Später, nur bei Bedarf
+
+- Direktes Veröffentlichen zu Instagram/Facebook über die Meta-Schnittstelle (App-Review, Token-Pflege).
+- WhatsApp Business API für Nachrichten an Einzelne (Einwilligung, Kosten, Vorlagenfreigabe).
+- SMS. Eigene Landingpages pro Kampagne. Teilen durch Kund:innen („Empfehle uns“) mit Empfehlungslink.
+
+## Reihenfolge und Aufwand
+
+| Phase | Nutzen | Aufwand | Risiko |
+| --- | --- | --- | --- |
+| A | sofort sichtbar, Quelle messbar | klein | gering |
+| B | größter Zugewinn für den Alltag der Bäckerei | mittel | Logo/Canvas, Bildqualität |
+| C | stärkster Hebel für Bestellungen, aber auch die meisten Pflichten | groß | **zurückgestellt**: Recht, 300-Mails-Grenze, Zustellbarkeit, Missbrauch |
+| D | Komfort | klein bis mittel | gering |
+
+Empfehlung: A, A+ und B zuerst in einem Zug; C nur als eigenes Vorhaben nach Rechtsprüfung.
+
+## Entschiedene Fragen
+
+1. Einwilligung oder Kundenausnahme: Phase C zurückgestellt, vorher neu bewerten und rechtlich prüfen lassen.
+2. Wer darf Werbe-Mails senden: nur Inhaber:innen (falls Phase C kommt).
+3. Brevo-Kontingent: 300 Mails pro Tag, gemeinsam für alle Bäckereien. Ein Grund für die Zurückstellung.
+4. Sprachen: Deutsch und Englisch, mit denselben Schlüsseln (ein Test prüft das).
+5. Eigene Fotos: nein. Keine Uploads für Werbung, wegen Missbrauchsgefahr.
+
+## Quellen
+
+- WKO: E-Mail-Werbung und Telekommunikationsgesetz – https://www.wko.at/service/wirtschaftsrecht-gewerberecht/E-Mail-Fax-Telefonwerbung-Telekommunikationsgesetz-Detail.html
+- WKO-Checkliste TKG – https://www.wko.at/internetrecht/checklistetkg.pdf
+- RIS: § 174 TKG 2021 – https://www.ris.bka.gv.at/eli/bgbl/i/2021/190/P174/NOR40238632
+- WhatsApp: Kanäle – https://blog.whatsapp.com/introducing-whatsapp-channels-a-private-way-to-follow-what-matters?lang=de
+- OMR: WhatsApp Broadcast Channels – https://omr.com/de/reviews/contenthub/broadcast-channel-whatsapp
+- Google: Beiträge im Unternehmensprofil – https://support.google.com/business/answer/7342169?hl=de
+- Social Media für Cafés und Bäckereien (Stories, Feed, Google) – https://socialk.it/de/blog/social-media-for-cafes-and-bakeries
+- Bayerisches Wirtschaftsministerium, Social-Media-Kampagnen – https://stmwi.bayern.de/fileadmin/user_upload/stmwi/Landing_Pages/Erfolgreich_handeln/2024-05_Infoblatt_Social-Media-Kampagnen.pdf

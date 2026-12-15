@@ -9,6 +9,7 @@ import { Bestellliste } from '../components/Bestellliste'
 import { KrakelFilter } from '../components/Gebaeck'
 import { LiefertagReiter } from '../components/LiefertagReiter'
 import { Lieferung } from '../components/Lieferung'
+import { Kanaele } from '../components/Kanaele'
 import { Briefmarke } from '../components/Marke'
 import { Plaetze } from '../components/Plaetze'
 import { Sprachwahl } from '../components/Sprachwahl'
@@ -171,6 +172,7 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
   const fuss = (
     <footer className="fuss">
       <p><strong>{b.name}</strong> · {b.ort}</p>
+      <Kanaele kanaele={b.kanaele} />
       <p className="kleingedruckt">
         <Trans t={t} i18nKey="fuss.plattform" components={{ a: <a href={typeof window === 'undefined' ? '/' : plattformUrl(window.location)} /> }} />
       </p>

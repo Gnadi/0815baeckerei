@@ -59,6 +59,10 @@ Firestore-Abfragen oder an `functions/` zusätzlich `npm run test:emulator` und 
 - **Grenzen gibt es zweimal:** Stammdaten in `GRENZEN` (`src/shared/neueBaeckerei.ts`), Produkte und Einstellungen
   in `src/shared/pruefen.ts` – und jeweils in `firestore.rules`. Beide gleich halten. Was Regeln nicht prüfen können
   (jedes Element einer Liste, Reihenfolge von Uhrzeiten), fängt `src/shared/bereinigen.ts` beim Veröffentlichen ab.
+- **Links der Bäckerei auf dem öffentlichen Zettel** (`kanaele`: Instagram, Facebook, WhatsApp, Google) sind pro Anbieter
+  auf dessen Adressen beschränkt, mit https und ohne Weiterleitung. Die Muster stehen zweimal: `KANAL_MUSTER` in
+  `src/shared/kanaele.ts` und `gueltigeKanaele` in `firestore.rules`; der Spiegel prüft sie ein drittes Mal. Neue Anbieter
+  an allen drei Stellen und in `tests/emulator/regeln.test.ts` ergänzen.
 - **Produkte immer vollständig schreiben** (`services/sortiment.ts`): Die Regeln prüfen das ganze Dokument, ein
   Teil-Update eines alten Produkts ohne alle Felder würde abgelehnt.
 - **Nie echte Daten oder echte Projekte.** Nur Emulatoren (`demo-semmelpost`) und die erfundene Demo-Bäckerei.

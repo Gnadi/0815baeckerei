@@ -1,5 +1,6 @@
 import { doc, firestore, getDoc, updateDoc } from '../config/firestore'
 import { bereinigeEinstellungen, bereinigeKontakt } from '../shared/bereinigen'
+import { bereinigeKanaele, pruefeKanalLink, KANAELE_LINKS, type Kanaele } from '../shared/kanaele'
 import { kontoBaeckereien, mitgliedschaftAus } from '../shared/rechte'
 import { istSlug } from '../shared/subdomain'
 import { wechselImJahr } from '../shared/adresse'
@@ -114,7 +115,7 @@ export async function ladeVerwaltung(slug: string, uid: string): Promise<Verwalt
     const produkte = seite.exists() && Array.isArray(seite.data().produkte) ? seite.data().produkte.length : 0
     const mitgliedschaft = mitgliedschaftAus(d, uid)
     if (!mitgliedschaft) return { art: 'fremd' }
-    return { art: 'da', baeckerei: { id, slug, stammdaten: pruefeStammdaten(d), einstellungen: bereinigeEinstellungen(d.einstellungen), benachrichtigung: pruefeBenachrichtigung(d.benachrichtigung), kontakt: bereinigeKontakt(d.kontakt) ?? LEERER_KONTAKT, auftritt: auftrittAus(d.auftritt), adressWechsel: wechselImJahr(d.adressWechsel, new Date()).length, mitgliedschaft, produktAnzahl: produkte } }
+    return { art: 'da', baeckerei: { id, slug, stammdaten: pruefeStammdaten(d), einstellungen: bereinigeEinstellungen(d.einstellungen), benachrichtigung: pruefeBenachrichtigung(d.benachrichtigung), kontakt: bereinigeKontakt(d.kontakt) ?? LEERER_KONTAKT, auftritt: auftrittAus(d.auftritt), kanaele: bereinigeKanaele(d.kanaele), adressWechsel: wechselImJahr(d.adressWechsel, new Date()).length, mitgliedschaft, produktAnzahl: produkte } }
   } catch (fehler) {
     if ((fehler as { code?: string }).code === 'permission-denied') return { art: 'fremd' }
     throw fehler
@@ -132,6 +133,21 @@ export async function speichereBenachrichtigung(id: string, b: Benachrichtigung)
 export async function speichereKontakt(id: string, k: Kontakt): Promise<void> {
   const sauber = Object.fromEntries(Object.entries(k).map(([f, v]) => [f, v.trim()])) as Kontakt
   await updateDoc(doc(firestore(), 'baeckereien', id), { kontakt: sauber })
+}
+
+/**
+ * Speichert die eigenen Kanäle. Ein Link, der nicht zu seinem Kanal passt, wirft den Namen des Kanals
+ * als Fehler, statt still weggelassen zu werden – sonst glaubt die Bäckerei, er sei gespeichert.
+ */
+export async function speichereKanaele(id: string, k: Kanaele): Promise<Kanaele> {
+  const sauber = {} as Kanaele
+  for (const kanal of KANAELE_LINKS) {
+    const l = pruefeKanalLink(kanal, k[kanal])
+    if (l === null) throw new Error(`kanal-${kanal}`)
+    sauber[kanal] = l
+  }
+  await updateDoc(doc(firestore(), 'baeckereien', id), { kanaele: sauber })
+  return sauber
 }
 
 function auftrittAus(roh: unknown): Auftritt {

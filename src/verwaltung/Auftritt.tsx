@@ -3,15 +3,18 @@ import { useTranslation } from 'react-i18next'
 import { Briefmarke } from '../components/Marke'
 import { Fehler } from '../konto/Fehler'
 import { entferneLogo, ERLAUBT, ladeLogoHoch, logoVorschau, speichereFarbe } from '../services/auftritt'
+import { speichereKanaele } from '../services/baeckereien'
 import { fehlerCode } from '../services/konto'
 import type { VerwalteteBaeckerei } from '../services/pruefeBaeckerei'
 import { FARB_MUSTER, kontrast, lesbar, PAPIER } from '../shared/farbe'
+import { KANAELE_LINKS, pruefeKanalLink, type Kanaele } from '../shared/kanaele'
 
 /** Logo und Akzentfarbe. Sichtbar für Inhaber:innen und wer das Recht „auftritt“ hat. */
 export function Auftritt({ b, aendere }: { b: VerwalteteBaeckerei; aendere: (teil: Partial<VerwalteteBaeckerei>) => void }) {
   const { t } = useTranslation('verwaltung')
   const [vorschau, setVorschau] = useState<string | null>(null)
   const [farbe, setFarbe] = useState(b.auftritt.farbe ?? '#2d47a8')
+  const [kanaele, setKanaele] = useState<Kanaele>(b.kanaele)
   const [fehler, setFehler] = useState<string | null>(null)
   const [meldung, setMeldung] = useState<string | null>(null)
   const [laeuft, setLaeuft] = useState(false)
@@ -96,6 +99,32 @@ export function Auftritt({ b, aendere }: { b: VerwalteteBaeckerei; aendere: (tei
               {t('auftritt.zuruecksetzen')}
             </button>
           )}
+        </div>
+      </section>
+      <section className="verwaltung-abschnitt">
+        <h2>{t('auftritt.kanaele.titel')}</h2>
+        <p className="feld-hilfe">{t('auftritt.kanaele.hilfe')}</p>
+        {KANAELE_LINKS.map((k) => {
+          const falsch = pruefeKanalLink(k, kanaele[k]) === null
+          const hinweis = (k === 'whatsapp' || k === 'google') ? t(`auftritt.kanaele.hinweis.${k}`) : null
+          return (
+            <label key={k} className="feld">
+              <span>{t(`auftritt.kanaele.${k}`)}</span>
+              <input
+                type="url" inputMode="url" autoComplete="off" spellCheck={false} maxLength={200}
+                value={kanaele[k]} placeholder={t(`auftritt.kanaele.platzhalter.${k}`)} aria-invalid={falsch}
+                onChange={(e) => setKanaele({ ...kanaele, [k]: e.target.value })}
+              />
+              {falsch && <small className="fehlermeldung">{t('auftritt.kanaele.ungueltig', { kanal: t(`auftritt.kanaele.${k}`) })}</small>}
+              {hinweis && !falsch && <small className="feld-hilfe">{hinweis}</small>}
+            </label>
+          )
+        })}
+        <div className="knopf-reihe">
+          <button type="button" className="knopf" disabled={laeuft || KANAELE_LINKS.some((k) => pruefeKanalLink(k, kanaele[k]) === null) || KANAELE_LINKS.every((k) => kanaele[k].trim() === b.kanaele[k])}
+            onClick={() => tun(async () => { const neu = await speichereKanaele(b.id, kanaele); setKanaele(neu); aendere({ kanaele: neu }) }, t('gespeichert'))}>
+            {t('stammdaten.speichern')}
+          </button>
         </div>
       </section>
       {fehler && (['typ', 'zu-gross', 'unlesbar'].includes(fehler)

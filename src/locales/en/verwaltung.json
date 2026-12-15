@@ -36,7 +36,7 @@
     "abos": "Repeat orders",
     "team": "Team",
     "auftritt": "Branding",
-    "flyer": "Flyer",
+    "werbung": "Marketing",
     "auswertung": "Insights"
   },
   "bereit": {
@@ -344,6 +344,25 @@
       "typ": "Please choose a PNG, JPEG or WebP image.",
       "zu-gross": "The image is too large.",
       "unlesbar": "This image couldn't be read."
+    },
+    "kanaele": {
+      "titel": "Your channels",
+      "hilfe": "Links to your pages on Instagram, Facebook, WhatsApp and Google. They appear at the bottom of the order sheet, on flyers and in the texts under “Marketing”. Each link has to match its provider, or it will not be saved.",
+      "instagram": "Instagram",
+      "facebook": "Facebook",
+      "whatsapp": "WhatsApp channel",
+      "google": "Google (profile or review)",
+      "platzhalter": {
+        "instagram": "https://www.instagram.com/your-name",
+        "facebook": "https://www.facebook.com/your-name",
+        "whatsapp": "https://whatsapp.com/channel/…",
+        "google": "https://g.page/r/…/review"
+      },
+      "hinweis": {
+        "whatsapp": "In WhatsApp, open the channel and choose “Share” → “Copy link”.",
+        "google": "In your Google Business Profile, copy the link to the review form under “Reviews”; that turns a “thank you” into a link people can tap at once."
+      },
+      "ungueltig": "That is not a matching link. It has to start with https:// and belong to {{kanal}}."
     }
   },
   "adresse": {
@@ -401,12 +420,14 @@
     }
   },
   "flyer": {
-    "titel": "Flyer and poster",
-    "text": "To lay out in your shop, put into letterboxes in your delivery area or hang in the window. The QR code leads straight to your order sheet.",
+    "titel": "Print marketing",
+    "text": "Flyers, posters and cards for your shop, window and letterboxes in your delivery area. The QR code leads straight to your order sheet; the analytics show which format brings orders.",
     "format": "Format",
     "formate": {
       "a6": "4 flyers per A4 page (A6)",
-      "a4": "Poster (A4)"
+      "a4": "Poster (A4)",
+      "a3": "Poster (A3)",
+      "karte": "10 cards per A4 page (business card)"
     },
     "ueberschrift": "Heading",
     "satz": "Text",
@@ -415,8 +436,6 @@
     "fehler": "Your page could not be loaded. Please try again in a moment.",
     "leer": "There is nothing on your order sheet yet – whoever scans the code cannot order anything.",
     "inhalt": {
-      "titel": "Breakfast to your door",
-      "text": "Order {{schluss}} – early in the morning, a bag of fresh bakes hangs on your door.",
       "schlussVorher_one": "by {{uhr}} the day before",
       "schlussVorher_other": "by {{uhr}}, {{count}} days before",
       "schlussAmTag": "by {{uhr}} on the delivery day",
@@ -427,7 +446,50 @@
       "barKarte": "at the door, cash or card",
       "scannen": "Scan and order:",
       "telefon": "or call: {{telefon}}",
-      "ohneKonto": "No account needed, pause your repeat order any time."
+      "ohneKonto": "No account needed, pause your repeat order any time.",
+      "folgen": "Follow us:"
+    },
+    "anlass": "Occasion",
+    "anlassName": {
+      "allgemein": "Introduce your bakery",
+      "abo": "Promote repeat orders",
+      "neu": "New in the range",
+      "gebiet": "New delivery area",
+      "urlaub": "Closed for holidays",
+      "bewertung": "Ask for a review"
+    },
+    "eingabe": {
+      "produkt": "Which bake?",
+      "ort": "Town or postcode",
+      "produktLeer": "There is no bake on your order sheet yet.",
+      "urlaubLeer": "No closing period is entered. Add one under “Delivery” and it will appear here.",
+      "googleLeer": "No Google link entered yet. Add it under “Appearance” in “Your channels”."
+    },
+    "anlaesse": {
+      "allgemein": {
+        "titel": "Breakfast to your door",
+        "text": "Order {{schluss}} – early in the morning, a bag of fresh bakes hangs on your door."
+      },
+      "abo": {
+        "titel": "Fresh rolls every {{wochentag}}",
+        "text": "Order once and the bag arrives by itself every week. Pause or cancel any time with a link, no account needed."
+      },
+      "neu": {
+        "titel": "New: {{produkt}}",
+        "text": "Freshly baked and delivered to your door. Order {{schluss}}."
+      },
+      "gebiet": {
+        "titel": "Now delivering to {{ort}}",
+        "text": "We now deliver to {{ort}} too. Order {{schluss}} – early in the morning, a bag hangs on your door."
+      },
+      "urlaub": {
+        "titel": "Closed from {{von}} to {{bis}}",
+        "text": "We do not deliver during this time. Before and after, we are happy to bring you fresh bakes. Order {{schluss}}."
+      },
+      "bewertung": {
+        "titel": "Thank you for ordering!",
+        "text": "Did you enjoy it? A short review on Google helps us a lot: {{link}}"
+      }
     }
   },
   "blick": {
@@ -537,12 +599,167 @@
       "ausserhalb_one": "{{count}} order came from outside the delivery area.",
       "ausserhalb_other": "{{count}} orders came from outside the delivery area."
     },
+    "quelle": {
+      "titel": "Where do orders come from?",
+      "unter": "By the link the customer used to reach the order form. Flyers, posters and posts from “Marketing” carry their source in the link and QR code; older flyers count under “direct”.",
+      "direkt": "direct or older flyer",
+      "name": "Source",
+      "flyer": "Flyer",
+      "aushang": "A4 poster",
+      "plakat": "A3 poster",
+      "karte": "Card",
+      "instagram": "Instagram",
+      "facebook": "Facebook",
+      "whatsapp": "WhatsApp",
+      "google": "Google",
+      "mail": "Email",
+      "gemeinde": "Community and clubs"
+    },
     "storno": {
       "titel": "Cancellations",
       "unter": "{{anzahl}} cancelled ({{quote}} of all orders)",
       "keine": "No cancellations in this period.",
       "kunde": "by customers",
       "baeckerei": "by you"
+    }
+  },
+  "werbung": {
+    "bereiche": "Marketing sections",
+    "drucken": "Print",
+    "social": "Social media",
+    "mail": "Email templates",
+    "kalender": "Kalender"
+  },
+  "social": {
+    "titel": "Social media and channels",
+    "text": "Images and texts for Instagram, Facebook, WhatsApp channel and Google. You post in each app yourselves – we publish nothing in your name and upload nothing.",
+    "erstEintragen": "Fill in the missing detail above first, then images and texts are correct.",
+    "bilder": "Images",
+    "bilderText": "Download as PNG with name, line, times and address. Add your own photos and your logo in the app. For stories, strips at the top and bottom stay free because Instagram covers them.",
+    "formate": {
+      "story": "Story and reel (9:16)",
+      "feed": "Feed (4:5)",
+      "quadrat": "Square (1:1)"
+    },
+    "herunterladen": "Download as PNG",
+    "teilen": "Share…",
+    "texte": "Texts",
+    "kanal": {
+      "instagram": "Instagram",
+      "facebook": "Facebook",
+      "whatsapp": "WhatsApp channel",
+      "google": "Google Business Profile"
+    },
+    "kanalHinweis": {
+      "instagram": "Links in Instagram posts are not clickable. Put the link below in your bio once.",
+      "facebook": "Works for posts, local groups and events.",
+      "whatsapp": "For posts in the channel. Two or three a week are enough; more soon feels like spam.",
+      "google": "Google shows the post in your business profile. The link belongs in the post’s button, not in the text."
+    },
+    "kopieren": "Copy",
+    "kopiert": "Copied",
+    "inWhatsapp": "Open in WhatsApp",
+    "aufFacebook": "Share on Facebook",
+    "linkQuelle": "Link (counts as Facebook or WhatsApp in the analytics):",
+    "linkBio": "Link for your bio:",
+    "linkKnopf": "Link for the post’s button:",
+    "inhalt": {
+      "linkInBio": "Order: link in bio.",
+      "bestellen": "Order here: {{link}}",
+      "hashtags": "#bakery #freshlybaked #breakfast #homedelivery"
+    }
+  },
+  "vorlage": {
+    "titel": "Email templates",
+    "text": "Ready-made texts for your customers to copy into your own email program. Semmelpost sends no advertising and keeps no recipient list: you write yourselves, and the obligations that come with it are yours.",
+    "regelnTitel": "Before you send an advertising email",
+    "regeln": {
+      "einwilligung": "Only to people who have expressly agreed to receive advertising by email. Consent can be withdrawn at any time, and you should be able to prove it.",
+      "bestellungen": "An order is not consent to advertising. Do not use addresses from orders, repeat orders or the export for advertising.",
+      "betreff": "The subject must make the email recognisable as advertising. The template therefore starts with “Advertisement:”.",
+      "abmeldung": "Every email needs a simple way to unsubscribe. The template asks for a short reply; remove the person straight away.",
+      "bcc": "Put all recipients in “BCC”, never openly, or everyone sees the others’ addresses."
+    },
+    "kein": "This is not legal advice. More from the Austrian Economic Chamber (in German):",
+    "wko": "Email advertising and the Telecommunications Act",
+    "mailTitel": "Email",
+    "betreff": "Subject",
+    "nachricht": "Message",
+    "kopierenText": "Copy text",
+    "kopierenBetreff": "Copy subject",
+    "imProgramm": "Open in email program",
+    "hinweisBcc": "“Open in email program” leaves the recipient empty. Add your recipients in “BCC” yourselves.",
+    "gemeindeTitel": "For local council, clubs and parish newsletters",
+    "gemeindeText": "A short text with a link for the local council newsletter or app, a club magazine or a parish bulletin. Enter the link there exactly as shown here: the analytics count it as “Community and clubs”.",
+    "inhalt": {
+      "werbung": "Advertisement: ",
+      "anrede": "Dear customers,",
+      "bestellen": "Order here: {{link}}",
+      "gruss": "Kind regards",
+      "abmelden": "Do not want to hear from us any more? Just reply briefly to this email and we will remove you straight away.",
+      "gemeinde": "{{name}} in {{ort}}: {{titel}}\n{{text}}"
+    }
+  },
+  "kalender": {
+    "titel": "Calendar",
+    "text": "What is coming up in the next weeks and when a post is worthwhile. These are suggestions: nothing is published or sent. “View template” opens the matching occasion under social media.",
+    "rhythmusTitel": "The rhythm",
+    "rhythmus": "Two or three posts a week are enough, for example: a breakfast tip on Wednesday, a reminder of the order deadline for the weekend on Friday, a photo from the bakehouse on Saturday. Regular beats plentiful.",
+    "leer": "Nothing special is coming up in the next weeks. The weekly rhythm above is enough.",
+    "jetzt": "Due now",
+    "beitragBis": "Post by {{datum}}",
+    "am": "On {{datum}}",
+    "vonBis": "{{von}} to {{bis}}",
+    "vorlage": "View template",
+    "ereignisse": {
+      "valentinstag": {
+        "name": "Valentine’s Day (14 February)",
+        "tipp": "Bakes as a gift: heart-shaped treats or Linzer biscuits. A small post the day before is enough."
+      },
+      "fasching": {
+        "name": "Shrove Tuesday",
+        "tipp": "Doughnuts (Krapfen) are the classic. Announce the order deadline for Shrove Tuesday early."
+      },
+      "fastenzeit": {
+        "name": "Ash Wednesday, start of Lent",
+        "tipp": "Lenten pretzels and loaves: a post about what comes to the table during Lent."
+      },
+      "ostern": {
+        "name": "Easter",
+        "tipp": "Easter braid, Osterpinze, lamb cake. Say clearly until when people can order for Holy Saturday."
+      },
+      "muttertag": {
+        "name": "Mother’s Day",
+        "tipp": "Breakfast for mum: have a braid or pastries delivered to the door. A post a few days before."
+      },
+      "allerheiligen": {
+        "name": "All Saints’ Day",
+        "tipp": "Allerheiligenstriezel: announce it in good time and state the order deadline. It is a public holiday, check your delivery days."
+      },
+      "martini": {
+        "name": "St Martin’s Day (11 November)",
+        "tipp": "St Martin’s bakes from yeast dough, for example as a little goose. Suits families and kindergartens."
+      },
+      "advent": {
+        "name": "First Sunday of Advent",
+        "tipp": "Biscuits, stollen and gingerbread. An Advent breakfast to order for the weekends."
+      },
+      "nikolaus": {
+        "name": "St Nicholas (6 December)",
+        "tipp": "A St Nicholas figure from yeast dough, or a bag for the children."
+      },
+      "weihnachten": {
+        "name": "Christmas Eve",
+        "tipp": "Say early when the last delivery days before Christmas are and when you take a break."
+      },
+      "silvester": {
+        "name": "New Year’s Eve",
+        "tipp": "Lucky charms (little pigs, clover) and New Year’s braid to pre-order."
+      },
+      "urlaub": {
+        "name": "Closed for holidays",
+        "tipp": "Announce it two weeks ahead and remind people shortly before. The period comes from “Delivery”."
+      }
     }
   }
 }

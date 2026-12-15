@@ -1,5 +1,6 @@
 import { minuten } from '../shared/bereinigen'
 import type { BestellStatus } from '../shared/bestellung'
+import { pruefeQuelle, type Quelle } from '../shared/quellen'
 import type { Zahlart } from '../shared/typen'
 
 // Eine Bestellung, wie die Verwaltung sie zeigt. Geschrieben hat sie die Function, aber wie
@@ -28,6 +29,8 @@ export interface VerwalteteBestellung {
   storniertVon: 'kunde' | 'baeckerei' | null
   /** Das Abo, zu dem die Bestellung gehört, oder null. */
   aboId: string | null
+  /** Aus welchem Link die Bestellung kam (Flyer, Beitrag), oder null. */
+  quelle: Quelle | null
 }
 
 const text = (v: unknown) => (typeof v === 'string' ? v : '')
@@ -61,6 +64,7 @@ export function pruefeBestellung(id: string, roh: unknown): VerwalteteBestellung
     eingetragen: typeof d.eingetragenVon === 'string' && d.eingetragenVon !== '',
     storniertVon: d.storniertVon === 'kunde' || d.storniertVon === 'baeckerei' ? d.storniertVon : null,
     aboId: typeof d.aboId === 'string' && d.aboId ? d.aboId : null,
+    quelle: pruefeQuelle(d.quelle),
   }
 }
 

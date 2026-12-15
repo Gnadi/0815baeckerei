@@ -126,6 +126,21 @@ service cloud.firestore {
         && (k.email == '' || k.email.matches('^[^\\s@]+@[^\\s@]+[.][^\\s@]+$'));
     }
 
+    // Eigene Kanäle: nur Adressen des jeweiligen Anbieters, https, ohne Umwege. Dieselben Muster wie
+    // KANAL_MUSTER in src/shared/kanaele.ts. Die Links stehen öffentlich auf dem Zettel.
+    function kanalLink(v, muster) {
+      return v is string && v.size() <= 200 && (v == '' || v.matches(muster));
+    }
+    function gueltigeKanaele(k) {
+      let pfad = '[A-Za-z0-9._~%@+:=/&?-]';
+      let felder = ['instagram', 'facebook', 'whatsapp', 'google'];
+      return k is map && k.keys().hasOnly(felder) && k.keys().hasAll(felder)
+        && kanalLink(k.instagram, '^https://(www[.])?instagram[.]com/' + pfad + '{1,150}$')
+        && kanalLink(k.facebook, '^https://((www|m)[.])?facebook[.]com/' + pfad + '{1,150}$')
+        && kanalLink(k.whatsapp, '^https://(www[.])?whatsapp[.]com/channel/[A-Za-z0-9_-]{5,60}$')
+        && kanalLink(k.google, '^https://(g[.]page|maps[.]app[.]goo[.]gl)/' + pfad + '{1,150}$|^https://((www|search)[.])?google[.](com|at|de)/(maps|local)/' + pfad + '{1,150}$');
+    }
+
     // Dieselben Grenzen wie GRENZEN in src/shared/neueBaeckerei.ts.
     function gueltigeStammdaten(d) {
       return text(d, 'name', 2, 80)
@@ -160,13 +175,15 @@ service cloud.firestore {
       // Einstellungen „lieferung“.
       allow update: if istMitglied(resource.data)
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['name', 'ort', 'sprache', 'gruss', 'unterschrift', 'ueberUns', 'einstellungen', 'benachrichtigung', 'kontakt', 'auftritt'])
+             .hasOnly(['name', 'ort', 'sprache', 'gruss', 'unterschrift', 'ueberUns', 'einstellungen', 'benachrichtigung', 'kontakt', 'auftritt', 'kanaele'])
         && gueltigeStammdaten(request.resource.data)
         && (!geaendert(['name', 'ort', 'sprache', 'gruss', 'unterschrift', 'ueberUns', 'benachrichtigung', 'kontakt'])
             || hatRecht(resource.data, 'stammdaten'))
         && (!geaendert(['kontakt']) || gueltigerKontakt(request.resource.data.kontakt))
         && (!geaendert(['auftritt'])
             || (hatRecht(resource.data, 'auftritt') && gueltigerAuftritt(request.resource.data.auftritt, baeckereiId)))
+        && (!geaendert(['kanaele'])
+            || (hatRecht(resource.data, 'auftritt') && gueltigeKanaele(request.resource.data.kanaele)))
         && (!geaendert(['benachrichtigung']) || gueltigeBenachrichtigung(request.resource.data.benachrichtigung))
         && (!geaendert(['einstellungen'])
             || (hatRecht(resource.data, 'lieferung') && gueltigeEinstellungen(request.resource.data.einstellungen)));

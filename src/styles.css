@@ -562,7 +562,19 @@ label.knopf { cursor: pointer; position: relative; }
   .flyer-huelle { max-width: none; width: 202mm; margin: 0 4mm; }
   .flyer-bogen { box-shadow: none; width: 202mm; height: 284mm; aspect-ratio: auto; }
   .flyer-a6 { grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); }
+  /* A3 bleibt derselbe Aushang, nur auf größerem Papier (@page setzt Flyer.tsx). */
+  .huelle-a3, .huelle-a3 .flyer-bogen { width: 289mm; }
+  .huelle-a3 .flyer-bogen { height: 402mm; }
+  /* Karten: 2 × 5 zu je 85 × 55 mm. */
+  .huelle-karte, .huelle-karte .flyer-bogen { width: 170mm; }
+  .huelle-karte .flyer-bogen { height: 275mm; }
 }
+.flyer-a3 { --s: 2; }
+.flyer-karte { aspect-ratio: 170 / 275; grid-template: repeat(5, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); --s: .8; }
+.flyer-karte .flyer { outline: 1px dashed #c9c0b2; outline-offset: -1px; }
+.flyer-visitenkarte { flex-direction: row; align-items: center; justify-content: space-between; }
+.flyer-karte-text { display: flex; flex-direction: column; justify-content: center; gap: calc(var(--s) * 1cqw); min-width: 0; }
+.flyer-visitenkarte .flyer-titel { font-size: calc(var(--s) * 2.6cqw); }
 .flyer-gebaeck { flex: 1; display: flex; align-items: center; justify-content: center; gap: calc(var(--s) * 3cqw); min-height: 0; }
 .flyer-gebaeck svg { width: calc(var(--s) * 10cqw); height: calc(var(--s) * 7cqw); }
 
@@ -740,3 +752,32 @@ label.knopf { cursor: pointer; position: relative; }
 .begrenzung { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 .begrenzung .feld-hilfe { margin: -4px 0 0; }
 .begrenzung .feld.halb { width: 100%; }
+
+/* Werbung: Bereichswahl und Social Media */
+.werbung-bereiche { margin: 0 0 4px; }
+.social-seite h3 { margin: 28px 0 4px; }
+.social-seite h4 { margin: 18px 0 2px; }
+.social-bilder { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-end; margin-top: 12px; }
+.social-bild { margin: 0; }
+.social-bild canvas { display: block; height: auto; background: #fbf7ef; box-shadow: 0 2px 10px rgba(0, 0, 0, .15); }
+.social-story canvas { width: 180px; }
+.social-feed canvas { width: 240px; }
+.social-quadrat canvas { width: 240px; }
+.social-bild figcaption { margin: 6px 0 0; font-size: .85em; color: var(--tusche-leicht, #5b5248); }
+.social-aktionen { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.social-seite .social-aktionen .knopf { margin-top: 0; }
+.social-kanal textarea { width: 100%; box-sizing: border-box; font-family: var(--druck); font-size: 1rem; }
+.social-link code { overflow-wrap: anywhere; }
+.vorlage-regeln { margin: 14px 0 6px; padding: 12px 16px; border: 1px solid #c9c0b2; border-radius: 6px; background: rgba(255, 255, 255, .5); }
+.vorlage-regeln h3 { margin: 0 0 6px; }
+.vorlage-regeln ul { margin: 0 0 6px; padding-left: 1.2em; }
+.vorlage-regeln li { margin: 4px 0; }
+.vorlage-gemeinde, .feld textarea { box-sizing: border-box; }
+/* Kalender */
+.kalender-liste { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 14px; }
+.kalender-liste li { padding: 12px 16px; border: 1px solid #c9c0b2; border-radius: 6px; background: rgba(255, 255, 255, .5); }
+.kalender-liste li.faellig { border-color: var(--kuli); }
+.kalender-liste h3 { margin: 2px 0; }
+.kalender-liste p { margin: 4px 0; }
+.kalender-frist { font-family: var(--hand); color: var(--kuli); }
+.vorlage-gemeinde { width: 100%; font-family: var(--druck); font-size: 1rem; }

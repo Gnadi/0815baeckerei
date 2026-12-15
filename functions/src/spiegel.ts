@@ -1,6 +1,7 @@
 import type { DocumentData, Firestore } from 'firebase-admin/firestore'
 import { bereinigeEinstellungen, bereinigeKontakt, bereinigeProdukt } from '../../src/shared/bereinigen'
 import { lesbar } from '../../src/shared/farbe'
+import { bereinigeKanaele } from '../../src/shared/kanaele'
 import { MAX_PRODUKTE } from '../../src/shared/pruefen'
 import type { Produkt } from '../../src/shared/typen'
 import { BAECKEREIEN } from './anlegen'
@@ -29,6 +30,8 @@ export function seiteAus(baeckerei: DocumentData, produkte: { id: string; daten:
     ...auswahl(baeckerei, TEXTE),
     einstellungen: bereinigeEinstellungen(baeckerei.einstellungen),
     kontakt: bereinigeKontakt(baeckerei.kontakt),
+    // Auch hier noch einmal prüfen: Ein Link auf dem öffentlichen Zettel kommt nie ungeprüft aus dem Browser.
+    kanaele: bereinigeKanaele(baeckerei.kanaele),
     logoUrl: typeof logo === 'string' && logo ? logoUrl(logo) : null,
     symbolUrl: typeof symbol === 'string' && symbol ? logoUrl(symbol) : null,
     farbe: lesbar(baeckerei.auftritt?.farbe),
