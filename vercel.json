@@ -8,7 +8,7 @@
     }
   ],
   "rewrites": [
-    { "source": "/((?!api/|assets/|sw\\.js|workbox-|manifest\\.webmanifest|robots\\.txt|semmelpost-icon|screenshots/).*)", "destination": "/index.html" }
+    { "source": "/((?!api/|assets/|sw\\.js|workbox-|manifest\\.webmanifest|robots\\.txt|sitemap\\.xml|llms\\.txt|semmelpost-icon|semmelpost-vorschau|screenshots/).*)", "destination": "/index.html" }
   ],
   "headers": [
     {
@@ -22,6 +22,40 @@
     {
       "source": "/manifest.webmanifest",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }]
+    },
+    {
+      "source": "/((?:b/[^/]+/)?(?:verwaltung|bestellung|abo|einladung)(?:/.*)?)",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "semmelpost.at" }],
+      "headers": [{ "key": "Link", "value": "<https://semmelpost.at/>; rel=\"canonical\"" }]
+    },
+    {
+      "source": "/demo",
+      "has": [{ "type": "host", "value": "semmelpost.at" }],
+      "headers": [{ "key": "Link", "value": "<https://semmelpost.at/demo>; rel=\"canonical\"" }]
+    },
+    {
+      "source": "/registrieren",
+      "has": [{ "type": "host", "value": "semmelpost.at" }],
+      "headers": [{ "key": "Link", "value": "<https://semmelpost.at/registrieren>; rel=\"canonical\"" }]
+    },
+    {
+      "source": "/anmelden",
+      "has": [{ "type": "host", "value": "semmelpost.at" }],
+      "headers": [{ "key": "Link", "value": "<https://semmelpost.at/anmelden>; rel=\"canonical\"" }]
+    },
+    {
+      "source": "/impressum",
+      "has": [{ "type": "host", "value": "semmelpost.at" }],
+      "headers": [{ "key": "Link", "value": "<https://semmelpost.at/impressum>; rel=\"canonical\"" }]
+    },
+    {
+      "source": "/datenschutz",
+      "has": [{ "type": "host", "value": "semmelpost.at" }],
+      "headers": [{ "key": "Link", "value": "<https://semmelpost.at/datenschutz>; rel=\"canonical\"" }]
     },
     {
       "source": "/(.*)",

@@ -4,6 +4,7 @@ import { Gebaeck, KrakelFilter } from '../components/Gebaeck'
 import { Marke } from '../components/Marke'
 import { Sprachwahl } from '../components/Sprachwahl'
 import { Stempel } from '../components/Stempel'
+import { HAUPTDOMAIN } from '../lib/ziel'
 import { AdressPruefer } from './AdressPruefer'
 
 /** Wo der Quellcode liegt – öffentlich, unter MIT-Lizenz. */
@@ -18,6 +19,41 @@ function GithubMarke() {
   )
 }
 
+/**
+ * Strukturierte Daten für Suchmaschinen: Website, Herausgeber und das Angebot selbst. Der
+ * Name der Website erscheint so in den Suchergebnissen als „Semmelpost“ statt als Domain.
+ * Bleibt bewusst auf Deutsch, wie die vorgerenderte Seite.
+ */
+function strukturierteDaten(beschreibung: string) {
+  const url = `https://${HAUPTDOMAIN}/`
+  return JSON.stringify({
+    '@context': 'https://schema.org',
+    '@graph': [
+      { '@type': 'WebSite', '@id': `${url}#website`, name: 'Semmelpost', url, inLanguage: 'de-AT', publisher: { '@id': `${url}#organisation` } },
+      {
+        '@type': 'Organization',
+        '@id': `${url}#organisation`,
+        name: 'Semmelpost',
+        url,
+        logo: `${url}semmelpost-icon-512.png`,
+        sameAs: [QUELLCODE],
+      },
+      {
+        '@type': 'WebApplication',
+        name: 'Semmelpost',
+        url,
+        description: beschreibung,
+        applicationCategory: 'BusinessApplication',
+        operatingSystem: 'Web',
+        inLanguage: ['de-AT', 'en'],
+        isAccessibleForFree: true,
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+        publisher: { '@id': `${url}#organisation` },
+      },
+    ],
+  }).replace(/</g, '\\u003c')
+}
+
 // Wird beim Build vorgerendert (src/entry-server.tsx): beim Rendern kein window, document oder Speicher.
 export default function Landing() {
   const { t, i18n } = useTranslation('landing')
@@ -29,6 +65,7 @@ export default function Landing() {
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: strukturierteDaten(t('beschreibung', { lng: 'de' })) }} />
       <KrakelFilter />
       <main className="tisch landing">
         <section className="zettel landing-kopf">

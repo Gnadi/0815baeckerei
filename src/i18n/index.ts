@@ -61,10 +61,18 @@ export function erstelleI18n(sprache: Sprache = 'de'): i18n {
   return inst
 }
 
+/**
+ * Suchmaschinen rendern die Seite mit englischem Browser (Googlebot meldet en-US). Ohne diese
+ * Ausnahme stünde die Startseite auf Englisch im Index, obwohl unter derselben Adresse für
+ * österreichische Leser:innen Deutsch kommt und die vorgerenderte Fassung Deutsch ist.
+ */
+export const istCrawler = (userAgent: string) => /bot\b|bot\/|crawler|spider|slurp|facebookexternalhit|embedly/i.test(userAgent)
+
 /** ?lang=en, dann die zuletzt gewählte Sprache, dann die des Browsers. Nur im Browser aufrufen. */
 export function browserSprache(): Sprache {
   const ausUrl = new URLSearchParams(window.location.search).get('lang')
   if (istSprache(ausUrl)) return ausUrl
+  if (istCrawler(navigator.userAgent)) return 'de'
   try {
     const gemerkt = window.localStorage.getItem(SPEICHER)
     if (istSprache(gemerkt)) return gemerkt
