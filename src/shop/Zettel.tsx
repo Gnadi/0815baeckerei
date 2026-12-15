@@ -12,7 +12,7 @@ import { Lieferung } from '../components/Lieferung'
 import { Kanaele } from '../components/Kanaele'
 import { Briefmarke } from '../components/Marke'
 import { Plaetze } from '../components/Plaetze'
-import { Sprachwahl } from '../components/Sprachwahl'
+import { Kopfleiste } from '../components/Kopfleiste'
 import { Stempel } from '../components/Stempel'
 import { Zahl } from '../components/Zahl'
 import { ZEITPUNKTE, Zeitmaschine } from '../components/Zeitmaschine'
@@ -176,7 +176,6 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
       <p className="kleingedruckt">
         <Trans t={t} i18nKey="fuss.plattform" components={{ a: <a href={typeof window === 'undefined' ? '/' : plattformUrl(window.location)} /> }} />
       </p>
-      <Sprachwahl />
       <p className="kleingedruckt">
         <Link to="/impressum">{t('impressum.link')}</Link> · <Link to="/datenschutz">{t('fuss.datenschutz')}</Link>
         {!demo && <> · <Link to="/verwaltung">{t('fuss.verwaltung')}</Link></>}
@@ -188,6 +187,7 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
   if (!liefertag || b.produkte.length === 0) {
     return (
       <>
+        <Kopfleiste />
         <main className="tisch">
           <section className="zettel zettel-leer">
             <Briefmarke className="leer-marke" />
@@ -236,6 +236,7 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
       <KrakelFilter />
       <OfflineHinweis />
 
+      <Kopfleiste />
       <main className="tisch">
         {stand.art === 'zettel' && tage.length > 1 && (
           <LiefertagReiter tage={tage} gewaehlt={tagIndex} waehle={(i) => { setTagIndex(i); setHinweis(false) }} />

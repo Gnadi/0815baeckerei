@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
+import { Kopfleiste } from '../components/Kopfleiste'
 import { Briefmarke } from '../components/Marke'
-import { Sprachwahl } from '../components/Sprachwahl'
 
 interface Props {
   children: ReactNode
@@ -15,6 +15,7 @@ interface Props {
 export function Seitenblatt({ children, kopf, reiter, breit }: Props) {
   return (
     <>
+      <Kopfleiste />
       <main className="tisch">
         {reiter}
         <section className={`zettel formular ${breit ? 'breit' : ''}`}>
@@ -26,7 +27,6 @@ export function Seitenblatt({ children, kopf, reiter, breit }: Props) {
           {children}
         </section>
       </main>
-      <footer className="fuss"><Sprachwahl /></footer>
     </>
   )
 }

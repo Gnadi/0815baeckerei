@@ -6,6 +6,7 @@ import { BrowserRouter } from 'react-router'
 import { registerSW } from 'virtual:pwa-register'
 import './fonts/schriften.css'
 import { browserSprache, erstelleI18n, merkeSprache } from './i18n'
+import { wendeGroesseAn } from './lib/anzeigeGroesse'
 import { zielAus } from './lib/ziel'
 import './styles.css'
 
@@ -17,6 +18,7 @@ const ziel = zielAus(window.location.hostname, window.location.pathname)
 const sprache = browserSprache()
 const i18n = erstelleI18n(sprache)
 merkeSprache(sprache)
+wendeGroesseAn()
 
 // Erst die passende Seite laden, dann rendern: so bleibt der vorgerenderte Inhalt bzw.
 // der leere Zettel aus index.html stehen, bis React übernimmt – ohne Lade-Flackern.
