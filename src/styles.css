@@ -786,7 +786,12 @@ label.knopf { cursor: pointer; position: relative; }
 .begrenzung .feld.halb { width: 100%; }
 
 /* Werbung: Bereichswahl und Social Media */
-.werbung-bereiche { margin: 0 0 4px; }
+.werbung-bereiche { margin: 0; }
+/* Die Bereichswahl ist Navigation, nicht Inhalt: Die gestrichelte Linie und Luft darüber und darunter trennen sie
+   von der Überschrift des gewählten Bereichs, sonst klebt der Titel an den Knöpfen. Nur am Bildschirm: Gedruckt wird der Flyer ohne Knöpfe und ohne Linie. */
+@media screen {
+  .werbung-bereiche + .verwaltung-abschnitt.erster { margin-top: 22px; padding-top: 22px; border-top: 1px dashed var(--linie); }
+}
 .social-seite h3 { margin: 28px 0 4px; }
 .social-seite h4 { margin: 18px 0 2px; }
 .social-bilder { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-end; margin-top: 12px; }
