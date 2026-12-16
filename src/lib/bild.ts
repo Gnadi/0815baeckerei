@@ -256,8 +256,9 @@ interface Textblock { kicker: string; titel: string; fakten: string[] }
 function textblock(ctx: Ctx, b: Textblock, breite: number, titelMax: number, titelArt: Schrift = 'fett') {
   const kopf = passend(b.titel, breite, 4, titelMax, 64, misstMit(ctx, titelArt))
   const kickerPx = 50
-  const faktPx = 40
-  const fakten = b.fakten.filter(Boolean).flatMap((f) => passend(f, breite, 2, faktPx, 30, misstMit(ctx, 'druck')).zeilen)
+  // Nebentext ≥ 44 px: am Handy (1080 px ≈ 390 pt) sind das rund 16 pt.
+  const faktPx = 44
+  const fakten = b.fakten.filter(Boolean).flatMap((f) => passend(f, breite, 2, faktPx, 36, misstMit(ctx, 'druck')).zeilen)
   const hoehe = (b.kicker ? kickerPx * 1.5 : 0) + kopf.zeilen.length * kopf.px * 1.06 + (fakten.length ? 34 + fakten.length * faktPx * 1.4 : 0)
   return { kopf, kickerPx, faktPx, fakten, hoehe }
 }
@@ -314,18 +315,41 @@ function plakat(ctx: Ctx, format: BildFormat, b: Beitrag, marke: Marke, mittel: 
   const unten = h - r.unten - 20
   adressschild(ctx, marke.adresse, w / 2, unten, w - 2 * r.x, CREME, CREME, true)
 
-  const gebaeckH = format === 'story' ? 260 : 210
-  const gebaeckY = unten - 104 - 40 - gebaeckH
-  gebaeckReihe(ctx, b.formen, mittel, true, w / 2, gebaeckY, w - 2 * r.x - 120, gebaeckH)
+  // Das Gebäck liegt groß und in Farbe auf einem hellen Teller: ein klarer Blickfang wie ein freigestelltes
+  // Produktfoto, statt kleiner Umrisse am Rand.
+  const tellerD = format === 'story' ? 560 : 400
+  const tellerY = unten - 104 - 44 - tellerD
+  teller(ctx, w / 2, tellerY + tellerD / 2, tellerD / 2)
+  gebaeckGruppe(ctx, b.formen, mittel, w / 2, tellerY - tellerD * 0.06, tellerD * 1.3, tellerD * 1.1)
 
-  // Der Stempel sitzt oben rechts über dem Rahmen; der Text beginnt erst darunter.
-  const stempelY = r.oben + 150
-  if (b.sticker) sticker(ctx, w - 150, stempelY, 100, b.sticker, CREME, marke.farbe)
+  // Der Stempel sitzt am Teller, der Text oben beginnt gleich unter der Wortmarke.
+  if (b.sticker) sticker(ctx, w / 2 + tellerD * 0.52, tellerY + tellerD * 0.42, 100, b.sticker, CREME, marke.farbe)
   const breite = w - 2 * r.x - 40
-  const oben = b.sticker ? stempelY + 120 : r.oben + 110
-  const frei = gebaeckY - 40 - oben
+  const oben = r.oben + 110
+  const frei = tellerY - 40 - oben
   const m = textblockIn(ctx, b, breite, format === 'story' ? 168 : 150, frei)
   zeichneText(ctx, b, m, w / 2, oben + Math.max(0, (frei - m.hoehe) / 2), breite, { kicker: 'rgba(255, 255, 255, .85)', titel: CREME, fakten: 'rgba(255, 255, 255, .9)' })
+}
+
+/** Ein heller Teller von oben, mit Schatten und Rand. */
+function teller(ctx: Ctx, x: number, y: number, radius: number) {
+  ctx.save()
+  ctx.shadowColor = 'rgba(10, 8, 4, .35)'
+  ctx.shadowBlur = 50
+  ctx.shadowOffsetY = 18
+  ctx.fillStyle = '#f6efe2'
+  ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.fill()
+  ctx.restore()
+  ctx.save()
+  ctx.strokeStyle = 'rgba(120, 90, 50, .14)'
+  ctx.lineWidth = 3
+  ctx.beginPath(); ctx.arc(x, y, radius * 0.8, 0, Math.PI * 2); ctx.stroke()
+  const innen = ctx.createRadialGradient(x, y - radius * 0.3, radius * 0.1, x, y, radius)
+  innen.addColorStop(0, 'rgba(255, 255, 255, .5)')
+  innen.addColorStop(1, 'rgba(160, 120, 70, .12)')
+  ctx.fillStyle = innen
+  ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.fill()
+  ctx.restore()
 }
 
 function papier(ctx: Ctx, format: BildFormat, b: Beitrag, marke: Marke, mittel: Mittel, danke = false) {
@@ -363,63 +387,98 @@ function papier(ctx: Ctx, format: BildFormat, b: Beitrag, marke: Marke, mittel: 
   sticker(ctx, w - r.x - 90, Math.max(bildY + 40, r.oben + 190), 112, b.sticker, marke.farbe, '#fff')
 }
 
+/** Logo und Name klein auf einem hellen Schild, oben links auf dem Foto – immer an derselben Stelle. */
+function absender(ctx: Ctx, name: string, x: number, y: number, farbe: string, breite: number, logo?: HTMLImageElement | null) {
+  ctx.save()
+  const px = 34
+  ctx.font = schrift('titel', px)
+  const textB = Math.min(ctx.measureText(name).width, breite - 200)
+  const d = logo ? 64 : 0
+  const h = 84
+  const b = textB + (logo ? d + 18 : 0) + 56
+  ctx.shadowColor = 'rgba(0, 0, 0, .18)'
+  ctx.shadowBlur = 16
+  ctx.shadowOffsetY = 4
+  ctx.fillStyle = 'rgba(255, 253, 248, .94)'
+  ctx.beginPath(); ctx.roundRect(x, y, b, h, h / 2); ctx.fill()
+  ctx.shadowColor = 'transparent'
+  let tx = x + 28
+  if (logo) {
+    const k = Math.min(d / logo.naturalWidth, d / logo.naturalHeight)
+    ctx.drawImage(logo, x + 12 + (d - logo.naturalWidth * k) / 2, y + (h - logo.naturalHeight * k) / 2, logo.naturalWidth * k, logo.naturalHeight * k)
+    tx = x + 12 + d + 18
+  }
+  ctx.fillStyle = farbe
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(name, tx, y + h / 2 + 2, breite - 200)
+  ctx.restore()
+}
+
 /**
- * Das eigene Foto wie ein eingeklebter Abzug: weißer Rand, leicht schräg, mit Schatten, auf der Farbe
- * der Bäckerei. Der Text steht darunter auf ruhiger Fläche statt auf dem Foto – so bleibt er bei jedem
- * Foto lesbar, und das Foto wird nicht abgedunkelt.
+ * Das eigene Foto randlos, darunter ein Band in der Farbe der Bäckerei mit dem Text. Der Text liegt
+ * nie auf der Ware: Großer Text mitten auf dem Foto senkt nachweislich die Wirkung, ein Band am Rand
+ * nicht – und das Foto muss dafür nicht abgedunkelt werden.
  */
 function foto(ctx: Ctx, format: BildFormat, b: Beitrag, marke: Marke, mittel: Mittel, bild: HTMLImageElement) {
   const { w, h } = BILDGROESSE[format]
   const r = RAND[format]
-  grundFarbe(ctx, w, h, marke.farbe)
-
-  ctx.textBaseline = 'alphabetic'
-  wortmarke(ctx, marke.name, w / 2, r.oben + 62, CREME, w, mittel.logo)
-  const unten = h - r.unten - 20
-  adressschild(ctx, marke.adresse, w / 2, unten, w - 2 * r.x, CREME, CREME, true)
-
   const danke = b.layout === 'danke'
   const titelArt: Schrift = danke ? 'hand' : 'fett'
-  const breite = w - 2 * r.x - 40
-  const textUnten = unten - 104 - 46
-  const fotoOben = r.oben + 120
-  const m = textblockIn(ctx, b, breite, danke ? 190 : format === 'story' ? 130 : 112, (textUnten - fotoOben) * 0.42, titelArt)
-  const textOben = textUnten - m.hoehe
+  const breite = w - 2 * r.x
+  const unten = h - r.unten
+  // Erst den Text messen: Das Band ist so hoch wie nötig, das Foto bekommt den Rest (mindestens 55 %).
+  const m = textblockIn(ctx, b, format === 'story' ? breite - 56 : breite, danke ? 170 : 108, h * 0.3, titelArt)
+  const adresseH = 64
+  const bandInnen = m.hoehe + 44 + adresseH
+  const story = format === 'story'
+  // In der Story liegt der Text auf einer Karte im oberen Drittel über dem randlosen Foto: Das Produkt
+  // sitzt in hochkant zugeschnittenen Fotos meist in der Mitte, und unten liegt die Antwortleiste.
+  const innenX = story ? 56 : 0
+  const kartenH = m.hoehe + 44 + adresseH + 62 + 56
+  const bandOben = story ? r.oben + 110 : Math.min(h * 0.62, unten - bandInnen - 70)
+  const fotoH = story ? h : bandOben
 
-  // Der Abzug: so groß, wie über dem Text Platz ist, im Seitenverhältnis 4:3 (Story 4:5).
-  const verhaeltnis = format === 'story' ? 1.05 : 0.78
-  const platzH = textOben - 56 - fotoOben
-  const abzugB = Math.min(w - 2 * r.x - 30, (platzH - 60) / verhaeltnis + 60)
-  const innenB = abzugB - 60
-  const innenH = innenB * verhaeltnis
-  const abzugH = innenH + 60
-  const mitteY = fotoOben + platzH / 2
-  ctx.save()
-  ctx.translate(w / 2, mitteY)
-  ctx.rotate(-0.025)
-  ctx.shadowColor = 'rgba(0, 0, 0, .35)'
-  ctx.shadowBlur = 40
-  ctx.shadowOffsetY = 14
-  ctx.fillStyle = '#fffdf8'
-  ctx.fillRect(-abzugB / 2, -abzugH / 2, abzugB, abzugH)
-  ctx.shadowColor = 'transparent'
-  // Füllend zuschneiden, Mitte bleibt Mitte.
-  const k = Math.max(innenB / bild.naturalWidth, innenH / bild.naturalHeight)
-  const sb = innenB / k
-  const sh = innenH / k
-  ctx.drawImage(bild, (bild.naturalWidth - sb) / 2, (bild.naturalHeight - sh) / 2, sb, sh, -innenB / 2, -innenH / 2, innenB, innenH)
-  ctx.restore()
-  // Ein Streifen Klebeband oben, wie auf dem Zettel.
-  ctx.save()
-  ctx.translate(w / 2, mitteY - abzugH / 2 + 4)
-  ctx.rotate(0.04)
-  ctx.fillStyle = 'rgba(246, 232, 190, .82)'
-  ctx.fillRect(-90, -24, 180, 48)
-  ctx.restore()
+  // Füllend zuschneiden; die Mitte des Fotos bleibt in der Mitte der Fotofläche.
+  const k = Math.max(w / bild.naturalWidth, fotoH / bild.naturalHeight)
+  const sb = w / k
+  const sh = fotoH / k
+  ctx.drawImage(bild, (bild.naturalWidth - sb) / 2, (bild.naturalHeight - sh) / 2, sb, sh, 0, 0, w, fotoH)
+  // Ein Hauch Schatten oben, damit das Absenderschild auf hellen Fotos nicht verschwimmt.
+  const kopf = ctx.createLinearGradient(0, 0, 0, r.oben + 160)
+  kopf.addColorStop(0, 'rgba(20, 14, 8, .28)')
+  kopf.addColorStop(1, 'rgba(20, 14, 8, 0)')
+  ctx.fillStyle = kopf
+  ctx.fillRect(0, 0, w, r.oben + 160)
 
-  ctx.textAlign = 'center'
-  zeichneText(ctx, b, m, w / 2, textOben, breite, { kicker: 'rgba(255, 255, 255, .85)', titel: CREME, fakten: 'rgba(255, 255, 255, .9)' }, titelArt)
-  sticker(ctx, w / 2 + abzugB / 2 - 40, mitteY - abzugH / 2 + 50, 100, b.sticker, CREME, marke.farbe)
+  ctx.fillStyle = marke.farbe
+  if (story) {
+    const x = r.x - innenX
+    ctx.save()
+    ctx.shadowColor = 'rgba(20, 14, 8, .35)'
+    ctx.shadowBlur = 40
+    ctx.shadowOffsetY = 12
+    ctx.beginPath()
+    ctx.roundRect(x, bandOben, w - 2 * x, kartenH, 36)
+    ctx.fill()
+    ctx.restore()
+  } else {
+    ctx.fillRect(0, bandOben, w, h - bandOben)
+    korn(ctx, w, h, '#fff', 0.04)
+  }
+  absender(ctx, marke.name, r.x - 24, story ? r.oben - 20 : 56, marke.farbe, w, mittel.logo)
+
+  ctx.textAlign = 'left'
+  const textOben = bandOben + 62
+  const textX = r.x + (story ? innenX / 2 : 0)
+  const textB = breite - (story ? innenX : 0)
+  zeichneText(ctx, b, m, textX, textOben, textB, { kicker: 'rgba(255, 255, 255, .82)', titel: CREME, fakten: 'rgba(255, 255, 255, .9)' }, titelArt)
+  // Die Adresse schlicht als letzte Zeile, mit einem Pfeil davor – merkbar, ohne als Knopf zu tun.
+  ctx.fillStyle = CREME
+  ctx.font = schrift('fett', 44)
+  ctx.textBaseline = 'alphabetic'
+  ctx.fillText(`→ ${marke.adresse}`, textX, textOben + m.hoehe + 44 + 44, textB)
+  sticker(ctx, w - r.x - 60, bandOben, 104, b.sticker, CREME, marke.farbe)
 }
 
 /** Zeichnet den Beitrag; `massstab` < 1 für eine kleinere Vorschau mit demselben Aufbau. */
