@@ -41,10 +41,5 @@ export function mailVorlage(t: MailTeile): { betreff: string; text: string } {
   }
 }
 
-/** Ein kurzer Text für Gemeinde-, Vereins- und Pfarrblatt oder die Gemeinde-App. */
-export function gemeindeText(t: { zeilen: string; link: string; impressum: string[] }): string {
-  return [t.zeilen.trim(), `${t.link}`, t.impressum.join(' · ')].filter(Boolean).join('\n\n')
-}
-
 /** Öffnet das Mailprogramm mit Betreff und Text (ohne Empfänger – die trägt die Bäckerei in BCC ein). */
 export const mailtoLink = (betreff: string, text: string) => `mailto:?subject=${encodeURIComponent(betreff)}&body=${encodeURIComponent(text)}`

@@ -599,22 +599,6 @@
       "ausserhalb_one": "{{count}} order came from outside the delivery area.",
       "ausserhalb_other": "{{count}} orders came from outside the delivery area."
     },
-    "quelle": {
-      "titel": "Where do orders come from?",
-      "unter": "By the link the customer used to reach the order form. Flyers, posters and posts from “Marketing” carry their source in the link and QR code; older flyers count under “direct”.",
-      "direkt": "direct or older flyer",
-      "name": "Source",
-      "flyer": "Flyer",
-      "aushang": "A4 poster",
-      "plakat": "A3 poster",
-      "karte": "Card",
-      "instagram": "Instagram",
-      "facebook": "Facebook",
-      "whatsapp": "WhatsApp",
-      "google": "Google",
-      "mail": "Email",
-      "gemeinde": "Community and clubs"
-    },
     "storno": {
       "titel": "Cancellations",
       "unter": "{{anzahl}} cancelled ({{quote}} of all orders)",
@@ -631,8 +615,8 @@
     "kalender": "Kalender"
   },
   "social": {
-    "titel": "Social media and channels",
-    "text": "Images and texts for Instagram, Facebook, WhatsApp channel and Google. You post in each app yourselves – we publish nothing in your name and upload nothing.",
+    "titel": "Social Media",
+    "text": "Ready-made images to post on Instagram, Facebook or WhatsApp. You post them yourselves in the app – we never publish anything in your name.",
     "erstEintragen": "Fill in the missing detail above first, then images and texts are correct.",
     "bilder": "Images",
     "bilderText": "Download as PNG with name, line, times and address. Add your own photos and your logo in the app. For stories, strips at the top and bottom stay free because Instagram covers them.",
@@ -643,31 +627,8 @@
     },
     "herunterladen": "Download as PNG",
     "teilen": "Share…",
-    "texte": "Texts",
-    "kanal": {
-      "instagram": "Instagram",
-      "facebook": "Facebook",
-      "whatsapp": "WhatsApp channel",
-      "google": "Google Business Profile"
-    },
-    "kanalHinweis": {
-      "instagram": "Links in Instagram posts are not clickable. Put the link below in your bio once.",
-      "facebook": "Works for posts, local groups and events.",
-      "whatsapp": "For posts in the channel. Two or three a week are enough; more soon feels like spam.",
-      "google": "Google shows the post in your business profile. The link belongs in the post’s button, not in the text."
-    },
     "kopieren": "Copy",
-    "kopiert": "Copied",
-    "inWhatsapp": "Open in WhatsApp",
-    "aufFacebook": "Share on Facebook",
-    "linkQuelle": "Link (counts as Facebook or WhatsApp in the analytics):",
-    "linkBio": "Link for your bio:",
-    "linkKnopf": "Link for the post’s button:",
-    "inhalt": {
-      "linkInBio": "Order: link in bio.",
-      "bestellen": "Order here: {{link}}",
-      "hashtags": "#bakery #freshlybaked #breakfast #homedelivery"
-    }
+    "kopiert": "Copied"
   },
   "vorlage": {
     "titel": "Email templates",
@@ -689,15 +650,12 @@
     "kopierenBetreff": "Copy subject",
     "imProgramm": "Open in email program",
     "hinweisBcc": "“Open in email program” leaves the recipient empty. Add your recipients in “BCC” yourselves.",
-    "gemeindeTitel": "For local council, clubs and parish newsletters",
-    "gemeindeText": "A short text with a link for the local council newsletter or app, a club magazine or a parish bulletin. Enter the link there exactly as shown here: the analytics count it as “Community and clubs”.",
     "inhalt": {
       "werbung": "Advertisement: ",
       "anrede": "Dear customers,",
       "bestellen": "Order here: {{link}}",
       "gruss": "Kind regards",
-      "abmelden": "Do not want to hear from us any more? Just reply briefly to this email and we will remove you straight away.",
-      "gemeinde": "{{name}} in {{ort}}: {{titel}}\n{{text}}"
+      "abmelden": "Do not want to hear from us any more? Just reply briefly to this email and we will remove you straight away."
     }
   },
   "kalender": {

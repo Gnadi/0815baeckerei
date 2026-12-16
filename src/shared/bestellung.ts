@@ -1,4 +1,3 @@
-import { pruefeQuelle, type Quelle } from './quellen'
 import type { Einstellungen, Warenkorb, Zahlart } from './typen'
 
 // Was der Zettel an die Function `bestellen` schickt, und wie beide Seiten es prüfen.
@@ -27,8 +26,6 @@ export interface BestellEingabe {
   korb: Warenkorb
   daten: Lieferdaten
   sprache: 'de' | 'en'
-  /** Aus `?q=` im Link (Flyer, Beitrag); nur Bekanntes kommt durch, siehe quellen.ts. */
-  quelle?: Quelle
 }
 
 export type BestellStatus = 'neu' | 'gepackt' | 'geliefert' | 'storniert'
@@ -112,7 +109,6 @@ export function pruefeBestellEingabe(roh: unknown, { emailPflicht = true } = {})
       korb,
       daten: { ...daten, zeit: l.zeit, zahlung: l.zahlung, abo: l.abo === true, erinnern: l.erinnern !== false },
       sprache: d.sprache === 'en' ? 'en' : 'de',
-      ...(pruefeQuelle(d.quelle) ? { quelle: pruefeQuelle(d.quelle)! } : {}),
     },
   }
 }

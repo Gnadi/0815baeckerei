@@ -21,7 +21,10 @@ import { Social } from './Social'
  */
 export interface WerbungsInhalt {
   seite: BaeckereiSeite
-  /** Übersetzt in der Sprache der Bäckerei – Werbung ist für ihre Kundschaft, nicht für die Oberfläche. */
+  /**
+   * Übersetzt in der Sprache, die oben gewählt ist. Wer auf Deutsch umschaltet, will die Vorlagen auf Deutsch;
+   * die Sprache der veröffentlichten Seite ist dafür kein guter Ersatz.
+   */
   f: TFunction<'verwaltung'>
   loc: string
   adresse: string
@@ -43,7 +46,7 @@ export interface WerbungsInhalt {
 
 type Bereich = 'drucken' | 'social' | 'mail' | 'kalender'
 
-/** Der Reiter „Werbung“: Drucken, Social Media. Beides zeigt nur, was ohnehin öffentlich ist. */
+/** Der Reiter „Werbung“: Kalender, Drucken, Social Media, E-Mail. Alles zeigt nur, was ohnehin öffentlich ist. */
 export function Werbung({ b }: { b: VerwalteteBaeckerei }) {
   const { t, i18n } = useTranslation('verwaltung')
   const [seite, setSeite] = useState<BaeckereiSeite | null | 'fehler'>(null)
@@ -58,8 +61,9 @@ export function Werbung({ b }: { b: VerwalteteBaeckerei }) {
   if (seite === null) return <section className="verwaltung-abschnitt erster"><p className="hand kuli">…</p></section>
   if (seite === 'fehler') return <section className="verwaltung-abschnitt erster"><p className="fehlermeldung">{t('flyer.fehler')}</p></section>
 
-  const f = i18n.getFixedT(seite.sprache, 'verwaltung')
-  const loc = locale(seite.sprache)
+  const sprache = i18n.resolvedLanguage === 'en' ? 'en' : 'de'
+  const f = i18n.getFixedT(sprache, 'verwaltung')
+  const loc = locale(sprache)
   const e = seite.einstellungen
   const tage = [...e.liefertage]
     .sort((x, y) => ((x + 6) % 7) - ((y + 6) % 7))

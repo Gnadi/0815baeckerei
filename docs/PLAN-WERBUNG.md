@@ -95,12 +95,14 @@ verwendet werden.
 
 Stand: Der Reiter heißt „Werbung“ (`/verwaltung/werbung`, `/verwaltung/flyer` leitet um). Der Anlass-Baukasten
 (`src/shared/anlaesse.ts`: Bäckerei vorstellen, Abo, Neu im Sortiment, neues Liefergebiet, Betriebsurlaub) füllt
-Überschrift und Satz in der Sprache der Bäckerei. Formate: Flyer (4 × A6), Aushang (A4), Plakat (A3), Karte
-(10 × 85 × 55 mm). Jedes Format trägt seine Quelle im QR-Code (`?q=flyer|aushang|plakat|karte`,
-`src/shared/quellen.ts`); die Function `bestellen` speichert nur Bekanntes als `quelle`, die Auswertung zeigt
-„Woher kommen die Bestellungen?“. Unterreiter gibt es erst mit Phase B (heute wäre es einer).
+Überschrift und Satz in der oben gewählten Sprache. Formate: Flyer (4 × A6), Aushang (A4), Plakat (A3), Karte
+(10 × 85 × 55 mm). Der QR-Code führt auf die blanke Adresse (`https://kornblume.semmelpost.at`).
+
+**Verworfen (16.12.): Quelle im Link.** Ein Anhängsel wie `?q=flyer` sah für die Kundschaft kryptisch aus und lenkte
+von der Adresse ab, die sie sich merken soll. Links, QR-Codes und Vorlagen tragen deshalb keine Quelle mehr, Bestellungen
+speichern keine, und die Auswertung zeigt keine Herkunft. Unterreiter gibt es erst mit Phase B (heute wäre es einer).
 Abweichend vom ersten Entwurf: Beileger und Gutschein entfallen (ein A6-Flyer lässt sich ebenso beilegen, ein Gutschein
-bräuchte ein Rabattsystem). Ältere Flyer ohne `?q=` zählen in der Auswertung unter „direkt“.
+bräuchte ein Rabattsystem).
 
 Ursprünglicher Entwurf:
 
@@ -120,9 +122,11 @@ Ursprünglicher Entwurf:
 
 Stand: Der Reiter „Werbung“ hat zwei Bereiche, „Drucken“ und „Social Media“; Anlass, Überschrift und Satz gelten für
 beide. Bilder (Story/Reel 9:16, Feed 4:5, Quadrat 1:1) zeichnet `src/lib/bild.ts` im Browser auf ein Canvas, ohne Fotos,
-Logo und Upload; Download als PNG, am Handy „Teilen…“ über die Web-Share-API. Texte für Instagram, Facebook,
-WhatsApp-Kanal und Google (`src/shared/beitraege.ts`) mit Kopieren-Knopf und Link mit Quelle (`?q=instagram` und so
-weiter). Teilen-Links nur für WhatsApp und Facebook.
+Logo und Upload; Download als PNG, am Handy „Teilen…“ über die Web-Share-API.
+
+**Umbau (16.12.):** Die Beitragstexte je Kanal, der Link für die Bio und die Links mit Quelle sind entfernt – sie brachten
+nichts. Social Media wird zu fertigen Bildern pro Anlass umgebaut, die man direkt posten kann; die heutigen Bilder sind
+nur der Zwischenstand.
 
 **Kanal-Links (14.12.):** „Auftritt“ hat den Abschnitt „Eure Kanäle“ (`kanaele` an der Bäckerei, Recht „auftritt“). Jeder Link
 darf nur zu seinem Anbieter führen (https, kein Weiterleitungs-Endpunkt wie `google.com/url`); die Muster stehen in
@@ -162,9 +166,10 @@ Ursprünglicher Entwurf:
 ### Phase A+: E-Mail-Vorlagen zum Kopieren (ohne Versand) ✅ umgesetzt (14.12.)
 
 Stand: Dritter Bereich „E-Mail-Vorlagen“ in „Werbung“ (`MailVorlage.tsx`, `src/shared/mailvorlage.ts`). Betreff beginnt mit
-„Werbung:“, dazu Anrede, Anlass-Text, Link mit `?q=mail`, Gruß, Abmelde-Hinweis (kurze Antwort) und Impressumszeilen aus
+„Werbung:“, dazu Anrede, Anlass-Text, die Adresse der Bäckerei, Gruß, Abmelde-Hinweis (kurze Antwort) und Impressumszeilen aus
 dem Kontakt. Alles bleibt bearbeitbar, bis der Anlass wechselt. Kopieren, „Im Mailprogramm öffnen“ (mailto ohne
-Empfänger, BCC trägt die Bäckerei selbst ein) und ein Text für Gemeinde-, Vereins- und Pfarrblatt (`?q=gemeinde`). Über
+Empfänger, BCC trägt die Bäckerei selbst ein). Der Text für Gemeinde-, Vereins- und Pfarrblatt ist am 16.12. entfallen. Die
+Vorlage folgt der oben gewählten Sprache. Über
 der Vorlage steht eine Checkliste (Einwilligung, Bestellung ist keine Zustimmung, Betreff, Abmeldung, BCC) mit Link zur
 WKO; ausdrücklich keine Rechtsberatung. Semmelpost sendet und speichert nichts.
 
@@ -211,7 +216,6 @@ Segmentierung, Versandgrenzen im Emulator; Vitest für Vorlagen und Betreff-Kenn
 
 ### Phase D – Feinschliff
 
-- Wirkung: Bestellungen pro Quelle und pro Kampagne (`?q=mail` plus Kampagnen-ID), einfache Anzeige in „Auswertung“.
 - Vorschlag auf der Übersicht: „Nächste Woche ist Allerheiligen – Vorlage ansehen“.
 - Wiederkehrende Entwürfe, Zeitplan für den Versand (`regelmaessig` läuft ohnehin alle 15 Minuten).
 

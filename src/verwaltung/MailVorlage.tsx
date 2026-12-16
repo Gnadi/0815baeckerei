@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ANLAESSE } from '../shared/anlaesse'
-import { gemeindeText, impressumZeilen, mailtoLink, mailVorlage } from '../shared/mailvorlage'
-import { mitQuelle } from '../shared/quellen'
+import { impressumZeilen, mailtoLink, mailVorlage } from '../shared/mailvorlage'
 import { AnlassFelder } from './AnlassFelder'
 import { KopierKnopf } from './KopierKnopf'
 import type { WerbungsInhalt } from './Werbung'
@@ -27,18 +26,11 @@ export function MailVorlage({ w }: { w: WerbungsInhalt }) {
 
   const mail = mailVorlage({
     werbung: f('vorlage.inhalt.werbung'), anrede: f('vorlage.inhalt.anrede'), titel: w.titelText, text: w.textText,
-    bestellen: f('vorlage.inhalt.bestellen', { link: mitQuelle(`https://${w.adresse}/`, 'mail') }),
+    bestellen: f('vorlage.inhalt.bestellen', { link: `https://${w.adresse}` }),
     gruss: f('vorlage.inhalt.gruss'), unterschrift: seite.unterschrift || seite.name, abmelden: f('vorlage.inhalt.abmelden'), impressum,
   })
   const [betreff, setBetreff] = useBearbeitbar(mail.betreff)
   const [text, setText] = useBearbeitbar(mail.text)
-
-  const gemeindeLink = mitQuelle(`https://${w.adresse}/`, 'gemeinde')
-  const gemeinde = gemeindeText({
-    zeilen: f('vorlage.inhalt.gemeinde', { name: seite.name, ort: seite.ort || '…', titel: w.titelText, text: w.textText }),
-    link: gemeindeLink, impressum,
-  })
-  const [gemeindeBearbeitet, setGemeinde] = useBearbeitbar(gemeinde)
 
   return (
     <section className="verwaltung-abschnitt erster social-seite">
@@ -71,11 +63,6 @@ export function MailVorlage({ w }: { w: WerbungsInhalt }) {
         <a className="knopf klein leise" href={mailtoLink(betreff, text)}>{t('vorlage.imProgramm')}</a>
       </div>
       <p className="feld-hilfe">{t('vorlage.hinweisBcc')}</p>
-
-      <h3>{t('vorlage.gemeindeTitel')}</h3>
-      <p className="feld-hilfe">{t('vorlage.gemeindeText')}</p>
-      <textarea className="vorlage-gemeinde" rows={8} value={gemeindeBearbeitet} onChange={(ev) => setGemeinde(ev.target.value)} aria-label={t('vorlage.gemeindeTitel')} />
-      <div className="social-aktionen"><KopierKnopf text={gemeindeBearbeitet} /></div>
     </section>
   )
 }

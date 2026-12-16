@@ -599,22 +599,6 @@
       "ausserhalb_one": "{{count}} Bestellung kam von außerhalb des Liefergebiets.",
       "ausserhalb_other": "{{count}} Bestellungen kamen von außerhalb des Liefergebiets."
     },
-    "quelle": {
-      "titel": "Woher kommen die Bestellungen?",
-      "unter": "Nach dem Link, mit dem die Kundschaft auf den Zettel kam. Flyer, Aushänge und Beiträge aus „Werbung“ tragen ihre Quelle im Link und im QR-Code; ältere Flyer zählen unter „direkt“.",
-      "direkt": "direkt oder älterer Flyer",
-      "name": "Quelle",
-      "flyer": "Flyer",
-      "aushang": "Aushang A4",
-      "plakat": "Plakat A3",
-      "karte": "Karte",
-      "instagram": "Instagram",
-      "facebook": "Facebook",
-      "whatsapp": "WhatsApp",
-      "google": "Google",
-      "mail": "E-Mail",
-      "gemeinde": "Gemeinde und Verein"
-    },
     "storno": {
       "titel": "Stornos",
       "unter": "{{anzahl}} storniert ({{quote}} aller Bestellungen)",
@@ -631,8 +615,8 @@
     "kalender": "Kalender"
   },
   "social": {
-    "titel": "Social Media und Kanäle",
-    "text": "Bilder und Texte für Instagram, Facebook, WhatsApp-Kanal und Google. Ihr postet selbst in der jeweiligen App – wir veröffentlichen nichts in eurem Namen und laden nichts hoch.",
+    "titel": "Social Media",
+    "text": "Fertige Bilder zum Posten auf Instagram, Facebook oder WhatsApp. Ihr postet selbst in der App – wir veröffentlichen nichts in eurem Namen.",
     "erstEintragen": "Ergänze erst die fehlende Angabe oben, dann stimmen Bilder und Texte.",
     "bilder": "Bilder",
     "bilderText": "Zum Herunterladen als PNG, mit Name, Satz, Zeiten und Adresse. Eigene Fotos und euer Logo fügt ihr in der App hinzu. Bei Stories bleiben oben und unten Streifen frei, die Instagram überdeckt.",
@@ -643,31 +627,8 @@
     },
     "herunterladen": "Als PNG herunterladen",
     "teilen": "Teilen…",
-    "texte": "Texte",
-    "kanal": {
-      "instagram": "Instagram",
-      "facebook": "Facebook",
-      "whatsapp": "WhatsApp-Kanal",
-      "google": "Google-Unternehmensprofil"
-    },
-    "kanalHinweis": {
-      "instagram": "Links in Beiträgen sind bei Instagram nicht anklickbar. Trag den Link unten einmal in die Bio ein.",
-      "facebook": "Passt für Beiträge, Gruppen im Ort und Veranstaltungen.",
-      "whatsapp": "Für Beiträge im Kanal. Zwei bis drei pro Woche reichen, mehr wirkt schnell wie Spam.",
-      "google": "Google zeigt den Beitrag im Firmenprofil. Der Link gehört in den Knopf des Beitrags, nicht in den Text."
-    },
     "kopieren": "Kopieren",
-    "kopiert": "Kopiert",
-    "inWhatsapp": "In WhatsApp öffnen",
-    "aufFacebook": "Auf Facebook teilen",
-    "linkQuelle": "Link (zählt in der Auswertung als Facebook bzw. WhatsApp):",
-    "linkBio": "Link für die Bio:",
-    "linkKnopf": "Link für den Knopf des Beitrags:",
-    "inhalt": {
-      "linkInBio": "Bestellen: Link in der Bio.",
-      "bestellen": "Hier bestellen: {{link}}",
-      "hashtags": "#Bäckerei #FrischGebacken #Frühstück #Hauszustellung"
-    }
+    "kopiert": "Kopiert"
   },
   "vorlage": {
     "titel": "E-Mail-Vorlagen",
@@ -689,15 +650,12 @@
     "kopierenBetreff": "Betreff kopieren",
     "imProgramm": "Im Mailprogramm öffnen",
     "hinweisBcc": "„Im Mailprogramm öffnen“ lässt den Empfänger leer. Eure Empfänger:innen tragt ihr selbst in „BCC“ ein.",
-    "gemeindeTitel": "Für Gemeinde, Verein und Pfarrblatt",
-    "gemeindeText": "Ein kurzer Text mit Link für das Gemeindeblatt, die Gemeinde-App, Vereinszeitung oder das Pfarrblatt. Den Link gebt ihr dort so ein, wie er hier steht: Er zählt in der Auswertung als „Gemeinde und Verein“.",
     "inhalt": {
       "werbung": "Werbung: ",
       "anrede": "Liebe Kundschaft,",
       "bestellen": "Hier bestellen: {{link}}",
       "gruss": "Herzliche Grüße",
-      "abmelden": "Sie möchten keine Nachrichten mehr von uns? Antworten Sie einfach kurz auf diese E-Mail, wir tragen Sie sofort aus.",
-      "gemeinde": "{{name}} in {{ort}}: {{titel}}\n{{text}}"
+      "abmelden": "Sie möchten keine Nachrichten mehr von uns? Antworten Sie einfach kurz auf diese E-Mail, wir tragen Sie sofort aus."
     }
   },
   "kalender": {

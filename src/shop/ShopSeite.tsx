@@ -4,7 +4,6 @@ import { Briefmarke } from '../components/Marke'
 import { Kopfleiste } from '../components/Kopfleiste'
 import { DEMO_BAECKEREI, DEMO_LETZTES_MAL, demoBelegung } from '../demo/demoBaeckerei'
 import type { Belegung, BestellAnsicht, BestellEingabe, Lieferdaten } from '../shared/bestellung'
-import { pruefeQuelle } from '../shared/quellen'
 import { tagSchluessel } from '../shared/zeit'
 import { plattformUrl } from '../lib/ziel'
 import { grundAusNachricht } from '../services/fehlergrund'
@@ -56,8 +55,6 @@ export function ShopSeite({ slug, demo }: { slug: string; demo: boolean }) {
   const { t } = useTranslation('shop')
   const [zustand, setZustand] = useState<Zustand>(() => (demo ? { art: 'da', b: DEMO_BAECKEREI } : { art: 'laden' }))
   const [versuch, setVersuch] = useState(0)
-  // Woher der Link kam (?q=flyer): einmal beim Laden lesen, nur Bekanntes zählt (shared/quellen.ts).
-  const [quelle] = useState(() => (typeof window === 'undefined' ? null : pruefeQuelle(new URLSearchParams(window.location.search).get('q'))))
 
   useEffect(() => {
     if (demo) return
@@ -85,7 +82,7 @@ export function ShopSeite({ slug, demo }: { slug: string; demo: boolean }) {
       <Zettel
         b={b}
         belegung={belegung}
-        bestellen={demo ? undefined : (e) => bestellen(quelle ? { ...e, quelle } : e)}
+        bestellen={demo ? undefined : bestellen}
         fehlerCode={fehlerCode}
         demo={demo}
         letztesMalDemo={demo ? DEMO_LETZTES_MAL : undefined}

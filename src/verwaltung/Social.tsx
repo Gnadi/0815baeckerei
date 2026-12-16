@@ -2,10 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BILDFORMATE, BILDGROESSE, ladeSchriften, zeichneBild, type BildFormat } from '../lib/bild'
 import { ANLAESSE } from '../shared/anlaesse'
-import { beitrag, hashtags, KANAELE, type Kanal } from '../shared/beitraege'
-import { mitQuelle } from '../shared/quellen'
 import { AnlassFelder } from './AnlassFelder'
-import { KopierKnopf } from './KopierKnopf'
 import type { WerbungsInhalt } from './Werbung'
 
 function Bild({ w, format }: { w: WerbungsInhalt; format: BildFormat }) {
@@ -59,19 +56,12 @@ function Bild({ w, format }: { w: WerbungsInhalt; format: BildFormat }) {
 }
 
 /**
- * Bilder und Texte für Instagram, Facebook, WhatsApp-Kanal und Google. Gepostet wird von Hand in der
- * jeweiligen App; hier entsteht nur, was man dort einfügt. Jeder Link trägt die Quelle seines Kanals
- * (`?q=`), damit die Auswertung zeigt, woher Bestellungen kommen.
+ * Fertige Bilder für Instagram, Facebook und WhatsApp: Anlass wählen, herunterladen oder teilen, posten.
+ * Begleittexte gibt es hier bewusst nicht – das Bild trägt die Botschaft und die Adresse, die sich die
+ * Kundschaft merken soll.
  */
 export function Social({ w }: { w: WerbungsInhalt }) {
   const { t } = useTranslation('verwaltung')
-  const { seite, f } = w
-  const linkFuer = (kanal: Kanal) => mitQuelle(`https://${w.adresse}/`, kanal)
-  const tags = hashtags(f('social.inhalt.hashtags'), seite.ort)
-  const text = (kanal: Kanal) => beitrag(kanal, {
-    titel: w.titelText, text: w.textText, link: linkFuer(kanal), hashtags: tags,
-    bioZeile: f('social.inhalt.linkInBio'), bestellZeile: f('social.inhalt.bestellen', { link: linkFuer(kanal) }),
-  })
 
   return (
     <section className="verwaltung-abschnitt erster social-seite">
@@ -85,28 +75,6 @@ export function Social({ w }: { w: WerbungsInhalt }) {
       <div className="social-bilder">
         {BILDFORMATE.map((format) => <Bild key={format} w={w} format={format} />)}
       </div>
-
-      <h3>{t('social.texte')}</h3>
-      {KANAELE.map((kanal) => {
-        const inhalt = text(kanal)
-        const link = linkFuer(kanal)
-        return (
-          <div key={kanal} className="social-kanal">
-            <h4>{t(`social.kanal.${kanal}`)}</h4>
-            <p className="feld-hilfe">{t(`social.kanalHinweis.${kanal}`)}</p>
-            <textarea readOnly rows={kanal === 'whatsapp' ? 5 : 8} value={inhalt} aria-label={t(`social.kanal.${kanal}`)} />
-            <div className="social-aktionen">
-              <KopierKnopf text={inhalt} />
-              {kanal === 'whatsapp' && <a className="knopf klein leise" href={`https://wa.me/?text=${encodeURIComponent(inhalt)}`} target="_blank" rel="noopener noreferrer">{t('social.inWhatsapp')}</a>}
-              {kanal === 'facebook' && <a className="knopf klein leise" href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}`} target="_blank" rel="noopener noreferrer">{t('social.aufFacebook')}</a>}
-            </div>
-            <p className="feld-hilfe social-link">
-              {t(kanal === 'instagram' ? 'social.linkBio' : kanal === 'google' ? 'social.linkKnopf' : 'social.linkQuelle')}{' '}
-              <code>{link}</code> <KopierKnopf text={link} />
-            </p>
-          </div>
-        )
-      })}
     </section>
   )
 }

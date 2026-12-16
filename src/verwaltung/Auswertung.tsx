@@ -136,9 +136,6 @@ function Inhalt({ b, alle, fenster, kontingente }: { b: VerwalteteBaeckerei; all
   const plzRest = plz.slice(8).reduce((s, x) => s + x.anzahl, 0)
   const anteil = (n: number) => (gueltig.length ? n / gueltig.length : 0)
   const stornos = r.jetzt.filter((x) => x.status === 'storniert')
-  // Nur Bestellungen vom Zettel: Was die Bäckerei selbst einträgt, kam über keinen Link.
-  const quellen = zaehle(r.jetzt.filter((x) => !x.eingetragen), (x) => x.quelle ?? '')
-    .map((q) => ({ id: q.name || 'direkt', text: t(`auswertung.quelle.${q.name || 'direkt'}`), anzahl: q.anzahl }))
 
   return (
     <>
@@ -261,14 +258,6 @@ function Inhalt({ b, alle, fenster, kontingente }: { b: VerwalteteBaeckerei; all
         {gueltig.some((x) => x.ausserhalbGebiet) && (
           <p className="feld-hilfe">{t('auswertung.kundschaft.ausserhalb', { count: gueltig.filter((x) => x.ausserhalbGebiet).length })}</p>
         )}
-      </Diagrammabschnitt>
-
-      <Diagrammabschnitt
-        titel={t('auswertung.quelle.titel')}
-        unter={t('auswertung.quelle.unter')}
-        tabelle={{ kopf: [t('auswertung.quelle.name'), t('auswertung.mass.bestellungen')], zeilen: quellen.map((q) => [q.text, q.anzahl]) }}
-      >
-        <Balkenliste zeilen={quellen.map((q) => ({ id: q.id, name: q.text, wert: q.anzahl, text: `${zahl(q.anzahl)} · ${prozent(anteil(q.anzahl))}` }))} />
       </Diagrammabschnitt>
 
       <Diagrammabschnitt titel={t('auswertung.storno.titel')} unter={t('auswertung.storno.unter', { anzahl: zahl(r.kz.storniert), quote: prozent(r.kz.stornoQuote) })}>
