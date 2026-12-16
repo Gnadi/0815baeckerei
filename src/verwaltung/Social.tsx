@@ -1,10 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BILDFORMATE, BILDGROESSE, ladeSchriften, zeichneBeitrag, type BildFormat, type Marke, type Mittel } from '../lib/bild'
 import { FARBEN_PAPIER, gebaeckSvg, svgBild, type GebaeckFarben } from '../lib/gebaeckSvg'
-import { BEITRAEGE, beitrag, EINGABE_ZU, liefertageDerWoche, type Beitrag, type BeitragsArt, type BeitragsEingabe } from '../shared/beitraege'
+import { BEITRAEGE, beitrag, EINGABE_ZU, liefertageDerWoche, saisonBeitrag, type Beitrag, type BeitragsArt, type BeitragsEingabe } from '../shared/beitraege'
+import { FARB_MUSTER, lesbar } from '../shared/farbe'
 import { wochentag } from '../shared/format'
 import { FORMEN, type GebaeckForm } from '../shared/typen'
+import { SAISON, werbekalender } from '../shared/werbekalender'
+import { wandzeit } from '../shared/zeit'
 import { Haken } from '../components/Kreis'
 import type { WerbungsInhalt } from './Werbung'
 
@@ -28,11 +31,37 @@ function useZeichenMittel() {
   return gebaeck
 }
 
+/**
+ * Das Logo der Bäckerei fürs Canvas. Es liegt in Storage auf einer anderen Adresse: Lesen darf das
+ * Canvas es nur, wenn der Bucket CORS erlaubt (storage-cors.json). Ohne Freigabe schlägt das Laden
+ * fehl, und die Beiträge tragen den Namen als Schriftzug wie bisher.
+ */
+function useLogo(url: string | null) {
+  const [logo, setLogo] = useState<HTMLImageElement | null>(null)
+  useEffect(() => {
+    setLogo(null)
+    if (!url) return
+    let aktiv = true
+    const bild = new Image()
+    bild.crossOrigin = 'anonymous'
+    bild.onload = () => { if (aktiv) setLogo(bild) }
+    bild.onerror = () => console.warn('Logo für Beiträge nicht lesbar (CORS am Storage-Bucket?)')
+    bild.src = url
+    return () => { aktiv = false }
+  }, [url])
+  return logo
+}
+
+/** Ohne eigene Farbe gilt auf dem Zettel Tusche – die Beiträge sehen dann genauso aus. */
+const TUSCHE = '#24211d'
+/** Weitere Vorschläge, die zu einer Bäckerei passen; alle dunkel genug für weiße Schrift. */
+const VORSCHLAEGE = ['#24211d', '#7a4a24', '#9e2a3f', '#2f6b4f', '#2d47a8', '#6b4a8a']
+
 /** Die Vorschau ist kleiner gezeichnet; heruntergeladen wird in voller Größe. */
 const VORSCHAU = 0.4
 
 function Karte({ b, format, marke, mittel, datei, titel, children }: {
-  b: Beitrag; format: BildFormat; marke: Marke; mittel: Mittel; datei: string; titel: string; children?: React.ReactNode
+  b: Beitrag; format: BildFormat; marke: Marke; mittel: Mittel; datei: string; titel: string; children?: ReactNode
 }) {
   const { t } = useTranslation('verwaltung')
   const leinwand = useRef<HTMLCanvasElement>(null)
@@ -72,7 +101,7 @@ function Karte({ b, format, marke, mittel, datei, titel, children }: {
   const gesperrt = b.fehlt !== null
 
   return (
-    <li className={`beitrag-karte beitrag-${format}`} id={`beitrag-${b.art}`}>
+    <li className={`beitrag-karte beitrag-${format}`} id={`beitrag-${b.id}`}>
       <h3>{titel}</h3>
       <canvas ref={leinwand} width={Math.round(w * VORSCHAU)} height={Math.round(h * VORSCHAU)} role="img"
         aria-label={[b.kicker, b.titel, ...b.fakten, marke.adresse].filter(Boolean).join('. ')} className={gesperrt ? 'gesperrt' : ''} />
@@ -92,28 +121,38 @@ function Karte({ b, format, marke, mittel, datei, titel, children }: {
  * Teilen. Begleittexte gibt es bewusst nicht – das Bild trägt die Botschaft und die Adresse, die sich
  * die Kundschaft merken soll. Ein eigenes Foto bleibt im Browser und wird nirgends gespeichert.
  */
-export function Social({ w }: { w: WerbungsInhalt }) {
+export function Social({ w, ziel }: { w: WerbungsInhalt; ziel?: string | null }) {
   const { t } = useTranslation('verwaltung')
   const { seite, f, loc } = w
   const [format, setFormat] = useState<BildFormat>('feed')
   const [eingabe, setEingabe] = useState<BeitragsEingabe>({})
   const [foto, setFoto] = useState<{ url: string; bild: HTMLImageElement } | null>(null)
-  const [mitFoto, setMitFoto] = useState<Set<BeitragsArt>>(new Set(['allgemein', 'neu', 'abo']))
+  // Vorgeschlagen ist immer die Farbe der Bäckerei; eine andere gilt nur hier und wird nicht gespeichert.
+  const eigene = seite.farbe ?? TUSCHE
+  const [farbe, setFarbe] = useState<string | null>(null)
+  const [mitFoto, setMitFoto] = useState<Set<string>>(new Set(['allgemein', 'neu', 'abo']))
   const gebaeck = useZeichenMittel()
+  const logo = useLogo(seite.symbolUrl ?? seite.logoUrl)
 
-  const marke = useMemo<Marke>(() => ({ name: seite.name, adresse: w.adresse, farbe: seite.farbe ?? '#2d47a8' }), [seite.name, seite.farbe, w.adresse])
+  const marke = useMemo<Marke>(() => ({ name: seite.name, adresse: w.adresse, farbe: lesbar(farbe ?? eigene) ?? eigene }), [seite.name, farbe, eigene, w.adresse])
   const mittel = useMemo<{ ohne: Mittel; mit: Mittel } | null>(() => {
     if (!gebaeck) return null
-    const ohne: Mittel = { gebaeck: (form: GebaeckForm, hell: boolean) => gebaeck.get(`${form}-${hell}`) }
+    const ohne: Mittel = { gebaeck: (form: GebaeckForm, hell: boolean) => gebaeck.get(`${form}-${hell}`), logo }
     return { ohne, mit: { ...ohne, foto: foto?.bild ?? null } }
-  }, [gebaeck, foto])
-  const beitraege = useMemo(() => BEITRAEGE.map((art) => beitrag(art, { seite, eingabe, loc, wann: w.wann, schluss: w.schluss }, (s, werte) => f(s, werte ?? {}))),
-    [seite, eingabe, loc, w.wann, w.schluss, f])
+  }, [gebaeck, foto, logo])
+  const kontext = { seite, eingabe, loc, wann: w.wann, schluss: w.schluss }
+  const uebersetze = (s: string, werte?: Record<string, string | number>) => f(s, werte ?? {})
+  const beitraege = BEITRAEGE.map((art) => beitrag(art, kontext, uebersetze))
+  // Feste der nächsten zehn Wochen, wie im Kalender; dazu eine Karte, auf der man jedes andere wählt.
+  const kommende = [...new Set(werbekalender(wandzeit(new Date()), seite.einstellungen, 10).filter((x) => x.art !== 'urlaub').map((x) => x.schluessel))]
+  const [andere, setAndere] = useState<string>(() => (ziel && SAISON.includes(ziel) && !kommende.includes(ziel) ? ziel : SAISON.find((s) => !kommende.includes(s)) ?? SAISON[0]))
+  const saison = [...kommende, ...(kommende.includes(andere) ? [] : [andere])].map((s) => saisonBeitrag(s, kontext, uebersetze))
 
   // Aus dem Kalender kommend: zum passenden Beitrag springen.
   useEffect(() => {
-    if (w.anlass !== 'allgemein') document.getElementById(`beitrag-${w.anlass}`)?.scrollIntoView({ block: 'center' })
-  }, [w.anlass])
+    const id = ziel ?? (w.anlass !== 'allgemein' ? w.anlass : null)
+    if (id) document.getElementById(`beitrag-${id}`)?.scrollIntoView({ block: 'center' })
+  }, [ziel, w.anlass])
   useEffect(() => () => { if (foto) URL.revokeObjectURL(foto.url) }, [foto])
 
   const waehleFoto = (datei: File | undefined) => {
@@ -124,10 +163,21 @@ export function Social({ w }: { w: WerbungsInhalt }) {
     bild.onerror = () => URL.revokeObjectURL(url)
     bild.src = url
   }
-  const schalteFoto = (art: BeitragsArt) => setMitFoto((s) => { const n = new Set(s); if (n.has(art)) n.delete(art); else n.add(art); return n })
+  const schalteFoto = (id: string) => setMitFoto((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
 
-  const zusatz = (art: BeitragsArt, b: Beitrag) => {
-    const feld = EINGABE_ZU[art]
+  const zusatz = (b: Beitrag) => {
+    if (b.art === 'saison') {
+      if (kommende.includes(b.id)) return null
+      return (
+        <label className="feld">
+          <span>{t('social.saisonSeite.andere')}</span>
+          <select value={andere} onChange={(ev) => setAndere(ev.target.value)}>
+            {SAISON.map((s) => <option key={s} value={s}>{t(`kalender.ereignisse.${s}.name`)}</option>)}
+          </select>
+        </label>
+      )
+    }
+    const feld = EINGABE_ZU[b.art as BeitragsArt]
     if (feld === 'produkt' && seite.produkte.length > 0) {
       return (
         <label className="feld">
@@ -161,6 +211,21 @@ export function Social({ w }: { w: WerbungsInhalt }) {
     return null
   }
 
+  const karte = (b: Beitrag) => mittel && (
+    <Karte key={b.id} b={b} format={format} marke={marke} mittel={foto && mitFoto.has(b.id) ? mittel.mit : mittel.ohne}
+      datei={`${seite.slug}-${b.id}-${format}.png`}
+      titel={b.art === 'saison' ? t(`kalender.ereignisse.${b.id}.name`) : t(`social.beitrag.${b.art}.name`)}>
+      {zusatz(b)}
+      {foto && (
+        <label className="ankreuzen">
+          <input type="checkbox" checked={mitFoto.has(b.id)} onChange={() => schalteFoto(b.id)} />
+          <Haken an={mitFoto.has(b.id)} />
+          <span>{t('social.foto.mit')}</span>
+        </label>
+      )}
+    </Karte>
+  )
+
   return (
     <section className="verwaltung-abschnitt erster social-seite">
       <h2>{t('social.titel')}</h2>
@@ -172,6 +237,18 @@ export function Social({ w }: { w: WerbungsInhalt }) {
             <button key={x} type="button" className={format === x ? 'aktiv' : ''} aria-pressed={format === x} onClick={() => setFormat(x)}>{t(`social.formate.${x}`)}</button>
           ))}
         </nav>
+        <div className="social-farben" role="group" aria-label={t('social.farbe.titel')}>
+          <span className="social-farben-titel">{t('social.farbe.titel')}</span>
+          {[eigene, ...VORSCHLAEGE.filter((v) => v !== eigene)].map((v, i) => (
+            <button key={v} type="button" className={`farbfeld ${(farbe ?? eigene) === v ? 'aktiv' : ''}`} style={{ background: v }}
+              aria-pressed={(farbe ?? eigene) === v} title={i === 0 ? t('social.farbe.eigene') : v} aria-label={i === 0 ? t('social.farbe.eigene') : v}
+              onClick={() => setFarbe(i === 0 ? null : v)}>{i === 0 && <span aria-hidden>★</span>}</button>
+          ))}
+          <label className="farbfeld frei" title={t('social.farbe.frei')}>
+            <input type="color" value={farbe ?? eigene} aria-label={t('social.farbe.frei')}
+              onChange={(ev) => { if (FARB_MUSTER.test(ev.target.value)) setFarbe(ev.target.value) }} />
+          </label>
+        </div>
         <div className="social-foto">
           {foto ? (
             <>
@@ -189,21 +266,12 @@ export function Social({ w }: { w: WerbungsInhalt }) {
       </div>
 
       {!mittel ? <p className="hand kuli">…</p> : (
-        <ul className={`beitrag-liste beitrag-liste-${format}`}>
-          {beitraege.map((b) => (
-            <Karte key={b.art} b={b} format={format} marke={marke} mittel={foto && mitFoto.has(b.art) ? mittel.mit : mittel.ohne}
-              datei={`${seite.slug}-${b.art}-${format}.png`} titel={t(`social.beitrag.${b.art}.name`)}>
-              {zusatz(b.art, b)}
-              {foto && (
-                <label className="ankreuzen">
-                  <input type="checkbox" checked={mitFoto.has(b.art)} onChange={() => schalteFoto(b.art)} />
-                  <Haken an={mitFoto.has(b.art)} />
-                  <span>{t('social.foto.mit')}</span>
-                </label>
-              )}
-            </Karte>
-          ))}
-        </ul>
+        <>
+          <ul className={`beitrag-liste beitrag-liste-${format}`}>{beitraege.map(karte)}</ul>
+          <h3 className="social-zwischen">{t('social.saisonSeite.titel')}</h3>
+          <p className="feld-hilfe">{t('social.saisonSeite.text')}</p>
+          <ul className={`beitrag-liste beitrag-liste-${format}`}>{saison.map(karte)}</ul>
+        </>
       )}
     </section>
   )

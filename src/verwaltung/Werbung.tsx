@@ -57,6 +57,8 @@ export function Werbung({ b }: { b: VerwalteteBaeckerei }) {
   const [eingabe, setEingabe] = useState<AnlassEingabe>({})
   const [titel, setTitel] = useState<string | null>(null)
   const [text, setText] = useState<string | null>(null)
+  // Aus dem Kalender: welcher Beitrag unter „Social Media“ gemeint ist (ein Fest oder der Urlaub).
+  const [ziel, setZiel] = useState<string | null>(null)
 
   useEffect(() => { ladeBaeckereiSeite(b.slug).then(setSeite).catch(() => setSeite('fehler')) }, [b.slug])
 
@@ -80,6 +82,7 @@ export function Werbung({ b }: { b: VerwalteteBaeckerei }) {
   // Die Bitte um eine Bewertung gibt es nur digital: Wer zum Drucken wechselt, bekommt wieder den Standard.
   const wechsle = (x: Bereich) => {
     setBereich(x)
+    setZiel(null)
     if (x === 'drucken' && !ANLAESSE_DRUCK.includes(anlass)) { setAnlass('allgemein'); setTitel(null); setText(null) }
   }
   const folgen = (['instagram', 'facebook'] as const).filter((k) => seite.kanaele[k]).map((k) => kanalKurz(seite.kanaele[k])).join(' · ')
@@ -107,8 +110,8 @@ export function Werbung({ b }: { b: VerwalteteBaeckerei }) {
           <button key={x} type="button" className={bereich === x ? 'aktiv' : ''} aria-pressed={bereich === x} onClick={() => wechsle(x)}>{t(`werbung.${x}`)}</button>
         ))}
       </nav>
-      {bereich === 'kalender' ? <Kalender w={w} vorlage={(a) => { w.waehleAnlass(a); setBereich('social') }} />
-        : bereich === 'drucken' ? <Flyer w={w} /> : bereich === 'social' ? <Social w={w} /> : <MailVorlage w={w} />}
+      {bereich === 'kalender' ? <Kalender w={w} vorlage={(x) => { w.waehleAnlass(x.anlass); setZiel(x.schluessel); setBereich('social') }} />
+        : bereich === 'drucken' ? <Flyer w={w} /> : bereich === 'social' ? <Social w={w} ziel={ziel} /> : <MailVorlage w={w} />}
     </>
   )
 }

@@ -4,8 +4,8 @@ import type { GebaeckForm } from '../shared/typen'
 // Social-Media-Beiträge, im Browser auf ein Canvas gezeichnet und als PNG heruntergeladen. Aufgebaut wie
 // ein Plakat, nicht wie ein Brief: eine große Überschrift, höchstens zwei Zeilen Fakten, Gebäck im Bild,
 // die Adresse unten. Ein eigenes Foto bleibt auf dem Gerät und wird nirgends hochgeladen.
-// Das Logo fehlt mit Absicht: Es liegt in Storage auf einer anderen Adresse, und ein Canvas darf Bilder
-// von dort nur lesen, wenn der Bucket eine CORS-Freigabe hat. Statt dessen steht der Name als Schriftzug da.
+// Das Logo kommt aus Storage; ein Canvas darf es nur lesen, wenn der Bucket CORS erlaubt
+// (storage-cors.json). Ohne steht der Name allein als Schriftzug da.
 
 export type BildFormat = 'feed' | 'story'
 export const BILDFORMATE: BildFormat[] = ['feed', 'story']
@@ -85,6 +85,8 @@ export interface Mittel {
   gebaeck: (form: GebaeckForm, hell: boolean) => HTMLImageElement | undefined
   /** Eigenes Foto; dann wird jeder Beitrag zum Foto-Layout. */
   foto?: HTMLImageElement | null
+  /** Logo oder Symbol der Bäckerei, schon geladen; ohne steht nur der Name da. */
+  logo?: HTMLImageElement | null
 }
 
 type Ctx = CanvasRenderingContext2D
@@ -143,8 +145,44 @@ function sticker(ctx: Ctx, x: number, y: number, r: number, text: string, grund:
   ctx.restore()
 }
 
-/** Der Name als Schriftzug mit zwei feinen Strichen, mittig. */
-function wortmarke(ctx: Ctx, name: string, mitte: number, y: number, farbe: string, breite: number) {
+/**
+ * Das Logo rund auf hellem Grund, damit es auf jeder Farbe und jedem Foto lesbar bleibt, daneben der
+ * Name. Ein breites Logo passt sich in den Kreis ein, statt beschnitten zu werden.
+ */
+function logoMarke(ctx: Ctx, logo: HTMLImageElement, name: string, mitte: number, y: number, farbe: string, breite: number) {
+  const d = 128
+  ctx.save()
+  ctx.font = schrift('titel', 46)
+  const platz = breite - 2 * 110 - d - 26
+  const { px } = passend(name, platz, 1, 46, 26, misstMit(ctx, 'titel'))
+  ctx.font = schrift('titel', px)
+  const textB = Math.min(ctx.measureText(name).width, platz)
+  const links = mitte - (d + 26 + textB) / 2
+  const cx = links + d / 2
+  const cy = y - px * 0.35
+  ctx.shadowColor = 'rgba(0, 0, 0, .2)'
+  ctx.shadowBlur = 14
+  ctx.shadowOffsetY = 4
+  ctx.fillStyle = '#fffdf8'
+  ctx.beginPath(); ctx.arc(cx, cy, d / 2, 0, Math.PI * 2); ctx.fill()
+  ctx.shadowColor = 'transparent'
+  ctx.clip()
+  const innen = d * 0.74
+  const k = Math.min(innen / logo.naturalWidth, innen / logo.naturalHeight)
+  ctx.drawImage(logo, cx - (logo.naturalWidth * k) / 2, cy - (logo.naturalHeight * k) / 2, logo.naturalWidth * k, logo.naturalHeight * k)
+  ctx.restore()
+  ctx.save()
+  ctx.fillStyle = farbe
+  ctx.font = schrift('titel', px)
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'alphabetic'
+  ctx.fillText(name, links + d + 26, y, platz)
+  ctx.restore()
+}
+
+/** Der Name als Schriftzug mit zwei feinen Strichen, mittig – oder mit Logo, wenn es eins gibt. */
+function wortmarke(ctx: Ctx, name: string, mitte: number, y: number, farbe: string, breite: number, logo?: HTMLImageElement | null) {
+  if (logo) return logoMarke(ctx, logo, name, mitte, y, farbe, breite)
   ctx.save()
   ctx.fillStyle = farbe
   ctx.strokeStyle = farbe
@@ -249,18 +287,22 @@ function zeichneText(ctx: Ctx, b: Textblock, m: ReturnType<typeof textblock>, x:
   }
 }
 
-function plakat(ctx: Ctx, format: BildFormat, b: Beitrag, marke: Marke, mittel: Mittel) {
-  const { w, h } = BILDGROESSE[format]
-  const r = RAND[format]
-  ctx.fillStyle = marke.farbe
+/** Die Farbe der Bäckerei als Fläche, mit Lichtschein und Korn, damit sie nicht flach wirkt. */
+function grundFarbe(ctx: Ctx, w: number, h: number, farbe: string) {
+  ctx.fillStyle = farbe
   ctx.fillRect(0, 0, w, h)
-  // Ein Lichtschein oben macht die Fläche weniger flach.
   const schein = ctx.createRadialGradient(w / 2, h * 0.3, 50, w / 2, h * 0.3, h * 0.8)
   schein.addColorStop(0, 'rgba(255, 255, 255, .14)')
   schein.addColorStop(1, 'rgba(0, 0, 0, .18)')
   ctx.fillStyle = schein
   ctx.fillRect(0, 0, w, h)
   korn(ctx, w, h, '#fff', 0.06)
+}
+
+function plakat(ctx: Ctx, format: BildFormat, b: Beitrag, marke: Marke, mittel: Mittel) {
+  const { w, h } = BILDGROESSE[format]
+  const r = RAND[format]
+  grundFarbe(ctx, w, h, marke.farbe)
   // Ein feiner Rahmen wie bei einem gedruckten Aushang.
   ctx.strokeStyle = 'rgba(255, 255, 255, .35)'
   ctx.lineWidth = 3
@@ -268,7 +310,7 @@ function plakat(ctx: Ctx, format: BildFormat, b: Beitrag, marke: Marke, mittel: 
 
   ctx.textAlign = 'center'
   ctx.textBaseline = 'alphabetic'
-  wortmarke(ctx, marke.name, w / 2, r.oben + 62, CREME, w)
+  wortmarke(ctx, marke.name, w / 2, r.oben + 62, CREME, w, mittel.logo)
   const unten = h - r.unten - 20
   adressschild(ctx, marke.adresse, w / 2, unten, w - 2 * r.x, CREME, CREME, true)
 
@@ -303,7 +345,7 @@ function papier(ctx: Ctx, format: BildFormat, b: Beitrag, marke: Marke, mittel: 
 
   ctx.textAlign = 'center'
   ctx.textBaseline = 'alphabetic'
-  wortmarke(ctx, marke.name, w / 2, r.oben + 62, marke.farbe, w)
+  wortmarke(ctx, marke.name, w / 2, r.oben + 62, marke.farbe, w, mittel.logo)
   const unten = h - r.unten - 20
   adressschild(ctx, marke.adresse, w / 2, unten, w - 2 * r.x, marke.farbe, '#fff')
 
@@ -321,36 +363,63 @@ function papier(ctx: Ctx, format: BildFormat, b: Beitrag, marke: Marke, mittel: 
   sticker(ctx, w - r.x - 90, Math.max(bildY + 40, r.oben + 190), 112, b.sticker, marke.farbe, '#fff')
 }
 
-function foto(ctx: Ctx, format: BildFormat, b: Beitrag, marke: Marke, bild: HTMLImageElement) {
+/**
+ * Das eigene Foto wie ein eingeklebter Abzug: weißer Rand, leicht schräg, mit Schatten, auf der Farbe
+ * der Bäckerei. Der Text steht darunter auf ruhiger Fläche statt auf dem Foto – so bleibt er bei jedem
+ * Foto lesbar, und das Foto wird nicht abgedunkelt.
+ */
+function foto(ctx: Ctx, format: BildFormat, b: Beitrag, marke: Marke, mittel: Mittel, bild: HTMLImageElement) {
   const { w, h } = BILDGROESSE[format]
   const r = RAND[format]
-  // Füllend zuschneiden, Mitte bleibt Mitte.
-  const k = Math.max(w / bild.naturalWidth, h / bild.naturalHeight)
-  const bw = bild.naturalWidth * k
-  const bh = bild.naturalHeight * k
-  ctx.drawImage(bild, (w - bw) / 2, (h - bh) / 2, bw, bh)
-  // Dunkel nach unten, damit weiße Schrift auf jedem Foto lesbar bleibt; oben ein Hauch für den Namen.
-  const verlauf = ctx.createLinearGradient(0, h * 0.35, 0, h)
-  verlauf.addColorStop(0, 'rgba(20, 14, 8, 0)')
-  verlauf.addColorStop(0.55, 'rgba(20, 14, 8, .62)')
-  verlauf.addColorStop(1, 'rgba(20, 14, 8, .86)')
-  ctx.fillStyle = verlauf
-  ctx.fillRect(0, 0, w, h)
-  const kopf = ctx.createLinearGradient(0, 0, 0, r.oben + 200)
-  kopf.addColorStop(0, 'rgba(20, 14, 8, .55)')
-  kopf.addColorStop(1, 'rgba(20, 14, 8, 0)')
-  ctx.fillStyle = kopf
-  ctx.fillRect(0, 0, w, r.oben + 200)
+  grundFarbe(ctx, w, h, marke.farbe)
 
   ctx.textBaseline = 'alphabetic'
-  wortmarke(ctx, marke.name, w / 2, r.oben + 62, '#fff', w)
+  wortmarke(ctx, marke.name, w / 2, r.oben + 62, CREME, w, mittel.logo)
   const unten = h - r.unten - 20
-  adressschild(ctx, marke.adresse, w / 2, unten, w - 2 * r.x, marke.farbe, '#fff', false, r.x)
-  ctx.textAlign = 'left'
-  const breite = w - 2 * r.x
-  const m = textblockIn(ctx, b, breite, b.layout === 'danke' ? 200 : 132, (unten - r.oben) * 0.5, b.layout === 'danke' ? 'hand' : 'fett')
-  zeichneText(ctx, b, m, r.x, unten - 104 - 56 - m.hoehe, breite, { kicker: '#ffe3b3', titel: '#fff', fakten: 'rgba(255, 255, 255, .92)' }, b.layout === 'danke' ? 'hand' : 'fett')
-  sticker(ctx, w - r.x - 70, r.oben + 190, 112, b.sticker, marke.farbe, '#fff')
+  adressschild(ctx, marke.adresse, w / 2, unten, w - 2 * r.x, CREME, CREME, true)
+
+  const danke = b.layout === 'danke'
+  const titelArt: Schrift = danke ? 'hand' : 'fett'
+  const breite = w - 2 * r.x - 40
+  const textUnten = unten - 104 - 46
+  const fotoOben = r.oben + 120
+  const m = textblockIn(ctx, b, breite, danke ? 190 : format === 'story' ? 130 : 112, (textUnten - fotoOben) * 0.42, titelArt)
+  const textOben = textUnten - m.hoehe
+
+  // Der Abzug: so groß, wie über dem Text Platz ist, im Seitenverhältnis 4:3 (Story 4:5).
+  const verhaeltnis = format === 'story' ? 1.05 : 0.78
+  const platzH = textOben - 56 - fotoOben
+  const abzugB = Math.min(w - 2 * r.x - 30, (platzH - 60) / verhaeltnis + 60)
+  const innenB = abzugB - 60
+  const innenH = innenB * verhaeltnis
+  const abzugH = innenH + 60
+  const mitteY = fotoOben + platzH / 2
+  ctx.save()
+  ctx.translate(w / 2, mitteY)
+  ctx.rotate(-0.025)
+  ctx.shadowColor = 'rgba(0, 0, 0, .35)'
+  ctx.shadowBlur = 40
+  ctx.shadowOffsetY = 14
+  ctx.fillStyle = '#fffdf8'
+  ctx.fillRect(-abzugB / 2, -abzugH / 2, abzugB, abzugH)
+  ctx.shadowColor = 'transparent'
+  // Füllend zuschneiden, Mitte bleibt Mitte.
+  const k = Math.max(innenB / bild.naturalWidth, innenH / bild.naturalHeight)
+  const sb = innenB / k
+  const sh = innenH / k
+  ctx.drawImage(bild, (bild.naturalWidth - sb) / 2, (bild.naturalHeight - sh) / 2, sb, sh, -innenB / 2, -innenH / 2, innenB, innenH)
+  ctx.restore()
+  // Ein Streifen Klebeband oben, wie auf dem Zettel.
+  ctx.save()
+  ctx.translate(w / 2, mitteY - abzugH / 2 + 4)
+  ctx.rotate(0.04)
+  ctx.fillStyle = 'rgba(246, 232, 190, .82)'
+  ctx.fillRect(-90, -24, 180, 48)
+  ctx.restore()
+
+  ctx.textAlign = 'center'
+  zeichneText(ctx, b, m, w / 2, textOben, breite, { kicker: 'rgba(255, 255, 255, .85)', titel: CREME, fakten: 'rgba(255, 255, 255, .9)' }, titelArt)
+  sticker(ctx, w / 2 + abzugB / 2 - 40, mitteY - abzugH / 2 + 50, 100, b.sticker, CREME, marke.farbe)
 }
 
 /** Zeichnet den Beitrag; `massstab` < 1 für eine kleinere Vorschau mit demselben Aufbau. */
@@ -359,7 +428,7 @@ export function zeichneBeitrag(ctx: Ctx, format: BildFormat, b: Beitrag, marke: 
   ctx.setTransform(massstab, 0, 0, massstab, 0, 0)
   ctx.clearRect(0, 0, w, h)
   ctx.textAlign = 'center'
-  if (mittel.foto) foto(ctx, format, b, marke, mittel.foto)
+  if (mittel.foto) foto(ctx, format, b, marke, mittel, mittel.foto)
   else if (b.layout === 'plakat') plakat(ctx, format, b, marke, mittel)
   else papier(ctx, format, b, marke, mittel, b.layout === 'danke')
   ctx.setTransform(1, 0, 0, 1, 0, 0)

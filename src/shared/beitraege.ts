@@ -1,7 +1,8 @@
 import { anlassWerte } from './anlaesse'
-import { wochentag } from './format'
+import { datumKurz, wochentag } from './format'
 import { bestellschluss, naechsteLiefertage } from './liefertage'
 import { FORMEN, type BaeckereiSeite, type GebaeckForm } from './typen'
+import { naechstesMal } from './werbekalender'
 import { wandzeit } from './zeit'
 
 // Fertige Social-Media-Beiträge: pro Anlass ein Bild, das man so posten kann. Hier steht nur, was
@@ -32,7 +33,9 @@ export interface BeitragsEingabe {
 export const EINGABE_ZU: Partial<Record<BeitragsArt, keyof BeitragsEingabe>> = { neu: 'produkt', gebiet: 'ort', liefertag: 'tag' }
 
 export interface Beitrag {
-  art: BeitragsArt
+  art: BeitragsArt | 'saison'
+  /** Eindeutig auf der Seite und im Dateinamen: die Art, bei Saison-Beiträgen das Fest. */
+  id: string
   layout: Layout
   /** Runder Stempel („Neu“), leer ohne. */
   sticker: string
@@ -74,7 +77,7 @@ export function beitrag(art: BeitragsArt, k: BeitragsKontext, f: Uebersetze): Be
   const e = seite.einstellungen
   const jetzt = k.jetzt ?? new Date()
   const text = (teil: string, werte?: Record<string, string | number>) => f(`social.beitrag.${art}.${teil}`, werte)
-  const grund = { art, layout: LAYOUT[art], sticker: '', fehlt: null, formen: formenAus(seite.produkte) } as const
+  const grund = { art, id: art, layout: LAYOUT[art], sticker: '', fehlt: null, formen: formenAus(seite.produkte) } as const
   const tagName = (w: number) => wochentag(new Date(2026, 10, 1 + w), loc)
 
   switch (art) {
@@ -122,5 +125,35 @@ export function beitrag(art: BeitragsArt, k: BeitragsKontext, f: Uebersetze): Be
       return { ...grund, kicker: text('kicker'), titel: text('titel'), fakten: [text('fakt')] }
     default:
       return { ...grund, kicker: text('kicker'), titel: text('titel'), fakten: [k.wann, text('fakt', { schluss: k.schluss })] }
+  }
+}
+
+/**
+ * Was zu einem Fest ins Bild kommt: Layout und Gebäck. Die Zeichnungen stehen für die Jahreszeit, nicht
+ * für ein bestimmtes Produkt – deshalb hier fest und nicht aus dem Sortiment.
+ */
+const SAISON_BILD: Record<string, { layout: Layout; formen: GebaeckForm[] }> = {
+  valentinstag: { layout: 'papier', formen: ['linzer'] },
+  fasching: { layout: 'plakat', formen: ['schnecke', 'semmel', 'schnecke'] },
+  fastenzeit: { layout: 'papier', formen: ['brezel'] },
+  ostern: { layout: 'papier', formen: ['zopf'] },
+  muttertag: { layout: 'plakat', formen: ['zopf', 'semmel', 'linzer'] },
+  allerheiligen: { layout: 'papier', formen: ['zopf'] },
+  martini: { layout: 'plakat', formen: ['semmel', 'brezel', 'zopf'] },
+  advent: { layout: 'plakat', formen: ['linzer', 'zopf', 'linzer'] },
+  nikolaus: { layout: 'papier', formen: ['zopf', 'schnecke', 'brezel'] },
+  weihnachten: { layout: 'plakat', formen: ['zopf', 'linzer', 'semmel'] },
+  silvester: { layout: 'plakat', formen: ['brezel', 'zopf', 'brezel'] },
+}
+
+/** Ein Beitrag zu einem Fest aus dem Werbekalender (Ostern, Advent, …), mit dem nächsten Datum. */
+export function saisonBeitrag(schluessel: string, k: BeitragsKontext, f: Uebersetze): Beitrag {
+  const tag = naechstesMal(schluessel, wandzeit(k.jetzt ?? new Date()))
+  const datum = tag ? datumKurz(tag, k.loc) : ''
+  const text = (teil: string) => f(`social.saison.${schluessel}.${teil}`, { datum, schluss: k.schluss })
+  const bild = SAISON_BILD[schluessel] ?? { layout: 'plakat', formen: formenAus(k.seite.produkte) }
+  return {
+    art: 'saison', id: schluessel, layout: bild.layout, formen: bild.formen, fehlt: null,
+    sticker: text('sticker'), kicker: text('kicker'), titel: text('titel'), fakten: [text('fakt'), k.wann],
   }
 }

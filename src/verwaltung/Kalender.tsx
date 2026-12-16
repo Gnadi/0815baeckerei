@@ -1,16 +1,15 @@
 import { useTranslation } from 'react-i18next'
 import { useLocale } from '../i18n/useFormat'
 import { datumLang } from '../shared/format'
-import type { Anlass } from '../shared/anlaesse'
 import { ausSchluessel, tagSchluessel, wandzeit } from '../shared/zeit'
-import { werbekalender } from '../shared/werbekalender'
+import { werbekalender, type KalenderEintrag } from '../shared/werbekalender'
 import type { WerbungsInhalt } from './Werbung'
 
 /**
  * Redaktionskalender: Saison, Feste und eingetragener Betriebsurlaub der nächsten Wochen, mit der
  * Vorlage, die dazu passt. Er schlägt nur vor; gepostet wird von Hand (siehe Social Media).
  */
-export function Kalender({ w, vorlage }: { w: WerbungsInhalt; vorlage: (a: Anlass) => void }) {
+export function Kalender({ w, vorlage }: { w: WerbungsInhalt; vorlage: (e: KalenderEintrag) => void }) {
   const { t } = useTranslation('verwaltung')
   const loc = useLocale()
   const heute = wandzeit(new Date())
@@ -38,7 +37,7 @@ export function Kalender({ w, vorlage }: { w: WerbungsInhalt; vorlage: (a: Anlas
                 {x.bis ? t('kalender.vonBis', { von: tag(x.ereignis), bis: tag(x.bis) }) : t('kalender.am', { datum: tag(x.ereignis) })}
               </p>
               <p>{t(`kalender.ereignisse.${x.schluessel}.tipp`)}</p>
-              <button type="button" className="knopf klein leise" onClick={() => vorlage(x.anlass)}>{t('kalender.vorlage')}</button>
+              <button type="button" className="knopf klein leise" onClick={() => vorlage(x)}>{t('kalender.vorlage')}</button>
             </li>
           )
         })}

@@ -67,6 +67,8 @@ const gruss = 'Willkommen im Emulator! Diese Bäckerei kommt aus scripts/seed-em
 
 await schreibe(`baeckereien/${ID}`, {
   ...seite, gruss, slug: SLUG, inhaberUid: uid,
+  // Die Farbe steht in der Bäckerei unter `auftritt`; der Spiegel liest sie nur dort.
+  auftritt: { logo: null, symbol: null, farbe: seite.farbe },
   mitglieder: { [uid]: 'inhaber', [helfer]: 'mitarbeit' }, rechte: { [helfer]: ['bestellungen'] }, einladungsEpoche: 0,
   benachrichtigung: { email: DEMO_KONTO.email, bestellungen: true }, erstelltAm: new Date(),
 })

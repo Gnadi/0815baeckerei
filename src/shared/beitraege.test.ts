@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import de from '../locales/de/verwaltung.json'
 import en from '../locales/en/verwaltung.json'
 import { DEMO_BAECKEREI } from '../demo/demoDaten'
-import { BEITRAEGE, beitrag, formenAus, LAYOUT, liefertageDerWoche, type BeitragsKontext, type Uebersetze } from './beitraege'
+import { BEITRAEGE, beitrag, formenAus, LAYOUT, liefertageDerWoche, saisonBeitrag, type BeitragsKontext, type Uebersetze } from './beitraege'
+import { SAISON } from './werbekalender'
 
 // Übersetzt wie i18next, nur ohne Bibliothek: Schlüssel nachschlagen, {{werte}} einsetzen.
 const uebersetzer = (texte: unknown): Uebersetze => (schluessel, werte = {}) => {
@@ -55,6 +56,25 @@ describe('beitrag', () => {
     expect(beitrag('urlaub', kontext, uebersetzer(de)).fehlt).toBeNull()
     const ohne = { ...seite, einstellungen: { ...seite.einstellungen, geschlossen: [] } }
     expect(beitrag('urlaub', { ...kontext, seite: ohne }, uebersetzer(de)).fehlt).toBe('urlaub')
+  })
+})
+
+describe('saisonBeitrag', () => {
+  it('hat zu jedem Fest Texte in beiden Sprachen, mit Datum und ohne Platzhalter', () => {
+    for (const texte of [de, en]) {
+      for (const s of SAISON) {
+        const b = saisonBeitrag(s, kontext, uebersetzer(texte))
+        for (const teil of [b.sticker, b.kicker, b.titel, ...b.fakten]) expect(teil).not.toContain('{{')
+        expect(b.titel).not.toBe('')
+        expect(b.id).toBe(s)
+        expect(b.fakten.length).toBeLessThanOrEqual(2)
+      }
+    }
+  })
+  it('nennt das nächste Datum des Fests', () => {
+    expect(saisonBeitrag('silvester', kontext, uebersetzer(de)).kicker).toContain('31.12')
+    // Ostern 2027 ist am 28. März.
+    expect(saisonBeitrag('ostern', kontext, uebersetzer(de)).kicker).toContain('28.3')
   })
 })
 

@@ -793,7 +793,15 @@ label.knopf { cursor: pointer; position: relative; }
   .werbung-bereiche + .verwaltung-abschnitt.erster { margin-top: 22px; padding-top: 22px; border-top: 1px dashed var(--linie); }
 }
 .social-seite h3 { margin: 28px 0 4px; }
+.social-seite h3.social-zwischen { margin: 44px 0 2px; font-size: 1.3rem; }
 .social-werkzeug { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: flex-start; }
+.social-farben { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.social-farben-titel { font-size: .9rem; color: #5b5248; margin-right: 4px; }
+.farbfeld { width: 36px; height: 36px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #b9ad99; padding: 0; cursor: pointer; color: #fff; font-size: .8rem; display: inline-flex; align-items: center; justify-content: center; }
+.farbfeld.aktiv { box-shadow: 0 0 0 2.5px var(--tusche); }
+.farbfeld.frei { position: relative; overflow: hidden; background: conic-gradient(#c0392b, #e0a030, #3a8f4f, #2d47a8, #7a3a8a, #c0392b); }
+.farbfeld.frei input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+.farbfeld.frei:has(input:focus-visible), .farbfeld:focus-visible { outline: 2px dotted var(--kuli); outline-offset: 2px; }
 .social-foto { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; flex: 1 1 280px; }
 .social-foto img { width: 56px; height: 56px; object-fit: cover; border-radius: 6px; box-shadow: 0 1px 4px rgba(0, 0, 0, .2); }
 .social-foto .feld-hilfe { flex-basis: 100%; }

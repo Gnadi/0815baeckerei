@@ -85,3 +85,16 @@ export function werbekalender(heute: Date, e: Pick<Einstellungen, 'geschlossen'>
     .filter((x) => x.ereignis >= von && x.beitragBis <= bis)
     .sort((a, b) => a.beitragBis.localeCompare(b.beitragBis) || a.ereignis.localeCompare(b.ereignis))
 }
+
+/** Die Feste und Jahreszeiten des Kalenders, in der Reihenfolge des Jahres. */
+export const SAISON = VORLAGEN.map((v) => v.schluessel)
+export type Saison = (typeof SAISON)[number]
+
+/** Wann ein Fest das nächste Mal ist (heute zählt noch), oder null, wenn es das nicht gibt. */
+export function naechstesMal(schluessel: string, heute: Date): Date | null {
+  const v = VORLAGEN.find((x) => x.schluessel === schluessel)
+  if (!v) return null
+  const tag = fest(heute.getFullYear(), heute.getMonth() + 1, heute.getDate())
+  const diesesJahr = v.datum(heute.getFullYear())
+  return diesesJahr >= tag ? diesesJahr : v.datum(heute.getFullYear() + 1)
+}

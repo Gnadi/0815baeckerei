@@ -683,6 +683,85 @@
         "titel": "Thank you!",
         "fakt": "A short review on Google helps us a lot."
       }
+    },
+    "farbe": {
+      "titel": "Colour",
+      "eigene": "Your bakery's colour",
+      "frei": "Choose another colour"
+    },
+    "saison": {
+      "valentinstag": {
+        "sticker": "14 Feb",
+        "kicker": "For Valentine's Day",
+        "titel": "Breakfast for two",
+        "fakt": "Pre-order {{schluss}}"
+      },
+      "fasching": {
+        "sticker": "",
+        "kicker": "Shrove Tuesday · {{datum}}",
+        "titel": "Doughnut time!",
+        "fakt": "Pre-order {{schluss}}"
+      },
+      "fastenzeit": {
+        "sticker": "",
+        "kicker": "From Ash Wednesday",
+        "titel": "Lenten pretzels are here",
+        "fakt": "Order {{schluss}}"
+      },
+      "ostern": {
+        "sticker": "Easter",
+        "kicker": "Easter · {{datum}}",
+        "titel": "Pre-order your Easter bakes",
+        "fakt": "Order {{schluss}}"
+      },
+      "muttertag": {
+        "sticker": "",
+        "kicker": "Mother's Day · {{datum}}",
+        "titel": "Breakfast for Mum",
+        "fakt": "We bring it to the door"
+      },
+      "allerheiligen": {
+        "sticker": "1 Nov",
+        "kicker": "For All Saints' Day",
+        "titel": "Pre-order your plaited loaf",
+        "fakt": "Order {{schluss}}"
+      },
+      "martini": {
+        "sticker": "",
+        "kicker": "St Martin's Day · {{datum}}",
+        "titel": "St Martin's bakes for everyone",
+        "fakt": "Order {{schluss}}"
+      },
+      "advent": {
+        "sticker": "Advent",
+        "kicker": "From the first Sunday of Advent",
+        "titel": "Advent breakfast to your door",
+        "fakt": "Every weekend until Christmas"
+      },
+      "nikolaus": {
+        "sticker": "6 Dec",
+        "kicker": "For St Nicholas",
+        "titel": "Sweet-dough St Nicholas for breakfast",
+        "fakt": "Pre-order {{schluss}}"
+      },
+      "weihnachten": {
+        "sticker": "",
+        "kicker": "Christmas",
+        "titel": "Merry Christmas and thank you!",
+        "fakt": "Thank you for a lovely year with you."
+      },
+      "silvester": {
+        "sticker": "Cheers",
+        "kicker": "New Year's Eve · {{datum}}",
+        "titel": "Lucky charms to pre-order",
+        "fakt": "Order {{schluss}}"
+      }
+    },
+    "saisonSeite": {
+      "titel": "Holidays and seasons",
+      "text": "Posts for the next holidays – the date is always the coming one.",
+      "andere": "Another holiday",
+      "name": "Season"
     }
   },
   "vorlage": {
