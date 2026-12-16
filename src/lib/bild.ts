@@ -44,9 +44,24 @@ export function umbrich(text: string, maxBreite: number, misst: (s: string) => n
 export function passend(text: string, breite: number, zeilen: number, max: number, min: number, misst: (s: string, px: number) => number): { px: number; zeilen: string[] } {
   for (let px = max; px > min; px -= 4) {
     const z = umbrich(text, breite, (s) => misst(s, px))
-    if (z.length <= zeilen && z.every((s) => misst(s, px) <= breite)) return { px, zeilen: z }
+    if (z.length <= zeilen && z.every((s) => misst(s, px) <= breite)) return { px, zeilen: ausgeglichen(text, breite, z.length, (s) => misst(s, px)) }
   }
   return { px: min, zeilen: umbrich(text, breite, (s) => misst(s, min)) }
+}
+
+/**
+ * Gleich lange Zeilen statt einer vollen und einem einzelnen Wort darunter („Frühstück bis an eure / Tür“):
+ * die schmalste Breite, bei der der Text noch in gleich vielen Zeilen bleibt.
+ */
+function ausgeglichen(text: string, breite: number, anzahl: number, misst: (s: string) => number): string[] {
+  let beste = umbrich(text, breite, misst)
+  if (anzahl < 2) return beste
+  for (let b = breite - 10; b > breite * 0.5; b -= 10) {
+    const z = umbrich(text, b, misst)
+    if (z.length > anzahl || z.some((s) => misst(s) > b)) break
+    beste = z
+  }
+  return beste
 }
 
 /** Der erste Buchstabe des Namens (auch bei Umlauten und Emojis ganz). */
@@ -322,8 +337,8 @@ function plakat(ctx: Ctx, format: BildFormat, b: Beitrag, marke: Marke, mittel: 
   teller(ctx, w / 2, tellerY + tellerD / 2, tellerD / 2)
   gebaeckGruppe(ctx, b.formen, mittel, w / 2, tellerY - tellerD * 0.06, tellerD * 1.3, tellerD * 1.1)
 
-  // Der Stempel sitzt am Teller, der Text oben beginnt gleich unter der Wortmarke.
-  if (b.sticker) sticker(ctx, w / 2 + tellerD * 0.52, tellerY + tellerD * 0.42, 100, b.sticker, CREME, marke.farbe)
+  // Der Stempel sitzt unten rechts am Teller, neben dem Gebäck statt darauf.
+  if (b.sticker) sticker(ctx, w / 2 + tellerD * 0.74, tellerY + tellerD * 0.8, 88, b.sticker, CREME, marke.farbe)
   const breite = w - 2 * r.x - 40
   const oben = r.oben + 110
   const frei = tellerY - 40 - oben
@@ -376,7 +391,7 @@ function papier(ctx: Ctx, format: BildFormat, b: Beitrag, marke: Marke, mittel: 
   if (mitAdresse) adressschild(ctx, marke.adresse, w / 2, unten, w - 2 * r.x, marke.farbe, '#fff')
 
   const breite = w - 2 * r.x - 40
-  const titelArt: Schrift = danke ? 'hand' : 'fett'
+  const titelArt: Schrift = 'fett'
   const textUnten = mitAdresse ? unten - 104 - 50 : unten - 40
   const bildOben = r.oben + 110
   // Der Text bekommt höchstens die Hälfte der Fläche, das Gebäck den Rest.
@@ -426,26 +441,23 @@ function foto(ctx: Ctx, format: BildFormat, b: Beitrag, marke: Marke, mittel: Mi
   const { w, h } = BILDGROESSE[format]
   const r = RAND[format]
   const danke = b.layout === 'danke'
-  const titelArt: Schrift = danke ? 'hand' : 'fett'
+  const titelArt: Schrift = 'fett'
   const breite = w - 2 * r.x
   const unten = h - r.unten
   // Erst den Text messen: Das Band ist so hoch wie nötig, das Foto bekommt den Rest (mindestens 55 %).
-  const m = textblockIn(ctx, b, format === 'story' ? breite - 56 : breite, danke ? 170 : 108, h * 0.3, titelArt)
+  const m = textblockIn(ctx, b, breite, danke ? 170 : 108, h * 0.3, titelArt)
   const adresseH = 64
   const bandInnen = m.hoehe + 44 + adresseH
   const story = format === 'story'
-  // In der Story liegt der Text auf einer Karte im oberen Drittel über dem randlosen Foto: Das Produkt
-  // sitzt in hochkant zugeschnittenen Fotos meist in der Mitte, und unten liegt die Antwortleiste.
-  const innenX = story ? 56 : 0
-  const kartenH = m.hoehe + 44 + adresseH + 62 + 56
-  const bandOben = story ? r.oben + 110 : Math.min(h * 0.62, unten - bandInnen - 70)
-  const fotoH = story ? h : bandOben
+  // Auch in der Story steht der Text im Band unter dem Foto: Eine Karte darüber deckte das Gebäck zu.
+  // Das Band reicht bis unten, wo die Antwortleiste liegt; der Text endet über ihr.
+  const bandOben = Math.min(h * (story ? 0.6 : 0.62), unten - bandInnen - 70)
 
   // Füllend zuschneiden; die Mitte des Fotos bleibt in der Mitte der Fotofläche.
-  const k = Math.max(w / bild.naturalWidth, fotoH / bild.naturalHeight)
+  const k = Math.max(w / bild.naturalWidth, bandOben / bild.naturalHeight)
   const sb = w / k
-  const sh = fotoH / k
-  ctx.drawImage(bild, (bild.naturalWidth - sb) / 2, (bild.naturalHeight - sh) / 2, sb, sh, 0, 0, w, fotoH)
+  const sh = bandOben / k
+  ctx.drawImage(bild, (bild.naturalWidth - sb) / 2, (bild.naturalHeight - sh) / 2, sb, sh, 0, 0, w, bandOben)
   // Ein Hauch Schatten oben, damit das Absenderschild auf hellen Fotos nicht verschwimmt.
   const kopf = ctx.createLinearGradient(0, 0, 0, r.oben + 160)
   kopf.addColorStop(0, 'rgba(20, 14, 8, .28)')
@@ -454,26 +466,14 @@ function foto(ctx: Ctx, format: BildFormat, b: Beitrag, marke: Marke, mittel: Mi
   ctx.fillRect(0, 0, w, r.oben + 160)
 
   ctx.fillStyle = marke.farbe
-  if (story) {
-    const x = r.x - innenX
-    ctx.save()
-    ctx.shadowColor = 'rgba(20, 14, 8, .35)'
-    ctx.shadowBlur = 40
-    ctx.shadowOffsetY = 12
-    ctx.beginPath()
-    ctx.roundRect(x, bandOben, w - 2 * x, kartenH, 36)
-    ctx.fill()
-    ctx.restore()
-  } else {
-    ctx.fillRect(0, bandOben, w, h - bandOben)
-    korn(ctx, w, h, '#fff', 0.04)
-  }
-  absender(ctx, marke.name, r.x - 24, story ? r.oben - 20 : 56, marke.farbe, w, mittel.logo)
+  ctx.fillRect(0, bandOben, w, h - bandOben)
+  korn(ctx, w, h, '#fff', 0.04)
+  absender(ctx, marke.name, r.x - 24, story ? r.oben + 10 : 56, marke.farbe, w, mittel.logo)
 
   ctx.textAlign = 'left'
   const textOben = bandOben + 62
-  const textX = r.x + (story ? innenX / 2 : 0)
-  const textB = breite - (story ? innenX : 0)
+  const textX = r.x
+  const textB = breite
   zeichneText(ctx, b, m, textX, textOben, textB, { kicker: 'rgba(255, 255, 255, .82)', titel: CREME, fakten: 'rgba(255, 255, 255, .9)' }, titelArt)
   // Die Adresse schlicht als letzte Zeile, mit einem Pfeil davor – merkbar, ohne als Knopf zu tun.
   ctx.fillStyle = CREME

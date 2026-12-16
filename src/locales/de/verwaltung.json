@@ -650,8 +650,7 @@
         "sticker": "Abo",
         "kicker": "Einmal bestellen",
         "titel": "Jeden {{wochentag}} frisches Frühstück",
-        "fakt1": "Kommt jede Woche von selbst",
-        "fakt2": "Pausieren jederzeit · zahlen an der Tür"
+        "fakt": "Pausieren jederzeit · zahlen an der Tür"
       },
       "neu": {
         "name": "Neu im Sortiment",
@@ -708,7 +707,7 @@
         "fakt": "Bestellen {{schluss}}"
       },
       "ostern": {
-        "sticker": "Ostern",
+        "sticker": "",
         "kicker": "Ostern · {{datum}}",
         "titel": "Osterpinze und Striezel vorbestellen",
         "fakt": "Bestellen {{schluss}}"

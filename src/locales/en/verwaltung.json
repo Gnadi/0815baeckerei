@@ -650,8 +650,7 @@
         "sticker": "Weekly",
         "kicker": "Order once",
         "titel": "Fresh breakfast every {{wochentag}}",
-        "fakt1": "Arrives every week by itself",
-        "fakt2": "Pause any time · pay at the door"
+        "fakt": "Pause any time · pay at the door"
       },
       "neu": {
         "name": "New in the range",
@@ -708,7 +707,7 @@
         "fakt": "Order {{schluss}}"
       },
       "ostern": {
-        "sticker": "Easter",
+        "sticker": "",
         "kicker": "Easter · {{datum}}",
         "titel": "Pre-order your Easter bakes",
         "fakt": "Order {{schluss}}"

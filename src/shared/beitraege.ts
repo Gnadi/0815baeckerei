@@ -99,13 +99,14 @@ export function beitrag(art: BeitragsArt, k: BeitragsKontext, f: Uebersetze): Be
     }
     case 'abo': {
       const { werte } = anlassWerte('abo', seite, {}, loc, jetzt)
-      return { ...grund, sticker: text('sticker'), kicker: text('kicker'), titel: text('titel', werte), fakten: [text('fakt1'), text('fakt2')] }
+      return { ...grund, sticker: text('sticker'), kicker: text('kicker'), titel: text('titel', werte), fakten: [text('fakt')] }
     }
     case 'neu': {
       const { werte, fehlt } = anlassWerte('neu', seite, { produkt: eingabe.produkt }, loc, jetzt)
       const produkt = seite.produkte.find((p) => p.name === werte.produkt)
       return {
-        ...grund, sticker: text('sticker'), kicker: text('kicker'), titel: werte.produkt, fakten: [k.wann],
+        // Die Beschreibung aus dem Sortiment sagt mehr über ein neues Produkt als die Lieferzeiten.
+        ...grund, sticker: text('sticker'), kicker: text('kicker'), titel: werte.produkt, fakten: [produkt?.notiz || k.wann],
         formen: produkt ? [produkt.form] : grund.formen.slice(0, 1), fehlt: fehlt === 'produkt' ? 'produkt' : null,
       }
     }
