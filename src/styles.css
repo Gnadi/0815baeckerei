@@ -802,9 +802,7 @@ label.knopf { cursor: pointer; position: relative; }
 .farbfeld.frei { position: relative; overflow: hidden; background: conic-gradient(#c0392b, #e0a030, #3a8f4f, #2d47a8, #7a3a8a, #c0392b); }
 .farbfeld.frei input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
 .farbfeld.frei:has(input:focus-visible), .farbfeld:focus-visible { outline: 2px dotted var(--kuli); outline-offset: 2px; }
-.social-foto { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; flex: 1 1 280px; }
-.social-foto img { width: 56px; height: 56px; object-fit: cover; border-radius: 6px; box-shadow: 0 1px 4px rgba(0, 0, 0, .2); }
-.social-foto .feld-hilfe { flex-basis: 100%; }
+.social-foto { flex: 1 1 280px; margin: 0; }
 /* Die Beiträge als Galerie: jede Karte ist fertig zum Herunterladen. */
 .beitrag-liste { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 30px 24px; }
 .beitrag-liste-story { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }

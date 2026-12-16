@@ -1,5 +1,5 @@
 import type { Beitrag } from '../shared/beitraege'
-import type { GebaeckForm } from '../shared/typen'
+import type { BildForm } from '../shared/beitraege'
 
 // Social-Media-Beiträge, im Browser auf ein Canvas gezeichnet und als PNG heruntergeladen. Aufgebaut wie
 // ein Plakat, nicht wie ein Brief: eine große Überschrift, höchstens zwei Zeilen Fakten, Gebäck im Bild,
@@ -82,7 +82,7 @@ export interface Marke {
 
 export interface Mittel {
   /** Gebäck als Bild, dunkel für Papier, hell für die Farbfläche. */
-  gebaeck: (form: GebaeckForm, hell: boolean) => HTMLImageElement | undefined
+  gebaeck: (form: BildForm, hell: boolean) => HTMLImageElement | undefined
   /** Eigenes Foto; dann wird jeder Beitrag zum Foto-Layout. */
   foto?: HTMLImageElement | null
   /** Logo oder Symbol der Bäckerei, schon geladen; ohne steht nur der Name da. */
@@ -226,7 +226,7 @@ function adressschild(ctx: Ctx, adresse: string, mitte: number, unten: number, b
  * Gebäck als Gruppe: eins hinten in der Mitte, zwei davor links und rechts – wie auf einem Brett.
  * Eins allein wird groß; als Reihe (unten auf dem Plakat) nebeneinander.
  */
-function gebaeckGruppe(ctx: Ctx, formen: GebaeckForm[], mittel: Mittel, mitte: number, y: number, breite: number, hoehe: number) {
+function gebaeckGruppe(ctx: Ctx, formen: BildForm[], mittel: Mittel, mitte: number, y: number, breite: number, hoehe: number) {
   const bilder = formen.map((f) => mittel.gebaeck(f, false)).filter((b): b is HTMLImageElement => !!b)
   if (bilder.length < 3) return gebaeckReihe(ctx, formen, mittel, false, mitte, y, breite, hoehe)
   const s = Math.min(breite / 1.9, hoehe / 1.08)
@@ -238,7 +238,7 @@ function gebaeckGruppe(ctx: Ctx, formen: GebaeckForm[], mittel: Mittel, mitte: n
 }
 
 /** Gebäck nebeneinander, leicht versetzt; eins allein wird groß. */
-function gebaeckReihe(ctx: Ctx, formen: GebaeckForm[], mittel: Mittel, hell: boolean, mitte: number, y: number, breite: number, hoehe: number) {
+function gebaeckReihe(ctx: Ctx, formen: BildForm[], mittel: Mittel, hell: boolean, mitte: number, y: number, breite: number, hoehe: number) {
   const bilder = formen.map((f) => mittel.gebaeck(f, hell)).filter((b): b is HTMLImageElement => !!b)
   if (!bilder.length) return
   const einzel = Math.min(breite / (bilder.length === 1 ? 1 : bilder.length * 0.86), hoehe / 0.7)
@@ -371,11 +371,13 @@ function papier(ctx: Ctx, format: BildFormat, b: Beitrag, marke: Marke, mittel: 
   ctx.textBaseline = 'alphabetic'
   wortmarke(ctx, marke.name, w / 2, r.oben + 62, marke.farbe, w, mittel.logo)
   const unten = h - r.unten - 20
-  adressschild(ctx, marke.adresse, w / 2, unten, w - 2 * r.x, marke.farbe, '#fff')
+  // Die Bitte um eine Bewertung führt zu Google, nicht in den Laden: dort keine Adresse, sie würde in die Irre führen.
+  const mitAdresse = b.art !== 'bewertung'
+  if (mitAdresse) adressschild(ctx, marke.adresse, w / 2, unten, w - 2 * r.x, marke.farbe, '#fff')
 
   const breite = w - 2 * r.x - 40
   const titelArt: Schrift = danke ? 'hand' : 'fett'
-  const textUnten = unten - 104 - 50
+  const textUnten = mitAdresse ? unten - 104 - 50 : unten - 40
   const bildOben = r.oben + 110
   // Der Text bekommt höchstens die Hälfte der Fläche, das Gebäck den Rest.
   const m = textblockIn(ctx, b, breite, danke ? 230 : format === 'story' ? 150 : 132, (textUnten - bildOben) * 0.55, titelArt)
@@ -477,7 +479,7 @@ function foto(ctx: Ctx, format: BildFormat, b: Beitrag, marke: Marke, mittel: Mi
   ctx.fillStyle = CREME
   ctx.font = schrift('fett', 44)
   ctx.textBaseline = 'alphabetic'
-  ctx.fillText(`→ ${marke.adresse}`, textX, textOben + m.hoehe + 44 + 44, textB)
+  if (b.art !== 'bewertung') ctx.fillText(`→ ${marke.adresse}`, textX, textOben + m.hoehe + 44 + 44, textB)
   sticker(ctx, w - r.x - 60, bandOben, 104, b.sticker, CREME, marke.farbe)
 }
 

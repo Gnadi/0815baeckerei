@@ -623,10 +623,9 @@
       "story": "Story (9:16)"
     },
     "foto": {
-      "waehlen": "Use your own photo",
+      "waehlen": "Add your photo",
       "entfernen": "Remove photo",
-      "mit": "With your photo",
-      "text": "A photo of your bakes, bakehouse or team works best. It stays on this device and is never uploaded."
+      "text": "Your own photo of bakes, bakehouse or team works best – each post can take one. It stays on this device and is never uploaded."
     },
     "welcherTag": "Which delivery day is new?",
     "herunterladen": "Download",
@@ -662,7 +661,7 @@
       "liefertag": {
         "name": "New delivery day",
         "sticker": "New",
-        "kicker": "Starting now",
+        "kicker": "New delivery day",
         "titel": "Now on {{tag}}s too"
       },
       "gebiet": {
@@ -746,9 +745,9 @@
       },
       "weihnachten": {
         "sticker": "",
-        "kicker": "Christmas",
-        "titel": "Merry Christmas and thank you!",
-        "fakt": "Thank you for a lovely year with you."
+        "kicker": "Merry Christmas",
+        "titel": "Thank you for this year!",
+        "fakt": "We look forward to the next one with you."
       },
       "silvester": {
         "sticker": "Cheers",

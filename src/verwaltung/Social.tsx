@@ -2,13 +2,12 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BILDFORMATE, BILDGROESSE, ladeSchriften, zeichneBeitrag, type BildFormat, type Marke, type Mittel } from '../lib/bild'
 import { FARBEN_PAPIER, gebaeckSvg, svgBild, type GebaeckFarben } from '../lib/gebaeckSvg'
-import { BEITRAEGE, beitrag, EINGABE_ZU, liefertageDerWoche, saisonBeitrag, type Beitrag, type BeitragsArt, type BeitragsEingabe } from '../shared/beitraege'
+import { BEITRAEGE, beitrag, EINGABE_ZU, FEST_FORMEN, liefertageDerWoche, saisonBeitrag, type Beitrag, type BeitragsArt, type BeitragsEingabe, type BildForm } from '../shared/beitraege'
 import { FARB_MUSTER, lesbar } from '../shared/farbe'
 import { wochentag } from '../shared/format'
-import { FORMEN, type GebaeckForm } from '../shared/typen'
+import { FORMEN } from '../shared/typen'
 import { SAISON, werbekalender } from '../shared/werbekalender'
 import { wandzeit } from '../shared/zeit'
-import { Haken } from '../components/Kreis'
 import type { WerbungsInhalt } from './Werbung'
 
 /** Gebäck hell auf der Farbfläche: Linien in Creme, Flächen nur angedeutet. */
@@ -21,7 +20,7 @@ function useZeichenMittel() {
   const [gebaeck, setGebaeck] = useState<Map<string, HTMLImageElement> | null>(null)
   useEffect(() => {
     let aktiv = true
-    const laden = FORMEN.flatMap((form) => [false, true].map(async (hell) =>
+    const laden = [...FORMEN, ...FEST_FORMEN].flatMap((form) => [false, true].map(async (hell) =>
       [`${form}-${hell}`, await svgBild(gebaeckSvg(form, hell ? FARBEN_HELL : FARBEN_PAPIER))] as const))
     Promise.all([ladeSchriften(), Promise.all(laden)])
       .then(([, bilder]) => { if (aktiv) setGebaeck(new Map(bilder)) })
@@ -126,20 +125,25 @@ export function Social({ w, ziel }: { w: WerbungsInhalt; ziel?: string | null })
   const { seite, f, loc } = w
   const [format, setFormat] = useState<BildFormat>('feed')
   const [eingabe, setEingabe] = useState<BeitragsEingabe>({})
-  const [foto, setFoto] = useState<{ url: string; bild: HTMLImageElement } | null>(null)
+  // Jeder Beitrag kann sein eigenes Foto haben – wie bei echten Bäckerei-Accounts, wo nicht jedes Bild gleich ist.
+  const [fotos, setFotos] = useState<Record<string, { url: string; bild: HTMLImageElement }>>({})
   // Vorgeschlagen ist immer die Farbe der Bäckerei; eine andere gilt nur hier und wird nicht gespeichert.
   const eigene = seite.farbe ?? TUSCHE
   const [farbe, setFarbe] = useState<string | null>(null)
-  const [mitFoto, setMitFoto] = useState<Set<string>>(new Set(['allgemein', 'neu', 'abo']))
   const gebaeck = useZeichenMittel()
   const logo = useLogo(seite.symbolUrl ?? seite.logoUrl)
 
   const marke = useMemo<Marke>(() => ({ name: seite.name, adresse: w.adresse, farbe: lesbar(farbe ?? eigene) ?? eigene }), [seite.name, farbe, eigene, w.adresse])
-  const mittel = useMemo<{ ohne: Mittel; mit: Mittel } | null>(() => {
+  const mittel = useMemo<Mittel | null>(() => {
     if (!gebaeck) return null
-    const ohne: Mittel = { gebaeck: (form: GebaeckForm, hell: boolean) => gebaeck.get(`${form}-${hell}`), logo }
-    return { ohne, mit: { ...ohne, foto: foto?.bild ?? null } }
-  }, [gebaeck, foto, logo])
+    return { gebaeck: (form: BildForm, hell: boolean) => gebaeck.get(`${form}-${hell}`), logo }
+  }, [gebaeck, logo])
+  // Pro Beitrag ein eigenes Objekt nur, wenn er ein Foto hat; sonst zeichnet die Karte nicht unnötig neu.
+  const mittelMit = useMemo(() => {
+    const m: Record<string, Mittel> = {}
+    if (mittel) for (const [id, f] of Object.entries(fotos)) m[id] = { ...mittel, foto: f.bild }
+    return m
+  }, [mittel, fotos])
   const kontext = { seite, eingabe, loc, wann: w.wann, schluss: w.schluss }
   const uebersetze = (s: string, werte?: Record<string, string | number>) => f(s, werte ?? {})
   const beitraege = BEITRAEGE.map((art) => beitrag(art, kontext, uebersetze))
@@ -153,17 +157,28 @@ export function Social({ w, ziel }: { w: WerbungsInhalt; ziel?: string | null })
     const id = ziel ?? (w.anlass !== 'allgemein' ? w.anlass : null)
     if (id) document.getElementById(`beitrag-${id}`)?.scrollIntoView({ block: 'center' })
   }, [ziel, w.anlass])
-  useEffect(() => () => { if (foto) URL.revokeObjectURL(foto.url) }, [foto])
+  // Beim Verlassen der Seite die Fotos wieder freigeben.
+  const offen = useRef(fotos)
+  useEffect(() => { offen.current = fotos }, [fotos])
+  useEffect(() => () => { for (const f of Object.values(offen.current)) URL.revokeObjectURL(f.url) }, [])
 
-  const waehleFoto = (datei: File | undefined) => {
+  const waehleFoto = (id: string, datei: File | undefined) => {
     if (!datei) return
     const url = URL.createObjectURL(datei)
     const bild = new Image()
-    bild.onload = () => setFoto({ url, bild })
+    bild.onload = () => setFotos((alt) => {
+      if (alt[id]) URL.revokeObjectURL(alt[id].url)
+      return { ...alt, [id]: { url, bild } }
+    })
     bild.onerror = () => URL.revokeObjectURL(url)
     bild.src = url
   }
-  const schalteFoto = (id: string) => setMitFoto((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
+  const entferneFoto = (id: string) => setFotos((alt) => {
+    const neu = { ...alt }
+    if (neu[id]) URL.revokeObjectURL(neu[id].url)
+    delete neu[id]
+    return neu
+  })
 
   const zusatz = (b: Beitrag) => {
     if (b.art === 'saison') {
@@ -212,15 +227,16 @@ export function Social({ w, ziel }: { w: WerbungsInhalt; ziel?: string | null })
   }
 
   const karte = (b: Beitrag) => mittel && (
-    <Karte key={b.id} b={b} format={format} marke={marke} mittel={foto && mitFoto.has(b.id) ? mittel.mit : mittel.ohne}
+    <Karte key={b.id} b={b} format={format} marke={marke} mittel={mittelMit[b.id] ?? mittel}
       datei={`${seite.slug}-${b.id}-${format}.png`}
       titel={b.art === 'saison' ? t(`kalender.ereignisse.${b.id}.name`) : t(`social.beitrag.${b.art}.name`)}>
       {zusatz(b)}
-      {foto && (
-        <label className="ankreuzen">
-          <input type="checkbox" checked={mitFoto.has(b.id)} onChange={() => schalteFoto(b.id)} />
-          <Haken an={mitFoto.has(b.id)} />
-          <span>{t('social.foto.mit')}</span>
+      {fotos[b.id] ? (
+        <button type="button" className="knopf klein leise" onClick={() => entferneFoto(b.id)}>{t('social.foto.entfernen')}</button>
+      ) : (
+        <label className="knopf klein leise social-foto-knopf">
+          {t('social.foto.waehlen')}
+          <input type="file" accept="image/*" className="unsichtbar" onChange={(ev) => { waehleFoto(b.id, ev.target.files?.[0]); ev.target.value = '' }} />
         </label>
       )}
     </Karte>
@@ -249,20 +265,7 @@ export function Social({ w, ziel }: { w: WerbungsInhalt; ziel?: string | null })
               onChange={(ev) => { if (FARB_MUSTER.test(ev.target.value)) setFarbe(ev.target.value) }} />
           </label>
         </div>
-        <div className="social-foto">
-          {foto ? (
-            <>
-              <img src={foto.url} alt="" />
-              <button type="button" className="knopf klein leise" onClick={() => setFoto(null)}>{t('social.foto.entfernen')}</button>
-            </>
-          ) : (
-            <label className="knopf klein leise">
-              {t('social.foto.waehlen')}
-              <input type="file" accept="image/*" className="unsichtbar" onChange={(ev) => { waehleFoto(ev.target.files?.[0]); ev.target.value = '' }} />
-            </label>
-          )}
-          <p className="feld-hilfe">{t('social.foto.text')}</p>
-        </div>
+        <p className="feld-hilfe social-foto">{t('social.foto.text')}</p>
       </div>
 
       {!mittel ? <p className="hand kuli">…</p> : (

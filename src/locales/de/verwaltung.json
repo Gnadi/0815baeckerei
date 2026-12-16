@@ -623,10 +623,9 @@
       "story": "Story (9:16)"
     },
     "foto": {
-      "waehlen": "Eigenes Foto verwenden",
+      "waehlen": "Eigenes Foto einsetzen",
       "entfernen": "Foto entfernen",
-      "mit": "Mit eurem Foto",
-      "text": "Ein Foto von Gebäck, Backstube oder Team wirkt am stärksten. Es bleibt auf diesem Gerät und wird nirgends hochgeladen."
+      "text": "Am stärksten wirkt ein eigenes Foto von Gebäck, Backstube oder Team – bei jedem Beitrag lässt sich eines einsetzen. Es bleibt auf diesem Gerät und wird nirgends hochgeladen."
     },
     "welcherTag": "Welcher Liefertag ist neu?",
     "herunterladen": "Herunterladen",
@@ -662,7 +661,7 @@
       "liefertag": {
         "name": "Neuer Liefertag",
         "sticker": "Neu",
-        "kicker": "Ab sofort",
+        "kicker": "Neuer Liefertag",
         "titel": "Jetzt auch am {{tag}}"
       },
       "gebiet": {
@@ -746,9 +745,9 @@
       },
       "weihnachten": {
         "sticker": "",
-        "kicker": "Weihnachten",
-        "titel": "Frohe Weihnachten und danke!",
-        "fakt": "Danke für ein schönes Jahr mit euch."
+        "kicker": "Frohe Weihnachten",
+        "titel": "Danke für dieses Jahr!",
+        "fakt": "Wir freuen uns aufs nächste mit euch."
       },
       "silvester": {
         "sticker": "Prosit",

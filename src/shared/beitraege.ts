@@ -17,6 +17,10 @@ export type BeitragsArt = (typeof BEITRAEGE)[number]
  * Danke: Dank und Bitte um eine Bewertung. Mit eigenem Foto wird jedes davon zum Foto-Layout.
  */
 export type Layout = 'plakat' | 'papier' | 'danke'
+
+/** Zeichnungen für Beiträge: die Formen des Sortiments und Festgebäck, das es dort nicht als Form gibt. */
+export const FEST_FORMEN = ['krapfen', 'pinze'] as const
+export type BildForm = GebaeckForm | (typeof FEST_FORMEN)[number]
 export const LAYOUT: Record<BeitragsArt, Layout> = {
   allgemein: 'papier', erinnerung: 'plakat', abo: 'plakat', neu: 'papier',
   liefertag: 'plakat', gebiet: 'plakat', urlaub: 'papier', bewertung: 'danke',
@@ -45,7 +49,7 @@ export interface Beitrag {
   /** Höchstens zwei kurze Zeilen. */
   fakten: string[]
   /** Gebäck fürs Bild, aus dem eigenen Sortiment. */
-  formen: GebaeckForm[]
+  formen: BildForm[]
   /** Ohne diese Angabe stimmt das Bild nicht (kein Betriebsurlaub, kein Gebäck eingetragen). */
   fehlt: 'urlaub' | 'produkt' | null
 }
@@ -132,11 +136,11 @@ export function beitrag(art: BeitragsArt, k: BeitragsKontext, f: Uebersetze): Be
  * Was zu einem Fest ins Bild kommt: Layout und Gebäck. Die Zeichnungen stehen für die Jahreszeit, nicht
  * für ein bestimmtes Produkt – deshalb hier fest und nicht aus dem Sortiment.
  */
-const SAISON_BILD: Record<string, { layout: Layout; formen: GebaeckForm[] }> = {
+const SAISON_BILD: Record<string, { layout: Layout; formen: BildForm[] }> = {
   valentinstag: { layout: 'papier', formen: ['linzer'] },
-  fasching: { layout: 'plakat', formen: ['schnecke', 'semmel', 'schnecke'] },
+  fasching: { layout: 'plakat', formen: ['krapfen', 'krapfen', 'krapfen'] },
   fastenzeit: { layout: 'papier', formen: ['brezel'] },
-  ostern: { layout: 'papier', formen: ['zopf'] },
+  ostern: { layout: 'papier', formen: ['pinze', 'zopf', 'pinze'] },
   muttertag: { layout: 'plakat', formen: ['zopf', 'semmel', 'linzer'] },
   allerheiligen: { layout: 'papier', formen: ['zopf'] },
   martini: { layout: 'plakat', formen: ['semmel', 'brezel', 'zopf'] },
@@ -154,6 +158,6 @@ export function saisonBeitrag(schluessel: string, k: BeitragsKontext, f: Ueberse
   const bild = SAISON_BILD[schluessel] ?? { layout: 'plakat', formen: formenAus(k.seite.produkte) }
   return {
     art: 'saison', id: schluessel, layout: bild.layout, formen: bild.formen, fehlt: null,
-    sticker: text('sticker'), kicker: text('kicker'), titel: text('titel'), fakten: [text('fakt'), k.wann],
+    sticker: text('sticker'), kicker: text('kicker'), titel: text('titel'), fakten: [text('fakt')],
   }
 }

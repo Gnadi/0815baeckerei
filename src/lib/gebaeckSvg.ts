@@ -1,4 +1,4 @@
-import type { GebaeckForm } from '../shared/typen'
+import type { BildForm } from '../shared/beitraege'
 
 // Die Gebäck-Zeichnungen aus `components/Gebaeck.tsx` als fertiges SVG, damit ein Canvas sie zeichnen
 // kann: ohne Animation, ohne CSS-Variablen (ein Bild sieht die Seite nicht) und mit wählbaren Farben,
@@ -19,7 +19,7 @@ export const FARBEN_PAPIER: GebaeckFarben = {
 
 const L = (d: string, extra = '') => `<path d="${d}" class="l"${extra}/>`
 
-function motiv(form: GebaeckForm, c: GebaeckFarben): string {
+function motiv(form: BildForm, c: GebaeckFarben): string {
   switch (form) {
     case 'semmel':
       return `<circle cx="50" cy="38" r="25" fill="${c.krusteHell}"/>${L('M75 38a25 25 0 1 1-50 0a25 25 0 1 1 50 0')}`
@@ -32,7 +32,8 @@ function motiv(form: GebaeckForm, c: GebaeckFarben): string {
       const a = 'M50 52C38 54 16 50 18 30 20 14 40 14 46 26 52 38 46 50 36 54'
       const b = 'M50 52c12 2 34-2 32-22-2-16-22-16-28-4-6 12 0 24 10 28'
       return `<path d="${a}${b}" fill="none" stroke="${c.kruste}" stroke-width="9" stroke-linecap="round"/>${L(a)}${L(b)}`
-        + [[26, 22], [34, 18], [66, 20], [74, 26], [30, 44], [70, 44]].map(([x, y]) => `<rect x="${x}" y="${y}" width="2.6" height="2.6" fill="#fff" stroke="${c.linie}" stroke-width=".6"/>`).join('')
+        // Grobes Salz: schräg und ohne Umriss – mit Umriss sahen die Körner wie Ankerpunkte einer Vektorgrafik aus.
+        + [[26, 22], [34, 18], [66, 20], [74, 26], [30, 44], [70, 44]].map(([x, y], i) => `<rect x="${x}" y="${y}" width="3" height="2.4" rx=".5" fill="#fff" transform="rotate(${20 + i * 23} ${x + 1.5} ${y + 1.2})"/>`).join('')
     }
     case 'flesserl':
       return `<ellipse cx="50" cy="38" rx="35" ry="16" fill="${c.krusteHell}"/>${L('M15 38c0-9 16-16 35-16s35 7 35 16-16 16-35 16-35-7-35-16z')}`
@@ -48,6 +49,18 @@ function motiv(form: GebaeckForm, c: GebaeckFarben): string {
     case 'linzer':
       return `<rect x="18" y="24" width="64" height="28" rx="2" fill="${c.ribisel}" opacity=".8"/><rect x="18" y="48" width="64" height="5" fill="${c.krusteHell}"/>${L('M18 24h64v29H18z')}`
         + [0, 1, 2, 3].map((k) => L(`M${22 + k * 16} 24l10 28`) + L(`M${32 + k * 16} 24l-10 28`)).join('')
+    case 'krapfen':
+      // Rund, goldbraun, mit dem hellen Ranft um die Mitte und Staubzucker obenauf.
+      return `<circle cx="50" cy="37" r="26" fill="${c.kruste}"/><path d="M24 39q26 9 52 0v5q-26 9-52 0z" fill="${c.krusteHell}"/>`
+        + `<path d="M32 22q18-10 36 0q-18 6-36 0z" fill="#fff" opacity=".85"/>`
+        + Array.from({ length: 14 }, (_, k) => `<circle cx="${33 + ((k * 23) % 34)}" cy="${16 + ((k * 7) % 12)}" r=".9" fill="#fff"/>`).join('')
+        + L('M76 37a26 26 0 1 1-52 0a26 26 0 1 1 52 0') + L('M24 40q26 9 52 0')
+    case 'pinze':
+      // Die Osterpinze: hoher, glänzender Laib, oben dreimal eingeschnitten.
+      return `<path d="M16 54Q14 18 50 14q36 4 34 40z" fill="${c.kruste}"/><path d="M28 30q22-14 44 0" fill="none" stroke="#fff" stroke-width="2.2" opacity=".35" stroke-linecap="round"/>`
+        + L('M16 54Q14 18 50 14q36 4 34 40z')
+        + `<path d="M50 34l-14 12M50 34l14 12M50 16v18" stroke="${c.krusteHell}" stroke-width="3.6" stroke-linecap="round" opacity=".9" fill="none"/>`
+        + L('M50 16v18') + L('M50 34l-14 12') + L('M50 34l14 12')
     case 'schnecke':
       return `<circle cx="50" cy="38" r="24" fill="${c.krusteHell}"/>`
         + L('M50 38c0-3 5-3 5 1 0 5-8 6-10 1-3-7 5-12 11-9 8 4 7 16-2 18-11 3-18-7-15-16 4-12 21-14 28-4 8 11 1 26-13 27')
@@ -56,7 +69,7 @@ function motiv(form: GebaeckForm, c: GebaeckFarben): string {
 }
 
 /** Ein eigenständiges SVG (viewBox 100 × 70) in fester Pixelgröße, leicht krakelig wie von Hand. */
-export function gebaeckSvg(form: GebaeckForm, farben: GebaeckFarben = FARBEN_PAPIER, breite = 600): string {
+export function gebaeckSvg(form: BildForm, farben: GebaeckFarben = FARBEN_PAPIER, breite = 600): string {
   const hoehe = Math.round(breite * 0.7)
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 70" width="${breite}" height="${hoehe}">`
     + '<defs><filter id="k"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7"/>'

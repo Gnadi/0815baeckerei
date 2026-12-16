@@ -7,7 +7,7 @@ import type { VerwalteteBaeckerei } from '../services/pruefeBaeckerei'
 import { ANLAESSE_DRUCK, anlassWerte, type Anlass, type AnlassEingabe } from '../shared/anlaesse'
 import { kanalKurz } from '../shared/kanaele'
 import { locale, uhr, wochentagKurz } from '../shared/format'
-import { lieferzeit, naechsteLiefertage } from '../shared/liefertage'
+import { lieferzeit, naechsteLiefertage, tageKurz } from '../shared/liefertage'
 import type { BaeckereiSeite } from '../shared/typen'
 import { wandzeit } from '../shared/zeit'
 import { Flyer } from './Flyer'
@@ -69,10 +69,7 @@ export function Werbung({ b }: { b: VerwalteteBaeckerei }) {
   const f = i18n.getFixedT(sprache, 'verwaltung')
   const loc = locale(sprache)
   const e = seite.einstellungen
-  const tage = [...e.liefertage]
-    .sort((x, y) => ((x + 6) % 7) - ((y + 6) % 7))
-    .map((w) => wochentagKurz(new Date(2026, 10, 1 + w), loc))
-    .join(', ')
+  const tage = tageKurz(e.liefertage, (w) => wochentagKurz(new Date(2026, 10, 1 + w), loc))
   const beispiel = naechsteLiefertage(wandzeit(new Date()), e, 1)[0] ?? new Date(2026, 10, 28)
   const { beginn, ende } = lieferzeit(beispiel, e)
   const schluss = e.bestellschluss.tageVorher === 0 ? f('flyer.inhalt.schlussAmTag', { uhr: e.bestellschluss.uhrzeit })
