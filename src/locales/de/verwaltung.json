@@ -616,19 +616,74 @@
   },
   "social": {
     "titel": "Social Media",
-    "text": "Fertige Bilder zum Posten auf Instagram, Facebook oder WhatsApp. Ihr postet selbst in der App – wir veröffentlichen nichts in eurem Namen.",
-    "erstEintragen": "Ergänze erst die fehlende Angabe oben, dann stimmen Bilder und Texte.",
-    "bilder": "Bilder",
-    "bilderText": "Zum Herunterladen als PNG, mit Name, Satz, Zeiten und Adresse. Eigene Fotos und euer Logo fügt ihr in der App hinzu. Bei Stories bleiben oben und unten Streifen frei, die Instagram überdeckt.",
+    "text": "Fertige Beiträge für Instagram, Facebook und WhatsApp – ein Klick, und das Bild ist auf eurem Handy oder Computer. Gepostet wird von euch in der App; wir veröffentlichen nichts in eurem Namen.",
+    "format": "Format",
     "formate": {
-      "story": "Story und Reel (9:16)",
-      "feed": "Feed (4:5)",
-      "quadrat": "Quadrat (1:1)"
+      "feed": "Beitrag (4:5)",
+      "story": "Story (9:16)"
     },
-    "herunterladen": "Als PNG herunterladen",
+    "foto": {
+      "waehlen": "Eigenes Foto verwenden",
+      "entfernen": "Foto entfernen",
+      "mit": "Mit eurem Foto",
+      "text": "Ein Foto von Gebäck, Backstube oder Team wirkt am stärksten. Es bleibt auf diesem Gerät und wird nirgends hochgeladen."
+    },
+    "welcherTag": "Welcher Liefertag ist neu?",
+    "herunterladen": "Herunterladen",
     "teilen": "Teilen…",
     "kopieren": "Kopieren",
-    "kopiert": "Kopiert"
+    "kopiert": "Kopiert",
+    "beitrag": {
+      "allgemein": {
+        "name": "Zustellung vorstellen",
+        "kicker": "Frisch aus dem Ofen",
+        "titel": "Frühstück bis an eure Tür",
+        "fakt": "Bestellen {{schluss}}"
+      },
+      "erinnerung": {
+        "name": "Erinnerung vor dem Bestellschluss",
+        "kicker": "Frühstück für {{tag}}",
+        "titel": "Schon bestellt?",
+        "fakt": "Bestellschluss: {{tag}}, {{uhr}}"
+      },
+      "abo": {
+        "name": "Abo bewerben",
+        "sticker": "Abo",
+        "kicker": "Einmal bestellen",
+        "titel": "Jeden {{wochentag}} frisches Frühstück",
+        "fakt1": "Kommt jede Woche von selbst",
+        "fakt2": "Pausieren jederzeit · zahlen an der Tür"
+      },
+      "neu": {
+        "name": "Neu im Sortiment",
+        "sticker": "Neu",
+        "kicker": "Neu im Sortiment"
+      },
+      "liefertag": {
+        "name": "Neuer Liefertag",
+        "sticker": "Neu",
+        "kicker": "Ab sofort",
+        "titel": "Jetzt auch am {{tag}}"
+      },
+      "gebiet": {
+        "name": "Neues Liefergebiet",
+        "kicker": "Neues Liefergebiet",
+        "titel": "Jetzt liefern wir auch nach {{ort}}"
+      },
+      "urlaub": {
+        "name": "Betriebsurlaub",
+        "kicker": "Betriebsurlaub",
+        "titel": "Wir machen kurz Pause",
+        "fakt1": "{{von}} bis {{bis}}",
+        "fakt2": "Danach sind wir wieder für euch da."
+      },
+      "bewertung": {
+        "name": "Um Bewertung bitten",
+        "kicker": "Hat's geschmeckt?",
+        "titel": "Danke!",
+        "fakt": "Eine kurze Bewertung auf Google hilft uns sehr."
+      }
+    }
   },
   "vorlage": {
     "titel": "E-Mail-Vorlagen",

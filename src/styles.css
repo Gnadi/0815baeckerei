@@ -793,14 +793,19 @@ label.knopf { cursor: pointer; position: relative; }
   .werbung-bereiche + .verwaltung-abschnitt.erster { margin-top: 22px; padding-top: 22px; border-top: 1px dashed var(--linie); }
 }
 .social-seite h3 { margin: 28px 0 4px; }
-.social-seite h4 { margin: 18px 0 2px; }
-.social-bilder { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-end; margin-top: 12px; }
-.social-bild { margin: 0; }
-.social-bild canvas { display: block; height: auto; background: #fbf7ef; box-shadow: 0 2px 10px rgba(0, 0, 0, .15); }
-.social-story canvas { width: 180px; }
-.social-feed canvas { width: 240px; }
-.social-quadrat canvas { width: 240px; }
-.social-bild figcaption { margin: 6px 0 0; font-size: .85em; color: var(--tusche-leicht, #5b5248); }
+.social-werkzeug { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: flex-start; }
+.social-foto { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; flex: 1 1 280px; }
+.social-foto img { width: 56px; height: 56px; object-fit: cover; border-radius: 6px; box-shadow: 0 1px 4px rgba(0, 0, 0, .2); }
+.social-foto .feld-hilfe { flex-basis: 100%; }
+/* Die Beiträge als Galerie: jede Karte ist fertig zum Herunterladen. */
+.beitrag-liste { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 30px 24px; }
+.beitrag-liste-story { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.beitrag-karte { display: flex; flex-direction: column; gap: 10px; }
+.beitrag-karte h3 { margin: 0; font-size: 1rem; min-height: 2.6em; display: flex; align-items: flex-end; }  /* zweizeilige Titel verschieben sonst die Bilder */
+.beitrag-karte canvas { display: block; width: 100%; height: auto; border-radius: 4px; box-shadow: 0 3px 14px rgba(0, 0, 0, .18); background: #f6eedf; }
+.beitrag-karte canvas.gesperrt { opacity: .45; }
+.beitrag-karte .feld { margin: 0; }
+.beitrag-karte .social-aktionen { margin-top: 0; }
 .social-aktionen { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .social-seite .social-aktionen .knopf { margin-top: 0; }
 .vorlage-regeln { margin: 14px 0 6px; padding: 12px 16px; border: 1px solid #c9c0b2; border-radius: 6px; background: rgba(255, 255, 255, .5); }

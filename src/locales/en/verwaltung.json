@@ -612,23 +612,78 @@
     "drucken": "Print",
     "social": "Social media",
     "mail": "Email templates",
-    "kalender": "Kalender"
+    "kalender": "Calendar"
   },
   "social": {
-    "titel": "Social Media",
-    "text": "Ready-made images to post on Instagram, Facebook or WhatsApp. You post them yourselves in the app – we never publish anything in your name.",
-    "erstEintragen": "Fill in the missing detail above first, then images and texts are correct.",
-    "bilder": "Images",
-    "bilderText": "Download as PNG with name, line, times and address. Add your own photos and your logo in the app. For stories, strips at the top and bottom stay free because Instagram covers them.",
+    "titel": "Social media",
+    "text": "Ready-made posts for Instagram, Facebook and WhatsApp – one click and the image is on your phone or computer. You post it yourselves in the app; we never publish anything in your name.",
+    "format": "Format",
     "formate": {
-      "story": "Story and reel (9:16)",
-      "feed": "Feed (4:5)",
-      "quadrat": "Square (1:1)"
+      "feed": "Post (4:5)",
+      "story": "Story (9:16)"
     },
-    "herunterladen": "Download as PNG",
+    "foto": {
+      "waehlen": "Use your own photo",
+      "entfernen": "Remove photo",
+      "mit": "With your photo",
+      "text": "A photo of your bakes, bakehouse or team works best. It stays on this device and is never uploaded."
+    },
+    "welcherTag": "Which delivery day is new?",
+    "herunterladen": "Download",
     "teilen": "Share…",
     "kopieren": "Copy",
-    "kopiert": "Copied"
+    "kopiert": "Copied",
+    "beitrag": {
+      "allgemein": {
+        "name": "Introduce your delivery",
+        "kicker": "Fresh from the oven",
+        "titel": "Breakfast to your door",
+        "fakt": "Order {{schluss}}"
+      },
+      "erinnerung": {
+        "name": "Reminder before the order deadline",
+        "kicker": "Breakfast for {{tag}}",
+        "titel": "Ordered yet?",
+        "fakt": "Order by: {{tag}}, {{uhr}}"
+      },
+      "abo": {
+        "name": "Promote repeat orders",
+        "sticker": "Weekly",
+        "kicker": "Order once",
+        "titel": "Fresh breakfast every {{wochentag}}",
+        "fakt1": "Arrives every week by itself",
+        "fakt2": "Pause any time · pay at the door"
+      },
+      "neu": {
+        "name": "New in the range",
+        "sticker": "New",
+        "kicker": "New in the range"
+      },
+      "liefertag": {
+        "name": "New delivery day",
+        "sticker": "New",
+        "kicker": "Starting now",
+        "titel": "Now on {{tag}}s too"
+      },
+      "gebiet": {
+        "name": "New delivery area",
+        "kicker": "New delivery area",
+        "titel": "Now delivering to {{ort}}"
+      },
+      "urlaub": {
+        "name": "Closed for holidays",
+        "kicker": "Closed for holidays",
+        "titel": "We're taking a short break",
+        "fakt1": "{{von}} to {{bis}}",
+        "fakt2": "We'll be back for you afterwards."
+      },
+      "bewertung": {
+        "name": "Ask for a review",
+        "kicker": "Did you enjoy it?",
+        "titel": "Thank you!",
+        "fakt": "A short review on Google helps us a lot."
+      }
+    }
   },
   "vorlage": {
     "titel": "Email templates",

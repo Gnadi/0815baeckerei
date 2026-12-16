@@ -30,6 +30,8 @@ export interface WerbungsInhalt {
   adresse: string
   /** „Sa, So · 6:00–9:00“ */
   wann: string
+  /** „bis 18 Uhr am Vortag“ */
+  schluss: string
   anlass: Anlass
   eingabe: AnlassEingabe
   werte: Record<string, string>
@@ -86,6 +88,7 @@ export function Werbung({ b }: { b: VerwalteteBaeckerei }) {
     seite, f, loc,
     adresse: adresseVon(b.slug),
     wann: `${tage} · ${uhr(beginn, loc)}–${uhr(ende, loc)}`,
+    schluss,
     folgen: folgen ? `${f('flyer.inhalt.folgen')} ${folgen}` : '',
     anlass, eingabe, werte, fehlt,
     titelText: titel ?? f(`flyer.anlaesse.${anlass}.titel`, werte),

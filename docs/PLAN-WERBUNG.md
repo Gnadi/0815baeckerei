@@ -124,9 +124,20 @@ Stand: Der Reiter „Werbung“ hat zwei Bereiche, „Drucken“ und „Social M
 beide. Bilder (Story/Reel 9:16, Feed 4:5, Quadrat 1:1) zeichnet `src/lib/bild.ts` im Browser auf ein Canvas, ohne Fotos,
 Logo und Upload; Download als PNG, am Handy „Teilen…“ über die Web-Share-API.
 
-**Umbau (16.12.):** Die Beitragstexte je Kanal, der Link für die Bio und die Links mit Quelle sind entfernt – sie brachten
-nichts. Social Media wird zu fertigen Bildern pro Anlass umgebaut, die man direkt posten kann; die heutigen Bilder sind
-nur der Zwischenstand.
+**Umbau (16.12.): fertige Beiträge statt Texte.** Die Beitragstexte je Kanal, der Link für die Bio und die Links mit
+Quelle sind entfernt – sie brachten nichts. „Social Media“ zeigt jetzt eine Galerie: pro Anlass ein fertiges Bild
+(Zustellung, Erinnerung vor dem Bestellschluss, Abo, neu im Sortiment, neuer Liefertag, neues Liefergebiet,
+Betriebsurlaub, Bewertung), in 4:5 oder 9:16, mit einem Klick heruntergeladen oder am Handy geteilt.
+
+- Inhalt: `src/shared/beitraege.ts` (rein, getestet). Pro Bild eine Überschrift mit wenigen Wörtern, höchstens zwei Zeilen
+  Fakten, die blanke Adresse. Texte in `social.beitrag.<art>`.
+- Zeichnen: `src/lib/bild.ts` mit drei Layouts – Plakat (Schrift auf der Farbe der Bäckerei), Papier (Gebäck groß), Danke –
+  und dem Foto-Layout, wenn die Bäckerei ein eigenes Foto wählt. Das Foto bleibt im Browser.
+- Gebäck: die Zeichnungen aus `components/Gebaeck.tsx` als eigenständiges SVG in `src/lib/gebaeckSvg.ts` (beide gleich halten).
+- Bewusst kein KI-Bildgenerator und keine Stockfotos: Text in KI-Bildern ist unzuverlässig, ein KI-Brot ist nicht das
+  Brot der Bäckerei (Irreführung), und es kämen laufende Kosten, ein Schlüssel und ein Auftragsverarbeiter dazu.
+- Offen: das Logo im Bild (braucht eine CORS-Freigabe nur für GET am Storage-Bucket), Saison-Beiträge (Ostern, Advent),
+  Alt-Text zum Kopieren.
 
 **Kanal-Links (14.12.):** „Auftritt“ hat den Abschnitt „Eure Kanäle“ (`kanaele` an der Bäckerei, Recht „auftritt“). Jeder Link
 darf nur zu seinem Anbieter führen (https, kein Weiterleitungs-Endpunkt wie `google.com/url`); die Muster stehen in

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { anfangsbuchstabe, umbrich } from './bild'
+import { anfangsbuchstabe, passend, umbrich } from './bild'
 
 const misst = (s: string) => s.length * 10
 
@@ -21,5 +21,20 @@ describe('anfangsbuchstabe', () => {
     expect(anfangsbuchstabe('Backstube Kornblume')).toBe('B')
     expect(anfangsbuchstabe('  österreicher Brot')).toBe('Ö')
     expect(anfangsbuchstabe('')).toBe('')
+  })
+})
+
+describe('passend', () => {
+  const misstPx = (s: string, px: number) => s.length * px * 0.5
+  it('nimmt die größte Schrift, bei der alles in die Zeilen passt', () => {
+    const r = passend('Jetzt auch am Sonntag', 600, 2, 150, 60, misstPx)
+    expect(r.zeilen.length).toBeLessThanOrEqual(2)
+    expect(r.zeilen.every((z) => misstPx(z, r.px) <= 600)).toBe(true)
+    // Vier Pixel größer passt es nicht mehr.
+    const groesser = umbrich('Jetzt auch am Sonntag', 600, (s) => misstPx(s, r.px + 4))
+    expect(r.px === 150 || groesser.length > 2 || groesser.some((z) => misstPx(z, r.px + 4) > 600)).toBe(true)
+  })
+  it('fällt auf die kleinste Schrift zurück, wenn nichts passt', () => {
+    expect(passend('Donaudampfschifffahrtsgesellschaft', 100, 1, 150, 60, misstPx).px).toBe(60)
   })
 })
