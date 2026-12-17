@@ -341,8 +341,7 @@
     "dunkler": "This colour is too light on the paper (contrast {{kontrast}}:1). On the slip it appears as {{farbe}}.",
     "zuruecksetzen": "Reset colour",
     "fehler": {
-      "typ": "Please choose a PNG, JPEG or WebP image.",
-      "zu-gross": "The image is too large.",
+      "zu-gross": "The image is too large (50 MB at most).",
       "unlesbar": "This image couldn't be read."
     },
     "kanaele": {
@@ -363,7 +362,8 @@
         "google": "In your Google Business Profile, copy the link to the review form under “Reviews”; that turns a “thank you” into a link people can tap at once."
       },
       "ungueltig": "That is not a matching link. It has to start with https:// and belong to {{kanal}}."
-    }
+    },
+    "laedtHoch": "Uploading logo …"
   },
   "adresse": {
     "titel": "Change address",
@@ -631,12 +631,16 @@
       "voll": "At most {{anzahl}} photos. Delete one to add a new one.",
       "fehler": {
         "laden": "Your photos couldn't be loaded just now. Please try again later.",
-        "speichern": "That didn't work. Check your connection; a photo must be a JPEG, PNG or similar image."
+        "speichern": "That didn't work. Check your connection and try again.",
+        "unlesbar": "A photo couldn't be read. Is it really an image? Phone photos work in any format, including HEIC from an iPhone.",
+        "zu-gross": "A photo is too large (50 MB at most)."
       },
       "auswahl": "Photo for this post",
       "beispiel": "Sample photo",
       "beispielHinweis": "Sample photo – not your own bakes.",
-      "eigenes": "Your photo {{nr}}"
+      "eigenes": "Your photo {{nr}}",
+      "vorbereiten": "Preparing photo {{nr}} of {{von}} …",
+      "hochladen": "Uploading photo {{nr}} of {{von}} … {{prozent}} %"
     },
     "welcherTag": "Which delivery day is new?",
     "herunterladen": "Download",

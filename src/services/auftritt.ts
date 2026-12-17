@@ -1,22 +1,21 @@
 import { doc, firestore, updateDoc } from '../config/firestore'
 import { deleteObject, firebaseStorage, getDownloadURL, ref, uploadBytes } from '../config/storage'
+import { leseBild } from '../lib/bildLesen'
 import { PAPIER } from '../shared/farbe'
 import type { Auftritt } from './pruefeBaeckerei'
 
 // Logo und Farbe einer Bäckerei. Das Bild wird im Browser verkleinert und neu gespeichert,
 // bevor es hochgeht: kleiner, schneller geladen – und Metadaten wie GPS aus Handyfotos fallen
-// dabei weg. In Firestore steht nur der Pfad; die öffentliche URL baut die Spiegel-Function.
+// dabei weg. Deshalb ist auch jedes Format recht, das sich lesen lässt (lib/bildLesen.ts, auch HEIC):
+// In Storage landet immer WebP oder PNG. In Firestore steht nur der Pfad; die öffentliche URL baut die Spiegel-Function.
 
 export const MAX_SEITE = 512
 export const MAX_GROESSE = 1024 * 1024
-export const ERLAUBT = ['image/png', 'image/jpeg', 'image/webp']
-
-export type LogoFehler = 'typ' | 'zu-gross' | 'unlesbar'
+export type LogoFehler = 'zu-gross' | 'unlesbar'
 
 /** Verkleinert auf höchstens MAX_SEITE Pixel; WebP, wo der Browser es kann, sonst PNG. */
 export async function verkleinere(datei: Blob): Promise<Blob> {
-  const bild = await createImageBitmap(datei).catch(() => null)
-  if (!bild) throw new Error('unlesbar')
+  const bild = await leseBild(datei)
   const faktor = Math.min(1, MAX_SEITE / Math.max(bild.width, bild.height))
   const leinwand = document.createElement('canvas')
   leinwand.width = Math.max(1, Math.round(bild.width * faktor))
@@ -63,8 +62,6 @@ const loesche = (pfade: (string | null)[]) =>
 
 /** Lädt ein neues Logo samt App-Symbol hoch, trägt beides ein und löscht die alten. */
 export async function ladeLogoHoch(baeckereiId: string, datei: File, alt: Auftritt): Promise<Auftritt> {
-  if (!ERLAUBT.includes(datei.type)) throw new Error('typ')
-  if (datei.size > 10 * MAX_GROESSE) throw new Error('zu-gross')
   const klein = await verkleinere(datei)
   const symbol = await symbolAus(klein)
   if (klein.size > MAX_GROESSE || symbol.size > MAX_GROESSE) throw new Error('zu-gross')

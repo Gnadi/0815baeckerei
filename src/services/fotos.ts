@@ -1,5 +1,6 @@
 import { firebaseFunctions, httpsCallable } from '../config/functions'
-import { deleteObject, firebaseStorage, ref, uploadBytes } from '../config/storage'
+import { deleteObject, firebaseStorage, ref, uploadBytesResumable } from '../config/storage'
+import { leseBild } from '../lib/bildLesen'
 
 // Eigene Fotos für die Social-Media-Beiträge, gemeinsam fürs ganze Team in Storage (`fotos/<bäckerei>/<platz>.jpg`).
 // Hochladen und Löschen gehen direkt an Storage (storage.rules). Gelesen wird über die Functions `fotosAuflisten`
@@ -47,10 +48,19 @@ export async function ladeTeamFotos(baeckereiId: string): Promise<TeamFoto[]> {
 }
 
 /**
+ * Wie weit ein Foto ist: erst wird es gelesen und verkleinert (ohne Anteil – bei HEIC kann das ein paar Sekunden
+ * dauern), dann hochgeladen (Anteil 0 bis 1).
+ */
+export type Fortschritt = { schritt: 'vorbereiten' } | { schritt: 'hochladen'; anteil: number }
+
+/**
  * Verkleinert das Foto und legt es auf den ersten freien Platz. Ist der inzwischen von jemand anderem
  * belegt, lehnen die Regeln ab, und es geht mit dem nächsten weiter.
  */
-export async function speichereTeamFoto(baeckereiId: string, datei: File, belegt: string[]): Promise<TeamFoto> {
+export async function speichereTeamFoto(
+  baeckereiId: string, datei: File, belegt: string[], melde: (f: Fortschritt) => void = () => {},
+): Promise<TeamFoto> {
+  melde({ schritt: 'vorbereiten' })
   const daten = await verkleinert(datei)
   if (daten.size >= MAX_GROESSE) throw new Error('zu-gross')
   const besetzt = new Set(belegt.map((p) => platzVon(p.split('/').pop() ?? '')))
@@ -59,7 +69,8 @@ export async function speichereTeamFoto(baeckereiId: string, datei: File, belegt
     if (besetzt.has(platz)) continue
     const pfad = `fotos/${baeckereiId}/${platz}.jpg`
     try {
-      await uploadBytes(ref(firebaseStorage(), pfad), daten, { contentType: 'image/jpeg', customMetadata: { id } })
+      melde({ schritt: 'hochladen', anteil: 0 })
+      await hochladen(pfad, daten, id, (anteil) => melde({ schritt: 'hochladen', anteil }))
       return { id, pfad, daten, angelegt: Date.now() }
     } catch (f) {
       if ((f as { code?: string }).code !== 'storage/unauthorized') throw f
@@ -68,14 +79,22 @@ export async function speichereTeamFoto(baeckereiId: string, datei: File, belegt
   throw new Error('voll')
 }
 
+/** Hochladen in Stücken, damit die Oberfläche zeigen kann, wie weit es ist – auf dem Handy dauert das. */
+function hochladen(pfad: string, daten: Blob, id: string, anteil: (a: number) => void): Promise<void> {
+  const aufgabe = uploadBytesResumable(ref(firebaseStorage(), pfad), daten, { contentType: 'image/jpeg', customMetadata: { id } })
+  return new Promise((fertig, fehler) => {
+    aufgabe.on('state_changed', (s) => anteil(s.totalBytes ? s.bytesTransferred / s.totalBytes : 0), fehler, () => fertig())
+  })
+}
+
 export async function loescheTeamFoto(pfad: string): Promise<void> {
   await deleteObject(ref(firebaseStorage(), pfad))
 }
 
 async function verkleinert(datei: File): Promise<Blob> {
-  // createImageBitmap beachtet die EXIF-Drehung von Handyfotos; GPS und andere Metadaten fallen beim Neuzeichnen weg.
-  const bild = await createImageBitmap(datei, { imageOrientation: 'from-image' }).catch(() => null)
-  if (!bild) throw new Error('unlesbar')
+  // Jedes Format, auch HEIC vom iPhone (lib/bildLesen.ts), richtig gedreht. GPS und andere Metadaten fallen beim
+  // Neuzeichnen weg.
+  const bild = await leseBild(datei)
   const k = Math.min(1, LANGE_SEITE / Math.max(bild.width, bild.height))
   const leinwand = document.createElement('canvas')
   leinwand.width = Math.max(1, Math.round(bild.width * k))

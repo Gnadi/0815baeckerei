@@ -341,8 +341,7 @@
     "dunkler": "Diese Farbe ist auf dem Papier zu hell (Kontrast {{kontrast}}:1). Auf dem Zettel erscheint sie als {{farbe}}.",
     "zuruecksetzen": "Farbe zurücksetzen",
     "fehler": {
-      "typ": "Bitte ein Bild als PNG, JPEG oder WebP wählen.",
-      "zu-gross": "Das Bild ist zu groß.",
+      "zu-gross": "Das Bild ist zu groß (höchstens 50 MB).",
       "unlesbar": "Dieses Bild konnte nicht gelesen werden."
     },
     "kanaele": {
@@ -363,7 +362,8 @@
         "google": "Im Google-Unternehmensprofil unter „Bewertungen“ den Link zum Bewertungsformular kopieren; so wird aus „Danke“ ein Link, den man gleich antippt."
       },
       "ungueltig": "Das ist kein passender Link. Er muss mit https:// beginnen und zu {{kanal}} gehören."
-    }
+    },
+    "laedtHoch": "Logo wird hochgeladen …"
   },
   "adresse": {
     "titel": "Adresse ändern",
@@ -631,12 +631,16 @@
       "voll": "Höchstens {{anzahl}} Fotos. Löscht eines, um ein neues hinzuzufügen.",
       "fehler": {
         "laden": "Eure Fotos ließen sich gerade nicht laden. Versucht es später noch einmal.",
-        "speichern": "Das hat nicht geklappt. Prüft die Verbindung; ein Foto muss ein JPEG, PNG oder ähnliches Bild sein."
+        "speichern": "Das hat nicht geklappt. Prüft die Verbindung und versucht es noch einmal.",
+        "unlesbar": "Ein Foto ließ sich nicht lesen. Ist es wirklich ein Bild? Fotos vom Handy gehen in jedem Format, auch HEIC vom iPhone.",
+        "zu-gross": "Ein Foto ist zu groß (höchstens 50 MB)."
       },
       "auswahl": "Foto für diesen Beitrag",
       "beispiel": "Beispielfoto",
       "beispielHinweis": "Beispielfoto – zeigt nicht euer Gebäck.",
-      "eigenes": "Eigenes Foto {{nr}}"
+      "eigenes": "Eigenes Foto {{nr}}",
+      "vorbereiten": "Foto {{nr}} von {{von}} wird vorbereitet …",
+      "hochladen": "Foto {{nr}} von {{von}} wird hochgeladen … {{prozent}} %"
     },
     "welcherTag": "Welcher Liefertag ist neu?",
     "herunterladen": "Herunterladen",

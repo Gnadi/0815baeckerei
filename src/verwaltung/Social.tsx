@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BILDFORMATE, BILDGROESSE, ladeSchriften, zeichneBeitrag, type BildFormat, type Marke, type Mittel } from '../lib/bild'
-import { HOECHSTENS, ladeBild, ladeTeamFotos, loescheTeamFoto, speichereTeamFoto } from '../services/fotos'
+import { BILD_AUSWAHL } from '../lib/bildLesen'
+import { HOECHSTENS, ladeBild, ladeTeamFotos, loescheTeamFoto, speichereTeamFoto, type Fortschritt } from '../services/fotos'
 import { BEITRAEGE, beitrag, EINGABE_ZU, liefertageDerWoche, saisonBeitrag, type Beitrag, type BeitragsArt, type BeitragsEingabe, type Motiv } from '../shared/beitraege'
 import { FARB_MUSTER, lesbar } from '../shared/farbe'
 import { wochentag } from '../shared/format'
@@ -56,13 +57,17 @@ function alsBild(id: string, pfad: string, daten: Blob): Promise<Geladen> {
   })
 }
 
-type FotoFehler = 'laden' | 'speichern' | null
+type FotoFehler = 'laden' | 'speichern' | 'unlesbar' | 'zu-gross' | null
+
+/** Was gerade hochgeht: das wievielte Foto von wie vielen, und für welchen Beitrag (oder für die Sammlung oben). */
+type Hochladen = Fortschritt & { nr: number; von: number; fuer: string | null }
 
 /** Die Fotos des Teams aus Storage (`services/fotos.ts`); als Blob geladen, damit das Canvas sie lesen darf. */
 function useTeamFotos(baeckereiId: string) {
   const [fotos, setFotos] = useState<Geladen[]>([])
   const [laedt, setLaedt] = useState(true)
   const [fehler, setFehler] = useState<FotoFehler>(null)
+  const [hochladen, setHochladen] = useState<Hochladen | null>(null)
   const offen = useRef<Geladen[]>([])
   useEffect(() => { offen.current = fotos }, [fotos])
   useEffect(() => {
@@ -79,21 +84,28 @@ function useTeamFotos(baeckereiId: string) {
   useEffect(() => () => { for (const f of offen.current) URL.revokeObjectURL(f.url) }, [])
 
   /** Lädt die Dateien hoch (höchstens bis zur Grenze) und gibt die Kennung des ersten neuen Fotos zurück. */
-  const hinzufuegen = useCallback(async (dateien: File[]): Promise<string | null> => {
+  const hinzufuegen = useCallback(async (dateien: File[], fuer: string | null = null): Promise<string | null> => {
     setFehler(null)
     const neu: Geladen[] = []
-    for (const datei of dateien) {
-      const belegt = [...offen.current, ...neu].map((f) => f.pfad)
-      if (belegt.length >= HOECHSTENS) break
-      try {
-        const f = await speichereTeamFoto(baeckereiId, datei, belegt)
-        neu.push(await alsBild(f.id, f.pfad, f.daten))
-      } catch (f) {
-        console.warn('Foto nicht gespeichert', f)
-        setFehler('speichern')
+    const von = Math.min(dateien.length, HOECHSTENS - offen.current.length)
+    try {
+      for (const [i, datei] of dateien.slice(0, von).entries()) {
+        const belegt = [...offen.current, ...neu].map((f) => f.pfad)
+        try {
+          const f = await speichereTeamFoto(baeckereiId, datei, belegt, (s) => setHochladen({ ...s, nr: i + 1, von, fuer }))
+          const geladen = await alsBild(f.id, f.pfad, f.daten)
+          neu.push(geladen)
+          // Gleich zeigen, nicht erst am Ende: Bei mehreren Fotos sieht man so, dass es vorangeht.
+          setFotos((alt) => [geladen, ...alt])
+        } catch (f) {
+          console.warn('Foto nicht gespeichert', f)
+          const grund = (f as Error).message
+          setFehler(grund === 'unlesbar' || grund === 'zu-gross' ? grund : 'speichern')
+        }
       }
+    } finally {
+      setHochladen(null)
     }
-    if (neu.length) setFotos((alt) => [...[...neu].reverse(), ...alt])
     return neu[0]?.id ?? null
   }, [baeckereiId])
   const loeschen = useCallback(async (foto: Geladen) => {
@@ -108,7 +120,7 @@ function useTeamFotos(baeckereiId: string) {
     URL.revokeObjectURL(foto.url)
     setFotos((alt) => alt.filter((f) => f.id !== foto.id))
   }, [])
-  return { fotos, laedt, fehler, hinzufuegen, loeschen }
+  return { fotos, laedt, fehler, hochladen, hinzufuegen, loeschen }
 }
 
 /** Welcher Beitrag welches Foto zeigt; gemerkt auf diesem Gerät – jede:r im Team stellt sich die Beiträge selbst zusammen. */
@@ -233,7 +245,7 @@ export function Social({ w, ziel, baeckereiId, logoPfad }: { w: WerbungsInhalt; 
   const [farbe, setFarbe] = useState<string | null>(null)
   const schriften = useSchriften()
   const logo = useLogo(logoPfad)
-  const { fotos, laedt, fehler, hinzufuegen, loeschen } = useTeamFotos(baeckereiId)
+  const { fotos, laedt, fehler, hochladen, hinzufuegen, loeschen } = useTeamFotos(baeckereiId)
   const [zuordnung, setzeFoto] = useZuordnung(seite.slug)
 
   const marke = useMemo<Marke>(() => ({ name: seite.name, adresse: w.adresse, farbe: lesbar(farbe ?? eigene) ?? eigene }), [seite.name, farbe, eigene, w.adresse])
@@ -254,10 +266,24 @@ export function Social({ w, ziel, baeckereiId, logoPfad }: { w: WerbungsInhalt; 
 
   const fotoVon = (b: Beitrag) => fotos.find((x) => x.id === zuordnung[b.id]) ?? null
   const neueFotos = async (dateien: FileList | null, fuer?: string) => {
-    const id = await hinzufuegen([...(dateien ?? [])])
+    const id = await hinzufuegen([...(dateien ?? [])], fuer ?? null)
     if (id && fuer) setzeFoto(fuer, id)
   }
   const voll = fotos.length >= HOECHSTENS
+  // Während etwas hochgeht, keine zweite Auswahl: Beide würden sonst um dieselben freien Plätze laufen.
+  const beschaeftigt = hochladen !== null
+
+  /** Balken und Text, solange Fotos hochgehen. Beim Vorbereiten (Lesen, Verkleinern) ohne Anteil. */
+  const fortschritt = (h: Hochladen) => {
+    const prozent = h.schritt === 'hochladen' ? Math.round(h.anteil * 100) : null
+    const text = prozent === null ? t('social.foto.vorbereiten', h) : t('social.foto.hochladen', { ...h, prozent })
+    return (
+      <p className="hochladen" role="status">
+        {prozent === null ? <progress aria-label={text} /> : <progress aria-label={text} max={100} value={prozent} />}
+        <span>{text}</span>
+      </p>
+    )
+  }
 
   const zusatz = (b: Beitrag) => {
     if (b.art === 'saison') {
@@ -322,13 +348,14 @@ export function Social({ w, ziel, baeckereiId, logoPfad }: { w: WerbungsInhalt; 
             </button>
           ))}
           {!voll && (
-            <label className="social-fotowahl-neu" title={t('social.foto.waehlen')}>
+            <label className={`social-fotowahl-neu ${beschaeftigt ? 'gesperrt' : ''}`} title={t('social.foto.waehlen')}>
               <span aria-hidden>+</span>
-              <input type="file" accept="image/*" className="unsichtbar" aria-label={t('social.foto.waehlen')}
+              <input type="file" accept={BILD_AUSWAHL} className="unsichtbar" aria-label={t('social.foto.waehlen')} disabled={beschaeftigt}
                 onChange={(ev) => { void neueFotos(ev.target.files, b.id); ev.target.value = '' }} />
             </label>
           )}
         </div>
+        {hochladen?.fuer === b.id && fortschritt(hochladen)}
         {gewaehlt === null && <p className="feld-hilfe social-beispiel">{t('social.foto.beispielHinweis')}</p>}
       </>
     )
@@ -384,11 +411,13 @@ export function Social({ w, ziel, baeckereiId, logoPfad }: { w: WerbungsInhalt; 
           </ul>
         ) : <p className="feld-hilfe">{laedt ? '…' : t('social.foto.keine')}</p>}
         {voll ? <p className="feld-hilfe">{t('social.foto.voll', { anzahl: HOECHSTENS })}</p> : (
-          <label className="knopf klein social-foto-knopf">
+          <label className={`knopf klein social-foto-knopf ${beschaeftigt ? 'gesperrt' : ''}`}>
             {t('social.foto.waehlen')}
-            <input type="file" accept="image/*" multiple className="unsichtbar" onChange={(ev) => { void neueFotos(ev.target.files); ev.target.value = '' }} />
+            <input type="file" accept={BILD_AUSWAHL} multiple className="unsichtbar" disabled={beschaeftigt}
+              onChange={(ev) => { void neueFotos(ev.target.files); ev.target.value = '' }} />
           </label>
         )}
+        {hochladen && fortschritt(hochladen)}
         {fehler && <p className="fehlermeldung">{t(`social.foto.fehler.${fehler}`)}</p>}
       </div>
 

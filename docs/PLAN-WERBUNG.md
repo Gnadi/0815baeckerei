@@ -136,7 +136,9 @@ Betriebsurlaub, Bewertung), in 4:5 oder 9:16, mit einem Klick heruntergeladen od
   nie auf der Ware; eine Schriftfamilie, keine Stempel, Daten von Festen stehen in der Dachzeile.
 - Foto (17.12.): Jeder Beitrag zeigt ein Foto. Das Team legt unter „Eure Fotos“ eigene ab und wählt unter jedem Beitrag,
   welches er zeigt, oder lädt direkt dort eins hoch. Die Fotos liegen in Storage unter `fotos/<bäckerei>/<platz>.jpg`
-  (`services/fotos.ts`): verkleinert auf 1800 px, als JPEG ohne Metadaten, nicht öffentlich. Hochladen und löschen darf
+  (`services/fotos.ts`): jedes Format, das sich lesen lässt, auch HEIC vom iPhone (`lib/bildLesen.ts`, Decoder wird erst
+  dann nachgeladen); verkleinert auf 1800 px, als JPEG ohne Metadaten, nicht öffentlich. Beim Hochladen zeigt ein
+  Balken, welches Foto gerade vorbereitet oder zu wie viel Prozent hochgeladen ist. Hochladen und löschen darf
   jedes Mitglied der Bäckerei direkt in Storage (storage.rules); lesen nur über die Functions `fotosAuflisten` und
   `bildLaden` (`functions/src/fotos.ts`), die selbst prüfen, ob jemand Mitglied ist. So kommt das Bild als Daten an und
   das Canvas darf es verwenden, ohne CORS-Freigabe am Bucket. Die Plätze 0–23 begrenzen die Menge in den Regeln, ein
