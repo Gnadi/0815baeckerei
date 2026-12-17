@@ -818,6 +818,20 @@ label.knopf { cursor: pointer; position: relative; }
 .social-fotowahl button:focus-visible, .social-fotowahl-neu:has(input:focus-visible) { outline: 2px dotted var(--kuli); outline-offset: 2px; }
 .social-fotowahl-neu { display: inline-flex; align-items: center; justify-content: center; border: 2px dashed #b9ad99; font-size: 1.4rem; color: #5b5248; }
 .social-beispiel { margin: 0; font-size: .82rem; }
+.social-fotowahl-neu.gesperrt { opacity: .45; cursor: default; }
+/* Fortschritt beim Hochladen (Fotos und Logo): Balken in der Akzentfarbe, daneben in Worten, wie weit es ist. */
+.hochladen { display: flex; align-items: center; gap: 10px; margin: 6px 0 0; font-size: .88rem; color: var(--grau); }
+.hochladen progress { flex: 0 0 auto; width: 160px; height: 8px; border: 0; border-radius: 4px; background: var(--linie); accent-color: var(--akzent, var(--kuli)); overflow: hidden; }
+.hochladen progress::-webkit-progress-bar { background: var(--linie); border-radius: 4px; }
+.hochladen progress::-webkit-progress-value { background: var(--akzent, var(--kuli)); border-radius: 4px; transition: width .2s; }
+.hochladen progress::-moz-progress-bar { background: var(--akzent, var(--kuli)); border-radius: 4px; }
+.beitrag-karte .hochladen progress { width: 90px; }
+/* Ohne Anteil (Foto wird gelesen und verkleinert) läuft ein Streifen durch, damit man sieht, dass etwas passiert. */
+.hochladen progress:indeterminate { background: linear-gradient(90deg, var(--linie) 0 35%, var(--akzent, var(--kuli)) 35% 65%, var(--linie) 65%) 0 0 / 300% 100%; animation: hochladen-streifen 1.2s linear infinite; }
+.hochladen progress:indeterminate::-webkit-progress-bar { background: transparent; }
+.hochladen progress:indeterminate::-moz-progress-bar { background: transparent; }
+@keyframes hochladen-streifen { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .hochladen progress:indeterminate { animation: none; background: var(--akzent, var(--kuli)); opacity: .5; } }
 /* Die Beiträge als Galerie: jede Karte ist fertig zum Herunterladen. */
 .beitrag-liste { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 30px 24px; }
 .beitrag-liste-story { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }

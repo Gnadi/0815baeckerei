@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "firebase": "^13.4.0",
+    "heic-to": "^1.6.7",
     "i18next": "^27.2.11",
     "motion": "^15.0.1",
     "qrcode-generator": "^2.0.4",

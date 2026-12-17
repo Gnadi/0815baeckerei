@@ -40,7 +40,8 @@ export default defineConfig(({ isSsrBuild, mode }) => ({
       includeAssets: ['robots.txt'],
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
-        globIgnores: ['**/screenshots/**'],
+        // Der HEIC-Decoder (gut 3 MB) kommt nur, wenn jemand ein iPhone-Foto hochlädt – nicht in den Offline-Speicher.
+        globIgnores: ['**/screenshots/**', '**/heic-to-*.js'],
         navigateFallback: '/index.html',
       },
       // Das Manifest der Plattform. Die Seiten einer Bäckerei verweisen auf /api/manifest

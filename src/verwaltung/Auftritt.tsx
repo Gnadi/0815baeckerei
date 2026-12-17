@@ -2,7 +2,8 @@ import { useEffect, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Briefmarke } from '../components/Marke'
 import { Fehler } from '../konto/Fehler'
-import { entferneLogo, ERLAUBT, ladeLogoHoch, logoVorschau, speichereFarbe } from '../services/auftritt'
+import { BILD_AUSWAHL } from '../lib/bildLesen'
+import { entferneLogo, ladeLogoHoch, logoVorschau, speichereFarbe } from '../services/auftritt'
 import { speichereKanaele } from '../services/baeckereien'
 import { fehlerCode } from '../services/konto'
 import type { VerwalteteBaeckerei } from '../services/pruefeBaeckerei'
@@ -18,6 +19,7 @@ export function Auftritt({ b, aendere }: { b: VerwalteteBaeckerei; aendere: (tei
   const [fehler, setFehler] = useState<string | null>(null)
   const [meldung, setMeldung] = useState<string | null>(null)
   const [laeuft, setLaeuft] = useState(false)
+  const [logoLaeuft, setLogoLaeuft] = useState(false)
 
   useEffect(() => {
     setVorschau(null)
@@ -30,7 +32,7 @@ export function Auftritt({ b, aendere }: { b: VerwalteteBaeckerei; aendere: (tei
     setLaeuft(true)
     try { await f(); setMeldung(erfolg) } catch (x) {
       const nachricht = (x as Error).message
-      setFehler(['typ', 'zu-gross', 'unlesbar'].includes(nachricht) ? nachricht : fehlerCode(x))
+      setFehler(['zu-gross', 'unlesbar'].includes(nachricht) ? nachricht : fehlerCode(x))
     } finally { setLaeuft(false) }
   }
 
@@ -50,13 +52,16 @@ export function Auftritt({ b, aendere }: { b: VerwalteteBaeckerei; aendere: (tei
               {b.auftritt.logo ? t('auftritt.ersetzen') : t('auftritt.hochladen')}
               <input
                 type="file"
-                accept={ERLAUBT.join(',')}
+                accept={BILD_AUSWAHL}
                 className="unsichtbar"
                 disabled={laeuft}
                 onChange={(e) => {
                   const datei = e.target.files?.[0]
                   e.target.value = ''
-                  if (datei) tun(async () => { aendere({ auftritt: await ladeLogoHoch(b.id, datei, b.auftritt) }) }, t('gespeichert'))
+                  if (!datei) return
+                  setLogoLaeuft(true)
+                  void tun(async () => { aendere({ auftritt: await ladeLogoHoch(b.id, datei, b.auftritt) }) }, t('gespeichert'))
+                    .finally(() => setLogoLaeuft(false))
                 }}
               />
             </label>
@@ -68,6 +73,10 @@ export function Auftritt({ b, aendere }: { b: VerwalteteBaeckerei; aendere: (tei
             )}
           </div>
         </div>
+        {/* Ein Logo ist klein, aber bei HEIC vom iPhone dauert schon das Lesen ein paar Sekunden. */}
+        {logoLaeuft && (
+          <p className="hochladen" role="status"><progress aria-label={t('auftritt.laedtHoch')} /> {t('auftritt.laedtHoch')}</p>
+        )}
       </section>
 
       <section className="verwaltung-abschnitt">
@@ -127,7 +136,7 @@ export function Auftritt({ b, aendere }: { b: VerwalteteBaeckerei; aendere: (tei
           </button>
         </div>
       </section>
-      {fehler && (['typ', 'zu-gross', 'unlesbar'].includes(fehler)
+      {fehler && (['zu-gross', 'unlesbar'].includes(fehler)
         ? <p className="fehlermeldung" role="alert">{t(`auftritt.fehler.${fehler}`)}</p>
         : <Fehler code={fehler} />)}
       {meldung && <p className="erfolg" role="status">{meldung}</p>}
