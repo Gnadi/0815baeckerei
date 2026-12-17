@@ -1,11 +1,11 @@
-import { firebaseFunctions, httpsCallable } from '../config/functions'
-import { deleteObject, firebaseStorage, ref, uploadBytesResumable } from '../config/storage'
-import { leseBild } from '../lib/bildLesen'
+import { firebaseAuth } from '../config/auth'
+import { firebaseFunctions, httpsCallable, rufeMitFortschritt } from '../config/functions'
+import { groesse, leseBild, type Gelesen } from '../lib/bildLesen'
 
 // Eigene Fotos für die Social-Media-Beiträge, gemeinsam fürs ganze Team in Storage (`fotos/<bäckerei>/<platz>.jpg`).
-// Hochladen und Löschen gehen direkt an Storage (storage.rules). Gelesen wird über die Functions `fotosAuflisten`
-// und `bildLaden` (functions/src/fotos.ts): Ein Canvas dürfte Bilder direkt aus Storage nur mit einer CORS-Freigabe
-// am Bucket verwenden, und die wollen wir nicht. Die Plätze 0–23 begrenzen die Menge schon in storage.rules.
+// Alles geht über Functions (functions/src/fotos.ts): auflisten, lesen, hochladen, löschen. Der Browser greift auf
+// Storage nicht selbst zu – direkt hochgeladen hing es an Bucket-Name, Storage-Regeln und App Check in Produktion,
+// und jede Panne sah gleich aus. Die Function prüft Mitgliedschaft, Format, Größe und wählt den freien Platz.
 
 export const HOECHSTENS = 24
 /** Lange Seite in Pixel: reicht für 1080 × 1920 auch bei Zuschnitt, und das Foto bleibt unter 2 MB. */
@@ -19,8 +19,6 @@ export interface TeamFoto {
   daten: Blob
   angelegt: number
 }
-
-const platzVon = (name: string) => Number(name.replace(/[.]jpg$/, ''))
 
 interface Eintrag { pfad: string; id: string; angelegt: number }
 const aufruf = <E, A>(name: string) => (eingabe: E) => httpsCallable<E, A>(firebaseFunctions(), name)(eingabe).then((r) => r.data)
@@ -53,53 +51,62 @@ export async function ladeTeamFotos(baeckereiId: string): Promise<TeamFoto[]> {
  */
 export type Fortschritt = { schritt: 'vorbereiten' } | { schritt: 'hochladen'; anteil: number }
 
-/**
- * Verkleinert das Foto und legt es auf den ersten freien Platz. Ist der inzwischen von jemand anderem
- * belegt, lehnen die Regeln ab, und es geht mit dem nächsten weiter.
- */
-export async function speichereTeamFoto(
-  baeckereiId: string, datei: File, belegt: string[], melde: (f: Fortschritt) => void = () => {},
-): Promise<TeamFoto> {
+/** Verkleinert das Foto und lädt es hoch; den Platz wählt die Function. Wirft mit dem Grund als `message`. */
+export async function speichereTeamFoto(baeckereiId: string, datei: File, melde: (f: Fortschritt) => void = () => {}): Promise<TeamFoto> {
   melde({ schritt: 'vorbereiten' })
   const daten = await verkleinert(datei)
   if (daten.size >= MAX_GROESSE) throw new Error('zu-gross')
-  const besetzt = new Set(belegt.map((p) => platzVon(p.split('/').pop() ?? '')))
-  const id = crypto.randomUUID()
-  for (let platz = 0; platz < HOECHSTENS; platz++) {
-    if (besetzt.has(platz)) continue
-    const pfad = `fotos/${baeckereiId}/${platz}.jpg`
-    try {
-      melde({ schritt: 'hochladen', anteil: 0 })
-      await hochladen(pfad, daten, id, (anteil) => melde({ schritt: 'hochladen', anteil }))
-      return { id, pfad, daten, angelegt: Date.now() }
-    } catch (f) {
-      if ((f as { code?: string }).code !== 'storage/unauthorized') throw f
-    }
-  }
-  throw new Error('voll')
-}
-
-/** Hochladen in Stücken, damit die Oberfläche zeigen kann, wie weit es ist – auf dem Handy dauert das. */
-function hochladen(pfad: string, daten: Blob, id: string, anteil: (a: number) => void): Promise<void> {
-  const aufgabe = uploadBytesResumable(ref(firebaseStorage(), pfad), daten, { contentType: 'image/jpeg', customMetadata: { id } })
-  return new Promise((fertig, fehler) => {
-    aufgabe.on('state_changed', (s) => anteil(s.totalBytes ? s.bytesTransferred / s.totalBytes : 0), fehler, () => fertig())
-  })
+  melde({ schritt: 'hochladen', anteil: 0 })
+  const token = await firebaseAuth().currentUser?.getIdToken()
+  const { foto } = await rufeMitFortschritt<{ baeckereiId: string; daten: string }, { foto: Eintrag }>(
+    'fotoHochladen', { baeckereiId, daten: await alsBase64(daten) }, token, (anteil) => melde({ schritt: 'hochladen', anteil }),
+  )
+  return { ...foto, daten }
 }
 
 export async function loescheTeamFoto(pfad: string): Promise<void> {
-  await deleteObject(ref(firebaseStorage(), pfad))
+  await aufruf<{ pfad: string }, unknown>('fotoLoeschen')({ pfad })
+}
+
+function alsBase64(daten: Blob): Promise<string> {
+  return new Promise((fertig, fehler) => {
+    const leser = new FileReader()
+    leser.onload = () => fertig(String(leser.result).replace(/^data:[^,]*,/, ''))
+    leser.onerror = () => fehler(leser.error)
+    leser.readAsDataURL(daten)
+  })
+}
+
+/** Ein JPEG beginnt mit FF D8 FF. */
+async function istJpeg(datei: Blob): Promise<boolean> {
+  const kopf = new Uint8Array(await datei.slice(0, 3).arrayBuffer())
+  return kopf[0] === 0xff && kopf[1] === 0xd8 && kopf[2] === 0xff
 }
 
 async function verkleinert(datei: File): Promise<Blob> {
   // Jedes Format, auch HEIC vom iPhone (lib/bildLesen.ts), richtig gedreht. GPS und andere Metadaten fallen beim
   // Neuzeichnen weg.
-  const bild = await leseBild(datei)
-  const k = Math.min(1, LANGE_SEITE / Math.max(bild.width, bild.height))
+  try {
+    return await neuGezeichnet(await leseBild(datei))
+  } catch (fehler) {
+    // Wie in 0815 Memories: Lässt sich ein Foto hier nicht verarbeiten (zu wenig Speicher auf dem Handy, ein Browser
+    // ohne die nötigen Funktionen), geht ein JPEG, das klein genug ist, eben so hoch, wie es ist. Die Function prüft
+    // es ohnehin noch einmal.
+    if (datei.size < MAX_GROESSE && (await istJpeg(datei))) return datei
+    throw fehler
+  }
+}
+
+async function neuGezeichnet(bild: Gelesen): Promise<Blob> {
+  const { breite, hoehe } = groesse(bild)
+  const k = Math.min(1, LANGE_SEITE / Math.max(breite, hoehe))
   const leinwand = document.createElement('canvas')
-  leinwand.width = Math.max(1, Math.round(bild.width * k))
-  leinwand.height = Math.max(1, Math.round(bild.height * k))
-  leinwand.getContext('2d')?.drawImage(bild, 0, 0, leinwand.width, leinwand.height)
-  bild.close()
+  leinwand.width = Math.max(1, Math.round(breite * k))
+  leinwand.height = Math.max(1, Math.round(hoehe * k))
+  const g = leinwand.getContext('2d')
+  if (!g) throw new Error('unlesbar')
+  g.imageSmoothingQuality = 'high'
+  g.drawImage(bild, 0, 0, leinwand.width, leinwand.height)
+  if ('close' in bild) bild.close()
   return new Promise((fertig, fehler) => leinwand.toBlob((b) => (b ? fertig(b) : fehler(new Error('unlesbar'))), 'image/jpeg', 0.86))
 }

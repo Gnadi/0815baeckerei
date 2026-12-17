@@ -1,7 +1,7 @@
 import { deleteApp, initializeApp, type App } from 'firebase-admin/app'
 import { getFirestore, type Firestore } from 'firebase-admin/firestore'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { ladeBild, listeFotos, type Ablage } from '../../functions/src/fotos'
+import { FOTO_HOECHSTENS, ladeBild, listeFotos, loescheFoto, speichereFoto, type Ablage } from '../../functions/src/fotos'
 
 // Fotos und Logo für die Beiträge, gelesen über die Function (npm run test:emulator). Storage ist hier eine
 // Attrappe; geprüft wird, wer was lesen darf – das entscheidet allein das Modul, keine Storage-Regel.
@@ -15,7 +15,17 @@ const ablage: Ablage = {
   async liste(ordner) {
     return [...dateien].filter(([p]) => p.startsWith(`${ordner}/`)).map(([pfad, d]) => ({ pfad, id: `id-${pfad}`, angelegt: d.angelegt }))
   },
+  async speichere(pfad, daten) {
+    // Wie ifGenerationMatch 0 in index.ts: Ein belegter Platz wird nie ersetzt.
+    if (dateien.has(pfad) || besetztVonAnderen.has(pfad)) return false
+    dateien.set(pfad, { daten, typ: 'image/jpeg', angelegt: 9 })
+    return true
+  },
+  async loesche(pfad) { dateien.delete(pfad) },
 }
+/** Plätze, die zwischen Auflisten und Speichern jemand anderes belegt (gleichzeitiges Hochladen). */
+const besetztVonAnderen = new Set<string>()
+const jpeg = (groesse = 100) => { const d = Buffer.alloc(groesse, 7); d[0] = 0xff; d[1] = 0xd8; d[2] = 0xff; return d.toString('base64') }
 const anrufer = (uid: string) => ({ uid, email: `${uid}@kornblume.test`, bestaetigt: true })
 
 beforeAll(() => {
@@ -30,6 +40,7 @@ beforeEach(async () => {
   await db.doc('baeckereien/b1').set({ name: 'Kornblume', mitglieder: { inhaber: 'inhaber', helfer: 'mitarbeit' }, rechte: { helfer: ['bestellungen'] } })
   await db.doc('baeckereien/b2').set({ name: 'Anderswo', mitglieder: { fremd: 'inhaber' } })
   dateien.clear()
+  besetztVonAnderen.clear()
   dateien.set('fotos/b1/0.jpg', { daten: Buffer.from('alt'), typ: 'image/jpeg', angelegt: 1 })
   dateien.set('fotos/b1/5.jpg', { daten: Buffer.from('neu'), typ: 'image/jpeg', angelegt: 2 })
   dateien.set('fotos/b2/0.jpg', { daten: Buffer.from('fremd'), typ: 'image/jpeg', angelegt: 3 })
@@ -65,5 +76,42 @@ describe('ladeBild', () => {
       expect(await ladeBild(db, ablage, anrufer('helfer'), { pfad }), pfad).toEqual({ ok: false, grund: 'ungueltig' })
     }
     expect(await ladeBild(db, ablage, anrufer('helfer'), { pfad: 'fotos/b1/7.jpg' })).toEqual({ ok: false, grund: 'nicht-gefunden' })
+  })
+})
+
+describe('speichereFoto', () => {
+  it('legt ein JPEG auf den ersten freien Platz – für jedes Mitglied', async () => {
+    const e = await speichereFoto(db, ablage, anrufer('helfer'), { baeckereiId: 'b1', daten: jpeg() })
+    expect(e).toMatchObject({ ok: true, foto: { pfad: 'fotos/b1/1.jpg' } })
+    expect(dateien.get('fotos/b1/1.jpg')?.daten.length).toBe(100)
+    // Ist der nächste freie Platz inzwischen belegt, geht es weiter, statt etwas zu ersetzen.
+    besetztVonAnderen.add('fotos/b1/2.jpg')
+    expect(await speichereFoto(db, ablage, anrufer('inhaber'), { baeckereiId: 'b1', daten: jpeg() })).toMatchObject({ ok: true, foto: { pfad: 'fotos/b1/3.jpg' } })
+    expect(dateien.get('fotos/b1/0.jpg')?.daten.toString()).toBe('alt')
+  })
+  it('höchstens 24, nur JPEG, nicht zu groß', async () => {
+    expect(await speichereFoto(db, ablage, anrufer('helfer'), { baeckereiId: 'b1', daten: Buffer.from('<svg/>').toString('base64') })).toEqual({ ok: false, grund: 'kein-jpeg' })
+    expect(await speichereFoto(db, ablage, anrufer('helfer'), { baeckereiId: 'b1', daten: jpeg(FOTO_HOECHSTENS) })).toEqual({ ok: false, grund: 'zu-gross' })
+    expect(await speichereFoto(db, ablage, anrufer('helfer'), { baeckereiId: 'b1', daten: 'x'.repeat(3_000_000) })).toEqual({ ok: false, grund: 'zu-gross' })
+    for (let i = 0; i < 24; i++) dateien.set(`fotos/b1/${i}.jpg`, { daten: Buffer.from('x'), typ: 'image/jpeg', angelegt: 1 })
+    expect(await speichereFoto(db, ablage, anrufer('helfer'), { baeckereiId: 'b1', daten: jpeg() })).toEqual({ ok: false, grund: 'voll' })
+  })
+  it('nie in eine fremde Bäckerei, nie ohne Mitgliedschaft, nie mit Pfad in der ID', async () => {
+    expect(await speichereFoto(db, ablage, anrufer('fremd'), { baeckereiId: 'b1', daten: jpeg() })).toEqual({ ok: false, grund: 'kein-mitglied' })
+    expect(await speichereFoto(db, ablage, anrufer('helfer'), { baeckereiId: 'b2', daten: jpeg() })).toEqual({ ok: false, grund: 'kein-mitglied' })
+    expect(await speichereFoto(db, ablage, anrufer('helfer'), { baeckereiId: 'b1/../b2', daten: jpeg() })).toEqual({ ok: false, grund: 'ungueltig' })
+    expect(await speichereFoto(db, ablage, anrufer('helfer'), { baeckereiId: 'b1' })).toEqual({ ok: false, grund: 'ungueltig' })
+    expect([...dateien.keys()].filter((p) => p.startsWith('fotos/b2/'))).toEqual(['fotos/b2/0.jpg'])
+  })
+})
+
+describe('loescheFoto', () => {
+  it('löscht Fotos der eigenen Bäckerei, keine fremden und nichts anderes', async () => {
+    expect(await loescheFoto(db, ablage, anrufer('helfer'), { pfad: 'fotos/b1/0.jpg' })).toEqual({ ok: true })
+    expect(dateien.has('fotos/b1/0.jpg')).toBe(false)
+    expect(await loescheFoto(db, ablage, anrufer('helfer'), { pfad: 'fotos/b2/0.jpg' })).toEqual({ ok: false, grund: 'kein-mitglied' })
+    expect(await loescheFoto(db, ablage, anrufer('inhaber'), { pfad: 'logos/b1/abc-symbol.png' })).toEqual({ ok: false, grund: 'ungueltig' })
+    expect(await loescheFoto(db, ablage, anrufer('helfer'), { pfad: 'fotos/b1/../b2/0.jpg' })).toEqual({ ok: false, grund: 'ungueltig' })
+    expect(dateien.has('fotos/b2/0.jpg') && dateien.has('logos/b1/abc-symbol.png')).toBe(true)
   })
 })

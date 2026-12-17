@@ -20,14 +20,37 @@ async function istHeic(datei: Blob): Promise<boolean> {
   return /^ftyp(heic|heix|hevc|hevx|heim|heis|mif1|msf1)/.test(kopf)
 }
 
+/** Ein gelesenes Bild; beides kann ein Canvas zeichnen. */
+export type Gelesen = ImageBitmap | HTMLImageElement
+
+/** Breite und Höhe, wie es gezeichnet wird (bei HTMLImageElement die natürliche Größe, schon gedreht). */
+export const groesse = (b: Gelesen) => ('naturalWidth' in b ? { breite: b.naturalWidth, hoehe: b.naturalHeight } : { breite: b.width, hoehe: b.height })
+
+/** Über ein <img>: der älteste Weg, den jeder Browser kann; EXIF-Drehung beachtet er von selbst (image-orientation). */
+function alsImg(datei: Blob): Promise<HTMLImageElement> {
+  const url = URL.createObjectURL(datei)
+  const bild = new Image()
+  bild.decoding = 'async'
+  bild.src = url
+  return bild.decode().then(() => bild).finally(() => URL.revokeObjectURL(url))
+}
+
 /**
- * Das Bild als ImageBitmap, schon richtig gedreht (EXIF bei Handyfotos). Wirft `unlesbar`, wenn es kein Bild ist,
- * und `zu-gross` bei einer riesigen Datei.
+ * Das Bild, schon richtig gedreht (EXIF bei Handyfotos). Mehrere Wege nacheinander, weil nicht jeder Browser jeden
+ * kann: createImageBitmap mit Drehung, ohne Optionen (manche lehnen die ab), über ein <img>, zuletzt der HEIC-Decoder.
+ * Wirft `zu-gross` bei einer riesigen Datei und `unlesbar`, wenn es kein Bild ist.
  */
-export async function leseBild(datei: Blob): Promise<ImageBitmap> {
+export async function leseBild(datei: Blob): Promise<Gelesen> {
   if (datei.size > MAX_VORLAGE) throw new Error('zu-gross')
-  const direkt = await createImageBitmap(datei, { imageOrientation: 'from-image' }).catch(() => null)
-  if (direkt) return direkt
+  const wege: (() => Promise<Gelesen>)[] = [
+    () => createImageBitmap(datei, { imageOrientation: 'from-image' }),
+    () => createImageBitmap(datei),
+    () => alsImg(datei),
+  ]
+  for (const weg of wege) {
+    const bild = await weg().catch(() => null)
+    if (bild && groesse(bild).breite > 0) return bild
+  }
   if (!(await istHeic(datei))) throw new Error('unlesbar')
   try {
     const { heicTo } = await import('heic-to')

@@ -1,6 +1,6 @@
 import { doc, firestore, updateDoc } from '../config/firestore'
 import { deleteObject, firebaseStorage, getDownloadURL, ref, uploadBytes } from '../config/storage'
-import { leseBild } from '../lib/bildLesen'
+import { groesse, leseBild } from '../lib/bildLesen'
 import { PAPIER } from '../shared/farbe'
 import type { Auftritt } from './pruefeBaeckerei'
 
@@ -16,10 +16,11 @@ export type LogoFehler = 'zu-gross' | 'unlesbar'
 /** Verkleinert auf höchstens MAX_SEITE Pixel; WebP, wo der Browser es kann, sonst PNG. */
 export async function verkleinere(datei: Blob): Promise<Blob> {
   const bild = await leseBild(datei)
-  const faktor = Math.min(1, MAX_SEITE / Math.max(bild.width, bild.height))
+  const { breite, hoehe } = groesse(bild)
+  const faktor = Math.min(1, MAX_SEITE / Math.max(breite, hoehe))
   const leinwand = document.createElement('canvas')
-  leinwand.width = Math.max(1, Math.round(bild.width * faktor))
-  leinwand.height = Math.max(1, Math.round(bild.height * faktor))
+  leinwand.width = Math.max(1, Math.round(breite * faktor))
+  leinwand.height = Math.max(1, Math.round(hoehe * faktor))
   leinwand.getContext('2d')!.drawImage(bild, 0, 0, leinwand.width, leinwand.height)
   const als = (typ: string) => new Promise<Blob | null>((fertig) => leinwand.toBlob(fertig, typ, 0.9))
   // Safari kann (noch) kein WebP schreiben und liefert dann PNG – beides ist erlaubt.
