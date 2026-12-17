@@ -1,7 +1,7 @@
 import { anlassWerte } from './anlaesse'
 import { datumKurz, wochentag } from './format'
 import { bestellschluss, naechsteLiefertage } from './liefertage'
-import { FORMEN, type BaeckereiSeite, type GebaeckForm } from './typen'
+import type { BaeckereiSeite, GebaeckForm } from './typen'
 import { naechstesMal } from './werbekalender'
 import { wandzeit } from './zeit'
 
@@ -13,17 +13,23 @@ export const BEITRAEGE = ['allgemein', 'erinnerung', 'abo', 'neu', 'liefertag', 
 export type BeitragsArt = (typeof BEITRAEGE)[number]
 
 /**
- * Plakat: große Schrift auf der Farbe der Bäckerei, für Ankündigungen. Papier: Gebäck groß im Bild.
- * Danke: Dank und Bitte um eine Bewertung. Mit eigenem Foto wird jedes davon zum Foto-Layout.
+ * Das Foto zu einem Beitrag. Ohne eigenes Foto der Bäckerei kommt ein Beispielfoto zum Motiv
+ * (`public/beispielfotos/<motiv>.webp`): echtes Gebäck wirkt, Zeichnungen lasen alle Prüfer als Clipart.
  */
-export type Layout = 'plakat' | 'papier' | 'danke'
+export const MOTIVE = [
+  'semmeln', 'brot', 'croissant', 'brezel', 'zopf', 'schnecke', 'kekse', 'fruehstueck', 'lieferung',
+  'valentinstag', 'krapfen', 'osterpinze', 'muttertag', 'allerheiligen', 'martini', 'advent', 'nikolaus', 'weihnachten', 'silvester',
+] as const
+export type Motiv = (typeof MOTIVE)[number]
 
-/** Zeichnungen für Beiträge: die Formen des Sortiments und Festgebäck, das es dort nicht als Form gibt. */
-export const FEST_FORMEN = ['krapfen', 'pinze'] as const
-export type BildForm = GebaeckForm | (typeof FEST_FORMEN)[number]
-export const LAYOUT: Record<BeitragsArt, Layout> = {
-  allgemein: 'papier', erinnerung: 'plakat', abo: 'plakat', neu: 'papier',
-  liefertag: 'plakat', gebiet: 'plakat', urlaub: 'papier', bewertung: 'danke',
+const MOTIV_ZU: Record<BeitragsArt, Motiv> = {
+  allgemein: 'fruehstueck', erinnerung: 'brot', abo: 'croissant', neu: 'semmeln',
+  liefertag: 'lieferung', gebiet: 'lieferung', urlaub: 'schnecke', bewertung: 'zopf',
+}
+
+/** Beim neuen Gebäck ein Motiv, das zu dessen Form passt. */
+export const FORM_MOTIV: Record<GebaeckForm, Motiv> = {
+  semmel: 'semmeln', dinkel: 'semmeln', flesserl: 'semmeln', brezel: 'brezel', laib: 'brot', zopf: 'zopf', linzer: 'kekse', schnecke: 'schnecke',
 }
 
 /** Was die Bäckerei zu einem Beitrag noch wählen kann. */
@@ -40,14 +46,13 @@ export interface Beitrag {
   art: BeitragsArt | 'saison'
   /** Eindeutig auf der Seite und im Dateinamen: die Art, bei Saison-Beiträgen das Fest. */
   id: string
-  layout: Layout
   /** Kleine Zeile über der Überschrift. */
   kicker: string
   titel: string
   /** Höchstens zwei kurze Zeilen. */
   fakten: string[]
-  /** Gebäck fürs Bild, aus dem eigenen Sortiment. */
-  formen: BildForm[]
+  /** Wovon das Beispielfoto handelt, solange die Bäckerei kein eigenes einsetzt. */
+  motiv: Motiv
   /** Ohne diese Angabe stimmt das Bild nicht (kein Betriebsurlaub, kein Gebäck eingetragen). */
   fehlt: 'urlaub' | 'produkt' | null
 }
@@ -68,18 +73,12 @@ export interface BeitragsKontext {
 /** Die Liefertage in Wochenreihenfolge (Mo zuerst). */
 export const liefertageDerWoche = (liefertage: number[]) => [...liefertage].sort((x, y) => ((x + 6) % 7) - ((y + 6) % 7))
 
-/** Die Formen aus dem Sortiment, ohne Doppelte; ohne Sortiment die Klassiker. */
-export function formenAus(produkte: { form: GebaeckForm }[], anzahl = 3): GebaeckForm[] {
-  const formen = [...new Set(produkte.map((p) => p.form).filter((x) => FORMEN.includes(x)))].slice(0, anzahl)
-  return formen.length ? formen : (['semmel', 'brezel', 'laib'] as GebaeckForm[]).slice(0, anzahl)
-}
-
 export function beitrag(art: BeitragsArt, k: BeitragsKontext, f: Uebersetze): Beitrag {
   const { seite, eingabe, loc } = k
   const e = seite.einstellungen
   const jetzt = k.jetzt ?? new Date()
   const text = (teil: string, werte?: Record<string, string | number>) => f(`social.beitrag.${art}.${teil}`, werte)
-  const grund = { art, id: art, layout: LAYOUT[art], fehlt: null, formen: formenAus(seite.produkte) } as const
+  const grund = { art, id: art, fehlt: null, motiv: MOTIV_ZU[art] } as const
   const tagName = (w: number) => wochentag(new Date(2026, 10, 1 + w), loc)
 
   switch (art) {
@@ -105,7 +104,7 @@ export function beitrag(art: BeitragsArt, k: BeitragsKontext, f: Uebersetze): Be
       return {
         // Die Beschreibung aus dem Sortiment sagt mehr über ein neues Produkt als die Lieferzeiten.
         ...grund, kicker: text('kicker'), titel: werte.produkt, fakten: [produkt?.notiz || k.wann],
-        formen: produkt ? [produkt.form] : grund.formen.slice(0, 1), fehlt: fehlt === 'produkt' ? 'produkt' : null,
+        motiv: produkt ? FORM_MOTIV[produkt.form] : grund.motiv, fehlt: fehlt === 'produkt' ? 'produkt' : null,
       }
     }
     case 'liefertag': {
@@ -131,22 +130,10 @@ export function beitrag(art: BeitragsArt, k: BeitragsKontext, f: Uebersetze): Be
   }
 }
 
-/**
- * Was zu einem Fest ins Bild kommt: Layout und Gebäck. Die Zeichnungen stehen für die Jahreszeit, nicht
- * für ein bestimmtes Produkt – deshalb hier fest und nicht aus dem Sortiment.
- */
-const SAISON_BILD: Record<string, { layout: Layout; formen: BildForm[] }> = {
-  valentinstag: { layout: 'papier', formen: ['linzer'] },
-  fasching: { layout: 'plakat', formen: ['krapfen', 'krapfen', 'krapfen'] },
-  fastenzeit: { layout: 'papier', formen: ['brezel'] },
-  ostern: { layout: 'papier', formen: ['pinze', 'zopf', 'pinze'] },
-  muttertag: { layout: 'plakat', formen: ['zopf', 'semmel', 'linzer'] },
-  allerheiligen: { layout: 'papier', formen: ['zopf'] },
-  martini: { layout: 'plakat', formen: ['semmel', 'brezel', 'zopf'] },
-  advent: { layout: 'plakat', formen: ['linzer', 'zopf', 'linzer'] },
-  nikolaus: { layout: 'papier', formen: ['zopf', 'schnecke', 'brezel'] },
-  weihnachten: { layout: 'plakat', formen: ['zopf', 'linzer', 'semmel'] },
-  silvester: { layout: 'plakat', formen: ['brezel', 'zopf', 'brezel'] },
+/** Das Motiv zu jedem Fest; die Fastenzeit hat ihre Brezen. */
+export const SAISON_MOTIV: Record<string, Motiv> = {
+  valentinstag: 'valentinstag', fasching: 'krapfen', fastenzeit: 'brezel', ostern: 'osterpinze', muttertag: 'muttertag',
+  allerheiligen: 'allerheiligen', martini: 'martini', advent: 'advent', nikolaus: 'nikolaus', weihnachten: 'weihnachten', silvester: 'silvester',
 }
 
 /** Ein Beitrag zu einem Fest aus dem Werbekalender (Ostern, Advent, …), mit dem nächsten Datum. */
@@ -154,9 +141,8 @@ export function saisonBeitrag(schluessel: string, k: BeitragsKontext, f: Ueberse
   const tag = naechstesMal(schluessel, wandzeit(k.jetzt ?? new Date()))
   const datum = tag ? datumKurz(tag, k.loc) : ''
   const text = (teil: string) => f(`social.saison.${schluessel}.${teil}`, { datum, schluss: k.schluss })
-  const bild = SAISON_BILD[schluessel] ?? { layout: 'plakat', formen: formenAus(k.seite.produkte) }
   return {
-    art: 'saison', id: schluessel, layout: bild.layout, formen: bild.formen, fehlt: null,
+    art: 'saison', id: schluessel, motiv: SAISON_MOTIV[schluessel] ?? 'fruehstueck', fehlt: null,
     kicker: text('kicker'), titel: text('titel'), fakten: [text('fakt')],
   }
 }

@@ -131,23 +131,26 @@ Betriebsurlaub, Bewertung), in 4:5 oder 9:16, mit einem Klick heruntergeladen od
 
 - Inhalt: `src/shared/beitraege.ts` (rein, getestet). Pro Bild eine Überschrift mit wenigen Wörtern, höchstens zwei Zeilen
   Fakten, die blanke Adresse. Texte in `social.beitrag.<art>`.
-- Zeichnen: `src/lib/bild.ts`. Ohne Foto zwei Layouts – Plakat (Farbe der Bäckerei, Gebäck auf einem Teller) und Papier
-  (Gebäck groß) –, mit Foto das Foto-Layout: Foto randlos oben, darunter ein Band in der Farbe der Bäckerei mit dem Text,
-  Text liegt nie auf der Ware. Alle drei Layouts teilen eine Schriftfamilie (Dachzeile als gesperrtes Etikett, Überschrift
-  fett, Fakten normal) und dieselbe Fußzeile mit Logo, Name und Adresse; Stempel gibt es nicht mehr, Daten von Festen
-  stehen in der Dachzeile.
-- Foto: pro Beitrag ein eigenes, es bleibt im Browser und wird nirgends hochgeladen.
+- Zeichnen: `src/lib/bild.ts`, ein Layout für alles: Foto randlos oben, darunter ein Band in der Farbe der Bäckerei mit
+  Dachzeile (gesperrtes Etikett), Überschrift, einer Zeile Fakten und der Fußzeile mit Logo, Name und Adresse. Text liegt
+  nie auf der Ware; eine Schriftfamilie, keine Stempel, Daten von Festen stehen in der Dachzeile.
+- Foto (17.12.): Jeder Beitrag zeigt ein Foto. Die Bäckerei legt unter „Eure Fotos“ eigene ab (höchstens 24, verkleinert,
+  in IndexedDB auf dem Gerät, `lib/eigeneFotos.ts`; nichts wird hochgeladen) und wählt unter jedem Beitrag, welches er
+  zeigt, oder lädt direkt dort eins hoch. Die Wahl merkt sich das Gerät. Bis dahin zeigt jeder Beitrag ein Beispielfoto zu
+  seinem Motiv (`MOTIVE` in `shared/beitraege.ts`, Dateien in `public/beispielfotos/`, Quellen in `docs/BEISPIELFOTOS.md`),
+  gekennzeichnet als „Beispielfoto – zeigt nicht euer Gebäck“. Die gezeichneten Gebäcke sind weg: Die Prüfer lasen sie
+  als Clipart und deckelten die Beiträge bei 5–6, und sie gefielen nicht.
 - Farbe: vorgeschlagen ist immer die Farbe der Bäckerei (`lesbar()` dunkelt sie für Kontrast ab), umschaltbar auf
   Vorschläge oder eine freie Farbe; gespeichert wird nichts.
 - Logo: kommt aus Storage und wird mit `crossOrigin` geladen. Damit ein Canvas es lesen darf, braucht der Bucket einmalig
   die Freigabe aus `storage-cors.json` (nur GET): `gsutil cors set storage-cors.json gs://<bucket>`. Ohne sie zeichnet
   `bild.ts` den Namen als Wortmarke – nichts bricht. **Offen:** die Freigabe am echten Bucket setzen.
 - Saison-Beiträge: die Feste der nächsten zehn Wochen aus dem Werbekalender, dazu eine Karte für jedes andere Fest;
-  „Vorlage ansehen“ im Kalender springt zum passenden Beitrag. Krapfen und Osterpinze gibt es als eigene Zeichnungen
-  (`FEST_FORMEN`), weil sie keine Formen des Sortiments sind.
-- Gebäck: die Zeichnungen aus `components/Gebaeck.tsx` als eigenständiges SVG in `src/lib/gebaeckSvg.ts` (beide gleich halten).
-- Bewusst kein KI-Bildgenerator und keine Stockfotos: Text in KI-Bildern ist unzuverlässig, ein KI-Brot ist nicht das
-  Brot der Bäckerei (Irreführung), und es kämen laufende Kosten, ein Schlüssel und ein Auftragsverarbeiter dazu.
+  „Vorlage ansehen“ im Kalender springt zum passenden Beitrag. Jedes Fest hat sein Motiv (Krapfen, Osterpinze,
+  Allerheiligenstriezel, Kipferl zu Martini, Stollen im Advent, Lebkuchen zum Nikolaus, Vanillekipferl, …).
+- Beispielfotos statt KI-Bildern: Text in KI-Bildern ist unzuverlässig, und es kämen laufende Kosten, ein Schlüssel und
+  ein Auftragsverarbeiter dazu. Ein fremdes Foto ist nicht das Gebäck der Bäckerei – deshalb steht unter jedem
+  Beispielfoto, dass es eines ist, und die Seite lädt bei jedem Beitrag zum eigenen Foto ein.
 
 **Prüfung gegen echte Beiträge (16.12.).** Die Beiträge wurden in vier Runden blind zwischen echten Posts bewertet:
 57 Beiträge von 14 Bäckereien (Sailer, Anker, Der Mann, Schwarz, Schmidt, Voigt, Merzenich, Levain, Milk Bar,

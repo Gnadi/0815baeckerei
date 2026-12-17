@@ -802,7 +802,22 @@ label.knopf { cursor: pointer; position: relative; }
 .farbfeld.frei { position: relative; overflow: hidden; background: conic-gradient(#c0392b, #e0a030, #3a8f4f, #2d47a8, #7a3a8a, #c0392b); }
 .farbfeld.frei input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
 .farbfeld.frei:has(input:focus-visible), .farbfeld:focus-visible { outline: 2px dotted var(--kuli); outline-offset: 2px; }
-.social-foto { flex: 1 1 280px; margin: 0; }
+.social-eigene { margin-top: 26px; }
+.social-eigene h3 { margin: 0 0 4px; }
+.social-eigene-liste { list-style: none; margin: 10px 0 12px; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.social-eigene-liste li { position: relative; }
+.social-eigene-liste img { display: block; width: 84px; height: 84px; object-fit: cover; border-radius: 6px; box-shadow: 0 1px 4px rgba(0, 0, 0, .2); }
+.social-eigene-weg { position: absolute; top: -8px; right: -8px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: var(--tusche); color: #fff; font-size: 1rem; line-height: 1; cursor: pointer; }
+.social-eigene-weg:focus-visible { outline: 2px dotted var(--kuli); outline-offset: 2px; }
+.social-foto-knopf { position: relative; }
+/* Fotowahl unter jedem Beitrag: Beispielfoto, eigene Fotos, neues Foto. Läuft seitlich, wenn es viele sind. */
+.social-fotowahl { display: flex; gap: 6px; overflow-x: auto; padding: 3px 2px 4px; }
+.social-fotowahl button, .social-fotowahl-neu { flex: 0 0 auto; width: 46px; height: 46px; padding: 0; border-radius: 6px; border: 2px solid transparent; background: none; cursor: pointer; overflow: hidden; position: relative; }
+.social-fotowahl img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.social-fotowahl button.aktiv { border-color: var(--tusche); }
+.social-fotowahl button:focus-visible, .social-fotowahl-neu:has(input:focus-visible) { outline: 2px dotted var(--kuli); outline-offset: 2px; }
+.social-fotowahl-neu { display: inline-flex; align-items: center; justify-content: center; border: 2px dashed #b9ad99; font-size: 1.4rem; color: #5b5248; }
+.social-beispiel { margin: 0; font-size: .82rem; }
 /* Die Beiträge als Galerie: jede Karte ist fertig zum Herunterladen. */
 .beitrag-liste { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 30px 24px; }
 .beitrag-liste-story { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }

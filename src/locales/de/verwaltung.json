@@ -623,9 +623,17 @@
       "story": "Story (9:16)"
     },
     "foto": {
-      "waehlen": "Eigenes Foto einsetzen",
-      "entfernen": "Foto entfernen",
-      "text": "Am stärksten wirkt ein eigenes Foto – bei jedem Beitrag lässt sich eines einsetzen. Gut wird es so: ein Stück Gebäck nah, Tageslicht von der Seite, ruhiger Hintergrund, scharf, nicht durch die Vitrine. Das Foto bleibt auf diesem Gerät und wird nirgends hochgeladen."
+      "waehlen": "Foto hinzufügen",
+      "entfernen": "Foto löschen",
+      "titel": "Eure Fotos",
+      "text": "Ohne eigenes Foto zeigt jeder Beitrag ein Beispielfoto zum Anlass – es zeigt aber nicht euer Gebäck. Eigene Fotos wirken am stärksten. Gut wird ein Foto so: ein Stück Gebäck nah, Tageslicht von der Seite, ruhiger Hintergrund, scharf, nicht durch die Vitrine. Die Fotos bleiben auf diesem Gerät und werden nirgends hochgeladen.",
+      "keine": "Noch keine eigenen Fotos.",
+      "voll": "Höchstens {{anzahl}} Fotos. Löscht eines, um ein neues hinzuzufügen.",
+      "fehler": "Das Foto ließ sich nicht lesen. Versucht es mit einem JPEG oder PNG.",
+      "auswahl": "Foto für diesen Beitrag",
+      "beispiel": "Beispielfoto",
+      "beispielHinweis": "Beispielfoto – zeigt nicht euer Gebäck.",
+      "eigenes": "Eigenes Foto {{nr}}"
     },
     "welcherTag": "Welcher Liefertag ist neu?",
     "herunterladen": "Herunterladen",
@@ -727,7 +735,7 @@
       },
       "nikolaus": {
         "kicker": "Nikolaus · {{datum}}",
-        "titel": "Germteig-Nikolos fürs Frühstück",
+        "titel": "Süßes zum Nikolaus vorbestellen",
         "fakt": "Vorbestellen {{schluss}}"
       },
       "weihnachten": {

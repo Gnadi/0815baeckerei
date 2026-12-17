@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import de from '../locales/de/verwaltung.json'
 import en from '../locales/en/verwaltung.json'
 import { DEMO_BAECKEREI } from '../demo/demoDaten'
-import { BEITRAEGE, beitrag, formenAus, LAYOUT, liefertageDerWoche, saisonBeitrag, type BeitragsKontext, type Uebersetze } from './beitraege'
+import { BEITRAEGE, beitrag, FORM_MOTIV, liefertageDerWoche, MOTIVE, saisonBeitrag, type BeitragsKontext, type Uebersetze } from './beitraege'
 import { SAISON } from './werbekalender'
 
 // Übersetzt wie i18next, nur ohne Bibliothek: Schlüssel nachschlagen, {{werte}} einsetzen.
@@ -26,18 +26,18 @@ describe('beitrag', () => {
         const b = beitrag(art, { ...kontext, loc: texte === de ? 'de-AT' : 'en-GB' }, uebersetzer(texte))
         for (const teil of [b.kicker, b.titel, ...b.fakten]) expect(teil).not.toContain('{{')
         expect(b.titel).not.toBe('')
-        expect(b.layout).toBe(LAYOUT[art])
+        expect(MOTIVE).toContain(b.motiv)
       }
     }
   })
   it('bleibt kurz genug für ein Bild: höchstens zwei Zeilen Fakten', () => {
     for (const art of BEITRAEGE) expect(beitrag(art, kontext, uebersetzer(de)).fakten.length).toBeLessThanOrEqual(2)
   })
-  it('nennt beim neuen Gebäck den Namen und zeichnet dessen Form', () => {
+  it('nennt beim neuen Gebäck den Namen und zeigt ein Foto, das zu dessen Form passt', () => {
     const p = seite.produkte[1]
     const b = beitrag('neu', { ...kontext, eingabe: { produkt: p.name } }, uebersetzer(de))
     expect(b.titel).toBe(p.name)
-    expect(b.formen).toEqual([p.form])
+    expect(b.motiv).toBe(FORM_MOTIV[p.form])
   })
   it('erinnert mit dem konkreten Bestellschluss des nächsten Liefertags', () => {
     const b = beitrag('erinnerung', kontext, uebersetzer(de))
@@ -68,6 +68,7 @@ describe('saisonBeitrag', () => {
         expect(b.titel).not.toBe('')
         expect(b.id).toBe(s)
         expect(b.fakten.length).toBeLessThanOrEqual(2)
+        expect(b.motiv).not.toBe('fruehstueck')
       }
     }
   })
@@ -78,9 +79,9 @@ describe('saisonBeitrag', () => {
   })
 })
 
-describe('formenAus', () => {
-  it('nimmt jede Form nur einmal, und ohne Sortiment Klassiker', () => {
-    expect(formenAus([{ form: 'semmel' }, { form: 'semmel' }, { form: 'laib' }])).toEqual(['semmel', 'laib'])
-    expect(formenAus([])).toEqual(['semmel', 'brezel', 'laib'])
+describe('Beispielfotos', () => {
+  it('liegen zu jedem Motiv bereit', () => {
+    const da = Object.keys(import.meta.glob('../../public/beispielfotos/*.webp')).map((d) => d.split('/').pop())
+    for (const m of MOTIVE) expect(da, m).toContain(`${m}.webp`)
   })
 })

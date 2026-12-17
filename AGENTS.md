@@ -67,6 +67,9 @@ Firestore-Abfragen oder an `functions/` zusätzlich `npm run test:emulator` und 
   an allen drei Stellen und in `tests/emulator/regeln.test.ts` ergänzen.
 - **Produkte immer vollständig schreiben** (`services/sortiment.ts`): Die Regeln prüfen das ganze Dokument, ein
   Teil-Update eines alten Produkts ohne alle Felder würde abgelehnt.
+- **Beispielfotos der Social-Media-Beiträge** liegen in `public/beispielfotos/<motiv>.webp`, eines je Eintrag in `MOTIVE`
+  (`src/shared/beitraege.ts`, ein Test prüft das). Nur frei lizenzierte Fotos; Quelle und Fotograf:in in
+  `docs/BEISPIELFOTOS.md`. Eigene Fotos der Bäckerei bleiben im Browser (IndexedDB), nichts davon geht an den Server.
 - **Nie echte Daten oder echte Projekte.** Nur Emulatoren (`demo-semmelpost`) und die erfundene Demo-Bäckerei.
 
 ## Bekannte Stolperstelle

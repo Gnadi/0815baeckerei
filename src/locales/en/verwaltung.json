@@ -623,9 +623,17 @@
       "story": "Story (9:16)"
     },
     "foto": {
-      "waehlen": "Add your photo",
-      "entfernen": "Remove photo",
-      "text": "Your own photo works best – each post can take one. What makes it good: one bake up close, daylight from the side, a calm background, sharp, not through the display glass. The photo stays on this device and is never uploaded."
+      "waehlen": "Add photo",
+      "entfernen": "Delete photo",
+      "titel": "Your photos",
+      "text": "Without a photo of your own, each post shows a sample photo for the occasion – but it doesn't show your bakes. Your own photos work best. What makes one good: one bake up close, daylight from the side, a calm background, sharp, not through the display glass. The photos stay on this device and are never uploaded.",
+      "keine": "No photos of your own yet.",
+      "voll": "At most {{anzahl}} photos. Delete one to add a new one.",
+      "fehler": "That photo couldn't be read. Try a JPEG or PNG.",
+      "auswahl": "Photo for this post",
+      "beispiel": "Sample photo",
+      "beispielHinweis": "Sample photo – not your own bakes.",
+      "eigenes": "Your photo {{nr}}"
     },
     "welcherTag": "Which delivery day is new?",
     "herunterladen": "Download",
@@ -727,7 +735,7 @@
       },
       "nikolaus": {
         "kicker": "St Nicholas · {{datum}}",
-        "titel": "Sweet-dough St Nicholas for breakfast",
+        "titel": "Order St Nicholas treats",
         "fakt": "Pre-order {{schluss}}"
       },
       "weihnachten": {
