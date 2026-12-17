@@ -3,15 +3,11 @@ import { useTranslation } from 'react-i18next'
 import { Gebaeck } from '../components/Gebaeck'
 import { qrPfad } from '../lib/qr'
 import { ANLAESSE_DRUCK } from '../shared/anlaesse'
-import { mitQuelle, type Quelle } from '../shared/quellen'
 import { AnlassFelder } from './AnlassFelder'
 import type { WerbungsInhalt } from './Werbung'
 
 type Format = 'a6' | 'a4' | 'a3' | 'karte'
 const FORMATE: Format[] = ['a6', 'a4', 'a3', 'karte']
-
-// Jedes Format trägt seine eigene Quelle im QR-Code, damit die Auswertung zeigt, was Bestellungen bringt.
-const QUELLE_VON: Record<Format, Quelle> = { a6: 'flyer', a4: 'aushang', a3: 'plakat', karte: 'karte' }
 
 function Qr({ text, beschriftung }: { text: string; beschriftung: string }) {
   const { d, groesse } = useMemo(() => qrPfad(text), [text])
@@ -26,9 +22,8 @@ function Qr({ text, beschriftung }: { text: string; beschriftung: string }) {
 
 /**
  * Werbung zum Ausdrucken (Flyer, Aushang, Plakat, Karte): Name, ein Satz zum gewählten Anlass,
- * Liefertage, Gebiet und ein QR-Code zum Zettel, der seine Quelle im Link trägt. Solche Betriebe
- * gewinnen Kundschaft im Geschäft und im Postkasten. Die Texte stehen in der Sprache der Bäckerei,
- * nicht der Oberfläche – der Flyer ist für ihre Kundschaft. Inhalte kommen aus der veröffentlichten
+ * Liefertage, Gebiet und ein QR-Code zum Zettel – mit genau der Adresse, die sich die Kundschaft merken soll, ohne Anhängsel. Solche Betriebe
+ * gewinnen Kundschaft im Geschäft und im Postkasten. Die Texte stehen in der oben gewählten Sprache. Inhalte kommen aus der veröffentlichten
  * Seite, also genau dem, was der QR-Code dann zeigt.
  */
 export function Flyer({ w }: { w: WerbungsInhalt }) {
@@ -36,7 +31,7 @@ export function Flyer({ w }: { w: WerbungsInhalt }) {
   const [format, setFormat] = useState<Format>('a6')
   const { seite, f, adresse, wann, titelText, textText, fehlt } = w
   const e = seite.einstellungen
-  const link = mitQuelle(`https://${adresse}/`, QUELLE_VON[format])
+  const link = `https://${adresse}`
   const telefon = seite.kontakt?.telefon
   // Drei Zeichnungen aus dem eigenen Sortiment füllen die Mitte; ohne Sortiment ein Klassiker.
   const formen = [...new Set(seite.produkte.map((p) => p.form))].slice(0, 3)

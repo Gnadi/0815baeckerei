@@ -325,3 +325,71 @@ describe('alles andere', () => {
     await assertFails(setDoc(doc(env.authenticatedContext('u1').firestore(), 'drossel/x'), { anzahl: 0 }))
   })
 })
+
+// Die wichtigste Grenze: Eine Bäckerei sieht und ändert nichts von einer anderen. „nachbar“ ist Inhaberin der
+// Bäckerei b2 und hat dort alle Rechte – bei b1 darf sie trotzdem nichts, auch nicht über Umwege wie eine
+// Abfrage über beide Bäckereien oder ein Logo aus dem fremden Ordner.
+describe('Trennung der Bäckereien', () => {
+  const nachbar = () => env.authenticatedContext('nachbar', { email_verified: true }).firestore()
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore()
+      await setDoc(doc(db, 'baeckereien/b2'), {
+        name: 'Bäckerei Nachbar', ort: 'Wels', slug: 'nachbar', sprache: 'de', gruss: '', unterschrift: 'Nachbar', ueberUns: '',
+        inhaberUid: 'nachbar', mitglieder: { nachbar: 'inhaber' }, rechte: {}, einstellungen: EINSTELLUNGEN,
+      })
+      await setDoc(doc(db, 'baeckereien/b1/produkte/p1'), PRODUKT)
+      await setDoc(doc(db, 'baeckereien/b1/team/inhaber'), { email: 'inhaber@kornblume.test', rolle: 'inhaber', rechte: [] })
+      await setDoc(doc(db, 'bestellungen/o1'), { baeckereiId: 'b1', liefertag: '2026-11-28', status: 'neu', kunde: { name: 'Anna', email: 'a@x.at' } })
+      await setDoc(doc(db, 'bestellungen/o2'), { baeckereiId: 'b2', liefertag: '2026-11-28', status: 'neu', kunde: { name: 'Bernd', email: 'b@x.at' } })
+      await setDoc(doc(db, 'abos/a1'), { baeckereiId: 'b1', status: 'aktiv' })
+      await setDoc(doc(db, 'einladungen/e1'), { baeckereiId: 'b1', email: 'x@y.at', benutzt: false })
+    })
+  })
+
+  it('die eigene Bäckerei geht – Gegenprobe', async () => {
+    await assertSucceeds(getDoc(doc(nachbar(), 'baeckereien/b2')))
+    await assertSucceeds(getDoc(doc(nachbar(), 'bestellungen/o2')))
+    await assertSucceeds(getDocs(query(collection(nachbar(), 'bestellungen'), where('baeckereiId', '==', 'b2'))))
+  })
+  it('liest nichts von der anderen Bäckerei', async () => {
+    const db = nachbar()
+    await assertFails(getDoc(doc(db, 'baeckereien/b1')))
+    await assertFails(getDoc(doc(db, 'baeckereien/b1/produkte/p1')))
+    await assertFails(getDocs(collection(db, 'baeckereien/b1/produkte')))
+    await assertFails(getDocs(collection(db, 'baeckereien/b1/team')))
+    await assertFails(getDoc(doc(db, 'bestellungen/o1')))
+    await assertFails(getDocs(query(collection(db, 'bestellungen'), where('baeckereiId', '==', 'b1'))))
+    await assertFails(getDocs(query(collection(db, 'bestellungen'), where('baeckereiId', 'in', ['b1', 'b2']))))
+    await assertFails(getDocs(query(collection(db, 'bestellungen'), where('liefertag', '==', '2026-11-28'))))
+    await assertFails(getDoc(doc(db, 'abos/a1')))
+    await assertFails(getDocs(query(collection(db, 'abos'), where('baeckereiId', '==', 'b1'))))
+    await assertFails(getDoc(doc(db, 'einladungen/e1')))
+    await assertFails(getDocs(query(collection(db, 'einladungen'), where('baeckereiId', '==', 'b1'))))
+    await assertFails(getDoc(doc(db, 'konten/inhaber')))
+  })
+  it('ändert nichts an der anderen Bäckerei', async () => {
+    const db = nachbar()
+    await assertFails(updateDoc(doc(db, 'baeckereien/b1'), { gruss: 'Übernommen' }))
+    await assertFails(updateDoc(doc(db, 'baeckereien/b1'), { mitglieder: { inhaber: 'inhaber', nachbar: 'inhaber' } }))
+    await assertFails(updateDoc(doc(db, 'baeckereien/b1'), { einstellungen: { ...EINSTELLUNGEN, kapazitaet: 1 } }))
+    await assertFails(setDoc(doc(db, 'baeckereien/b1/produkte/p9'), PRODUKT))
+    await assertFails(setDoc(doc(db, 'baeckereien/b1/produkte/p1'), { ...PRODUKT, preis: 99 }))
+    await assertFails(deleteDoc(doc(db, 'baeckereien/b1/produkte/p1')))
+    await assertFails(setDoc(doc(db, 'baeckereien/b1/team/nachbar'), { rolle: 'inhaber' }))
+    await assertFails(updateDoc(doc(db, 'bestellungen/o1'), { status: 'geliefert' }))
+    await assertFails(updateDoc(doc(db, 'abos/a1'), { status: 'gekuendigt' }))
+    await assertFails(deleteDoc(doc(db, 'einladungen/e1')))
+  })
+  it('holt nichts herüber: keine fremde Bestellung, kein Mitglied, kein fremdes Logo', async () => {
+    const db = nachbar()
+    // Eine Bestellung der anderen Bäckerei auf die eigene umschreiben – auch als Inhaberin der eigenen nicht.
+    await assertFails(updateDoc(doc(db, 'bestellungen/o1'), { baeckereiId: 'b2' }))
+    await assertFails(updateDoc(doc(db, 'bestellungen/o2'), { baeckereiId: 'b1' }))
+    // In der eigenen Bäckerei niemanden von der anderen eintragen und kein Bild aus deren Ordner zeigen.
+    await assertFails(updateDoc(doc(db, 'baeckereien/b2'), { mitglieder: { nachbar: 'inhaber', inhaber: 'mitarbeit' } }))
+    await assertFails(updateDoc(doc(db, 'baeckereien/b2'), { auftritt: { logo: 'logos/b1/abc.webp', farbe: null } }))
+    await assertFails(updateDoc(doc(db, 'baeckereien/b2'), { auftritt: { logo: null, farbe: null, symbol: 'logos/b1/abc.png' } }))
+    await assertSucceeds(updateDoc(doc(db, 'baeckereien/b2'), { auftritt: { logo: 'logos/b2/abc.webp', farbe: null } }))
+  })
+})

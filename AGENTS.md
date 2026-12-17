@@ -23,6 +23,12 @@ Firestore-Abfragen oder an `functions/` zusätzlich `npm run test:emulator` und 
 - **Berechtigungen stehen in `firestore.rules`, nicht in der Oberfläche.** Jede Regeländerung braucht einen
   Test in `tests/emulator/regeln.test.ts`. Was eine Function schreibt (Adressen, öffentliche Seiten, Bestellungen), darf der
   Browser nicht schreiben.
+- **Bäckereien sind völlig getrennt.** Keine Bäckerei liest oder ändert etwas von einer anderen. Die Regeln
+  prüfen die Mitgliedschaft im Dokument der Bäckerei; jede Function, die eine Bäckerei-ID annimmt, prüft sie
+  mit `istBaeckereiId` (`functions/src/anlegen.ts`) und danach selbst `mitgliedschaftAus`/`darf` für *diese*
+  Bäckerei – oder sie kommt über einen Schlüssel aus einem Link. Neue Zugriffe bekommen einen Fall in
+  `tests/emulator/trennung.test.ts` (Functions) und im Abschnitt „Trennung der Bäckereien“ von
+  `regeln.test.ts` und `speicher.test.ts`, jeweils mit der Inhaberin einer *anderen* Bäckerei.
 - **Was nur eine Function schreiben darf, schreibt nur sie:** `subdomains/`, `konten/`, `baeckereiSeiten/`,
   das Anlegen von `baeckereien/` und deren `mitglieder`, `bestellungen/` (außer dem Status), `belegung/`, `abos/`, `mail/`.
   Die Logik liegt in eigenen Modulen (`functions/src/anlegen.ts`, `spiegel.ts`, `bestellung.ts`, `abo.ts`), die Firestore
@@ -67,6 +73,9 @@ Firestore-Abfragen oder an `functions/` zusätzlich `npm run test:emulator` und 
   an allen drei Stellen und in `tests/emulator/regeln.test.ts` ergänzen.
 - **Produkte immer vollständig schreiben** (`services/sortiment.ts`): Die Regeln prüfen das ganze Dokument, ein
   Teil-Update eines alten Produkts ohne alle Felder würde abgelehnt.
+- **Beispielfotos der Social-Media-Beiträge** liegen in `public/beispielfotos/<motiv>.webp`, eines je Eintrag in `MOTIVE`
+  (`src/shared/beitraege.ts`, ein Test prüft das). Nur frei lizenzierte Fotos; Quelle und Fotograf:in in
+  `docs/BEISPIELFOTOS.md`. Eigene Fotos des Teams liegen in Storage (`fotos/`, nur für Mitglieder, höchstens 24 Plätze).
 - **Nie echte Daten oder echte Projekte.** Nur Emulatoren (`demo-semmelpost`) und die erfundene Demo-Bäckerei.
 
 ## Bekannte Stolperstelle

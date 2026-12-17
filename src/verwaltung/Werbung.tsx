@@ -7,7 +7,7 @@ import type { VerwalteteBaeckerei } from '../services/pruefeBaeckerei'
 import { ANLAESSE_DRUCK, anlassWerte, type Anlass, type AnlassEingabe } from '../shared/anlaesse'
 import { kanalKurz } from '../shared/kanaele'
 import { locale, uhr, wochentagKurz } from '../shared/format'
-import { lieferzeit, naechsteLiefertage } from '../shared/liefertage'
+import { lieferzeit, naechsteLiefertage, tageKurz } from '../shared/liefertage'
 import type { BaeckereiSeite } from '../shared/typen'
 import { wandzeit } from '../shared/zeit'
 import { Flyer } from './Flyer'
@@ -21,12 +21,17 @@ import { Social } from './Social'
  */
 export interface WerbungsInhalt {
   seite: BaeckereiSeite
-  /** Übersetzt in der Sprache der Bäckerei – Werbung ist für ihre Kundschaft, nicht für die Oberfläche. */
+  /**
+   * Übersetzt in der Sprache, die oben gewählt ist. Wer auf Deutsch umschaltet, will die Vorlagen auf Deutsch;
+   * die Sprache der veröffentlichten Seite ist dafür kein guter Ersatz.
+   */
   f: TFunction<'verwaltung'>
   loc: string
   adresse: string
   /** „Sa, So · 6:00–9:00“ */
   wann: string
+  /** „bis 18 Uhr am Vortag“ */
+  schluss: string
   anlass: Anlass
   eingabe: AnlassEingabe
   werte: Record<string, string>
@@ -43,7 +48,7 @@ export interface WerbungsInhalt {
 
 type Bereich = 'drucken' | 'social' | 'mail' | 'kalender'
 
-/** Der Reiter „Werbung“: Drucken, Social Media. Beides zeigt nur, was ohnehin öffentlich ist. */
+/** Der Reiter „Werbung“: Kalender, Drucken, Social Media, E-Mail. Alles zeigt nur, was ohnehin öffentlich ist. */
 export function Werbung({ b }: { b: VerwalteteBaeckerei }) {
   const { t, i18n } = useTranslation('verwaltung')
   const [seite, setSeite] = useState<BaeckereiSeite | null | 'fehler'>(null)
@@ -52,19 +57,19 @@ export function Werbung({ b }: { b: VerwalteteBaeckerei }) {
   const [eingabe, setEingabe] = useState<AnlassEingabe>({})
   const [titel, setTitel] = useState<string | null>(null)
   const [text, setText] = useState<string | null>(null)
+  // Aus dem Kalender: welcher Beitrag unter „Social Media“ gemeint ist (ein Fest oder der Urlaub).
+  const [ziel, setZiel] = useState<string | null>(null)
 
   useEffect(() => { ladeBaeckereiSeite(b.slug).then(setSeite).catch(() => setSeite('fehler')) }, [b.slug])
 
   if (seite === null) return <section className="verwaltung-abschnitt erster"><p className="hand kuli">…</p></section>
   if (seite === 'fehler') return <section className="verwaltung-abschnitt erster"><p className="fehlermeldung">{t('flyer.fehler')}</p></section>
 
-  const f = i18n.getFixedT(seite.sprache, 'verwaltung')
-  const loc = locale(seite.sprache)
+  const sprache = i18n.resolvedLanguage === 'en' ? 'en' : 'de'
+  const f = i18n.getFixedT(sprache, 'verwaltung')
+  const loc = locale(sprache)
   const e = seite.einstellungen
-  const tage = [...e.liefertage]
-    .sort((x, y) => ((x + 6) % 7) - ((y + 6) % 7))
-    .map((w) => wochentagKurz(new Date(2026, 10, 1 + w), loc))
-    .join(', ')
+  const tage = tageKurz(e.liefertage, (w) => wochentagKurz(new Date(2026, 10, 1 + w), loc))
   const beispiel = naechsteLiefertage(wandzeit(new Date()), e, 1)[0] ?? new Date(2026, 10, 28)
   const { beginn, ende } = lieferzeit(beispiel, e)
   const schluss = e.bestellschluss.tageVorher === 0 ? f('flyer.inhalt.schlussAmTag', { uhr: e.bestellschluss.uhrzeit })
@@ -74,6 +79,7 @@ export function Werbung({ b }: { b: VerwalteteBaeckerei }) {
   // Die Bitte um eine Bewertung gibt es nur digital: Wer zum Drucken wechselt, bekommt wieder den Standard.
   const wechsle = (x: Bereich) => {
     setBereich(x)
+    setZiel(null)
     if (x === 'drucken' && !ANLAESSE_DRUCK.includes(anlass)) { setAnlass('allgemein'); setTitel(null); setText(null) }
   }
   const folgen = (['instagram', 'facebook'] as const).filter((k) => seite.kanaele[k]).map((k) => kanalKurz(seite.kanaele[k])).join(' · ')
@@ -82,6 +88,7 @@ export function Werbung({ b }: { b: VerwalteteBaeckerei }) {
     seite, f, loc,
     adresse: adresseVon(b.slug),
     wann: `${tage} · ${uhr(beginn, loc)}–${uhr(ende, loc)}`,
+    schluss,
     folgen: folgen ? `${f('flyer.inhalt.folgen')} ${folgen}` : '',
     anlass, eingabe, werte, fehlt,
     titelText: titel ?? f(`flyer.anlaesse.${anlass}.titel`, werte),
@@ -100,8 +107,8 @@ export function Werbung({ b }: { b: VerwalteteBaeckerei }) {
           <button key={x} type="button" className={bereich === x ? 'aktiv' : ''} aria-pressed={bereich === x} onClick={() => wechsle(x)}>{t(`werbung.${x}`)}</button>
         ))}
       </nav>
-      {bereich === 'kalender' ? <Kalender w={w} vorlage={(a) => { w.waehleAnlass(a); setBereich('social') }} />
-        : bereich === 'drucken' ? <Flyer w={w} /> : bereich === 'social' ? <Social w={w} /> : <MailVorlage w={w} />}
+      {bereich === 'kalender' ? <Kalender w={w} vorlage={(x) => { w.waehleAnlass(x.anlass); setZiel(x.schluessel); setBereich('social') }} />
+        : bereich === 'drucken' ? <Flyer w={w} /> : bereich === 'social' ? <Social w={w} ziel={ziel} baeckereiId={b.id} logoPfad={b.auftritt.symbol ?? b.auftritt.logo} /> : <MailVorlage w={w} />}
     </>
   )
 }

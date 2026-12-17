@@ -1,34 +1,187 @@
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BILDFORMATE, BILDGROESSE, ladeSchriften, zeichneBild, type BildFormat } from '../lib/bild'
-import { ANLAESSE } from '../shared/anlaesse'
-import { beitrag, hashtags, KANAELE, type Kanal } from '../shared/beitraege'
-import { mitQuelle } from '../shared/quellen'
-import { AnlassFelder } from './AnlassFelder'
-import { KopierKnopf } from './KopierKnopf'
+import { BILDFORMATE, BILDGROESSE, ladeSchriften, zeichneBeitrag, type BildFormat, type Marke, type Mittel } from '../lib/bild'
+import { HOECHSTENS, ladeBild, ladeTeamFotos, loescheTeamFoto, speichereTeamFoto } from '../services/fotos'
+import { BEITRAEGE, beitrag, EINGABE_ZU, liefertageDerWoche, saisonBeitrag, type Beitrag, type BeitragsArt, type BeitragsEingabe, type Motiv } from '../shared/beitraege'
+import { FARB_MUSTER, lesbar } from '../shared/farbe'
+import { wochentag } from '../shared/format'
+import { SAISON, werbekalender } from '../shared/werbekalender'
+import { wandzeit } from '../shared/zeit'
 import type { WerbungsInhalt } from './Werbung'
 
-function Bild({ w, format }: { w: WerbungsInhalt; format: BildFormat }) {
-  const { t } = useTranslation('verwaltung')
-  const leinwand = useRef<HTMLCanvasElement>(null)
-  const { seite } = w
-  const { w: breite, h: hoehe } = BILDGROESSE[format]
-
+/** Schriften einmal laden; bis dahin zeichnet nichts, sonst stünde kurz die Ersatzschrift da. */
+function useSchriften() {
+  const [da, setDa] = useState(false)
   useEffect(() => {
     let aktiv = true
-    ladeSchriften().then(() => {
-      const ctx = leinwand.current?.getContext('2d')
-      if (!aktiv || !ctx) return
-      zeichneBild(ctx, format, {
-        name: seite.name, ort: seite.ort, titel: w.titelText, text: w.textText, wann: w.wann,
-        adresse: w.adresse, farbe: seite.farbe ?? '#2d47a8',
-      })
-    })
+    ladeSchriften()
+      .catch((f: unknown) => console.error('Schriften für Beiträge nicht geladen', f))
+      .finally(() => { if (aktiv) setDa(true) })
     return () => { aktiv = false }
-  }, [format, seite.name, seite.ort, seite.farbe, w.titelText, w.textText, w.wann, w.adresse])
+  }, [])
+  return da
+}
 
-  const datei = `${seite.slug}-${w.anlass}-${format}.png`
-  const alsDatei = () => new Promise<File | null>((fertig) => leinwand.current?.toBlob((b) => fertig(b ? new File([b], datei, { type: 'image/png' }) : null), 'image/png'))
+const beispielUrl = (m: Motiv) => `${import.meta.env.BASE_URL}beispielfotos/${m}.webp`
+
+/** Beispielfotos erst laden, wenn ein Beitrag auf der Seite sie braucht, und dann behalten. */
+function useBeispielFotos(motive: Motiv[]) {
+  const [bilder, setBilder] = useState<Partial<Record<Motiv, HTMLImageElement>>>({})
+  const angefragt = useRef(new Set<Motiv>())
+  const schluessel = [...new Set(motive)].sort().join(',')
+  // Ohne Abbruch beim Aufräumen: Jedes Foto wird nur einmal angefragt, und ein späteres setBilder nach dem
+  // Verlassen der Seite schadet nicht. Mit Abbruch ginge ein Foto verloren, wenn der Effekt neu läuft.
+  useEffect(() => {
+    for (const m of schluessel.split(',').filter(Boolean) as Motiv[]) {
+      if (angefragt.current.has(m)) continue
+      angefragt.current.add(m)
+      const bild = new Image()
+      bild.onload = () => setBilder((alt) => ({ ...alt, [m]: bild }))
+      bild.onerror = () => { angefragt.current.delete(m); console.warn('Beispielfoto fehlt', m) }
+      bild.src = beispielUrl(m)
+    }
+  }, [schluessel])
+  return bilder
+}
+
+interface Geladen { id: string; pfad: string; url: string; bild: HTMLImageElement }
+
+function alsBild(id: string, pfad: string, daten: Blob): Promise<Geladen> {
+  const url = URL.createObjectURL(daten)
+  const bild = new Image()
+  return new Promise((fertig, fehler) => {
+    bild.onload = () => fertig({ id, pfad, url, bild })
+    bild.onerror = () => { URL.revokeObjectURL(url); fehler(new Error('Foto nicht lesbar')) }
+    bild.src = url
+  })
+}
+
+type FotoFehler = 'laden' | 'speichern' | null
+
+/** Die Fotos des Teams aus Storage (`services/fotos.ts`); als Blob geladen, damit das Canvas sie lesen darf. */
+function useTeamFotos(baeckereiId: string) {
+  const [fotos, setFotos] = useState<Geladen[]>([])
+  const [laedt, setLaedt] = useState(true)
+  const [fehler, setFehler] = useState<FotoFehler>(null)
+  const offen = useRef<Geladen[]>([])
+  useEffect(() => { offen.current = fotos }, [fotos])
+  useEffect(() => {
+    let aktiv = true
+    setLaedt(true)
+    ladeTeamFotos(baeckereiId)
+      .then((alle) => Promise.all(alle.map((f) => alsBild(f.id, f.pfad, f.daten).catch(() => null))))
+      .then((geladen) => { if (aktiv) setFotos(geladen.filter((g): g is Geladen => g !== null)) })
+      .catch((f: unknown) => { console.warn('Fotos nicht geladen', f); if (aktiv) setFehler('laden') })
+      .finally(() => { if (aktiv) setLaedt(false) })
+    return () => { aktiv = false }
+  }, [baeckereiId])
+  // Beim Verlassen der Seite die Fotos wieder freigeben.
+  useEffect(() => () => { for (const f of offen.current) URL.revokeObjectURL(f.url) }, [])
+
+  /** Lädt die Dateien hoch (höchstens bis zur Grenze) und gibt die Kennung des ersten neuen Fotos zurück. */
+  const hinzufuegen = useCallback(async (dateien: File[]): Promise<string | null> => {
+    setFehler(null)
+    const neu: Geladen[] = []
+    for (const datei of dateien) {
+      const belegt = [...offen.current, ...neu].map((f) => f.pfad)
+      if (belegt.length >= HOECHSTENS) break
+      try {
+        const f = await speichereTeamFoto(baeckereiId, datei, belegt)
+        neu.push(await alsBild(f.id, f.pfad, f.daten))
+      } catch (f) {
+        console.warn('Foto nicht gespeichert', f)
+        setFehler('speichern')
+      }
+    }
+    if (neu.length) setFotos((alt) => [...[...neu].reverse(), ...alt])
+    return neu[0]?.id ?? null
+  }, [baeckereiId])
+  const loeschen = useCallback(async (foto: Geladen) => {
+    setFehler(null)
+    try {
+      await loescheTeamFoto(foto.pfad)
+    } catch (f) {
+      console.warn('Foto nicht gelöscht', f)
+      setFehler('speichern')
+      return
+    }
+    URL.revokeObjectURL(foto.url)
+    setFotos((alt) => alt.filter((f) => f.id !== foto.id))
+  }, [])
+  return { fotos, laedt, fehler, hinzufuegen, loeschen }
+}
+
+/** Welcher Beitrag welches Foto zeigt; gemerkt auf diesem Gerät – jede:r im Team stellt sich die Beiträge selbst zusammen. */
+function useZuordnung(baeckerei: string) {
+  const schluessel = `semmelpost-social-fotos-${baeckerei}`
+  const [zuordnung, setZuordnung] = useState<Record<string, string>>(() => {
+    try { return JSON.parse(localStorage.getItem(schluessel) ?? '{}') as Record<string, string> } catch { return {} }
+  })
+  const setze = useCallback((beitragId: string, fotoId: string | null) => setZuordnung((alt) => {
+    const neu = { ...alt }
+    if (fotoId) neu[beitragId] = fotoId
+    else delete neu[beitragId]
+    try { localStorage.setItem(schluessel, JSON.stringify(neu)) } catch { /* privates Fenster: gilt nur bis zum Neuladen */ }
+    return neu
+  }), [schluessel])
+  return [zuordnung, setze] as const
+}
+
+/**
+ * Das Logo der Bäckerei fürs Canvas, über die Function bildLaden: Direkt aus Storage geladen dürfte das Canvas
+ * es ohne CORS-Freigabe am Bucket nicht verwenden. Ohne Logo steht in der Fußzeile nur der Name.
+ */
+function useLogo(pfad: string | null) {
+  const [logo, setLogo] = useState<HTMLImageElement | null>(null)
+  useEffect(() => {
+    setLogo(null)
+    if (!pfad) return
+    let aktiv = true
+    let url: string | null = null
+    ladeBild(pfad)
+      .then((daten) => {
+        if (!aktiv) return
+        url = URL.createObjectURL(daten)
+        const bild = new Image()
+        bild.onload = () => { if (aktiv) setLogo(bild) }
+        bild.src = url
+      })
+      .catch((f: unknown) => console.warn('Logo für Beiträge nicht geladen', f))
+    return () => { aktiv = false; if (url) URL.revokeObjectURL(url) }
+  }, [pfad])
+  return logo
+}
+
+/** Ohne eigene Farbe gilt auf dem Zettel Tusche – die Beiträge sehen dann genauso aus. */
+const TUSCHE = '#24211d'
+/** Weitere Vorschläge, die zu einer Bäckerei passen; alle dunkel genug für weiße Schrift. */
+const VORSCHLAEGE = ['#24211d', '#7a4a24', '#9e2a3f', '#2f6b4f', '#2d47a8', '#6b4a8a']
+
+/** Die Vorschau ist kleiner gezeichnet; heruntergeladen wird in voller Größe. */
+const VORSCHAU = 0.4
+
+function Karte({ b, format, marke, foto, logo, datei, titel, children }: {
+  b: Beitrag; format: BildFormat; marke: Marke; foto: HTMLImageElement | null; logo: HTMLImageElement | null; datei: string; titel: string; children?: ReactNode
+}) {
+  const { t } = useTranslation('verwaltung')
+  const leinwand = useRef<HTMLCanvasElement>(null)
+  const { w, h } = BILDGROESSE[format]
+  const mittel = useMemo<Mittel>(() => ({ foto, logo }), [foto, logo])
+
+  useEffect(() => {
+    const ctx = leinwand.current?.getContext('2d')
+    if (ctx) zeichneBeitrag(ctx, format, b, marke, mittel, VORSCHAU)
+  }, [b, format, marke, mittel])
+
+  const alsDatei = () => new Promise<File | null>((fertig) => {
+    const voll = document.createElement('canvas')
+    voll.width = w
+    voll.height = h
+    const ctx = voll.getContext('2d')
+    if (!ctx) return fertig(null)
+    zeichneBeitrag(ctx, format, b, marke, mittel)
+    voll.toBlob((blob) => fertig(blob ? new File([blob], datei, { type: 'image/png' }) : null), 'image/png')
+  })
   const herunterladen = async () => {
     const f = await alsDatei()
     if (!f) return
@@ -37,76 +190,216 @@ function Bild({ w, format }: { w: WerbungsInhalt; format: BildFormat }) {
     a.href = url
     a.download = datei
     a.click()
-    URL.revokeObjectURL(url)
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
   // Am Handy geht das Bild direkt in die App (Instagram, WhatsApp, …).
   const teilen = async () => {
     const f = await alsDatei()
     if (f && navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f] }).catch(() => {})
   }
-  const kannTeilen = typeof navigator !== 'undefined' && typeof navigator.canShare === 'function' && navigator.canShare({ files: [new File([], 'x.png', { type: 'image/png' })] })
+  const kannTeilen = typeof navigator !== 'undefined' && typeof navigator.canShare === 'function'
+    && navigator.canShare({ files: [new File([], 'x.png', { type: 'image/png' })] })
+  const gesperrt = b.fehlt !== null
 
   return (
-    <figure className={`social-bild social-${format}`}>
-      <canvas ref={leinwand} width={breite} height={hoehe} role="img" aria-label={t(`social.formate.${format}`)} />
-      <figcaption>{t(`social.formate.${format}`)}</figcaption>
+    <li className={`beitrag-karte beitrag-${format}`} id={`beitrag-${b.id}`}>
+      <h3>{titel}</h3>
+      <canvas ref={leinwand} width={Math.round(w * VORSCHAU)} height={Math.round(h * VORSCHAU)} role="img"
+        aria-label={[b.kicker, b.titel, ...b.fakten, marke.adresse].filter(Boolean).join('. ')} className={gesperrt ? 'gesperrt' : ''} />
+      {children}
+      {b.fehlt === 'urlaub' && <p className="fehlermeldung">{t('flyer.eingabe.urlaubLeer')}</p>}
+      {b.fehlt === 'produkt' && <p className="fehlermeldung">{t('flyer.eingabe.produktLeer')}</p>}
       <div className="social-aktionen">
-        <button type="button" className="knopf klein" onClick={herunterladen}>{t('social.herunterladen')}</button>
-        {kannTeilen && <button type="button" className="knopf klein leise" onClick={teilen}>{t('social.teilen')}</button>}
+        <button type="button" className="knopf klein" disabled={gesperrt} onClick={herunterladen}>{t('social.herunterladen')}</button>
+        {kannTeilen && <button type="button" className="knopf klein leise" disabled={gesperrt} onClick={teilen}>{t('social.teilen')}</button>}
       </div>
-    </figure>
+    </li>
   )
 }
 
 /**
- * Bilder und Texte für Instagram, Facebook, WhatsApp-Kanal und Google. Gepostet wird von Hand in der
- * jeweiligen App; hier entsteht nur, was man dort einfügt. Jeder Link trägt die Quelle seines Kanals
- * (`?q=`), damit die Auswertung zeigt, woher Bestellungen kommen.
+ * Fertige Beiträge für Instagram, Facebook und WhatsApp: pro Anlass ein Bild zum Herunterladen oder
+ * Teilen. Begleittexte gibt es bewusst nicht – das Bild trägt die Botschaft und die Adresse, die sich
+ * die Kundschaft merken soll. Jeder Beitrag zeigt ein Foto: ein eigenes der Bäckerei oder, bis dahin,
+ * ein Beispielfoto zum Anlass (Ostern, Advent, …). Eigene Fotos teilt das Team, öffentlich sind sie nicht.
  */
-export function Social({ w }: { w: WerbungsInhalt }) {
+export function Social({ w, ziel, baeckereiId, logoPfad }: { w: WerbungsInhalt; ziel?: string | null; baeckereiId: string; logoPfad: string | null }) {
   const { t } = useTranslation('verwaltung')
-  const { seite, f } = w
-  const linkFuer = (kanal: Kanal) => mitQuelle(`https://${w.adresse}/`, kanal)
-  const tags = hashtags(f('social.inhalt.hashtags'), seite.ort)
-  const text = (kanal: Kanal) => beitrag(kanal, {
-    titel: w.titelText, text: w.textText, link: linkFuer(kanal), hashtags: tags,
-    bioZeile: f('social.inhalt.linkInBio'), bestellZeile: f('social.inhalt.bestellen', { link: linkFuer(kanal) }),
-  })
+  const { seite, f, loc } = w
+  const [format, setFormat] = useState<BildFormat>('feed')
+  const [eingabe, setEingabe] = useState<BeitragsEingabe>({})
+  // Vorgeschlagen ist immer die Farbe der Bäckerei; eine andere gilt nur hier und wird nicht gespeichert.
+  const eigene = seite.farbe ?? TUSCHE
+  const [farbe, setFarbe] = useState<string | null>(null)
+  const schriften = useSchriften()
+  const logo = useLogo(logoPfad)
+  const { fotos, laedt, fehler, hinzufuegen, loeschen } = useTeamFotos(baeckereiId)
+  const [zuordnung, setzeFoto] = useZuordnung(seite.slug)
+
+  const marke = useMemo<Marke>(() => ({ name: seite.name, adresse: w.adresse, farbe: lesbar(farbe ?? eigene) ?? eigene }), [seite.name, farbe, eigene, w.adresse])
+  const kontext = { seite, eingabe, loc, wann: w.wann, schluss: w.schluss }
+  const uebersetze = (s: string, werte?: Record<string, string | number>) => f(s, werte ?? {})
+  const beitraege = BEITRAEGE.map((art) => beitrag(art, kontext, uebersetze))
+  // Feste der nächsten zehn Wochen, wie im Kalender; dazu eine Karte, auf der man jedes andere wählt.
+  const kommende = [...new Set(werbekalender(wandzeit(new Date()), seite.einstellungen, 10).filter((x) => x.art !== 'urlaub').map((x) => x.schluessel))]
+  const [andere, setAndere] = useState<string>(() => (ziel && SAISON.includes(ziel) && !kommende.includes(ziel) ? ziel : SAISON.find((s) => !kommende.includes(s)) ?? SAISON[0]))
+  const saison = [...kommende, ...(kommende.includes(andere) ? [] : [andere])].map((s) => saisonBeitrag(s, kontext, uebersetze))
+  const beispiele = useBeispielFotos([...beitraege, ...saison].map((b) => b.motiv))
+
+  // Aus dem Kalender kommend: zum passenden Beitrag springen.
+  useEffect(() => {
+    const id = ziel ?? (w.anlass !== 'allgemein' ? w.anlass : null)
+    if (id) document.getElementById(`beitrag-${id}`)?.scrollIntoView({ block: 'center' })
+  }, [ziel, w.anlass, schriften])
+
+  const fotoVon = (b: Beitrag) => fotos.find((x) => x.id === zuordnung[b.id]) ?? null
+  const neueFotos = async (dateien: FileList | null, fuer?: string) => {
+    const id = await hinzufuegen([...(dateien ?? [])])
+    if (id && fuer) setzeFoto(fuer, id)
+  }
+  const voll = fotos.length >= HOECHSTENS
+
+  const zusatz = (b: Beitrag) => {
+    if (b.art === 'saison') {
+      if (kommende.includes(b.id)) return null
+      return (
+        <label className="feld">
+          <span>{t('social.saisonSeite.andere')}</span>
+          <select value={andere} onChange={(ev) => setAndere(ev.target.value)}>
+            {SAISON.map((s) => <option key={s} value={s}>{t(`kalender.ereignisse.${s}.name`)}</option>)}
+          </select>
+        </label>
+      )
+    }
+    const feld = EINGABE_ZU[b.art as BeitragsArt]
+    if (feld === 'produkt' && seite.produkte.length > 0) {
+      return (
+        <label className="feld">
+          <span>{t('flyer.eingabe.produkt')}</span>
+          <select value={b.titel} onChange={(ev) => setEingabe({ ...eingabe, produkt: ev.target.value })}>
+            {seite.produkte.map((p) => <option key={p.id} value={p.name}>{p.name}</option>)}
+          </select>
+        </label>
+      )
+    }
+    if (feld === 'ort') {
+      return (
+        <label className="feld">
+          <span>{t('flyer.eingabe.ort')}</span>
+          <input maxLength={40} value={eingabe.ort ?? ''} placeholder={seite.einstellungen.liefergebiet.plz.at(-1) ?? ''}
+            onChange={(ev) => setEingabe({ ...eingabe, ort: ev.target.value })} />
+        </label>
+      )
+    }
+    if (feld === 'tag') {
+      const tage = liefertageDerWoche(seite.einstellungen.liefertage)
+      return (
+        <label className="feld">
+          <span>{t('social.welcherTag')}</span>
+          <select value={eingabe.tag ?? tage.at(-1) ?? 0} onChange={(ev) => setEingabe({ ...eingabe, tag: Number(ev.target.value) })}>
+            {tage.map((x) => <option key={x} value={x}>{wochentag(new Date(2026, 10, 1 + x), loc)}</option>)}
+          </select>
+        </label>
+      )
+    }
+    return null
+  }
+
+  /** Unter jedem Bild: Beispielfoto oder eines der eigenen, und ein neues direkt für diesen Beitrag. */
+  const fotowahl = (b: Beitrag) => {
+    const gewaehlt = fotoVon(b)?.id ?? null
+    return (
+      <>
+        <div className="social-fotowahl" role="radiogroup" aria-label={t('social.foto.auswahl')}>
+          <button type="button" role="radio" aria-checked={gewaehlt === null} className={gewaehlt === null ? 'aktiv' : ''}
+            title={t('social.foto.beispiel')} onClick={() => setzeFoto(b.id, null)}>
+            <img src={beispielUrl(b.motiv)} alt={t('social.foto.beispiel')} loading="lazy" />
+          </button>
+          {fotos.map((x, i) => (
+            <button key={x.id} type="button" role="radio" aria-checked={gewaehlt === x.id} className={gewaehlt === x.id ? 'aktiv' : ''}
+              title={t('social.foto.eigenes', { nr: i + 1 })} onClick={() => setzeFoto(b.id, x.id)}>
+              <img src={x.url} alt={t('social.foto.eigenes', { nr: i + 1 })} />
+            </button>
+          ))}
+          {!voll && (
+            <label className="social-fotowahl-neu" title={t('social.foto.waehlen')}>
+              <span aria-hidden>+</span>
+              <input type="file" accept="image/*" className="unsichtbar" aria-label={t('social.foto.waehlen')}
+                onChange={(ev) => { void neueFotos(ev.target.files, b.id); ev.target.value = '' }} />
+            </label>
+          )}
+        </div>
+        {gewaehlt === null && <p className="feld-hilfe social-beispiel">{t('social.foto.beispielHinweis')}</p>}
+      </>
+    )
+  }
+
+  const karte = (b: Beitrag) => (
+    <Karte key={b.id} b={b} format={format} marke={marke} logo={logo}
+      foto={fotoVon(b)?.bild ?? beispiele[b.motiv] ?? null}
+      datei={`${seite.slug}-${b.id}-${format}.png`}
+      titel={b.art === 'saison' ? t(`kalender.ereignisse.${b.id}.name`) : t(`social.beitrag.${b.art}.name`)}>
+      {fotowahl(b)}
+      {zusatz(b)}
+    </Karte>
+  )
 
   return (
     <section className="verwaltung-abschnitt erster social-seite">
       <h2>{t('social.titel')}</h2>
       <p className="feld-hilfe">{t('social.text')}</p>
-      <AnlassFelder w={w} anlaesse={ANLAESSE} />
-      {w.fehlt && <p className="feld-hilfe">{t('social.erstEintragen')}</p>}
 
-      <h3>{t('social.bilder')}</h3>
-      <p className="feld-hilfe">{t('social.bilderText')}</p>
-      <div className="social-bilder">
-        {BILDFORMATE.map((format) => <Bild key={format} w={w} format={format} />)}
+      <div className="social-werkzeug">
+        <nav className="chips" aria-label={t('social.format')}>
+          {BILDFORMATE.map((x) => (
+            <button key={x} type="button" className={format === x ? 'aktiv' : ''} aria-pressed={format === x} onClick={() => setFormat(x)}>{t(`social.formate.${x}`)}</button>
+          ))}
+        </nav>
+        <div className="social-farben" role="group" aria-label={t('social.farbe.titel')}>
+          <span className="social-farben-titel">{t('social.farbe.titel')}</span>
+          {[eigene, ...VORSCHLAEGE.filter((v) => v !== eigene)].map((v, i) => (
+            <button key={v} type="button" className={`farbfeld ${(farbe ?? eigene) === v ? 'aktiv' : ''}`} style={{ background: v }}
+              aria-pressed={(farbe ?? eigene) === v} title={i === 0 ? t('social.farbe.eigene') : v} aria-label={i === 0 ? t('social.farbe.eigene') : v}
+              onClick={() => setFarbe(i === 0 ? null : v)}>{i === 0 && <span aria-hidden>★</span>}</button>
+          ))}
+          <label className="farbfeld frei" title={t('social.farbe.frei')}>
+            <input type="color" value={farbe ?? eigene} aria-label={t('social.farbe.frei')}
+              onChange={(ev) => { if (FARB_MUSTER.test(ev.target.value)) setFarbe(ev.target.value) }} />
+          </label>
+        </div>
       </div>
 
-      <h3>{t('social.texte')}</h3>
-      {KANAELE.map((kanal) => {
-        const inhalt = text(kanal)
-        const link = linkFuer(kanal)
-        return (
-          <div key={kanal} className="social-kanal">
-            <h4>{t(`social.kanal.${kanal}`)}</h4>
-            <p className="feld-hilfe">{t(`social.kanalHinweis.${kanal}`)}</p>
-            <textarea readOnly rows={kanal === 'whatsapp' ? 5 : 8} value={inhalt} aria-label={t(`social.kanal.${kanal}`)} />
-            <div className="social-aktionen">
-              <KopierKnopf text={inhalt} />
-              {kanal === 'whatsapp' && <a className="knopf klein leise" href={`https://wa.me/?text=${encodeURIComponent(inhalt)}`} target="_blank" rel="noopener noreferrer">{t('social.inWhatsapp')}</a>}
-              {kanal === 'facebook' && <a className="knopf klein leise" href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}`} target="_blank" rel="noopener noreferrer">{t('social.aufFacebook')}</a>}
-            </div>
-            <p className="feld-hilfe social-link">
-              {t(kanal === 'instagram' ? 'social.linkBio' : kanal === 'google' ? 'social.linkKnopf' : 'social.linkQuelle')}{' '}
-              <code>{link}</code> <KopierKnopf text={link} />
-            </p>
-          </div>
-        )
-      })}
+      <div className="social-eigene">
+        <h3>{t('social.foto.titel')}</h3>
+        <p className="feld-hilfe">{t('social.foto.text')}</p>
+        {fotos.length > 0 ? (
+          <ul className="social-eigene-liste">
+            {fotos.map((x, i) => (
+              <li key={x.id}>
+                <img src={x.url} alt={t('social.foto.eigenes', { nr: i + 1 })} />
+                <button type="button" className="social-eigene-weg" aria-label={`${t('social.foto.entfernen')}: ${t('social.foto.eigenes', { nr: i + 1 })}`}
+                  title={t('social.foto.entfernen')} onClick={() => { void loeschen(x) }}>×</button>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="feld-hilfe">{laedt ? '…' : t('social.foto.keine')}</p>}
+        {voll ? <p className="feld-hilfe">{t('social.foto.voll', { anzahl: HOECHSTENS })}</p> : (
+          <label className="knopf klein social-foto-knopf">
+            {t('social.foto.waehlen')}
+            <input type="file" accept="image/*" multiple className="unsichtbar" onChange={(ev) => { void neueFotos(ev.target.files); ev.target.value = '' }} />
+          </label>
+        )}
+        {fehler && <p className="fehlermeldung">{t(`social.foto.fehler.${fehler}`)}</p>}
+      </div>
+
+      {!schriften ? <p className="hand kuli">…</p> : (
+        <>
+          <ul className={`beitrag-liste beitrag-liste-${format}`}>{beitraege.map(karte)}</ul>
+          <h3 className="social-zwischen">{t('social.saisonSeite.titel')}</h3>
+          <p className="feld-hilfe">{t('social.saisonSeite.text')}</p>
+          <ul className={`beitrag-liste beitrag-liste-${format}`}>{saison.map(karte)}</ul>
+        </>
+      )}
     </section>
   )
 }

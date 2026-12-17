@@ -95,12 +95,14 @@ verwendet werden.
 
 Stand: Der Reiter heißt „Werbung“ (`/verwaltung/werbung`, `/verwaltung/flyer` leitet um). Der Anlass-Baukasten
 (`src/shared/anlaesse.ts`: Bäckerei vorstellen, Abo, Neu im Sortiment, neues Liefergebiet, Betriebsurlaub) füllt
-Überschrift und Satz in der Sprache der Bäckerei. Formate: Flyer (4 × A6), Aushang (A4), Plakat (A3), Karte
-(10 × 85 × 55 mm). Jedes Format trägt seine Quelle im QR-Code (`?q=flyer|aushang|plakat|karte`,
-`src/shared/quellen.ts`); die Function `bestellen` speichert nur Bekanntes als `quelle`, die Auswertung zeigt
-„Woher kommen die Bestellungen?“. Unterreiter gibt es erst mit Phase B (heute wäre es einer).
+Überschrift und Satz in der oben gewählten Sprache. Formate: Flyer (4 × A6), Aushang (A4), Plakat (A3), Karte
+(10 × 85 × 55 mm). Der QR-Code führt auf die blanke Adresse (`https://kornblume.semmelpost.at`).
+
+**Verworfen (16.12.): Quelle im Link.** Ein Anhängsel wie `?q=flyer` sah für die Kundschaft kryptisch aus und lenkte
+von der Adresse ab, die sie sich merken soll. Links, QR-Codes und Vorlagen tragen deshalb keine Quelle mehr, Bestellungen
+speichern keine, und die Auswertung zeigt keine Herkunft. Unterreiter gibt es erst mit Phase B (heute wäre es einer).
 Abweichend vom ersten Entwurf: Beileger und Gutschein entfallen (ein A6-Flyer lässt sich ebenso beilegen, ein Gutschein
-bräuchte ein Rabattsystem). Ältere Flyer ohne `?q=` zählen in der Auswertung unter „direkt“.
+bräuchte ein Rabattsystem).
 
 Ursprünglicher Entwurf:
 
@@ -120,9 +122,89 @@ Ursprünglicher Entwurf:
 
 Stand: Der Reiter „Werbung“ hat zwei Bereiche, „Drucken“ und „Social Media“; Anlass, Überschrift und Satz gelten für
 beide. Bilder (Story/Reel 9:16, Feed 4:5, Quadrat 1:1) zeichnet `src/lib/bild.ts` im Browser auf ein Canvas, ohne Fotos,
-Logo und Upload; Download als PNG, am Handy „Teilen…“ über die Web-Share-API. Texte für Instagram, Facebook,
-WhatsApp-Kanal und Google (`src/shared/beitraege.ts`) mit Kopieren-Knopf und Link mit Quelle (`?q=instagram` und so
-weiter). Teilen-Links nur für WhatsApp und Facebook.
+Logo und Upload; Download als PNG, am Handy „Teilen…“ über die Web-Share-API.
+
+**Umbau (16.12.): fertige Beiträge statt Texte.** Die Beitragstexte je Kanal, der Link für die Bio und die Links mit
+Quelle sind entfernt – sie brachten nichts. „Social Media“ zeigt jetzt eine Galerie: pro Anlass ein fertiges Bild
+(Zustellung, Erinnerung vor dem Bestellschluss, Abo, neu im Sortiment, neuer Liefertag, neues Liefergebiet,
+Betriebsurlaub, Bewertung), in 4:5 oder 9:16, mit einem Klick heruntergeladen oder am Handy geteilt.
+
+- Inhalt: `src/shared/beitraege.ts` (rein, getestet). Pro Bild eine Überschrift mit wenigen Wörtern, höchstens zwei Zeilen
+  Fakten, die blanke Adresse. Texte in `social.beitrag.<art>`.
+- Zeichnen: `src/lib/bild.ts`, ein Layout für alles: Foto randlos oben, darunter ein Band in der Farbe der Bäckerei mit
+  Dachzeile (gesperrtes Etikett), Überschrift, einer Zeile Fakten und der Fußzeile mit Logo, Name und Adresse. Text liegt
+  nie auf der Ware; eine Schriftfamilie, keine Stempel, Daten von Festen stehen in der Dachzeile.
+- Foto (17.12.): Jeder Beitrag zeigt ein Foto. Das Team legt unter „Eure Fotos“ eigene ab und wählt unter jedem Beitrag,
+  welches er zeigt, oder lädt direkt dort eins hoch. Die Fotos liegen in Storage unter `fotos/<bäckerei>/<platz>.jpg`
+  (`services/fotos.ts`): verkleinert auf 1800 px, als JPEG ohne Metadaten, nicht öffentlich. Hochladen und löschen darf
+  jedes Mitglied der Bäckerei direkt in Storage (storage.rules); lesen nur über die Functions `fotosAuflisten` und
+  `bildLaden` (`functions/src/fotos.ts`), die selbst prüfen, ob jemand Mitglied ist. So kommt das Bild als Daten an und
+  das Canvas darf es verwenden, ohne CORS-Freigabe am Bucket. Die Plätze 0–23 begrenzen die Menge in den Regeln, ein
+  belegter Platz lässt sich nicht überschreiben. Welcher Beitrag welches Foto zeigt, merkt sich jedes Gerät selbst.
+  Ohne eigenes Foto zeigt jeder Beitrag ein Beispielfoto zu
+  seinem Motiv (`MOTIVE` in `shared/beitraege.ts`, Dateien in `public/beispielfotos/`, Quellen in `docs/BEISPIELFOTOS.md`),
+  gekennzeichnet als „Beispielfoto – zeigt nicht euer Gebäck“. Die gezeichneten Gebäcke sind weg: Die Prüfer lasen sie
+  als Clipart und deckelten die Beiträge bei 5–6, und sie gefielen nicht.
+- Farbe: vorgeschlagen ist immer die Farbe der Bäckerei (`lesbar()` dunkelt sie für Kontrast ab), umschaltbar auf
+  Vorschläge oder eine freie Farbe; gespeichert wird nichts.
+- Logo: ebenfalls über `bildLaden` (Symbol, sonst Logo). Ohne Logo steht in der Fußzeile nur der Name.
+- Saison-Beiträge: die Feste der nächsten zehn Wochen aus dem Werbekalender, dazu eine Karte für jedes andere Fest;
+  „Vorlage ansehen“ im Kalender springt zum passenden Beitrag. Jedes Fest hat sein Motiv (Krapfen, Osterpinze,
+  Allerheiligenstriezel, Kipferl zu Martini, Stollen im Advent, Lebkuchen zum Nikolaus, Vanillekipferl, …).
+- Beispielfotos statt KI-Bildern: Text in KI-Bildern ist unzuverlässig, und es kämen laufende Kosten, ein Schlüssel und
+  ein Auftragsverarbeiter dazu. Ein fremdes Foto ist nicht das Gebäck der Bäckerei – deshalb steht unter jedem
+  Beispielfoto, dass es eines ist, und die Seite lädt bei jedem Beitrag zum eigenen Foto ein.
+
+**Prüfung gegen echte Beiträge (16.12.).** Die Beiträge wurden in vier Runden blind zwischen echten Posts bewertet:
+57 Beiträge von 14 Bäckereien (Sailer, Anker, Der Mann, Schwarz, Schmidt, Voigt, Merzenich, Levain, Milk Bar,
+GAIL's, Lune, Crosstown, Poilâne, Birley), anonymisiert und gemischt, von drei Prüfer-Agenten mit unterschiedlicher
+Rolle nach einem Raster aus zwölf Kriterien (Produktbild, Botschaft in zwei Sekunden, Textmenge, Hierarchie, Schriften,
+Kontrast, Text nicht auf der Ware, Weißraum, Format-Sicherheit, Marke, Konkretheit, Bildqualität) und einer Gesamtnote.
+Die Referenzbilder liegen nicht im Repo. 
+Ergebnis (Runde 4, Gesamtnote 1–10, Mittel der drei Prüfer; K = Mittel der zwölf Kriterien 1–5):
+
+| | Gesamt | K |
+| --- | --- | --- |
+| Milk Bar | 7,75 | 4,34 |
+| Levain | 7,04 | 4,09 |
+| GAIL's | 6,83 | 3,78 |
+| Birley | 6,75 | 3,83 |
+| Sailer | 6,72 | 3,99 |
+| **Semmelpost mit eigenem Foto** | **6,56** | **4,34** |
+| Crosstown, Lune, Poilâne | 5,67–6,00 | 3,58–3,78 |
+| **Semmelpost ohne Foto** | **5,47** | **4,07** |
+| Merzenich, Schwarz, Voigt, Anker, Der Mann, Schmidt | 3,39–5,44 | 2,92–3,79 |
+
+Verlauf der Gesamtnote der eigenen Beiträge: 4,8 (Runde 2) → 6,0 (Runde 3) → 5,8 (Runde 4, mit Foto 6,6).
+Behoben wurde, was die Prüfer bemängelten: Salz der Brezel sah wie Ankerpunkte aus, Krapfen und Osterpinze unkenntlich,
+Liefertage auf Fest-Beiträgen, Wiederholungen, Shop-Adresse unter der Bitte um eine Google-Bewertung, Textkarte und
+Stempel auf dem Gebäck, einzelne Wörter in der letzten Zeile, zu viel Nebentext.
+
+Was bleibt: Die Vorlage selbst ist in Hierarchie, Kontrast, Platzierung und Konkretheit bei allen Prüfern vorn. Den
+Abstand nach oben macht das Foto: Mit Testfotos aus einer Bilddatenbank lagen die Beiträge auf dem Niveau von Sailer,
+Birley und GAIL's; Kritik betraf fast nur noch den Stock-Look der Testfotos. Ohne Foto deckeln die Zeichnungen das
+Ergebnis (Produktbild und Bildqualität). Deshalb lädt die Seite bei jedem Beitrag zum eigenen Foto ein.
+
+Runde 5 (nur Beiträge ohne Foto, gegen je zwei Posts pro Bäckerei): Gebäck mit Licht, Schatten und braunen statt
+schwarzen Umrissen hob die Beiträge ohne Foto von 5,5 auf 5,7 (Bildqualität 3,0 → 3,2), knapp unter Sailer (6,0) und vor
+Schwarz, Voigt, Merzenich, Schmidt, Anker und Der Mann. Die Referenzbilder bekamen in beiden Runden fast dieselben Noten,
+die Prüfer waren also gleich streng. Mehr ist ohne Foto kaum zu holen: Das Produktbild bleibt bei Zeichnungen bei 2 von 5.
+
+Runde 6 und 7 (Beiträge mit Foto, gegen 20 Posts von 14 Bäckereien und die nackten Testfotos ohne Vorlage): In Runde 6
+lag das Foto mit Farbband bei 6,5, das randlose Foto mit Text darauf bei 5,8 und das nackte Foto bei 5,9 – das randlose
+fiel deshalb weg. Die Prüfer nannten als Abstand zu 8–9: drei Schriften (Handschrift als Dachzeile), aufgesetztes
+Logo-Schild und Zickzack-Stempel, leere Fläche unten in der Story. Seither hat der Foto-Beitrag eine Schriftfamilie
+(Dachzeile als gesperrtes Etikett), keinen Stempel, und Logo, Name und Adresse stehen als Fußzeile im Band.
+Runde 7: Semmelpost mit Foto 6,9 (K 4,47, nach Milk Bar das höchste Kriterienmittel), nacktes Foto 6,3; Milk Bar 8,3,
+Levain 7,8, Birley 7,5, Poilâne 7,3, GAIL's und Lune 7,2, Sailer 6,3. Mit einem scharfen, gut ausgeleuchteten Brotfoto
+gaben alle drei Prüfer 8, mit einem weichen, gelbstichigen Semmelfoto alle drei 6. Die Vorlage trägt also bis 8; was
+darüber und darunter entscheidet, ist das Foto. Deshalb gibt die Seite beim Foto-Knopf Hinweise für ein gutes Bild.
+
+Runde 8 (Beiträge ohne Foto, dieselben 20 echten Posts, dazu vier Beiträge im alten Stil): Dieselbe Etikett-Zeile und
+Fußzeile wie beim Foto, ohne Stempel und ohne Handschrift. Die neuen Grafiken kamen auf 5,5 (K 4,24, nach Milk Bar,
+Birley und Poilâne das höchste Kriterienmittel), dieselben Beiträge im alten Stil auf 5,0; alle drei Prüfer nannten
+Handschrift und Stempel als Grund. Milk Bar 7,5, Birley 7,3, Levain und Lune 7,2, GAIL's 7,0, Sailer 6,0, Merzenich 5,0,
+Voigt, Anker, Schwarz, Schmidt und Der Mann 3,0–4,7. Die Grenze bleibt die Zeichnung: Ohne Foto deckeln die Prüfer bei 6.
 
 **Kanal-Links (14.12.):** „Auftritt“ hat den Abschnitt „Eure Kanäle“ (`kanaele` an der Bäckerei, Recht „auftritt“). Jeder Link
 darf nur zu seinem Anbieter führen (https, kein Weiterleitungs-Endpunkt wie `google.com/url`); die Muster stehen in
@@ -135,11 +217,6 @@ Ostern, Muttertag, Allerheiligen, Martini, Advent, Nikolaus, Weihnachten, Silves
 aus) und der eingetragene Betriebsurlaub, acht Wochen voraus, mit Beitragstermin, Tipp und Knopf „Vorlage ansehen“. Nur
 Vorschläge; keine Erinnerungen per E-Mail und kein Versand. Der Wochenrhythmus steht als Text darüber.
 
-**Entscheidung:** Das Logo kommt nicht in die Bilder. Ein Canvas darf Bilder von Storage nur lesen, wenn der Bucket
-eine CORS-Freigabe hat; die wollen wir nicht setzen (Einstellung am echten Bucket, nicht testbar, nicht im Repo).
-Stattdessen zeichnet `bild.ts` ein Monogramm in der Akzentfarbe. Das Logo bleibt auf Flyern, wo es als normales Bild
-geladen wird. Ein Weg über eine eigene Server-Route (Logo von der gleichen Adresse ausliefern) wäre möglich, kostet aber
-eine neue Angriffsfläche und ist den Gewinn nicht wert.
 
 Ursprünglicher Entwurf:
 
@@ -155,16 +232,16 @@ Ursprünglicher Entwurf:
   in `firestore.rules`, mit Regeltests). Sie erscheinen auf dem Zettel und können auf Flyern stehen.
 - Redaktionsplan: Kalender mit Vorschlägen für die nächsten vier Wochen (Saison, Feiertage, Betriebsurlaub), Wochenrhythmus
   als Anregung. Nur Anzeige, kein Versand.
-- Technischer Stolperstein: Ein Logo aus Storage verfälscht den Canvas, wenn die Antwort keine CORS-Header hat.
-  Entweder SVG in PNG über `<img crossorigin>` mit passender Storage-CORS-Konfiguration, oder Logo beim Zeichnen als
-  Blob laden. Früh klären.
+- Technischer Stolperstein: Ein Bild direkt aus Storage verfälscht den Canvas, wenn die Antwort keine CORS-Header hat.
+  Gelöst ohne Einstellung am Bucket: Logo und Fotos kommen über die Function `bildLaden` als Daten.
 
 ### Phase A+: E-Mail-Vorlagen zum Kopieren (ohne Versand) ✅ umgesetzt (14.12.)
 
 Stand: Dritter Bereich „E-Mail-Vorlagen“ in „Werbung“ (`MailVorlage.tsx`, `src/shared/mailvorlage.ts`). Betreff beginnt mit
-„Werbung:“, dazu Anrede, Anlass-Text, Link mit `?q=mail`, Gruß, Abmelde-Hinweis (kurze Antwort) und Impressumszeilen aus
+„Werbung:“, dazu Anrede, Anlass-Text, die Adresse der Bäckerei, Gruß, Abmelde-Hinweis (kurze Antwort) und Impressumszeilen aus
 dem Kontakt. Alles bleibt bearbeitbar, bis der Anlass wechselt. Kopieren, „Im Mailprogramm öffnen“ (mailto ohne
-Empfänger, BCC trägt die Bäckerei selbst ein) und ein Text für Gemeinde-, Vereins- und Pfarrblatt (`?q=gemeinde`). Über
+Empfänger, BCC trägt die Bäckerei selbst ein). Der Text für Gemeinde-, Vereins- und Pfarrblatt ist am 16.12. entfallen. Die
+Vorlage folgt der oben gewählten Sprache. Über
 der Vorlage steht eine Checkliste (Einwilligung, Bestellung ist keine Zustimmung, Betreff, Abmeldung, BCC) mit Link zur
 WKO; ausdrücklich keine Rechtsberatung. Semmelpost sendet und speichert nichts.
 
@@ -211,7 +288,6 @@ Segmentierung, Versandgrenzen im Emulator; Vitest für Vorlagen und Betreff-Kenn
 
 ### Phase D – Feinschliff
 
-- Wirkung: Bestellungen pro Quelle und pro Kampagne (`?q=mail` plus Kampagnen-ID), einfache Anzeige in „Auswertung“.
 - Vorschlag auf der Übersicht: „Nächste Woche ist Allerheiligen – Vorlage ansehen“.
 - Wiederkehrende Entwürfe, Zeitplan für den Versand (`regelmaessig` läuft ohnehin alle 15 Minuten).
 

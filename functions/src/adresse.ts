@@ -2,7 +2,7 @@ import type { DocumentReference, Firestore } from 'firebase-admin/firestore'
 import { ADRESS_WECHSEL, wechselImJahr, WEITERLEITUNG_TAGE } from '../../src/shared/adresse'
 import { darf, kontoBaeckereien, mitgliedschaftAus } from '../../src/shared/rechte'
 import { istReserviert, istSlug } from '../../src/shared/subdomain'
-import { BAECKEREIEN, KONTEN, SUBDOMAINS } from './anlegen'
+import { BAECKEREIEN, istBaeckereiId, KONTEN, SUBDOMAINS } from './anlegen'
 import { SEITEN } from './spiegel'
 
 // Die Adresse (Subdomain) einer Bäckerei ändern. Die alte Adresse leitet danach zwölf Monate
@@ -18,7 +18,7 @@ const TAG = 86_400_000
 
 export async function aendereAdresse(db: Firestore, wer: { uid: string }, roh: unknown, jetzt = new Date()): Promise<AdressErgebnis> {
   const d = (typeof roh === 'object' && roh !== null ? roh : {}) as Record<string, unknown>
-  if (typeof d.baeckereiId !== 'string' || !d.baeckereiId || d.baeckereiId.length > 100 || typeof d.slug !== 'string') {
+  if (!istBaeckereiId(d.baeckereiId) || typeof d.slug !== 'string') {
     return { ok: false, grund: 'eingabe-ungueltig' }
   }
   const baeckereiId = d.baeckereiId

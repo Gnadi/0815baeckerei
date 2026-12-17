@@ -140,3 +140,19 @@ export function tagesStand(jetzt: Date, e: Einstellungen): TagesStand | null {
 export function gleicherTag(a: Date, b: Date): boolean {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
 }
+
+/**
+ * Liefertage kurz, mit Montag zuerst: drei und mehr aufeinanderfolgende Tage als Spanne („Di–So“),
+ * sonst einzeln („Sa, So“). Auf Werbung liest sich eine lange Aufzählung schlecht.
+ */
+export function tageKurz(tage: readonly number[], name: (wochentag: number) => string): string {
+  const pos = [...new Set(tage)].map((w) => (w + 6) % 7).sort((x, y) => x - y)
+  const gruppen: number[][] = []
+  for (const p of pos) {
+    const letzte = gruppen.at(-1)
+    if (letzte && letzte.at(-1) === p - 1) letzte.push(p)
+    else gruppen.push([p])
+  }
+  const tag = (p: number) => name((p + 1) % 7)
+  return gruppen.flatMap((g) => (g.length >= 3 ? [`${tag(g[0])}–${tag(g.at(-1)!)}`] : g.map(tag))).join(', ')
+}

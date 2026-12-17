@@ -786,25 +786,54 @@ label.knopf { cursor: pointer; position: relative; }
 .begrenzung .feld.halb { width: 100%; }
 
 /* Werbung: Bereichswahl und Social Media */
-.werbung-bereiche { margin: 0 0 4px; }
+.werbung-bereiche { margin: 0; }
+/* Die Bereichswahl ist Navigation, nicht Inhalt: Die gestrichelte Linie und Luft darüber und darunter trennen sie
+   von der Überschrift des gewählten Bereichs, sonst klebt der Titel an den Knöpfen. Nur am Bildschirm: Gedruckt wird der Flyer ohne Knöpfe und ohne Linie. */
+@media screen {
+  .werbung-bereiche + .verwaltung-abschnitt.erster { margin-top: 22px; padding-top: 22px; border-top: 1px dashed var(--linie); }
+}
 .social-seite h3 { margin: 28px 0 4px; }
-.social-seite h4 { margin: 18px 0 2px; }
-.social-bilder { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-end; margin-top: 12px; }
-.social-bild { margin: 0; }
-.social-bild canvas { display: block; height: auto; background: #fbf7ef; box-shadow: 0 2px 10px rgba(0, 0, 0, .15); }
-.social-story canvas { width: 180px; }
-.social-feed canvas { width: 240px; }
-.social-quadrat canvas { width: 240px; }
-.social-bild figcaption { margin: 6px 0 0; font-size: .85em; color: var(--tusche-leicht, #5b5248); }
+.social-seite h3.social-zwischen { margin: 44px 0 2px; font-size: 1.3rem; }
+.social-werkzeug { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: flex-start; }
+.social-farben { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.social-farben-titel { font-size: .9rem; color: #5b5248; margin-right: 4px; }
+.farbfeld { width: 36px; height: 36px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #b9ad99; padding: 0; cursor: pointer; color: #fff; font-size: .8rem; display: inline-flex; align-items: center; justify-content: center; }
+.farbfeld.aktiv { box-shadow: 0 0 0 2.5px var(--tusche); }
+.farbfeld.frei { position: relative; overflow: hidden; background: conic-gradient(#c0392b, #e0a030, #3a8f4f, #2d47a8, #7a3a8a, #c0392b); }
+.farbfeld.frei input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+.farbfeld.frei:has(input:focus-visible), .farbfeld:focus-visible { outline: 2px dotted var(--kuli); outline-offset: 2px; }
+.social-eigene { margin-top: 26px; }
+.social-eigene h3 { margin: 0 0 4px; }
+.social-eigene-liste { list-style: none; margin: 10px 0 12px; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.social-eigene-liste li { position: relative; }
+.social-eigene-liste img { display: block; width: 84px; height: 84px; object-fit: cover; border-radius: 6px; box-shadow: 0 1px 4px rgba(0, 0, 0, .2); }
+.social-eigene-weg { position: absolute; top: -8px; right: -8px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: var(--tusche); color: #fff; font-size: 1rem; line-height: 1; cursor: pointer; }
+.social-eigene-weg:focus-visible { outline: 2px dotted var(--kuli); outline-offset: 2px; }
+.social-foto-knopf { position: relative; }
+/* Fotowahl unter jedem Beitrag: Beispielfoto, eigene Fotos, neues Foto. Läuft seitlich, wenn es viele sind. */
+.social-fotowahl { display: flex; gap: 6px; overflow-x: auto; padding: 3px 2px 4px; }
+.social-fotowahl button, .social-fotowahl-neu { flex: 0 0 auto; width: 46px; height: 46px; padding: 0; border-radius: 6px; border: 2px solid transparent; background: none; cursor: pointer; overflow: hidden; position: relative; }
+.social-fotowahl img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.social-fotowahl button.aktiv { border-color: var(--tusche); }
+.social-fotowahl button:focus-visible, .social-fotowahl-neu:has(input:focus-visible) { outline: 2px dotted var(--kuli); outline-offset: 2px; }
+.social-fotowahl-neu { display: inline-flex; align-items: center; justify-content: center; border: 2px dashed #b9ad99; font-size: 1.4rem; color: #5b5248; }
+.social-beispiel { margin: 0; font-size: .82rem; }
+/* Die Beiträge als Galerie: jede Karte ist fertig zum Herunterladen. */
+.beitrag-liste { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 30px 24px; }
+.beitrag-liste-story { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.beitrag-karte { display: flex; flex-direction: column; gap: 10px; }
+.beitrag-karte h3 { margin: 0; font-size: 1rem; min-height: 2.6em; display: flex; align-items: flex-end; }  /* zweizeilige Titel verschieben sonst die Bilder */
+.beitrag-karte canvas { display: block; width: 100%; height: auto; border-radius: 4px; box-shadow: 0 3px 14px rgba(0, 0, 0, .18); background: #f6eedf; }
+.beitrag-karte canvas.gesperrt { opacity: .45; }
+.beitrag-karte .feld { margin: 0; }
+.beitrag-karte .social-aktionen { margin-top: 0; }
 .social-aktionen { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .social-seite .social-aktionen .knopf { margin-top: 0; }
-.social-kanal textarea { width: 100%; box-sizing: border-box; font-family: var(--druck); font-size: 1rem; }
-.social-link code { overflow-wrap: anywhere; }
 .vorlage-regeln { margin: 14px 0 6px; padding: 12px 16px; border: 1px solid #c9c0b2; border-radius: 6px; background: rgba(255, 255, 255, .5); }
 .vorlage-regeln h3 { margin: 0 0 6px; }
 .vorlage-regeln ul { margin: 0 0 6px; padding-left: 1.2em; }
 .vorlage-regeln li { margin: 4px 0; }
-.vorlage-gemeinde, .feld textarea { box-sizing: border-box; }
+.feld textarea { box-sizing: border-box; }
 /* Kalender */
 .kalender-liste { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 14px; }
 .kalender-liste li { padding: 12px 16px; border: 1px solid #c9c0b2; border-radius: 6px; background: rgba(255, 255, 255, .5); }
@@ -812,4 +841,3 @@ label.knopf { cursor: pointer; position: relative; }
 .kalender-liste h3 { margin: 2px 0; }
 .kalender-liste p { margin: 4px 0; }
 .kalender-frist { font-family: var(--hand); color: var(--kuli); }
-.vorlage-gemeinde { width: 100%; font-family: var(--druck); font-size: 1rem; }

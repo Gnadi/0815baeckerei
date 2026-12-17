@@ -1,6 +1,6 @@
 import type { DocumentData, Firestore } from 'firebase-admin/firestore'
 import { bereinigeRechte, darf, kontoBaeckereien, mitgliedschaftAus, type Recht, type Rolle } from '../../src/shared/rechte'
-import { BAECKEREIEN, KONTEN } from './anlegen'
+import { BAECKEREIEN, istBaeckereiId, KONTEN } from './anlegen'
 import { hash, neuerSchluessel, type Umgebung } from './bestellung'
 import { einladungsMail, MAIL } from './mail'
 
@@ -52,7 +52,7 @@ export async function ladeEin(db: Firestore, anrufer: Anrufer, roh: unknown, u: 
   const d = objekt(roh)
   const email = typeof d.email === 'string' ? d.email.trim().toLowerCase() : ''
   const rolle = rolleAus(d.rolle)
-  if (typeof d.baeckereiId !== 'string' || !ID.test(d.baeckereiId) || !EMAIL.test(email) || email.length > 120 || !rolle) {
+  if (!istBaeckereiId(d.baeckereiId) || !EMAIL.test(email) || email.length > 120 || !rolle) {
     return { ok: false, grund: 'eingabe-ungueltig' }
   }
   const rechte = rolle === 'mitarbeit' ? bereinigeRechte(d.rechte) : []
@@ -140,7 +140,7 @@ export async function nimmAn(db: Firestore, anrufer: Anrufer, token: unknown, je
 export async function aendereMitglied(db: Firestore, anrufer: Anrufer, roh: unknown): Promise<TeamErgebnis> {
   const d = objekt(roh)
   const rolle = rolleAus(d.rolle)
-  if (typeof d.baeckereiId !== 'string' || !ID.test(d.baeckereiId) || typeof d.uid !== 'string' || !ID.test(d.uid) || !rolle) {
+  if (!istBaeckereiId(d.baeckereiId) || typeof d.uid !== 'string' || !ID.test(d.uid) || !rolle) {
     return { ok: false, grund: 'eingabe-ungueltig' }
   }
   const uid = d.uid
@@ -172,7 +172,7 @@ export async function aendereMitglied(db: Firestore, anrufer: Anrufer, roh: unkn
  */
 export async function entferneMitglied(db: Firestore, anrufer: Anrufer, roh: unknown): Promise<TeamErgebnis> {
   const d = objekt(roh)
-  if (typeof d.baeckereiId !== 'string' || !ID.test(d.baeckereiId) || typeof d.uid !== 'string' || !ID.test(d.uid)) {
+  if (!istBaeckereiId(d.baeckereiId) || typeof d.uid !== 'string' || !ID.test(d.uid)) {
     return { ok: false, grund: 'eingabe-ungueltig' }
   }
   const uid = d.uid
@@ -200,7 +200,7 @@ export async function entferneMitglied(db: Firestore, anrufer: Anrufer, roh: unk
 
 export async function zieheEinladungZurueck(db: Firestore, anrufer: Anrufer, roh: unknown): Promise<TeamErgebnis> {
   const d = objekt(roh)
-  if (typeof d.baeckereiId !== 'string' || !ID.test(d.baeckereiId) || typeof d.id !== 'string' || !/^[0-9a-f]{64}$/.test(d.id)) {
+  if (!istBaeckereiId(d.baeckereiId) || typeof d.id !== 'string' || !/^[0-9a-f]{64}$/.test(d.id)) {
     return { ok: false, grund: 'eingabe-ungueltig' }
   }
   const eRef = db.collection(EINLADUNGEN).doc(d.id)

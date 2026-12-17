@@ -44,6 +44,16 @@ export function seiteAus(baeckerei: DocumentData, produkte: { id: string; daten:
 }
 
 /**
+ * Ein Logo nur aus dem eigenen Ordner. firestore.rules lässt keinen anderen Pfad zu; geprüft wird hier trotzdem,
+ * damit auf dem Zettel einer Bäckerei nie das Bild einer anderen steht – auch nicht nach einem Fehler in den Regeln.
+ */
+export function nurEigenesLogo(id: string, logoUrl?: LogoUrl): LogoUrl | undefined {
+  if (!logoUrl) return undefined
+  const eigen = /^logos\/([A-Za-z0-9_-]{1,128})\/[A-Za-z0-9_-]{1,40}[.](webp|png|jpg)$/
+  return (pfad) => (eigen.exec(pfad)?.[1] === id ? logoUrl(pfad) : null)
+}
+
+/**
  * Bringt `baeckereiSeiten/{id}` auf den Stand der Bäckerei. Trigger werden wiederholt und
  * nicht in Reihenfolge zugestellt; deshalb wird nichts aus dem Ereignis übernommen, sondern
  * alles in der Transaktion frisch gelesen. Ein veraltetes Ereignis schreibt so nie einen
@@ -59,7 +69,7 @@ export async function spiegeleSeite(db: Firestore, id: string, logoUrl?: LogoUrl
       return 'entfernt'
     }
     const produkte = await tx.get(quelle.collection('produkte').orderBy('reihenfolge'))
-    tx.set(ziel, seiteAus(baeckerei.data() ?? {}, produkte.docs.map((d) => ({ id: d.id, daten: d.data() })), logoUrl))
+    tx.set(ziel, seiteAus(baeckerei.data() ?? {}, produkte.docs.map((d) => ({ id: d.id, daten: d.data() })), nurEigenesLogo(id, logoUrl)))
     return 'gespiegelt'
   })
 }

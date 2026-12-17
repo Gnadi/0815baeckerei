@@ -1,5 +1,6 @@
 import { initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
+import { getStorage } from 'firebase-admin/storage'
 import { onDocumentCreated, onDocumentWritten } from 'firebase-functions/firestore'
 import { onSchedule } from 'firebase-functions/scheduler'
 import { HttpsError, onCall, type FunctionsErrorCode } from 'firebase-functions/https'
@@ -17,6 +18,7 @@ import { aendere, bestelle, erinnere, sieheBestellung, storniere } from './beste
 import { aendereMitglied, entferneMitglied, ladeEin, nimmAn, sieheEinladung, zieheEinladungZurueck, type Anrufer, type TeamErgebnis } from './team'
 import { spiegeleSeite } from './spiegel'
 import { drossle, GRENZEN } from './drossel'
+import { ladeBild, listeFotos, type Ablage, type BildFehler } from './fotos'
 import { versende, wiederhole, type Postausgang } from './versand'
 
 // Alle Functions in Frankfurt, nahe bei den Bäckereien. Die Firestore-Trigger müssen in der
@@ -308,3 +310,33 @@ export const einladungZurueckziehen = onCall(async (a) => teamAntwort(await zieh
 
 /** Neue Adresse (nur Inhaber:innen); die alte leitet zwölf Monate weiter. */
 export const adresseAendern = onCall(async (a) => teamAntwort(await aendereAdresse(db, anruferAus(a.auth), a.data)))
+
+/** Storage für `fotos.ts`: der Standard-Bucket des Projekts (im Emulator der Storage-Emulator). */
+const ablage: Ablage = {
+  async lade(pfad) {
+    const datei = getStorage().bucket().file(pfad)
+    const [da] = await datei.exists()
+    if (!da) return null
+    const [[daten], [meta]] = await Promise.all([datei.download(), datei.getMetadata()])
+    return { daten, typ: String(meta.contentType ?? 'application/octet-stream') }
+  },
+  async liste(ordner) {
+    const [dateien] = await getStorage().bucket().getFiles({ prefix: `${ordner}/` })
+    return dateien.map((d) => ({
+      pfad: d.name,
+      id: String(d.metadata.metadata?.id ?? `${d.name}-${d.metadata.generation}`),
+      angelegt: Date.parse(String(d.metadata.timeCreated)),
+    }))
+  },
+}
+
+const BILD_CODES: Record<BildFehler, FunctionsErrorCode> = { ungueltig: 'invalid-argument', 'kein-mitglied': 'permission-denied', 'nicht-gefunden': 'not-found' }
+function bildAntwort<T>(e: { ok: true } & T | { ok: false; grund: BildFehler }) {
+  if (!e.ok) throw new HttpsError(BILD_CODES[e.grund], e.grund)
+  return e
+}
+
+/** Die Fotos des Teams für die Beiträge (ohne Inhalt). Nur für Mitglieder der Bäckerei. */
+export const fotosAuflisten = onCall(async (a) => bildAntwort(await listeFotos(db, ablage, anruferAus(a.auth), a.data)))
+/** Ein Foto oder das Logo als Daten fürs Canvas – ohne CORS-Freigabe am Bucket. Nur für Mitglieder. */
+export const bildLaden = onCall(async (a) => bildAntwort(await ladeBild(db, ablage, anruferAus(a.auth), a.data)))

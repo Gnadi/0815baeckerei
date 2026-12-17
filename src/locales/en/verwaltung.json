@@ -599,22 +599,6 @@
       "ausserhalb_one": "{{count}} order came from outside the delivery area.",
       "ausserhalb_other": "{{count}} orders came from outside the delivery area."
     },
-    "quelle": {
-      "titel": "Where do orders come from?",
-      "unter": "By the link the customer used to reach the order form. Flyers, posters and posts from “Marketing” carry their source in the link and QR code; older flyers count under “direct”.",
-      "direkt": "direct or older flyer",
-      "name": "Source",
-      "flyer": "Flyer",
-      "aushang": "A4 poster",
-      "plakat": "A3 poster",
-      "karte": "Card",
-      "instagram": "Instagram",
-      "facebook": "Facebook",
-      "whatsapp": "WhatsApp",
-      "google": "Google",
-      "mail": "Email",
-      "gemeinde": "Community and clubs"
-    },
     "storno": {
       "titel": "Cancellations",
       "unter": "{{anzahl}} cancelled ({{quote}} of all orders)",
@@ -628,45 +612,151 @@
     "drucken": "Print",
     "social": "Social media",
     "mail": "Email templates",
-    "kalender": "Kalender"
+    "kalender": "Calendar"
   },
   "social": {
-    "titel": "Social media and channels",
-    "text": "Images and texts for Instagram, Facebook, WhatsApp channel and Google. You post in each app yourselves – we publish nothing in your name and upload nothing.",
-    "erstEintragen": "Fill in the missing detail above first, then images and texts are correct.",
-    "bilder": "Images",
-    "bilderText": "Download as PNG with name, line, times and address. Add your own photos and your logo in the app. For stories, strips at the top and bottom stay free because Instagram covers them.",
+    "titel": "Social media",
+    "text": "Ready-made posts for Instagram, Facebook and WhatsApp – one click and the image is on your phone or computer. You post it yourselves in the app; we never publish anything in your name.",
+    "format": "Format",
     "formate": {
-      "story": "Story and reel (9:16)",
-      "feed": "Feed (4:5)",
-      "quadrat": "Square (1:1)"
+      "feed": "Post (4:5)",
+      "story": "Story (9:16)"
     },
-    "herunterladen": "Download as PNG",
+    "foto": {
+      "waehlen": "Add photo",
+      "entfernen": "Delete photo",
+      "titel": "Your photos",
+      "text": "Without a photo of your own, each post shows a sample photo for the occasion – but it doesn't show your bakes. Your own photos work best. What makes one good: one bake up close, daylight from the side, a calm background, sharp, not through the display glass. Your whole team sees the photos here; they are not public.",
+      "keine": "No photos of your own yet.",
+      "voll": "At most {{anzahl}} photos. Delete one to add a new one.",
+      "fehler": {
+        "laden": "Your photos couldn't be loaded just now. Please try again later.",
+        "speichern": "That didn't work. Check your connection; a photo must be a JPEG, PNG or similar image."
+      },
+      "auswahl": "Photo for this post",
+      "beispiel": "Sample photo",
+      "beispielHinweis": "Sample photo – not your own bakes.",
+      "eigenes": "Your photo {{nr}}"
+    },
+    "welcherTag": "Which delivery day is new?",
+    "herunterladen": "Download",
     "teilen": "Share…",
-    "texte": "Texts",
-    "kanal": {
-      "instagram": "Instagram",
-      "facebook": "Facebook",
-      "whatsapp": "WhatsApp channel",
-      "google": "Google Business Profile"
-    },
-    "kanalHinweis": {
-      "instagram": "Links in Instagram posts are not clickable. Put the link below in your bio once.",
-      "facebook": "Works for posts, local groups and events.",
-      "whatsapp": "For posts in the channel. Two or three a week are enough; more soon feels like spam.",
-      "google": "Google shows the post in your business profile. The link belongs in the post’s button, not in the text."
-    },
     "kopieren": "Copy",
     "kopiert": "Copied",
-    "inWhatsapp": "Open in WhatsApp",
-    "aufFacebook": "Share on Facebook",
-    "linkQuelle": "Link (counts as Facebook or WhatsApp in the analytics):",
-    "linkBio": "Link for your bio:",
-    "linkKnopf": "Link for the post’s button:",
-    "inhalt": {
-      "linkInBio": "Order: link in bio.",
-      "bestellen": "Order here: {{link}}",
-      "hashtags": "#bakery #freshlybaked #breakfast #homedelivery"
+    "beitrag": {
+      "allgemein": {
+        "name": "Introduce your delivery",
+        "kicker": "Fresh from the oven",
+        "titel": "Breakfast to your door",
+        "fakt": "Order {{schluss}}"
+      },
+      "erinnerung": {
+        "name": "Reminder before the order deadline",
+        "kicker": "Breakfast for {{tag}}",
+        "titel": "Ordered yet?",
+        "fakt": "Order by: {{tag}}, {{uhr}}"
+      },
+      "abo": {
+        "name": "Promote repeat orders",
+        "kicker": "Order once",
+        "titel": "Fresh breakfast every {{wochentag}}",
+        "fakt": "Pause any time · pay at the door"
+      },
+      "neu": {
+        "name": "New in the range",
+        "kicker": "New in the range"
+      },
+      "liefertag": {
+        "name": "New delivery day",
+        "kicker": "New delivery day",
+        "titel": "Now on {{tag}}s too"
+      },
+      "gebiet": {
+        "name": "New delivery area",
+        "kicker": "New delivery area",
+        "titel": "Now delivering to {{ort}}"
+      },
+      "urlaub": {
+        "name": "Closed for holidays",
+        "kicker": "Closed for holidays",
+        "titel": "We're taking a short break",
+        "fakt1": "{{von}} to {{bis}}",
+        "fakt2": "We'll be back for you afterwards."
+      },
+      "bewertung": {
+        "name": "Ask for a review",
+        "kicker": "Did you enjoy it?",
+        "titel": "Thank you!",
+        "fakt": "A short review on Google helps us a lot."
+      }
+    },
+    "farbe": {
+      "titel": "Colour",
+      "eigene": "Your bakery's colour",
+      "frei": "Choose another colour"
+    },
+    "saison": {
+      "valentinstag": {
+        "kicker": "Valentine's Day · {{datum}}",
+        "titel": "Breakfast for two",
+        "fakt": "Pre-order {{schluss}}"
+      },
+      "fasching": {
+        "kicker": "Shrove Tuesday · {{datum}}",
+        "titel": "Doughnut time!",
+        "fakt": "Pre-order {{schluss}}"
+      },
+      "fastenzeit": {
+        "kicker": "From Ash Wednesday",
+        "titel": "Lenten pretzels are here",
+        "fakt": "Order {{schluss}}"
+      },
+      "ostern": {
+        "kicker": "Easter · {{datum}}",
+        "titel": "Pre-order your Easter bakes",
+        "fakt": "Order {{schluss}}"
+      },
+      "muttertag": {
+        "kicker": "Mother's Day · {{datum}}",
+        "titel": "Breakfast for Mum",
+        "fakt": "We bring it to the door"
+      },
+      "allerheiligen": {
+        "kicker": "All Saints' Day · {{datum}}",
+        "titel": "Pre-order your plaited loaf",
+        "fakt": "Order {{schluss}}"
+      },
+      "martini": {
+        "kicker": "St Martin's Day · {{datum}}",
+        "titel": "St Martin's bakes for everyone",
+        "fakt": "Order {{schluss}}"
+      },
+      "advent": {
+        "kicker": "From the first Sunday of Advent",
+        "titel": "Advent breakfast to your door",
+        "fakt": "Every weekend until Christmas"
+      },
+      "nikolaus": {
+        "kicker": "St Nicholas · {{datum}}",
+        "titel": "Order St Nicholas treats",
+        "fakt": "Pre-order {{schluss}}"
+      },
+      "weihnachten": {
+        "kicker": "Merry Christmas",
+        "titel": "Thank you for this year!",
+        "fakt": "We look forward to the next one with you."
+      },
+      "silvester": {
+        "kicker": "New Year's Eve · {{datum}}",
+        "titel": "Lucky charms to pre-order",
+        "fakt": "Order {{schluss}}"
+      }
+    },
+    "saisonSeite": {
+      "titel": "Holidays and seasons",
+      "text": "Posts for the next holidays – the date is always the coming one.",
+      "andere": "Another holiday",
+      "name": "Season"
     }
   },
   "vorlage": {
@@ -689,15 +779,12 @@
     "kopierenBetreff": "Copy subject",
     "imProgramm": "Open in email program",
     "hinweisBcc": "“Open in email program” leaves the recipient empty. Add your recipients in “BCC” yourselves.",
-    "gemeindeTitel": "For local council, clubs and parish newsletters",
-    "gemeindeText": "A short text with a link for the local council newsletter or app, a club magazine or a parish bulletin. Enter the link there exactly as shown here: the analytics count it as “Community and clubs”.",
     "inhalt": {
       "werbung": "Advertisement: ",
       "anrede": "Dear customers,",
       "bestellen": "Order here: {{link}}",
       "gruss": "Kind regards",
-      "abmelden": "Do not want to hear from us any more? Just reply briefly to this email and we will remove you straight away.",
-      "gemeinde": "{{name}} in {{ort}}: {{titel}}\n{{text}}"
+      "abmelden": "Do not want to hear from us any more? Just reply briefly to this email and we will remove you straight away."
     }
   },
   "kalender": {

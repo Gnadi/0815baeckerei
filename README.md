@@ -70,7 +70,7 @@ Email“ wird nicht benutzt: Google schaltet Extensions am 31. März 2027 ab.
    `firebase functions:secrets:set BREVO_SMTP_KEY`
 3. In `functions/.env.<projekt-id>` den Login eintragen (kein Geheimnis, steht bei Brevo unter *SMTP*):
    `BREVO_SMTP_LOGIN=xxxx@smtp-brevo.com`. Optional `MAIL_ABSENDER` (Standard `Semmelpost <bestellung@semmelpost.at>`).
-4. `npm run deploy:backend` (baut die Functions und deployt sie zusammen mit den Firestore-Regeln, siehe
+4. `npm run deploy:backend` (baut die Functions und deployt sie zusammen mit den Firestore- und Storage-Regeln, siehe
    [Deployen](#deployen)).
 5. Die Functions-Variable `BAECKEREI_URL` steht standardmäßig auf `https://{slug}.semmelpost.at`
    (Links in den E-Mails). Nur bei einer anderen Domain in `functions/.env.<projekt-id>` überschreiben.
@@ -95,7 +95,7 @@ ersten Deploy die Zustimmung, dass Storage auf Firestore zugreifen darf (die Fir
 
 ## Deployen
 
-Rules und Functions gehen mit `npm run deploy:backend` ins Projekt `produktion` (`.firebaserc`). Das Skript baut
+Firestore-Regeln, Storage-Regeln und Functions gehen mit `npm run deploy:backend` ins Projekt `produktion` (`.firebaserc`). Das Skript baut
 zuerst `functions/lib/` und ruft dann `firebase deploy` auf. `lib/` steht nicht im Repository, und Firebase lädt genau
 diesen Ordner hoch: Ohne frisches Build ginge still der alte Stand in Produktion.
 

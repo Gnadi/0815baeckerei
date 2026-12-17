@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { werbekalender } from './werbekalender'
+import { naechstesMal, werbekalender } from './werbekalender'
 
 const ohneUrlaub = { geschlossen: [] }
 const namen = (heute: Date, e = ohneUrlaub, wochen = 8) => werbekalender(heute, e, wochen).map((x) => x.schluessel)
@@ -34,5 +34,14 @@ describe('werbekalender', () => {
     const e = { geschlossen: [{ von: '2027-01-11', bis: '2027-01-24' }, { von: '2026-08-01', bis: '2026-08-10' }] }
     const k = werbekalender(new Date(2026, 11, 28), e, 8).filter((x) => x.schluessel === 'urlaub')
     expect(k).toEqual([{ ereignis: '2027-01-11', beitragBis: '2026-12-28', schluessel: 'urlaub', art: 'urlaub', anlass: 'urlaub', bis: '2027-01-24' }])
+  })
+})
+
+describe('naechstesMal', () => {
+  it('nimmt das Fest in diesem Jahr, solange es nicht vorbei ist, sonst im nächsten', () => {
+    expect(naechstesMal('silvester', new Date(2026, 11, 31, 15))).toEqual(new Date(2026, 11, 31))
+    expect(naechstesMal('nikolaus', new Date(2026, 11, 16))).toEqual(new Date(2027, 11, 6))
+    expect(naechstesMal('ostern', new Date(2026, 11, 16))).toEqual(new Date(2027, 2, 28))
+    expect(naechstesMal('gibtsnicht', new Date(2026, 11, 16))).toBeNull()
   })
 })

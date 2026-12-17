@@ -8,7 +8,6 @@ import { bereinigeEinstellungen, bereinigeKontakt, bereinigeProdukt } from '../.
 import { datumKurz, locale, uhr } from '../../src/shared/format'
 import { bestellschluss, gleicherTag, naechsteLiefertage } from '../../src/shared/liefertage'
 import { bestellnummer, summen } from '../../src/shared/preise'
-import type { Quelle } from '../../src/shared/quellen'
 import type { Einstellungen, Produkt, Warenkorb } from '../../src/shared/typen'
 import { darf, mitgliedschaftAus } from '../../src/shared/rechte'
 import { ausSchluessel, tagSchluessel, wandzeit } from '../../src/shared/zeit'
@@ -153,8 +152,6 @@ export function schreibeBestellung(
     abo?: { id: string; token: string; neu: boolean; gekuerzt?: boolean }
     /** Von einem Mitglied der Bäckerei eingetragen (uid) – dann bekommt die Bäckerei keine Nachricht darüber. */
     eingetragenVon?: string
-    /** Woher der Link kam (Flyer, Beitrag); fehlt bei Abo-Bestellungen und Einträgen der Bäckerei. */
-    quelle?: Quelle
   },
 ): { id: string; nummer: string } {
   const tagText = tagSchluessel(b.tag)
@@ -198,7 +195,6 @@ export function schreibeBestellung(
     zugangHash: hash(b.token),
     erstelltAm: u.jetzt ?? new Date(),
     eingetragenVon: b.eingetragenVon ?? null,
-    quelle: b.quelle ?? null,
   }
   const loc = locale(b.sprache)
   tx.set(ref, bestellung)
@@ -285,7 +281,7 @@ export async function bestelle(db: Firestore, roh: unknown, u: Umgebung): Promis
     if (gleichesAbo?.docs.some((d) => d.data().status !== 'gekuendigt')) return { ok: false, grund: 'abo-schon-da' }
 
     const abo = daten.abo ? { id: db.collection(ABOS).doc().id, token: (u.token ?? neuerSchluessel)(), neu: true } : undefined
-    const { id, nummer } = schreibeBestellung(tx, db, k, u, { tag, korb, daten, sprache, token, abo, quelle: geprueft.wert.quelle })
+    const { id, nummer } = schreibeBestellung(tx, db, k, u, { tag, korb, daten, sprache, token, abo })
     if (abo) legeAboAn(tx, db, k, u, { id: abo.id, token: abo.token, tag, korb, daten, sprache })
     return { ok: true, id, nummer, token, abo: abo ? { id: abo.id, token: abo.token } : undefined }
   })

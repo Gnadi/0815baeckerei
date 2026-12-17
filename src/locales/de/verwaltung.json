@@ -599,22 +599,6 @@
       "ausserhalb_one": "{{count}} Bestellung kam von außerhalb des Liefergebiets.",
       "ausserhalb_other": "{{count}} Bestellungen kamen von außerhalb des Liefergebiets."
     },
-    "quelle": {
-      "titel": "Woher kommen die Bestellungen?",
-      "unter": "Nach dem Link, mit dem die Kundschaft auf den Zettel kam. Flyer, Aushänge und Beiträge aus „Werbung“ tragen ihre Quelle im Link und im QR-Code; ältere Flyer zählen unter „direkt“.",
-      "direkt": "direkt oder älterer Flyer",
-      "name": "Quelle",
-      "flyer": "Flyer",
-      "aushang": "Aushang A4",
-      "plakat": "Plakat A3",
-      "karte": "Karte",
-      "instagram": "Instagram",
-      "facebook": "Facebook",
-      "whatsapp": "WhatsApp",
-      "google": "Google",
-      "mail": "E-Mail",
-      "gemeinde": "Gemeinde und Verein"
-    },
     "storno": {
       "titel": "Stornos",
       "unter": "{{anzahl}} storniert ({{quote}} aller Bestellungen)",
@@ -631,42 +615,148 @@
     "kalender": "Kalender"
   },
   "social": {
-    "titel": "Social Media und Kanäle",
-    "text": "Bilder und Texte für Instagram, Facebook, WhatsApp-Kanal und Google. Ihr postet selbst in der jeweiligen App – wir veröffentlichen nichts in eurem Namen und laden nichts hoch.",
-    "erstEintragen": "Ergänze erst die fehlende Angabe oben, dann stimmen Bilder und Texte.",
-    "bilder": "Bilder",
-    "bilderText": "Zum Herunterladen als PNG, mit Name, Satz, Zeiten und Adresse. Eigene Fotos und euer Logo fügt ihr in der App hinzu. Bei Stories bleiben oben und unten Streifen frei, die Instagram überdeckt.",
+    "titel": "Social Media",
+    "text": "Fertige Beiträge für Instagram, Facebook und WhatsApp – ein Klick, und das Bild ist auf eurem Handy oder Computer. Gepostet wird von euch in der App; wir veröffentlichen nichts in eurem Namen.",
+    "format": "Format",
     "formate": {
-      "story": "Story und Reel (9:16)",
-      "feed": "Feed (4:5)",
-      "quadrat": "Quadrat (1:1)"
+      "feed": "Beitrag (4:5)",
+      "story": "Story (9:16)"
     },
-    "herunterladen": "Als PNG herunterladen",
+    "foto": {
+      "waehlen": "Foto hinzufügen",
+      "entfernen": "Foto löschen",
+      "titel": "Eure Fotos",
+      "text": "Ohne eigenes Foto zeigt jeder Beitrag ein Beispielfoto zum Anlass – es zeigt aber nicht euer Gebäck. Eigene Fotos wirken am stärksten. Gut wird ein Foto so: ein Stück Gebäck nah, Tageslicht von der Seite, ruhiger Hintergrund, scharf, nicht durch die Vitrine. Die Fotos sieht euer ganzes Team in der Verwaltung, öffentlich sind sie nicht.",
+      "keine": "Noch keine eigenen Fotos.",
+      "voll": "Höchstens {{anzahl}} Fotos. Löscht eines, um ein neues hinzuzufügen.",
+      "fehler": {
+        "laden": "Eure Fotos ließen sich gerade nicht laden. Versucht es später noch einmal.",
+        "speichern": "Das hat nicht geklappt. Prüft die Verbindung; ein Foto muss ein JPEG, PNG oder ähnliches Bild sein."
+      },
+      "auswahl": "Foto für diesen Beitrag",
+      "beispiel": "Beispielfoto",
+      "beispielHinweis": "Beispielfoto – zeigt nicht euer Gebäck.",
+      "eigenes": "Eigenes Foto {{nr}}"
+    },
+    "welcherTag": "Welcher Liefertag ist neu?",
+    "herunterladen": "Herunterladen",
     "teilen": "Teilen…",
-    "texte": "Texte",
-    "kanal": {
-      "instagram": "Instagram",
-      "facebook": "Facebook",
-      "whatsapp": "WhatsApp-Kanal",
-      "google": "Google-Unternehmensprofil"
-    },
-    "kanalHinweis": {
-      "instagram": "Links in Beiträgen sind bei Instagram nicht anklickbar. Trag den Link unten einmal in die Bio ein.",
-      "facebook": "Passt für Beiträge, Gruppen im Ort und Veranstaltungen.",
-      "whatsapp": "Für Beiträge im Kanal. Zwei bis drei pro Woche reichen, mehr wirkt schnell wie Spam.",
-      "google": "Google zeigt den Beitrag im Firmenprofil. Der Link gehört in den Knopf des Beitrags, nicht in den Text."
-    },
     "kopieren": "Kopieren",
     "kopiert": "Kopiert",
-    "inWhatsapp": "In WhatsApp öffnen",
-    "aufFacebook": "Auf Facebook teilen",
-    "linkQuelle": "Link (zählt in der Auswertung als Facebook bzw. WhatsApp):",
-    "linkBio": "Link für die Bio:",
-    "linkKnopf": "Link für den Knopf des Beitrags:",
-    "inhalt": {
-      "linkInBio": "Bestellen: Link in der Bio.",
-      "bestellen": "Hier bestellen: {{link}}",
-      "hashtags": "#Bäckerei #FrischGebacken #Frühstück #Hauszustellung"
+    "beitrag": {
+      "allgemein": {
+        "name": "Zustellung vorstellen",
+        "kicker": "Frisch aus dem Ofen",
+        "titel": "Frühstück bis an eure Tür",
+        "fakt": "Bestellen {{schluss}}"
+      },
+      "erinnerung": {
+        "name": "Erinnerung vor dem Bestellschluss",
+        "kicker": "Frühstück für {{tag}}",
+        "titel": "Schon bestellt?",
+        "fakt": "Bestellschluss: {{tag}}, {{uhr}}"
+      },
+      "abo": {
+        "name": "Abo bewerben",
+        "kicker": "Einmal bestellen",
+        "titel": "Jeden {{wochentag}} frisches Frühstück",
+        "fakt": "Pausieren jederzeit · zahlen an der Tür"
+      },
+      "neu": {
+        "name": "Neu im Sortiment",
+        "kicker": "Neu im Sortiment"
+      },
+      "liefertag": {
+        "name": "Neuer Liefertag",
+        "kicker": "Neuer Liefertag",
+        "titel": "Jetzt auch am {{tag}}"
+      },
+      "gebiet": {
+        "name": "Neues Liefergebiet",
+        "kicker": "Neues Liefergebiet",
+        "titel": "Jetzt liefern wir auch nach {{ort}}"
+      },
+      "urlaub": {
+        "name": "Betriebsurlaub",
+        "kicker": "Betriebsurlaub",
+        "titel": "Wir machen kurz Pause",
+        "fakt1": "{{von}} bis {{bis}}",
+        "fakt2": "Danach sind wir wieder für euch da."
+      },
+      "bewertung": {
+        "name": "Um Bewertung bitten",
+        "kicker": "Hat's geschmeckt?",
+        "titel": "Danke!",
+        "fakt": "Eine kurze Bewertung auf Google hilft uns sehr."
+      }
+    },
+    "farbe": {
+      "titel": "Farbe",
+      "eigene": "Farbe eurer Bäckerei",
+      "frei": "Eigene Farbe wählen"
+    },
+    "saison": {
+      "valentinstag": {
+        "kicker": "Valentinstag · {{datum}}",
+        "titel": "Frühstück für zwei",
+        "fakt": "Vorbestellen {{schluss}}"
+      },
+      "fasching": {
+        "kicker": "Faschingsdienstag · {{datum}}",
+        "titel": "Krapfenzeit!",
+        "fakt": "Vorbestellen {{schluss}}"
+      },
+      "fastenzeit": {
+        "kicker": "Ab Aschermittwoch",
+        "titel": "Fastenbrezen sind da",
+        "fakt": "Bestellen {{schluss}}"
+      },
+      "ostern": {
+        "kicker": "Ostern · {{datum}}",
+        "titel": "Osterpinze und Striezel vorbestellen",
+        "fakt": "Bestellen {{schluss}}"
+      },
+      "muttertag": {
+        "kicker": "Muttertag · {{datum}}",
+        "titel": "Frühstück für Mama",
+        "fakt": "Wir liefern es an die Tür"
+      },
+      "allerheiligen": {
+        "kicker": "Allerheiligen · {{datum}}",
+        "titel": "Allerheiligenstriezel vorbestellen",
+        "fakt": "Bestellen {{schluss}}"
+      },
+      "martini": {
+        "kicker": "Martini · {{datum}}",
+        "titel": "Martinigebäck für Groß und Klein",
+        "fakt": "Bestellen {{schluss}}"
+      },
+      "advent": {
+        "kicker": "Ab dem ersten Advent",
+        "titel": "Adventfrühstück an die Tür",
+        "fakt": "Jedes Wochenende bis Weihnachten"
+      },
+      "nikolaus": {
+        "kicker": "Nikolaus · {{datum}}",
+        "titel": "Süßes zum Nikolaus vorbestellen",
+        "fakt": "Vorbestellen {{schluss}}"
+      },
+      "weihnachten": {
+        "kicker": "Frohe Weihnachten",
+        "titel": "Danke für dieses Jahr!",
+        "fakt": "Wir freuen uns aufs nächste mit euch."
+      },
+      "silvester": {
+        "kicker": "Silvester · {{datum}}",
+        "titel": "Glücksbringer zum Vorbestellen",
+        "fakt": "Bestellen {{schluss}}"
+      }
+    },
+    "saisonSeite": {
+      "titel": "Feste und Saison",
+      "text": "Beiträge zu den nächsten Festen – das Datum stimmt jeweils für das kommende Mal.",
+      "andere": "Anderes Fest",
+      "name": "Saison"
     }
   },
   "vorlage": {
@@ -689,15 +779,12 @@
     "kopierenBetreff": "Betreff kopieren",
     "imProgramm": "Im Mailprogramm öffnen",
     "hinweisBcc": "„Im Mailprogramm öffnen“ lässt den Empfänger leer. Eure Empfänger:innen tragt ihr selbst in „BCC“ ein.",
-    "gemeindeTitel": "Für Gemeinde, Verein und Pfarrblatt",
-    "gemeindeText": "Ein kurzer Text mit Link für das Gemeindeblatt, die Gemeinde-App, Vereinszeitung oder das Pfarrblatt. Den Link gebt ihr dort so ein, wie er hier steht: Er zählt in der Auswertung als „Gemeinde und Verein“.",
     "inhalt": {
       "werbung": "Werbung: ",
       "anrede": "Liebe Kundschaft,",
       "bestellen": "Hier bestellen: {{link}}",
       "gruss": "Herzliche Grüße",
-      "abmelden": "Sie möchten keine Nachrichten mehr von uns? Antworten Sie einfach kurz auf diese E-Mail, wir tragen Sie sofort aus.",
-      "gemeinde": "{{name}} in {{ort}}: {{titel}}\n{{text}}"
+      "abmelden": "Sie möchten keine Nachrichten mehr von uns? Antworten Sie einfach kurz auf diese E-Mail, wir tragen Sie sofort aus."
     }
   },
   "kalender": {

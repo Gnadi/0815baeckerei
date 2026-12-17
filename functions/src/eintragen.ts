@@ -3,7 +3,7 @@ import { pruefeBestellEingabe } from '../../src/shared/bestellung'
 import { eintragbareTage, gleicherTag } from '../../src/shared/liefertage'
 import { darf, mitgliedschaftAus } from '../../src/shared/rechte'
 import { ausSchluessel, tagSchluessel, wandzeit } from '../../src/shared/zeit'
-import { BAECKEREIEN } from './anlegen'
+import { BAECKEREIEN, istBaeckereiId } from './anlegen'
 import {
   ABOS, ladeKontext, legeAboAn, neuerSchluessel, pruefeVerfuegbar, schreibeBestellung,
   type BestellErgebnis, type Umgebung,
@@ -19,7 +19,7 @@ import {
 export async function trageEin(db: Firestore, uid: string, roh: unknown, u: Umgebung): Promise<BestellErgebnis> {
   const d = (typeof roh === 'object' && roh !== null ? roh : {}) as Record<string, unknown>
   const baeckereiId = d.baeckereiId
-  if (typeof baeckereiId !== 'string' || !baeckereiId || baeckereiId.length > 100) return { ok: false, grund: 'baeckerei-fehlt' }
+  if (!istBaeckereiId(baeckereiId)) return { ok: false, grund: 'baeckerei-fehlt' }
   const geprueft = pruefeBestellEingabe({ ...d, slug: '' }, { emailPflicht: false })
   if (!geprueft.ok) return geprueft
   const { korb, sprache } = geprueft.wert

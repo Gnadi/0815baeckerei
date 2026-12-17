@@ -79,8 +79,8 @@ function Motiv({ form }: { form: GebaeckForm }) {
           <Linie d="M50 52C38 54 16 50 18 30 20 14 40 14 46 26 52 38 46 50 36 54" />
           <Linie i={1} d="M50 52c12 2 34-2 32-22-2-16-22-16-28-4-6 12 0 24 10 28" />
           <Flaeche>
-            {[[26, 22], [34, 18], [66, 20], [74, 26], [30, 44], [70, 44]].map(([x, y]) => (
-              <rect key={`${x}${y}`} x={x} y={y} width="2.6" height="2.6" fill="#fff" stroke="var(--tusche)" strokeWidth=".6" />
+            {[[26, 22], [34, 18], [66, 20], [74, 26], [30, 44], [70, 44]].map(([x, y], i) => (
+              <rect key={`${x}${y}`} x={x} y={y} width="3" height="2.4" rx=".5" fill="#fff" transform={`rotate(${20 + i * 23} ${x + 1.5} ${y + 1.2})`} />
             ))}
           </Flaeche>
         </>
