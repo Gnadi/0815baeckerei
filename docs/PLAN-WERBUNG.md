@@ -182,6 +182,16 @@ schwarzen Umrissen hob die Beiträge ohne Foto von 5,5 auf 5,7 (Bildqualität 3,
 Schwarz, Voigt, Merzenich, Schmidt, Anker und Der Mann. Die Referenzbilder bekamen in beiden Runden fast dieselben Noten,
 die Prüfer waren also gleich streng. Mehr ist ohne Foto kaum zu holen: Das Produktbild bleibt bei Zeichnungen bei 2 von 5.
 
+Runde 6 und 7 (Beiträge mit Foto, gegen 20 Posts von 14 Bäckereien und die nackten Testfotos ohne Vorlage): In Runde 6
+lag das Foto mit Farbband bei 6,5, das randlose Foto mit Text darauf bei 5,8 und das nackte Foto bei 5,9 – das randlose
+fiel deshalb weg. Die Prüfer nannten als Abstand zu 8–9: drei Schriften (Handschrift als Dachzeile), aufgesetztes
+Logo-Schild und Zickzack-Stempel, leere Fläche unten in der Story. Seither hat der Foto-Beitrag eine Schriftfamilie
+(Dachzeile als gesperrtes Etikett), keinen Stempel, und Logo, Name und Adresse stehen als Fußzeile im Band.
+Runde 7: Semmelpost mit Foto 6,9 (K 4,47, nach Milk Bar das höchste Kriterienmittel), nacktes Foto 6,3; Milk Bar 8,3,
+Levain 7,8, Birley 7,5, Poilâne 7,3, GAIL's und Lune 7,2, Sailer 6,3. Mit einem scharfen, gut ausgeleuchteten Brotfoto
+gaben alle drei Prüfer 8, mit einem weichen, gelbstichigen Semmelfoto alle drei 6. Die Vorlage trägt also bis 8; was
+darüber und darunter entscheidet, ist das Foto. Deshalb gibt die Seite beim Foto-Knopf Hinweise für ein gutes Bild.
+
 **Kanal-Links (14.12.):** „Auftritt“ hat den Abschnitt „Eure Kanäle“ (`kanaele` an der Bäckerei, Recht „auftritt“). Jeder Link
 darf nur zu seinem Anbieter führen (https, kein Weiterleitungs-Endpunkt wie `google.com/url`); die Muster stehen in
 `src/shared/kanaele.ts` und `firestore.rules` und werden im Spiegel noch einmal angewendet. Sie erscheinen als „Folgt
@@ -193,11 +203,6 @@ Ostern, Muttertag, Allerheiligen, Martini, Advent, Nikolaus, Weihnachten, Silves
 aus) und der eingetragene Betriebsurlaub, acht Wochen voraus, mit Beitragstermin, Tipp und Knopf „Vorlage ansehen“. Nur
 Vorschläge; keine Erinnerungen per E-Mail und kein Versand. Der Wochenrhythmus steht als Text darüber.
 
-**Entscheidung:** Das Logo kommt nicht in die Bilder. Ein Canvas darf Bilder von Storage nur lesen, wenn der Bucket
-eine CORS-Freigabe hat; die wollen wir nicht setzen (Einstellung am echten Bucket, nicht testbar, nicht im Repo).
-Stattdessen zeichnet `bild.ts` ein Monogramm in der Akzentfarbe. Das Logo bleibt auf Flyern, wo es als normales Bild
-geladen wird. Ein Weg über eine eigene Server-Route (Logo von der gleichen Adresse ausliefern) wäre möglich, kostet aber
-eine neue Angriffsfläche und ist den Gewinn nicht wert.
 
 Ursprünglicher Entwurf:
 

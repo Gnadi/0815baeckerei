@@ -268,29 +268,39 @@ function gebaeckReihe(ctx: Ctx, formen: BildForm[], mittel: Mittel, hell: boolea
 interface Textblock { kicker: string; titel: string; fakten: string[] }
 
 /** Misst Kicker, Überschrift und Fakten, damit der Block in der freien Fläche mittig stehen kann. */
-function textblock(ctx: Ctx, b: Textblock, breite: number, titelMax: number, titelArt: Schrift = 'fett') {
+function textblock(ctx: Ctx, b: Textblock, breite: number, titelMax: number, titelArt: Schrift = 'fett', etikett = false) {
   const kopf = passend(b.titel, breite, 4, titelMax, 64, misstMit(ctx, titelArt))
-  const kickerPx = 50
+  // Als Etikett (Versalien, gesperrt) ist der Kicker kleiner und gehört zur Schrift der Überschrift.
+  const kickerPx = etikett ? 30 : 50
   // Nebentext ≥ 44 px: am Handy (1080 px ≈ 390 pt) sind das rund 16 pt.
   const faktPx = 44
   const fakten = b.fakten.filter(Boolean).flatMap((f) => passend(f, breite, 2, faktPx, 36, misstMit(ctx, 'druck')).zeilen)
-  const hoehe = (b.kicker ? kickerPx * 1.5 : 0) + kopf.zeilen.length * kopf.px * 1.06 + (fakten.length ? 34 + fakten.length * faktPx * 1.4 : 0)
-  return { kopf, kickerPx, faktPx, fakten, hoehe }
+  const hoehe = (b.kicker ? kickerPx * (etikett ? 2.1 : 1.5) : 0) + kopf.zeilen.length * kopf.px * 1.06 + (fakten.length ? 34 + fakten.length * faktPx * 1.4 : 0)
+  return { kopf, kickerPx, faktPx, fakten, hoehe, etikett }
 }
 
 /** Die Überschrift wird kleiner, bis der Block in die Höhe passt. */
-function textblockIn(ctx: Ctx, b: Textblock, breite: number, titelMax: number, hoehe: number, titelArt: Schrift = 'fett') {
-  let m = textblock(ctx, b, breite, titelMax, titelArt)
-  for (let max = titelMax - 8; m.hoehe > hoehe && max >= 64; max -= 8) m = textblock(ctx, b, breite, max, titelArt)
+function textblockIn(ctx: Ctx, b: Textblock, breite: number, titelMax: number, hoehe: number, titelArt: Schrift = 'fett', etikett = false) {
+  let m = textblock(ctx, b, breite, titelMax, titelArt, etikett)
+  for (let max = titelMax - 8; m.hoehe > hoehe && max >= 64; max -= 8) m = textblock(ctx, b, breite, max, titelArt, etikett)
   return m
 }
 
 function zeichneText(ctx: Ctx, b: Textblock, m: ReturnType<typeof textblock>, x: number, y: number, breite: number, farben: { kicker: string; titel: string; fakten: string }, titelArt: Schrift = 'fett') {
   if (b.kicker) {
     ctx.fillStyle = farben.kicker
-    ctx.font = schrift('hand', m.kickerPx)
-    ctx.fillText(b.kicker, x, y + m.kickerPx, breite)
-    y += m.kickerPx * 1.5
+    if (m.etikett) {
+      ctx.save()
+      ctx.font = schrift('fett', m.kickerPx)
+      ctx.letterSpacing = `${Math.round(m.kickerPx * 0.16)}px`
+      ctx.fillText(b.kicker.toLocaleUpperCase('de'), x, y + m.kickerPx, breite)
+      ctx.restore()
+      y += m.kickerPx * 2.1
+    } else {
+      ctx.font = schrift('hand', m.kickerPx)
+      ctx.fillText(b.kicker, x, y + m.kickerPx, breite)
+      y += m.kickerPx * 1.5
+    }
   }
   ctx.fillStyle = farben.titel
   ctx.font = schrift(titelArt, m.kopf.px)
@@ -404,83 +414,73 @@ function papier(ctx: Ctx, format: BildFormat, b: Beitrag, marke: Marke, mittel: 
   sticker(ctx, w - r.x - 90, Math.max(bildY + 40, r.oben + 190), 112, b.sticker, marke.farbe, '#fff')
 }
 
-/** Logo und Name klein auf einem hellen Schild, oben links auf dem Foto – immer an derselben Stelle. */
-function absender(ctx: Ctx, name: string, x: number, y: number, farbe: string, breite: number, logo?: HTMLImageElement | null) {
+/** Füllend zuschneiden; die Mitte des Fotos bleibt in der Mitte der Fläche. */
+function fotoFuellend(ctx: Ctx, bild: HTMLImageElement, x: number, y: number, w: number, h: number) {
+  const k = Math.max(w / bild.naturalWidth, h / bild.naturalHeight)
+  const sb = w / k
+  const sh = h / k
+  ctx.drawImage(bild, (bild.naturalWidth - sb) / 2, (bild.naturalHeight - sh) / 2, sb, sh, x, y, w, h)
+}
+
+/** Text für Foto-Beiträge: Etikett, Überschrift und eine Zeile – die besten echten Beiträge haben nicht mehr. */
+const kurz = (b: Beitrag): Beitrag => ({ ...b, fakten: b.fakten.filter(Boolean).slice(0, 1) })
+
+/**
+ * Fußzeile im Band: kleines Logo, Name und Adresse in einer Zeile. Die Marke gehört so zur Fläche, statt als
+ * Schild auf dem Foto zu kleben – aufgesetzte Schilder und Stempel lasen die Prüfer als „Vorlage“.
+ */
+function fusszeile(ctx: Ctx, marke: Marke, x: number, grundlinie: number, breite: number, logo?: HTMLImageElement | null) {
   ctx.save()
-  const px = 34
-  ctx.font = schrift('titel', px)
-  const textB = Math.min(ctx.measureText(name).width, breite - 200)
-  const d = logo ? 64 : 0
-  const h = 84
-  const b = textB + (logo ? d + 18 : 0) + 56
-  ctx.shadowColor = 'rgba(0, 0, 0, .18)'
-  ctx.shadowBlur = 16
-  ctx.shadowOffsetY = 4
-  ctx.fillStyle = 'rgba(255, 253, 248, .94)'
-  ctx.beginPath(); ctx.roundRect(x, y, b, h, h / 2); ctx.fill()
-  ctx.shadowColor = 'transparent'
-  let tx = x + 28
-  if (logo) {
-    const k = Math.min(d / logo.naturalWidth, d / logo.naturalHeight)
-    ctx.drawImage(logo, x + 12 + (d - logo.naturalWidth * k) / 2, y + (h - logo.naturalHeight * k) / 2, logo.naturalWidth * k, logo.naturalHeight * k)
-    tx = x + 12 + d + 18
-  }
-  ctx.fillStyle = farbe
   ctx.textAlign = 'left'
-  ctx.textBaseline = 'middle'
-  ctx.fillText(name, tx, y + h / 2 + 2, breite - 200)
+  ctx.textBaseline = 'alphabetic'
+  let tx = x
+  if (logo) {
+    const d = 58
+    const k = Math.min(d / logo.naturalWidth, d / logo.naturalHeight)
+    ctx.fillStyle = CREME
+    ctx.beginPath(); ctx.arc(x + d / 2, grundlinie - 11, d / 2 + 6, 0, Math.PI * 2); ctx.fill()
+    ctx.drawImage(logo, x + (d - logo.naturalWidth * k) / 2, grundlinie - 11 - logo.naturalHeight * k / 2, logo.naturalWidth * k, logo.naturalHeight * k)
+    tx = x + d + 26
+  }
+  ctx.fillStyle = 'rgba(255, 250, 240, .92)'
+  ctx.font = schrift('fett', 32)
+  const name = marke.name
+  ctx.fillText(name, tx, grundlinie, breite - (tx - x))
+  const nameB = Math.min(ctx.measureText(name).width, breite - (tx - x))
+  ctx.fillStyle = 'rgba(255, 250, 240, .7)'
+  ctx.font = schrift('druck', 32)
+  const rest = breite - (tx - x) - nameB - 30
+  if (!marke.adresse) { /* nur der Name */ } else if (rest > 200) ctx.fillText(`· ${marke.adresse}`, tx + nameB + 14, grundlinie, rest)
+  else ctx.fillText(marke.adresse, tx, grundlinie + 42, breite - (tx - x))
   ctx.restore()
 }
 
 /**
  * Das eigene Foto randlos, darunter ein Band in der Farbe der Bäckerei mit dem Text. Der Text liegt
- * nie auf der Ware: Großer Text mitten auf dem Foto senkt nachweislich die Wirkung, ein Band am Rand
- * nicht – und das Foto muss dafür nicht abgedunkelt werden.
+ * nie auf der Ware: Großer Text mitten auf dem Foto senkt nachweislich die Wirkung, ein Band am Rand nicht.
+ * Eine Schriftfamilie, keine Stempel, die Marke in der Fußzeile – so wirkt es aus einem Guss.
  */
 function foto(ctx: Ctx, format: BildFormat, b: Beitrag, marke: Marke, mittel: Mittel, bild: HTMLImageElement) {
   const { w, h } = BILDGROESSE[format]
   const r = RAND[format]
-  const danke = b.layout === 'danke'
-  const titelArt: Schrift = 'fett'
-  const breite = w - 2 * r.x
-  const unten = h - r.unten
-  // Erst den Text messen: Das Band ist so hoch wie nötig, das Foto bekommt den Rest (mindestens 55 %).
-  const m = textblockIn(ctx, b, breite, danke ? 170 : 108, h * 0.3, titelArt)
-  const adresseH = 64
-  const bandInnen = m.hoehe + 44 + adresseH
   const story = format === 'story'
-  // Auch in der Story steht der Text im Band unter dem Foto: Eine Karte darüber deckte das Gebäck zu.
-  // Das Band reicht bis unten, wo die Antwortleiste liegt; der Text endet über ihr.
-  const bandOben = Math.min(h * (story ? 0.6 : 0.62), unten - bandInnen - 70)
-
-  // Füllend zuschneiden; die Mitte des Fotos bleibt in der Mitte der Fotofläche.
-  const k = Math.max(w / bild.naturalWidth, bandOben / bild.naturalHeight)
-  const sb = w / k
-  const sh = bandOben / k
-  ctx.drawImage(bild, (bild.naturalWidth - sb) / 2, (bild.naturalHeight - sh) / 2, sb, sh, 0, 0, w, bandOben)
-  // Ein Hauch Schatten oben, damit das Absenderschild auf hellen Fotos nicht verschwimmt.
-  const kopf = ctx.createLinearGradient(0, 0, 0, r.oben + 160)
-  kopf.addColorStop(0, 'rgba(20, 14, 8, .28)')
-  kopf.addColorStop(1, 'rgba(20, 14, 8, 0)')
-  ctx.fillStyle = kopf
-  ctx.fillRect(0, 0, w, r.oben + 160)
-
+  const breite = w - 2 * r.x
+  const t = kurz(b)
+  // Die Fußzeile sitzt im Feed am unteren Rand, in der Story knapp über der Antwortleiste.
+  const fuss = story ? h - 230 : h - 74
+  const textUnten = fuss - (story ? 90 : 74)
+  const m = textblockIn(ctx, t, breite, story ? 150 : 130, h * (story ? 0.24 : 0.28), 'fett', true)
+  // In der Story wächst das Foto bis knapp über den Text: Grün ohne Inhalt sieht leer aus.
+  const bandOben = story ? Math.min(h * 0.74, textUnten - m.hoehe - 80) : Math.min(h * 0.66, textUnten - m.hoehe - 64)
+  fotoFuellend(ctx, bild, 0, 0, w, bandOben)
   ctx.fillStyle = marke.farbe
   ctx.fillRect(0, bandOben, w, h - bandOben)
-  korn(ctx, w, h, '#fff', 0.04)
-  absender(ctx, marke.name, r.x - 24, story ? r.oben + 50 : 56, marke.farbe, w, mittel.logo)
-
+  korn(ctx, w, h, '#fff', 0.03)
   ctx.textAlign = 'left'
-  const textOben = bandOben + 62
-  const textX = r.x
-  const textB = breite
-  zeichneText(ctx, b, m, textX, textOben, textB, { kicker: 'rgba(255, 255, 255, .82)', titel: CREME, fakten: 'rgba(255, 255, 255, .9)' }, titelArt)
-  // Die Adresse schlicht als letzte Zeile, mit einem Pfeil davor – merkbar, ohne als Knopf zu tun.
-  ctx.fillStyle = CREME
-  ctx.font = schrift('fett', 44)
-  ctx.textBaseline = 'alphabetic'
-  if (b.art !== 'bewertung') ctx.fillText(`→ ${marke.adresse}`, textX, textOben + m.hoehe + 44 + 44, textB)
-  sticker(ctx, w - r.x - 60, bandOben, 104, b.sticker, CREME, marke.farbe)
+  const textOben = bandOben + Math.max(60, (textUnten - bandOben - m.hoehe) / 2)
+  zeichneText(ctx, t, m, r.x, textOben, breite, { kicker: 'rgba(255, 250, 240, .78)', titel: '#fffaf0', fakten: 'rgba(255, 250, 240, .86)' })
+  // Die Bitte um eine Bewertung führt zu Google, nicht in den Laden: dort nur der Name.
+  fusszeile(ctx, b.art === 'bewertung' ? { ...marke, adresse: '' } : marke, r.x, fuss, breite, mittel.logo)
 }
 
 /** Zeichnet den Beitrag; `massstab` < 1 für eine kleinere Vorschau mit demselben Aufbau. */
