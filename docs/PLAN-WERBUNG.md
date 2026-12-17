@@ -232,9 +232,8 @@ Ursprünglicher Entwurf:
   in `firestore.rules`, mit Regeltests). Sie erscheinen auf dem Zettel und können auf Flyern stehen.
 - Redaktionsplan: Kalender mit Vorschlägen für die nächsten vier Wochen (Saison, Feiertage, Betriebsurlaub), Wochenrhythmus
   als Anregung. Nur Anzeige, kein Versand.
-- Technischer Stolperstein: Ein Logo aus Storage verfälscht den Canvas, wenn die Antwort keine CORS-Header hat.
-  Entweder SVG in PNG über `<img crossorigin>` mit passender Storage-CORS-Konfiguration, oder Logo beim Zeichnen als
-  Blob laden. Früh klären.
+- Technischer Stolperstein: Ein Bild direkt aus Storage verfälscht den Canvas, wenn die Antwort keine CORS-Header hat.
+  Gelöst ohne Einstellung am Bucket: Logo und Fotos kommen über die Function `bildLaden` als Daten.
 
 ### Phase A+: E-Mail-Vorlagen zum Kopieren (ohne Versand) ✅ umgesetzt (14.12.)
 
