@@ -133,7 +133,9 @@ Betriebsurlaub, Bewertung), in 4:5 oder 9:16, mit einem Klick heruntergeladen od
   Fakten, die blanke Adresse. Texte in `social.beitrag.<art>`.
 - Zeichnen: `src/lib/bild.ts`. Ohne Foto zwei Layouts – Plakat (Farbe der Bäckerei, Gebäck auf einem Teller) und Papier
   (Gebäck groß) –, mit Foto das Foto-Layout: Foto randlos oben, darunter ein Band in der Farbe der Bäckerei mit dem Text,
-  Absender (Logo und Name) als kleines Schild oben links. Text liegt nie auf der Ware, auch der Stempel nicht.
+  Text liegt nie auf der Ware. Alle drei Layouts teilen eine Schriftfamilie (Dachzeile als gesperrtes Etikett, Überschrift
+  fett, Fakten normal) und dieselbe Fußzeile mit Logo, Name und Adresse; Stempel gibt es nicht mehr, Daten von Festen
+  stehen in der Dachzeile.
 - Foto: pro Beitrag ein eigenes, es bleibt im Browser und wird nirgends hochgeladen.
 - Farbe: vorgeschlagen ist immer die Farbe der Bäckerei (`lesbar()` dunkelt sie für Kontrast ab), umschaltbar auf
   Vorschläge oder eine freie Farbe; gespeichert wird nichts.
@@ -191,6 +193,12 @@ Runde 7: Semmelpost mit Foto 6,9 (K 4,47, nach Milk Bar das höchste Kriterienmi
 Levain 7,8, Birley 7,5, Poilâne 7,3, GAIL's und Lune 7,2, Sailer 6,3. Mit einem scharfen, gut ausgeleuchteten Brotfoto
 gaben alle drei Prüfer 8, mit einem weichen, gelbstichigen Semmelfoto alle drei 6. Die Vorlage trägt also bis 8; was
 darüber und darunter entscheidet, ist das Foto. Deshalb gibt die Seite beim Foto-Knopf Hinweise für ein gutes Bild.
+
+Runde 8 (Beiträge ohne Foto, dieselben 20 echten Posts, dazu vier Beiträge im alten Stil): Dieselbe Etikett-Zeile und
+Fußzeile wie beim Foto, ohne Stempel und ohne Handschrift. Die neuen Grafiken kamen auf 5,5 (K 4,24, nach Milk Bar,
+Birley und Poilâne das höchste Kriterienmittel), dieselben Beiträge im alten Stil auf 5,0; alle drei Prüfer nannten
+Handschrift und Stempel als Grund. Milk Bar 7,5, Birley 7,3, Levain und Lune 7,2, GAIL's 7,0, Sailer 6,0, Merzenich 5,0,
+Voigt, Anker, Schwarz, Schmidt und Der Mann 3,0–4,7. Die Grenze bleibt die Zeichnung: Ohne Foto deckeln die Prüfer bei 6.
 
 **Kanal-Links (14.12.):** „Auftritt“ hat den Abschnitt „Eure Kanäle“ (`kanaele` an der Bäckerei, Recht „auftritt“). Jeder Link
 darf nur zu seinem Anbieter führen (https, kein Weiterleitungs-Endpunkt wie `google.com/url`); die Muster stehen in

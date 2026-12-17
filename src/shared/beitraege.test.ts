@@ -24,7 +24,7 @@ describe('beitrag', () => {
     for (const texte of [de, en]) {
       for (const art of BEITRAEGE) {
         const b = beitrag(art, { ...kontext, loc: texte === de ? 'de-AT' : 'en-GB' }, uebersetzer(texte))
-        for (const teil of [b.sticker, b.kicker, b.titel, ...b.fakten]) expect(teil).not.toContain('{{')
+        for (const teil of [b.kicker, b.titel, ...b.fakten]) expect(teil).not.toContain('{{')
         expect(b.titel).not.toBe('')
         expect(b.layout).toBe(LAYOUT[art])
       }
@@ -64,7 +64,7 @@ describe('saisonBeitrag', () => {
     for (const texte of [de, en]) {
       for (const s of SAISON) {
         const b = saisonBeitrag(s, kontext, uebersetzer(texte))
-        for (const teil of [b.sticker, b.kicker, b.titel, ...b.fakten]) expect(teil).not.toContain('{{')
+        for (const teil of [b.kicker, b.titel, ...b.fakten]) expect(teil).not.toContain('{{')
         expect(b.titel).not.toBe('')
         expect(b.id).toBe(s)
         expect(b.fakten.length).toBeLessThanOrEqual(2)

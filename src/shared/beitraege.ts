@@ -41,8 +41,6 @@ export interface Beitrag {
   /** Eindeutig auf der Seite und im Dateinamen: die Art, bei Saison-Beiträgen das Fest. */
   id: string
   layout: Layout
-  /** Runder Stempel („Neu“), leer ohne. */
-  sticker: string
   /** Kleine Zeile über der Überschrift. */
   kicker: string
   titel: string
@@ -81,7 +79,7 @@ export function beitrag(art: BeitragsArt, k: BeitragsKontext, f: Uebersetze): Be
   const e = seite.einstellungen
   const jetzt = k.jetzt ?? new Date()
   const text = (teil: string, werte?: Record<string, string | number>) => f(`social.beitrag.${art}.${teil}`, werte)
-  const grund = { art, id: art, layout: LAYOUT[art], sticker: '', fehlt: null, formen: formenAus(seite.produkte) } as const
+  const grund = { art, id: art, layout: LAYOUT[art], fehlt: null, formen: formenAus(seite.produkte) } as const
   const tagName = (w: number) => wochentag(new Date(2026, 10, 1 + w), loc)
 
   switch (art) {
@@ -99,21 +97,21 @@ export function beitrag(art: BeitragsArt, k: BeitragsKontext, f: Uebersetze): Be
     }
     case 'abo': {
       const { werte } = anlassWerte('abo', seite, {}, loc, jetzt)
-      return { ...grund, sticker: text('sticker'), kicker: text('kicker'), titel: text('titel', werte), fakten: [text('fakt')] }
+      return { ...grund, kicker: text('kicker'), titel: text('titel', werte), fakten: [text('fakt')] }
     }
     case 'neu': {
       const { werte, fehlt } = anlassWerte('neu', seite, { produkt: eingabe.produkt }, loc, jetzt)
       const produkt = seite.produkte.find((p) => p.name === werte.produkt)
       return {
         // Die Beschreibung aus dem Sortiment sagt mehr über ein neues Produkt als die Lieferzeiten.
-        ...grund, sticker: text('sticker'), kicker: text('kicker'), titel: werte.produkt, fakten: [produkt?.notiz || k.wann],
+        ...grund, kicker: text('kicker'), titel: werte.produkt, fakten: [produkt?.notiz || k.wann],
         formen: produkt ? [produkt.form] : grund.formen.slice(0, 1), fehlt: fehlt === 'produkt' ? 'produkt' : null,
       }
     }
     case 'liefertag': {
       const tage = liefertageDerWoche(e.liefertage)
       const tag = eingabe.tag !== undefined && (e.liefertage as number[]).includes(eingabe.tag) ? eingabe.tag : (tage[tage.length - 1] ?? 0)
-      return { ...grund, sticker: text('sticker'), kicker: text('kicker'), titel: text('titel', { tag: tagName(tag) }), fakten: [k.wann] }
+      return { ...grund, kicker: text('kicker'), titel: text('titel', { tag: tagName(tag) }), fakten: [k.wann] }
     }
     case 'gebiet': {
       const { werte } = anlassWerte('gebiet', seite, { ort: eingabe.ort }, loc, jetzt)
@@ -159,6 +157,6 @@ export function saisonBeitrag(schluessel: string, k: BeitragsKontext, f: Ueberse
   const bild = SAISON_BILD[schluessel] ?? { layout: 'plakat', formen: formenAus(k.seite.produkte) }
   return {
     art: 'saison', id: schluessel, layout: bild.layout, formen: bild.formen, fehlt: null,
-    sticker: text('sticker'), kicker: text('kicker'), titel: text('titel'), fakten: [text('fakt')],
+    kicker: text('kicker'), titel: text('titel'), fakten: [text('fakt')],
   }
 }

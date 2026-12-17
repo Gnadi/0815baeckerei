@@ -647,19 +647,16 @@
       },
       "abo": {
         "name": "Promote repeat orders",
-        "sticker": "Weekly",
         "kicker": "Order once",
         "titel": "Fresh breakfast every {{wochentag}}",
         "fakt": "Pause any time · pay at the door"
       },
       "neu": {
         "name": "New in the range",
-        "sticker": "New",
         "kicker": "New in the range"
       },
       "liefertag": {
         "name": "New delivery day",
-        "sticker": "New",
         "kicker": "New delivery day",
         "titel": "Now on {{tag}}s too"
       },
@@ -689,67 +686,56 @@
     },
     "saison": {
       "valentinstag": {
-        "sticker": "14 Feb",
-        "kicker": "For Valentine's Day",
+        "kicker": "Valentine's Day · {{datum}}",
         "titel": "Breakfast for two",
         "fakt": "Pre-order {{schluss}}"
       },
       "fasching": {
-        "sticker": "",
         "kicker": "Shrove Tuesday · {{datum}}",
         "titel": "Doughnut time!",
         "fakt": "Pre-order {{schluss}}"
       },
       "fastenzeit": {
-        "sticker": "",
         "kicker": "From Ash Wednesday",
         "titel": "Lenten pretzels are here",
         "fakt": "Order {{schluss}}"
       },
       "ostern": {
-        "sticker": "",
         "kicker": "Easter · {{datum}}",
         "titel": "Pre-order your Easter bakes",
         "fakt": "Order {{schluss}}"
       },
       "muttertag": {
-        "sticker": "",
         "kicker": "Mother's Day · {{datum}}",
         "titel": "Breakfast for Mum",
         "fakt": "We bring it to the door"
       },
       "allerheiligen": {
-        "sticker": "1 Nov",
-        "kicker": "For All Saints' Day",
+        "kicker": "All Saints' Day · {{datum}}",
         "titel": "Pre-order your plaited loaf",
         "fakt": "Order {{schluss}}"
       },
       "martini": {
-        "sticker": "",
         "kicker": "St Martin's Day · {{datum}}",
         "titel": "St Martin's bakes for everyone",
         "fakt": "Order {{schluss}}"
       },
       "advent": {
-        "sticker": "Advent",
         "kicker": "From the first Sunday of Advent",
         "titel": "Advent breakfast to your door",
         "fakt": "Every weekend until Christmas"
       },
       "nikolaus": {
-        "sticker": "6 Dec",
-        "kicker": "For St Nicholas",
+        "kicker": "St Nicholas · {{datum}}",
         "titel": "Sweet-dough St Nicholas for breakfast",
         "fakt": "Pre-order {{schluss}}"
       },
       "weihnachten": {
-        "sticker": "",
         "kicker": "Merry Christmas",
         "titel": "Thank you for this year!",
         "fakt": "We look forward to the next one with you."
       },
       "silvester": {
-        "sticker": "Cheers",
         "kicker": "New Year's Eve · {{datum}}",
         "titel": "Lucky charms to pre-order",
         "fakt": "Order {{schluss}}"

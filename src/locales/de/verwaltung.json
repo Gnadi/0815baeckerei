@@ -647,19 +647,16 @@
       },
       "abo": {
         "name": "Abo bewerben",
-        "sticker": "Abo",
         "kicker": "Einmal bestellen",
         "titel": "Jeden {{wochentag}} frisches Frühstück",
         "fakt": "Pausieren jederzeit · zahlen an der Tür"
       },
       "neu": {
         "name": "Neu im Sortiment",
-        "sticker": "Neu",
         "kicker": "Neu im Sortiment"
       },
       "liefertag": {
         "name": "Neuer Liefertag",
-        "sticker": "Neu",
         "kicker": "Neuer Liefertag",
         "titel": "Jetzt auch am {{tag}}"
       },
@@ -689,67 +686,56 @@
     },
     "saison": {
       "valentinstag": {
-        "sticker": "14. Feb.",
-        "kicker": "Zum Valentinstag",
+        "kicker": "Valentinstag · {{datum}}",
         "titel": "Frühstück für zwei",
         "fakt": "Vorbestellen {{schluss}}"
       },
       "fasching": {
-        "sticker": "",
         "kicker": "Faschingsdienstag · {{datum}}",
         "titel": "Krapfenzeit!",
         "fakt": "Vorbestellen {{schluss}}"
       },
       "fastenzeit": {
-        "sticker": "",
         "kicker": "Ab Aschermittwoch",
         "titel": "Fastenbrezen sind da",
         "fakt": "Bestellen {{schluss}}"
       },
       "ostern": {
-        "sticker": "",
         "kicker": "Ostern · {{datum}}",
         "titel": "Osterpinze und Striezel vorbestellen",
         "fakt": "Bestellen {{schluss}}"
       },
       "muttertag": {
-        "sticker": "",
         "kicker": "Muttertag · {{datum}}",
         "titel": "Frühstück für Mama",
         "fakt": "Wir liefern es an die Tür"
       },
       "allerheiligen": {
-        "sticker": "1. Nov.",
-        "kicker": "Zu Allerheiligen",
+        "kicker": "Allerheiligen · {{datum}}",
         "titel": "Allerheiligenstriezel vorbestellen",
         "fakt": "Bestellen {{schluss}}"
       },
       "martini": {
-        "sticker": "",
         "kicker": "Martini · {{datum}}",
         "titel": "Martinigebäck für Groß und Klein",
         "fakt": "Bestellen {{schluss}}"
       },
       "advent": {
-        "sticker": "Advent",
         "kicker": "Ab dem ersten Advent",
         "titel": "Adventfrühstück an die Tür",
         "fakt": "Jedes Wochenende bis Weihnachten"
       },
       "nikolaus": {
-        "sticker": "6. Dez.",
-        "kicker": "Zum Nikolaus",
+        "kicker": "Nikolaus · {{datum}}",
         "titel": "Germteig-Nikolos fürs Frühstück",
         "fakt": "Vorbestellen {{schluss}}"
       },
       "weihnachten": {
-        "sticker": "",
         "kicker": "Frohe Weihnachten",
         "titel": "Danke für dieses Jahr!",
         "fakt": "Wir freuen uns aufs nächste mit euch."
       },
       "silvester": {
-        "sticker": "Prosit",
         "kicker": "Silvester · {{datum}}",
         "titel": "Glücksbringer zum Vorbestellen",
         "fakt": "Bestellen {{schluss}}"
