@@ -762,7 +762,8 @@
       "titel": "Feste und Saison",
       "text": "Beiträge zu den nächsten Festen – das Datum stimmt jeweils für das kommende Mal.",
       "andere": "Anderes Fest",
-      "name": "Saison"
+      "name": "Saison",
+      "schonOben": "Steht schon oben"
     }
   },
   "vorlage": {

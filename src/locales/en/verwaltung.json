@@ -762,7 +762,8 @@
       "titel": "Holidays and seasons",
       "text": "Posts for the next holidays – the date is always the coming one.",
       "andere": "Another holiday",
-      "name": "Season"
+      "name": "Season",
+      "schonOben": "Already shown above"
     }
   },
   "vorlage": {
