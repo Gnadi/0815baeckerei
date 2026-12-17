@@ -631,9 +631,11 @@
       "voll": "Höchstens {{anzahl}} Fotos. Löscht eines, um ein neues hinzuzufügen.",
       "fehler": {
         "laden": "Eure Fotos ließen sich gerade nicht laden. Versucht es später noch einmal.",
-        "speichern": "Das hat nicht geklappt. Prüft die Verbindung und versucht es noch einmal.",
+        "speichern": "Das hat nicht geklappt (Fehler: {{code}}). Versucht es noch einmal; bleibt es dabei, schickt uns diesen Fehler.",
         "unlesbar": "Ein Foto ließ sich nicht lesen. Ist es wirklich ein Bild? Fotos vom Handy gehen in jedem Format, auch HEIC vom iPhone.",
-        "zu-gross": "Ein Foto ist zu groß (höchstens 50 MB)."
+        "zu-gross": "Ein Foto ist zu groß (höchstens 50 MB).",
+        "nichtErlaubt": "Ihr seid nicht (mehr) angemeldet oder nicht im Team dieser Bäckerei. Meldet euch neu an.",
+        "verbindung": "Keine Verbindung zum Server. Prüft das Internet und versucht es noch einmal."
       },
       "auswahl": "Foto für diesen Beitrag",
       "beispiel": "Beispielfoto",

@@ -631,9 +631,11 @@
       "voll": "At most {{anzahl}} photos. Delete one to add a new one.",
       "fehler": {
         "laden": "Your photos couldn't be loaded just now. Please try again later.",
-        "speichern": "That didn't work. Check your connection and try again.",
+        "speichern": "That didn't work (error: {{code}}). Try again; if it keeps happening, send us this error.",
         "unlesbar": "A photo couldn't be read. Is it really an image? Phone photos work in any format, including HEIC from an iPhone.",
-        "zu-gross": "A photo is too large (50 MB at most)."
+        "zu-gross": "A photo is too large (50 MB at most).",
+        "nichtErlaubt": "You're not signed in (any more) or not on this bakery's team. Please sign in again.",
+        "verbindung": "No connection to the server. Check your internet and try again."
       },
       "auswahl": "Photo for this post",
       "beispiel": "Sample photo",

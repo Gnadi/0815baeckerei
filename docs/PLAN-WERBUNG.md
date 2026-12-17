@@ -138,11 +138,14 @@ Betriebsurlaub, Bewertung), in 4:5 oder 9:16, mit einem Klick heruntergeladen od
   welches er zeigt, oder lädt direkt dort eins hoch. Die Fotos liegen in Storage unter `fotos/<bäckerei>/<platz>.jpg`
   (`services/fotos.ts`): jedes Format, das sich lesen lässt, auch HEIC vom iPhone (`lib/bildLesen.ts`, Decoder wird erst
   dann nachgeladen); verkleinert auf 1800 px, als JPEG ohne Metadaten, nicht öffentlich. Beim Hochladen zeigt ein
-  Balken, welches Foto gerade vorbereitet oder zu wie viel Prozent hochgeladen ist. Hochladen und löschen darf
-  jedes Mitglied der Bäckerei direkt in Storage (storage.rules); lesen nur über die Functions `fotosAuflisten` und
-  `bildLaden` (`functions/src/fotos.ts`), die selbst prüfen, ob jemand Mitglied ist. So kommt das Bild als Daten an und
-  das Canvas darf es verwenden, ohne CORS-Freigabe am Bucket. Die Plätze 0–23 begrenzen die Menge in den Regeln, ein
-  belegter Platz lässt sich nicht überschreiben. Welcher Beitrag welches Foto zeigt, merkt sich jedes Gerät selbst.
+  Balken, welches Foto gerade vorbereitet oder zu wie viel Prozent hochgeladen ist. Der Browser greift auf
+  `fotos/` in Storage gar nicht zu (storage.rules: zu). Auflisten, lesen, hochladen und löschen gehen über die
+  Functions `fotosAuflisten`, `bildLaden`, `fotoHochladen` und `fotoLoeschen` (`functions/src/fotos.ts`): Sie prüfen
+  Mitgliedschaft, JPEG, Größe und wählen den freien Platz (0–23, nie überschreiben). Zuerst lud der Browser direkt
+  hoch – das hing in Produktion an Bucket-Variable, Regel-Deploy, Zugriff der Regeln auf Firestore und App Check, und
+  jede Panne kam als dasselbe „unauthorized“ an. Kann der Browser ein JPEG nicht verkleinern, geht es unverändert
+  hoch, wenn es klein genug ist (wie in 0815 Memories). Fehler zeigen ihren Grund oder wenigstens den Code.
+  Welcher Beitrag welches Foto zeigt, merkt sich jedes Gerät selbst.
   Ohne eigenes Foto zeigt jeder Beitrag ein Beispielfoto zu
   seinem Motiv (`MOTIVE` in `shared/beitraege.ts`, Dateien in `public/beispielfotos/`, Quellen in `docs/BEISPIELFOTOS.md`),
   gekennzeichnet als „Beispielfoto – zeigt nicht euer Gebäck“. Die gezeichneten Gebäcke sind weg: Die Prüfer lasen sie

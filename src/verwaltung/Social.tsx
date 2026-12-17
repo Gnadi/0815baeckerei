@@ -57,7 +57,23 @@ function alsBild(id: string, pfad: string, daten: Blob): Promise<Geladen> {
   })
 }
 
-type FotoFehler = 'laden' | 'speichern' | 'unlesbar' | 'zu-gross' | null
+type FotoFehler = { art: 'laden' | 'speichern' | 'unlesbar' | 'zu-gross' | 'voll' | 'nichtErlaubt' | 'verbindung'; code?: string } | null
+
+/**
+ * Warum ein Foto nicht hochging, so genau es geht. Die Gründe kommen aus services/fotos.ts (Lesen, Verkleinern) und
+ * aus der Function fotoHochladen; was keinen eigenen Text hat, zeigt wenigstens seinen Code – sonst sieht man in
+ * Produktion nur „hat nicht geklappt“ und weiß nicht, woran.
+ */
+function fehlerAus(f: unknown): NonNullable<FotoFehler> {
+  const grund = (f as Error | null)?.message ?? ''
+  const code = String((f as { code?: unknown } | null)?.code ?? '')
+  if (grund === 'unlesbar' || grund === 'kein-jpeg') return { art: 'unlesbar' }
+  if (grund === 'zu-gross') return { art: 'zu-gross' }
+  if (grund === 'voll') return { art: 'voll' }
+  if (grund === 'kein-mitglied' || code === 'functions/permission-denied' || code === 'functions/unauthenticated') return { art: 'nichtErlaubt' }
+  if (grund === 'keine-verbindung' || code === 'functions/unavailable') return { art: 'verbindung' }
+  return { art: 'speichern', code: code || grund || 'unbekannt' }
+}
 
 /** Was gerade hochgeht: das wievielte Foto von wie vielen, und für welchen Beitrag (oder für die Sammlung oben). */
 type Hochladen = Fortschritt & { nr: number; von: number; fuer: string | null }
@@ -76,7 +92,7 @@ function useTeamFotos(baeckereiId: string) {
     ladeTeamFotos(baeckereiId)
       .then((alle) => Promise.all(alle.map((f) => alsBild(f.id, f.pfad, f.daten).catch(() => null))))
       .then((geladen) => { if (aktiv) setFotos(geladen.filter((g): g is Geladen => g !== null)) })
-      .catch((f: unknown) => { console.warn('Fotos nicht geladen', f); if (aktiv) setFehler('laden') })
+      .catch((f: unknown) => { console.warn('Fotos nicht geladen', f); if (aktiv) setFehler({ art: 'laden' }) })
       .finally(() => { if (aktiv) setLaedt(false) })
     return () => { aktiv = false }
   }, [baeckereiId])
@@ -90,17 +106,15 @@ function useTeamFotos(baeckereiId: string) {
     const von = Math.min(dateien.length, HOECHSTENS - offen.current.length)
     try {
       for (const [i, datei] of dateien.slice(0, von).entries()) {
-        const belegt = [...offen.current, ...neu].map((f) => f.pfad)
         try {
-          const f = await speichereTeamFoto(baeckereiId, datei, belegt, (s) => setHochladen({ ...s, nr: i + 1, von, fuer }))
+          const f = await speichereTeamFoto(baeckereiId, datei, (s) => setHochladen({ ...s, nr: i + 1, von, fuer }))
           const geladen = await alsBild(f.id, f.pfad, f.daten)
           neu.push(geladen)
           // Gleich zeigen, nicht erst am Ende: Bei mehreren Fotos sieht man so, dass es vorangeht.
           setFotos((alt) => [geladen, ...alt])
         } catch (f) {
           console.warn('Foto nicht gespeichert', f)
-          const grund = (f as Error).message
-          setFehler(grund === 'unlesbar' || grund === 'zu-gross' ? grund : 'speichern')
+          setFehler(fehlerAus(f))
         }
       }
     } finally {
@@ -114,7 +128,7 @@ function useTeamFotos(baeckereiId: string) {
       await loescheTeamFoto(foto.pfad)
     } catch (f) {
       console.warn('Foto nicht gelöscht', f)
-      setFehler('speichern')
+      setFehler(fehlerAus(f))
       return
     }
     URL.revokeObjectURL(foto.url)
@@ -418,7 +432,7 @@ export function Social({ w, ziel, baeckereiId, logoPfad }: { w: WerbungsInhalt; 
           </label>
         )}
         {hochladen && fortschritt(hochladen)}
-        {fehler && <p className="fehlermeldung">{t(`social.foto.fehler.${fehler}`)}</p>}
+        {fehler && <p className="fehlermeldung" role="alert">{fehler.art === 'voll' ? t('social.foto.voll', { anzahl: HOECHSTENS }) : t(`social.foto.fehler.${fehler.art}`, { code: fehler.code })}</p>}
       </div>
 
       {!schriften ? <p className="hand kuli">…</p> : (

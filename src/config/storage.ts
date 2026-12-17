@@ -12,4 +12,4 @@ export function firebaseStorage(): FirebaseStorage {
   return speicher
 }
 
-export { deleteObject, getDownloadURL, ref, uploadBytes, uploadBytesResumable } from 'firebase/storage'
+export { deleteObject, getDownloadURL, ref, uploadBytes } from 'firebase/storage'

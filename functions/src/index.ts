@@ -18,7 +18,7 @@ import { aendere, bestelle, erinnere, sieheBestellung, storniere } from './beste
 import { aendereMitglied, entferneMitglied, ladeEin, nimmAn, sieheEinladung, zieheEinladungZurueck, type Anrufer, type TeamErgebnis } from './team'
 import { spiegeleSeite } from './spiegel'
 import { drossle, GRENZEN } from './drossel'
-import { ladeBild, listeFotos, type Ablage, type BildFehler } from './fotos'
+import { ladeBild, listeFotos, loescheFoto, speichereFoto, type Ablage, type BildFehler } from './fotos'
 import { versende, wiederhole, type Postausgang } from './versand'
 
 // Alle Functions in Frankfurt, nahe bei den Bäckereien. Die Firestore-Trigger müssen in der
@@ -328,9 +328,27 @@ const ablage: Ablage = {
       angelegt: Date.parse(String(d.metadata.timeCreated)),
     }))
   },
+  async speichere(pfad, daten, id) {
+    try {
+      // ifGenerationMatch 0: nur anlegen, nie ein Foto auf einem belegten Platz ersetzen.
+      await getStorage().bucket().file(pfad).save(daten, {
+        resumable: false, contentType: 'image/jpeg', metadata: { metadata: { id } }, preconditionOpts: { ifGenerationMatch: 0 },
+      })
+      return true
+    } catch (fehler) {
+      if ((fehler as { code?: unknown }).code === 412) return false
+      throw fehler
+    }
+  },
+  async loesche(pfad) {
+    await getStorage().bucket().file(pfad).delete({ ignoreNotFound: true })
+  },
 }
 
-const BILD_CODES: Record<BildFehler, FunctionsErrorCode> = { ungueltig: 'invalid-argument', 'kein-mitglied': 'permission-denied', 'nicht-gefunden': 'not-found' }
+const BILD_CODES: Record<BildFehler, FunctionsErrorCode> = {
+  ungueltig: 'invalid-argument', 'kein-mitglied': 'permission-denied', 'nicht-gefunden': 'not-found',
+  'kein-jpeg': 'invalid-argument', 'zu-gross': 'invalid-argument', voll: 'resource-exhausted',
+}
 function bildAntwort<T>(e: { ok: true } & T | { ok: false; grund: BildFehler }) {
   if (!e.ok) throw new HttpsError(BILD_CODES[e.grund], e.grund)
   return e
@@ -340,3 +358,7 @@ function bildAntwort<T>(e: { ok: true } & T | { ok: false; grund: BildFehler }) 
 export const fotosAuflisten = onCall(async (a) => bildAntwort(await listeFotos(db, ablage, anruferAus(a.auth), a.data)))
 /** Ein Foto oder das Logo als Daten fürs Canvas – ohne CORS-Freigabe am Bucket. Nur für Mitglieder. */
 export const bildLaden = onCall(async (a) => bildAntwort(await ladeBild(db, ablage, anruferAus(a.auth), a.data)))
+/** Ein Foto hochladen (JPEG, schon im Browser verkleinert). Nur für Mitglieder; der Platz wird hier gewählt. */
+export const fotoHochladen = onCall(async (a) => bildAntwort(await speichereFoto(db, ablage, anruferAus(a.auth), a.data)))
+/** Ein Foto der eigenen Bäckerei löschen. */
+export const fotoLoeschen = onCall(async (a) => bildAntwort(await loescheFoto(db, ablage, anruferAus(a.auth), a.data)))
