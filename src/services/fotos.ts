@@ -1,8 +1,10 @@
-import { deleteObject, firebaseStorage, getBlob, getMetadata, listAll, ref, uploadBytes } from '../config/storage'
+import { firebaseFunctions, httpsCallable } from '../config/functions'
+import { deleteObject, firebaseStorage, ref, uploadBytes } from '../config/storage'
 
 // Eigene Fotos für die Social-Media-Beiträge, gemeinsam fürs ganze Team in Storage (`fotos/<bäckerei>/<platz>.jpg`).
-// Nicht öffentlich: geladen wird mit getBlob über die Anmeldung, nicht über eine Download-URL mit Token, die jede:r
-// mit dem Link öffnen könnte. Die Plätze 0–23 begrenzen die Menge schon in storage.rules.
+// Hochladen und Löschen gehen direkt an Storage (storage.rules). Gelesen wird über die Functions `fotosAuflisten`
+// und `bildLaden` (functions/src/fotos.ts): Ein Canvas dürfte Bilder direkt aus Storage nur mit einer CORS-Freigabe
+// am Bucket verwenden, und die wollen wir nicht. Die Plätze 0–23 begrenzen die Menge schon in storage.rules.
 
 export const HOECHSTENS = 24
 /** Lange Seite in Pixel: reicht für 1080 × 1920 auch bei Zuschnitt, und das Foto bleibt unter 2 MB. */
@@ -17,22 +19,31 @@ export interface TeamFoto {
   angelegt: number
 }
 
-const ordner = (baeckereiId: string) => ref(firebaseStorage(), `fotos/${baeckereiId}`)
 const platzVon = (name: string) => Number(name.replace(/[.]jpg$/, ''))
+
+interface Eintrag { pfad: string; id: string; angelegt: number }
+const aufruf = <E, A>(name: string) => (eingabe: E) => httpsCallable<E, A>(firebaseFunctions(), name)(eingabe).then((r) => r.data)
+const auflisten = aufruf<{ baeckereiId: string }, { fotos: Eintrag[] }>('fotosAuflisten')
+const bildLaden = aufruf<{ pfad: string }, { daten: string; typ: string }>('bildLaden')
+
+/** Ein Bild aus Storage (Foto oder Logo der eigenen Bäckerei) als Blob, über die Function. */
+export async function ladeBild(pfad: string): Promise<Blob> {
+  const { daten, typ } = await bildLaden({ pfad })
+  return new Blob([Uint8Array.from(atob(daten), (z) => z.charCodeAt(0))], { type: typ })
+}
 
 /** Alle Fotos der Bäckerei, die neuesten zuerst. Ein Foto, das sich nicht laden lässt, fehlt einfach. */
 export async function ladeTeamFotos(baeckereiId: string): Promise<TeamFoto[]> {
-  const { items } = await listAll(ordner(baeckereiId))
-  const fotos = await Promise.all(items.map(async (eintrag) => {
+  const { fotos } = await auflisten({ baeckereiId })
+  const geladen = await Promise.all(fotos.map(async (f) => {
     try {
-      const [meta, daten] = await Promise.all([getMetadata(eintrag), getBlob(eintrag)])
-      return { id: meta.customMetadata?.id ?? `${eintrag.fullPath}-${meta.generation}`, pfad: eintrag.fullPath, daten, angelegt: Date.parse(meta.timeCreated) }
-    } catch (f) {
-      console.warn('Foto nicht geladen', eintrag.fullPath, f)
+      return { ...f, daten: await ladeBild(f.pfad) }
+    } catch (fehler) {
+      console.warn('Foto nicht geladen', f.pfad, fehler)
       return null
     }
   }))
-  return fotos.filter((f): f is TeamFoto => f !== null).sort((x, y) => y.angelegt - x.angelegt)
+  return geladen.filter((f): f is TeamFoto => f !== null)
 }
 
 /**

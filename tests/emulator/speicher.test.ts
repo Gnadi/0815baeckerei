@@ -74,12 +74,15 @@ describe('Fotos für Beiträge in Storage', () => {
   const jpeg = (uid: string | null, pfad: string, daten: Uint8Array = bild) => hoch(uid, pfad, 'image/jpeg', daten)
   const ablegen = (pfad: string) => env.withSecurityRulesDisabled(async (ctx) => { await ctx.storage().ref(pfad).put(bild, { contentType: 'image/jpeg' }) })
 
-  it.runIf(ohneProxy)('das ganze Team legt ab, sieht und löscht – auch ohne Recht „auftritt“', async () => {
+  it.runIf(ohneProxy)('das ganze Team legt ab und löscht – auch ohne Recht „auftritt“', async () => {
     await assertSucceeds(jpeg('helfer', 'fotos/b1/0.jpg'))
     await assertSucceeds(jpeg('inhaber', 'fotos/b1/23.jpg'))
-    await assertSucceeds(env.authenticatedContext('grafik').storage().ref('fotos/b1/0.jpg').getMetadata())
-    await assertSucceeds(env.authenticatedContext('helfer').storage().ref('fotos/b1').listAll())
     await assertSucceeds(env.authenticatedContext('grafik').storage().ref('fotos/b1/0.jpg').delete())
+  })
+  it('lesen nur über die Function, nie direkt – auch nicht fürs Team', async () => {
+    await ablegen('fotos/b1/0.jpg')
+    await assertFails(env.authenticatedContext('inhaber').storage().ref('fotos/b1/0.jpg').getMetadata())
+    await assertFails(env.authenticatedContext('inhaber').storage().ref('fotos/b1').listAll())
   })
   it('niemand sonst: nicht öffentlich, nicht für fremde Bäckereien', async () => {
     await ablegen('fotos/b1/0.jpg')

@@ -3,8 +3,7 @@ import type { Beitrag } from '../shared/beitraege'
 // Social-Media-Beiträge, im Browser auf ein Canvas gezeichnet und als PNG heruntergeladen: oben ein Foto,
 // darunter ein Band in der Farbe der Bäckerei mit Etikett, Überschrift, einer Zeile Fakten und der
 // Fußzeile mit Logo, Name und Adresse. Das Foto ist ein eigenes der Bäckerei oder ein Beispielfoto.
-// Das Logo kommt aus Storage; ein Canvas darf es nur lesen, wenn der Bucket CORS erlaubt
-// (storage-cors.json). Ohne steht der Name allein als Schriftzug da.
+// Logo und eigene Fotos kommen über die Function bildLaden als Daten an (keine CORS-Freigabe am Bucket nötig).
 
 export type BildFormat = 'feed' | 'story'
 export const BILDFORMATE: BildFormat[] = ['feed', 'story']

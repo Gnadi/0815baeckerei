@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BILDFORMATE, BILDGROESSE, ladeSchriften, zeichneBeitrag, type BildFormat, type Marke, type Mittel } from '../lib/bild'
-import { HOECHSTENS, ladeTeamFotos, loescheTeamFoto, speichereTeamFoto } from '../services/fotos'
+import { HOECHSTENS, ladeBild, ladeTeamFotos, loescheTeamFoto, speichereTeamFoto } from '../services/fotos'
 import { BEITRAEGE, beitrag, EINGABE_ZU, liefertageDerWoche, saisonBeitrag, type Beitrag, type BeitragsArt, type BeitragsEingabe, type Motiv } from '../shared/beitraege'
 import { FARB_MUSTER, lesbar } from '../shared/farbe'
 import { wochentag } from '../shared/format'
@@ -128,23 +128,27 @@ function useZuordnung(baeckerei: string) {
 }
 
 /**
- * Das Logo der Bäckerei fürs Canvas. Es liegt in Storage auf einer anderen Adresse: Lesen darf das
- * Canvas es nur, wenn der Bucket CORS erlaubt (storage-cors.json). Ohne Freigabe schlägt das Laden
- * fehl, und die Beiträge tragen den Namen als Schriftzug wie bisher.
+ * Das Logo der Bäckerei fürs Canvas, über die Function bildLaden: Direkt aus Storage geladen dürfte das Canvas
+ * es ohne CORS-Freigabe am Bucket nicht verwenden. Ohne Logo steht in der Fußzeile nur der Name.
  */
-function useLogo(url: string | null) {
+function useLogo(pfad: string | null) {
   const [logo, setLogo] = useState<HTMLImageElement | null>(null)
   useEffect(() => {
     setLogo(null)
-    if (!url) return
+    if (!pfad) return
     let aktiv = true
-    const bild = new Image()
-    bild.crossOrigin = 'anonymous'
-    bild.onload = () => { if (aktiv) setLogo(bild) }
-    bild.onerror = () => console.warn('Logo für Beiträge nicht lesbar (CORS am Storage-Bucket?)')
-    bild.src = url
-    return () => { aktiv = false }
-  }, [url])
+    let url: string | null = null
+    ladeBild(pfad)
+      .then((daten) => {
+        if (!aktiv) return
+        url = URL.createObjectURL(daten)
+        const bild = new Image()
+        bild.onload = () => { if (aktiv) setLogo(bild) }
+        bild.src = url
+      })
+      .catch((f: unknown) => console.warn('Logo für Beiträge nicht geladen', f))
+    return () => { aktiv = false; if (url) URL.revokeObjectURL(url) }
+  }, [pfad])
   return logo
 }
 
@@ -219,7 +223,7 @@ function Karte({ b, format, marke, foto, logo, datei, titel, children }: {
  * die Kundschaft merken soll. Jeder Beitrag zeigt ein Foto: ein eigenes der Bäckerei oder, bis dahin,
  * ein Beispielfoto zum Anlass (Ostern, Advent, …). Eigene Fotos teilt das Team, öffentlich sind sie nicht.
  */
-export function Social({ w, ziel, baeckereiId }: { w: WerbungsInhalt; ziel?: string | null; baeckereiId: string }) {
+export function Social({ w, ziel, baeckereiId, logoPfad }: { w: WerbungsInhalt; ziel?: string | null; baeckereiId: string; logoPfad: string | null }) {
   const { t } = useTranslation('verwaltung')
   const { seite, f, loc } = w
   const [format, setFormat] = useState<BildFormat>('feed')
@@ -228,7 +232,7 @@ export function Social({ w, ziel, baeckereiId }: { w: WerbungsInhalt; ziel?: str
   const eigene = seite.farbe ?? TUSCHE
   const [farbe, setFarbe] = useState<string | null>(null)
   const schriften = useSchriften()
-  const logo = useLogo(seite.symbolUrl ?? seite.logoUrl)
+  const logo = useLogo(logoPfad)
   const { fotos, laedt, fehler, hinzufuegen, loeschen } = useTeamFotos(baeckereiId)
   const [zuordnung, setzeFoto] = useZuordnung(seite.slug)
 

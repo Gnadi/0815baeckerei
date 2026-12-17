@@ -136,19 +136,18 @@ Betriebsurlaub, Bewertung), in 4:5 oder 9:16, mit einem Klick heruntergeladen od
   nie auf der Ware; eine Schriftfamilie, keine Stempel, Daten von Festen stehen in der Dachzeile.
 - Foto (17.12.): Jeder Beitrag zeigt ein Foto. Das Team legt unter „Eure Fotos“ eigene ab und wählt unter jedem Beitrag,
   welches er zeigt, oder lädt direkt dort eins hoch. Die Fotos liegen in Storage unter `fotos/<bäckerei>/<platz>.jpg`
-  (`services/fotos.ts`): verkleinert auf 1800 px, als JPEG ohne Metadaten, nicht öffentlich – sehen, hochladen und
-  löschen darf jedes Mitglied der Bäckerei (storage.rules), geladen wird mit `getBlob` über die Anmeldung statt über
-  eine Download-URL. Die Plätze 0–23 begrenzen die Menge in den Regeln, ein belegter Platz lässt sich nicht
-  überschreiben. Welcher Beitrag welches Foto zeigt, merkt sich jedes Gerät selbst. Auch `getBlob` braucht die
-  CORS-Freigabe aus `storage-cors.json` am Bucket (wie das Logo). Bis dahin zeigt jeder Beitrag ein Beispielfoto zu
+  (`services/fotos.ts`): verkleinert auf 1800 px, als JPEG ohne Metadaten, nicht öffentlich. Hochladen und löschen darf
+  jedes Mitglied der Bäckerei direkt in Storage (storage.rules); lesen nur über die Functions `fotosAuflisten` und
+  `bildLaden` (`functions/src/fotos.ts`), die selbst prüfen, ob jemand Mitglied ist. So kommt das Bild als Daten an und
+  das Canvas darf es verwenden, ohne CORS-Freigabe am Bucket. Die Plätze 0–23 begrenzen die Menge in den Regeln, ein
+  belegter Platz lässt sich nicht überschreiben. Welcher Beitrag welches Foto zeigt, merkt sich jedes Gerät selbst.
+  Ohne eigenes Foto zeigt jeder Beitrag ein Beispielfoto zu
   seinem Motiv (`MOTIVE` in `shared/beitraege.ts`, Dateien in `public/beispielfotos/`, Quellen in `docs/BEISPIELFOTOS.md`),
   gekennzeichnet als „Beispielfoto – zeigt nicht euer Gebäck“. Die gezeichneten Gebäcke sind weg: Die Prüfer lasen sie
   als Clipart und deckelten die Beiträge bei 5–6, und sie gefielen nicht.
 - Farbe: vorgeschlagen ist immer die Farbe der Bäckerei (`lesbar()` dunkelt sie für Kontrast ab), umschaltbar auf
   Vorschläge oder eine freie Farbe; gespeichert wird nichts.
-- Logo: kommt aus Storage und wird mit `crossOrigin` geladen. Damit ein Canvas es lesen darf, braucht der Bucket einmalig
-  die Freigabe aus `storage-cors.json` (nur GET): `gsutil cors set storage-cors.json gs://<bucket>`. Ohne sie zeichnet
-  `bild.ts` den Namen als Wortmarke – nichts bricht. **Offen:** die Freigabe am echten Bucket setzen.
+- Logo: ebenfalls über `bildLaden` (Symbol, sonst Logo). Ohne Logo steht in der Fußzeile nur der Name.
 - Saison-Beiträge: die Feste der nächsten zehn Wochen aus dem Werbekalender, dazu eine Karte für jedes andere Fest;
   „Vorlage ansehen“ im Kalender springt zum passenden Beitrag. Jedes Fest hat sein Motiv (Krapfen, Osterpinze,
   Allerheiligenstriezel, Kipferl zu Martini, Stollen im Advent, Lebkuchen zum Nikolaus, Vanillekipferl, …).
