@@ -131,13 +131,51 @@ Betriebsurlaub, Bewertung), in 4:5 oder 9:16, mit einem Klick heruntergeladen od
 
 - Inhalt: `src/shared/beitraege.ts` (rein, getestet). Pro Bild eine Überschrift mit wenigen Wörtern, höchstens zwei Zeilen
   Fakten, die blanke Adresse. Texte in `social.beitrag.<art>`.
-- Zeichnen: `src/lib/bild.ts` mit drei Layouts – Plakat (Schrift auf der Farbe der Bäckerei), Papier (Gebäck groß), Danke –
-  und dem Foto-Layout, wenn die Bäckerei ein eigenes Foto wählt. Das Foto bleibt im Browser.
+- Zeichnen: `src/lib/bild.ts`. Ohne Foto zwei Layouts – Plakat (Farbe der Bäckerei, Gebäck auf einem Teller) und Papier
+  (Gebäck groß) –, mit Foto das Foto-Layout: Foto randlos oben, darunter ein Band in der Farbe der Bäckerei mit dem Text,
+  Absender (Logo und Name) als kleines Schild oben links. Text liegt nie auf der Ware, auch der Stempel nicht.
+- Foto: pro Beitrag ein eigenes, es bleibt im Browser und wird nirgends hochgeladen.
+- Farbe: vorgeschlagen ist immer die Farbe der Bäckerei (`lesbar()` dunkelt sie für Kontrast ab), umschaltbar auf
+  Vorschläge oder eine freie Farbe; gespeichert wird nichts.
+- Logo: kommt aus Storage und wird mit `crossOrigin` geladen. Damit ein Canvas es lesen darf, braucht der Bucket einmalig
+  die Freigabe aus `storage-cors.json` (nur GET): `gsutil cors set storage-cors.json gs://<bucket>`. Ohne sie zeichnet
+  `bild.ts` den Namen als Wortmarke – nichts bricht. **Offen:** die Freigabe am echten Bucket setzen.
+- Saison-Beiträge: die Feste der nächsten zehn Wochen aus dem Werbekalender, dazu eine Karte für jedes andere Fest;
+  „Vorlage ansehen“ im Kalender springt zum passenden Beitrag. Krapfen und Osterpinze gibt es als eigene Zeichnungen
+  (`FEST_FORMEN`), weil sie keine Formen des Sortiments sind.
 - Gebäck: die Zeichnungen aus `components/Gebaeck.tsx` als eigenständiges SVG in `src/lib/gebaeckSvg.ts` (beide gleich halten).
 - Bewusst kein KI-Bildgenerator und keine Stockfotos: Text in KI-Bildern ist unzuverlässig, ein KI-Brot ist nicht das
   Brot der Bäckerei (Irreführung), und es kämen laufende Kosten, ein Schlüssel und ein Auftragsverarbeiter dazu.
-- Offen: das Logo im Bild (braucht eine CORS-Freigabe nur für GET am Storage-Bucket), Saison-Beiträge (Ostern, Advent),
-  Alt-Text zum Kopieren.
+
+**Prüfung gegen echte Beiträge (16.12.).** Die Beiträge wurden in vier Runden blind zwischen echten Posts bewertet:
+57 Beiträge von 14 Bäckereien (Sailer, Anker, Der Mann, Schwarz, Schmidt, Voigt, Merzenich, Levain, Milk Bar,
+GAIL's, Lune, Crosstown, Poilâne, Birley), anonymisiert und gemischt, von drei Prüfer-Agenten mit unterschiedlicher
+Rolle nach einem Raster aus zwölf Kriterien (Produktbild, Botschaft in zwei Sekunden, Textmenge, Hierarchie, Schriften,
+Kontrast, Text nicht auf der Ware, Weißraum, Format-Sicherheit, Marke, Konkretheit, Bildqualität) und einer Gesamtnote.
+Die Referenzbilder liegen nicht im Repo. 
+Ergebnis (Runde 4, Gesamtnote 1–10, Mittel der drei Prüfer; K = Mittel der zwölf Kriterien 1–5):
+
+| | Gesamt | K |
+| --- | --- | --- |
+| Milk Bar | 7,75 | 4,34 |
+| Levain | 7,04 | 4,09 |
+| GAIL's | 6,83 | 3,78 |
+| Birley | 6,75 | 3,83 |
+| Sailer | 6,72 | 3,99 |
+| **Semmelpost mit eigenem Foto** | **6,56** | **4,34** |
+| Crosstown, Lune, Poilâne | 5,67–6,00 | 3,58–3,78 |
+| **Semmelpost ohne Foto** | **5,47** | **4,07** |
+| Merzenich, Schwarz, Voigt, Anker, Der Mann, Schmidt | 3,39–5,44 | 2,92–3,79 |
+
+Verlauf der Gesamtnote der eigenen Beiträge: 4,8 (Runde 2) → 6,0 (Runde 3) → 5,8 (Runde 4, mit Foto 6,6).
+Behoben wurde, was die Prüfer bemängelten: Salz der Brezel sah wie Ankerpunkte aus, Krapfen und Osterpinze unkenntlich,
+Liefertage auf Fest-Beiträgen, Wiederholungen, Shop-Adresse unter der Bitte um eine Google-Bewertung, Textkarte und
+Stempel auf dem Gebäck, einzelne Wörter in der letzten Zeile, zu viel Nebentext.
+
+Was bleibt: Die Vorlage selbst ist in Hierarchie, Kontrast, Platzierung und Konkretheit bei allen Prüfern vorn. Den
+Abstand nach oben macht das Foto: Mit Testfotos aus einer Bilddatenbank lagen die Beiträge auf dem Niveau von Sailer,
+Birley und GAIL's; Kritik betraf fast nur noch den Stock-Look der Testfotos. Ohne Foto deckeln die Zeichnungen das
+Ergebnis (Produktbild und Bildqualität). Deshalb lädt die Seite bei jedem Beitrag zum eigenen Foto ein.
 
 **Kanal-Links (14.12.):** „Auftritt“ hat den Abschnitt „Eure Kanäle“ (`kanaele` an der Bäckerei, Recht „auftritt“). Jeder Link
 darf nur zu seinem Anbieter führen (https, kein Weiterleitungs-Endpunkt wie `google.com/url`); die Muster stehen in

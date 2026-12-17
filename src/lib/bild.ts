@@ -468,7 +468,7 @@ function foto(ctx: Ctx, format: BildFormat, b: Beitrag, marke: Marke, mittel: Mi
   ctx.fillStyle = marke.farbe
   ctx.fillRect(0, bandOben, w, h - bandOben)
   korn(ctx, w, h, '#fff', 0.04)
-  absender(ctx, marke.name, r.x - 24, story ? r.oben + 10 : 56, marke.farbe, w, mittel.logo)
+  absender(ctx, marke.name, r.x - 24, story ? r.oben + 50 : 56, marke.farbe, w, mittel.logo)
 
   ctx.textAlign = 'left'
   const textOben = bandOben + 62
