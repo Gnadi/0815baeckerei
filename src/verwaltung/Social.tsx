@@ -268,8 +268,13 @@ export function Social({ w, ziel, baeckereiId, logoPfad }: { w: WerbungsInhalt; 
   const beitraege = BEITRAEGE.map((art) => beitrag(art, kontext, uebersetze))
   // Feste der nächsten zehn Wochen, wie im Kalender; dazu eine Karte, auf der man jedes andere wählt.
   const kommende = [...new Set(werbekalender(wandzeit(new Date()), seite.einstellungen, 10).filter((x) => x.art !== 'urlaub').map((x) => x.schluessel))]
-  const [andere, setAndere] = useState<string>(() => (ziel && SAISON.includes(ziel) && !kommende.includes(ziel) ? ziel : SAISON.find((s) => !kommende.includes(s)) ?? SAISON[0]))
-  const saison = [...kommende, ...(kommende.includes(andere) ? [] : [andere])].map((s) => saisonBeitrag(s, kontext, uebersetze))
+  // Die Karte „anderes Fest“ zeigt nur Feste, die oben keine eigene Karte haben. Wäre dort ein kommendes gewählt,
+  // fiele die Karte samt Auswahl weg (das Fest steht ja schon oben), und die Seite spränge an eine andere Stelle.
+  const nichtKommende = SAISON.filter((s) => !kommende.includes(s))
+  const [gewaehlt, setAndere] = useState<string>(() => (ziel && nichtKommende.includes(ziel) ? ziel : nichtKommende[0] ?? ''))
+  // Wird ein gewähltes Fest mit der Zeit zu einem kommenden, nimmt die Karte das nächste freie.
+  const andere = nichtKommende.includes(gewaehlt) ? gewaehlt : nichtKommende[0] ?? null
+  const saison = [...kommende, ...(andere ? [andere] : [])].map((s) => saisonBeitrag(s, kontext, uebersetze))
   const beispiele = useBeispielFotos([...beitraege, ...saison].map((b) => b.motiv))
 
   // Aus dem Kalender kommend: zum passenden Beitrag springen.
@@ -302,11 +307,21 @@ export function Social({ w, ziel, baeckereiId, logoPfad }: { w: WerbungsInhalt; 
   const zusatz = (b: Beitrag) => {
     if (b.art === 'saison') {
       if (kommende.includes(b.id)) return null
+      // Die kommenden Feste stehen trotzdem in der Liste, weil man sie dort sucht: Sie springen zu ihrer Karte oben.
+      const waehle = (s: string) => {
+        if (kommende.includes(s)) document.getElementById(`beitrag-${s}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+        else setAndere(s)
+      }
       return (
         <label className="feld">
           <span>{t('social.saisonSeite.andere')}</span>
-          <select value={andere} onChange={(ev) => setAndere(ev.target.value)}>
-            {SAISON.map((s) => <option key={s} value={s}>{t(`kalender.ereignisse.${s}.name`)}</option>)}
+          <select value={andere ?? ''} onChange={(ev) => waehle(ev.target.value)}>
+            {nichtKommende.map((s) => <option key={s} value={s}>{t(`kalender.ereignisse.${s}.name`)}</option>)}
+            {kommende.length > 0 && (
+              <optgroup label={t('social.saisonSeite.schonOben')}>
+                {kommende.map((s) => <option key={s} value={s}>{t(`kalender.ereignisse.${s}.name`)}</option>)}
+              </optgroup>
+            )}
           </select>
         </label>
       )
