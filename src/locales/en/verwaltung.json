@@ -626,10 +626,13 @@
       "waehlen": "Add photo",
       "entfernen": "Delete photo",
       "titel": "Your photos",
-      "text": "Without a photo of your own, each post shows a sample photo for the occasion – but it doesn't show your bakes. Your own photos work best. What makes one good: one bake up close, daylight from the side, a calm background, sharp, not through the display glass. The photos stay on this device and are never uploaded.",
+      "text": "Without a photo of your own, each post shows a sample photo for the occasion – but it doesn't show your bakes. Your own photos work best. What makes one good: one bake up close, daylight from the side, a calm background, sharp, not through the display glass. Your whole team sees the photos here; they are not public.",
       "keine": "No photos of your own yet.",
       "voll": "At most {{anzahl}} photos. Delete one to add a new one.",
-      "fehler": "That photo couldn't be read. Try a JPEG or PNG.",
+      "fehler": {
+        "laden": "Your photos couldn't be loaded just now. Please try again later.",
+        "speichern": "That didn't work. Check your connection; a photo must be a JPEG, PNG or similar image."
+      },
       "auswahl": "Photo for this post",
       "beispiel": "Sample photo",
       "beispielHinweis": "Sample photo – not your own bakes.",

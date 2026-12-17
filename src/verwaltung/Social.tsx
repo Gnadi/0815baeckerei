@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BILDFORMATE, BILDGROESSE, ladeSchriften, zeichneBeitrag, type BildFormat, type Marke, type Mittel } from '../lib/bild'
-import { HOECHSTENS, ladeFotos, loescheFoto, speichereFoto } from '../lib/eigeneFotos'
+import { HOECHSTENS, ladeTeamFotos, loescheTeamFoto, speichereTeamFoto } from '../services/fotos'
 import { BEITRAEGE, beitrag, EINGABE_ZU, liefertageDerWoche, saisonBeitrag, type Beitrag, type BeitragsArt, type BeitragsEingabe, type Motiv } from '../shared/beitraege'
 import { FARB_MUSTER, lesbar } from '../shared/farbe'
 import { wochentag } from '../shared/format'
@@ -44,64 +44,74 @@ function useBeispielFotos(motive: Motiv[]) {
   return bilder
 }
 
-interface Geladen { id: string; url: string; bild: HTMLImageElement }
+interface Geladen { id: string; pfad: string; url: string; bild: HTMLImageElement }
 
-function alsBild(id: string, daten: Blob): Promise<Geladen> {
+function alsBild(id: string, pfad: string, daten: Blob): Promise<Geladen> {
   const url = URL.createObjectURL(daten)
   const bild = new Image()
   return new Promise((fertig, fehler) => {
-    bild.onload = () => fertig({ id, url, bild })
+    bild.onload = () => fertig({ id, pfad, url, bild })
     bild.onerror = () => { URL.revokeObjectURL(url); fehler(new Error('Foto nicht lesbar')) }
     bild.src = url
   })
 }
 
-/** Die eigenen Fotos der Bäckerei aus dem Speicher dieses Geräts (`lib/eigeneFotos.ts`). */
-function useEigeneFotos(baeckerei: string) {
+type FotoFehler = 'laden' | 'speichern' | null
+
+/** Die Fotos des Teams aus Storage (`services/fotos.ts`); als Blob geladen, damit das Canvas sie lesen darf. */
+function useTeamFotos(baeckereiId: string) {
   const [fotos, setFotos] = useState<Geladen[]>([])
-  const [fehler, setFehler] = useState(false)
+  const [laedt, setLaedt] = useState(true)
+  const [fehler, setFehler] = useState<FotoFehler>(null)
   const offen = useRef<Geladen[]>([])
   useEffect(() => { offen.current = fotos }, [fotos])
   useEffect(() => {
     let aktiv = true
-    ladeFotos(baeckerei)
-      .then((alle) => Promise.all(alle.map((f) => alsBild(f.id, f.daten).catch(() => null))))
+    setLaedt(true)
+    ladeTeamFotos(baeckereiId)
+      .then((alle) => Promise.all(alle.map((f) => alsBild(f.id, f.pfad, f.daten).catch(() => null))))
       .then((geladen) => { if (aktiv) setFotos(geladen.filter((g): g is Geladen => g !== null)) })
-      .catch((f: unknown) => console.warn('Eigene Fotos nicht lesbar', f))
+      .catch((f: unknown) => { console.warn('Fotos nicht geladen', f); if (aktiv) setFehler('laden') })
+      .finally(() => { if (aktiv) setLaedt(false) })
     return () => { aktiv = false }
-  }, [baeckerei])
+  }, [baeckereiId])
   // Beim Verlassen der Seite die Fotos wieder freigeben.
   useEffect(() => () => { for (const f of offen.current) URL.revokeObjectURL(f.url) }, [])
 
-  /** Legt die Dateien ab (höchstens bis zur Grenze) und gibt die Kennung des ersten neuen Fotos zurück. */
+  /** Lädt die Dateien hoch (höchstens bis zur Grenze) und gibt die Kennung des ersten neuen Fotos zurück. */
   const hinzufuegen = useCallback(async (dateien: File[]): Promise<string | null> => {
-    setFehler(false)
-    const platz = Math.max(0, HOECHSTENS - offen.current.length)
+    setFehler(null)
     const neu: Geladen[] = []
-    for (const datei of dateien.slice(0, platz)) {
+    for (const datei of dateien) {
+      const belegt = [...offen.current, ...neu].map((f) => f.pfad)
+      if (belegt.length >= HOECHSTENS) break
       try {
-        const f = await speichereFoto(baeckerei, datei)
-        neu.push(await alsBild(f.id, f.daten))
+        const f = await speichereTeamFoto(baeckereiId, datei, belegt)
+        neu.push(await alsBild(f.id, f.pfad, f.daten))
       } catch (f) {
         console.warn('Foto nicht gespeichert', f)
-        setFehler(true)
+        setFehler('speichern')
       }
     }
-    if (neu.length) setFotos((alt) => [...neu.reverse(), ...alt])
-    return neu.at(-1)?.id ?? null
-  }, [baeckerei])
-  const loeschen = useCallback(async (id: string) => {
-    await loescheFoto(id).catch((f: unknown) => console.warn('Foto nicht gelöscht', f))
-    setFotos((alt) => {
-      const weg = alt.find((f) => f.id === id)
-      if (weg) URL.revokeObjectURL(weg.url)
-      return alt.filter((f) => f.id !== id)
-    })
+    if (neu.length) setFotos((alt) => [...[...neu].reverse(), ...alt])
+    return neu[0]?.id ?? null
+  }, [baeckereiId])
+  const loeschen = useCallback(async (foto: Geladen) => {
+    setFehler(null)
+    try {
+      await loescheTeamFoto(foto.pfad)
+    } catch (f) {
+      console.warn('Foto nicht gelöscht', f)
+      setFehler('speichern')
+      return
+    }
+    URL.revokeObjectURL(foto.url)
+    setFotos((alt) => alt.filter((f) => f.id !== foto.id))
   }, [])
-  return { fotos, fehler, hinzufuegen, loeschen }
+  return { fotos, laedt, fehler, hinzufuegen, loeschen }
 }
 
-/** Welcher Beitrag welches eigene Foto zeigt; gemerkt auf diesem Gerät, wie die Fotos selbst. */
+/** Welcher Beitrag welches Foto zeigt; gemerkt auf diesem Gerät – jede:r im Team stellt sich die Beiträge selbst zusammen. */
 function useZuordnung(baeckerei: string) {
   const schluessel = `semmelpost-social-fotos-${baeckerei}`
   const [zuordnung, setZuordnung] = useState<Record<string, string>>(() => {
@@ -207,9 +217,9 @@ function Karte({ b, format, marke, foto, logo, datei, titel, children }: {
  * Fertige Beiträge für Instagram, Facebook und WhatsApp: pro Anlass ein Bild zum Herunterladen oder
  * Teilen. Begleittexte gibt es bewusst nicht – das Bild trägt die Botschaft und die Adresse, die sich
  * die Kundschaft merken soll. Jeder Beitrag zeigt ein Foto: ein eigenes der Bäckerei oder, bis dahin,
- * ein Beispielfoto zum Anlass (Ostern, Advent, …). Eigene Fotos bleiben auf dem Gerät.
+ * ein Beispielfoto zum Anlass (Ostern, Advent, …). Eigene Fotos teilt das Team, öffentlich sind sie nicht.
  */
-export function Social({ w, ziel }: { w: WerbungsInhalt; ziel?: string | null }) {
+export function Social({ w, ziel, baeckereiId }: { w: WerbungsInhalt; ziel?: string | null; baeckereiId: string }) {
   const { t } = useTranslation('verwaltung')
   const { seite, f, loc } = w
   const [format, setFormat] = useState<BildFormat>('feed')
@@ -219,7 +229,7 @@ export function Social({ w, ziel }: { w: WerbungsInhalt; ziel?: string | null })
   const [farbe, setFarbe] = useState<string | null>(null)
   const schriften = useSchriften()
   const logo = useLogo(seite.symbolUrl ?? seite.logoUrl)
-  const { fotos, fehler, hinzufuegen, loeschen } = useEigeneFotos(seite.slug)
+  const { fotos, laedt, fehler, hinzufuegen, loeschen } = useTeamFotos(baeckereiId)
   const [zuordnung, setzeFoto] = useZuordnung(seite.slug)
 
   const marke = useMemo<Marke>(() => ({ name: seite.name, adresse: w.adresse, farbe: lesbar(farbe ?? eigene) ?? eigene }), [seite.name, farbe, eigene, w.adresse])
@@ -364,18 +374,18 @@ export function Social({ w, ziel }: { w: WerbungsInhalt; ziel?: string | null })
               <li key={x.id}>
                 <img src={x.url} alt={t('social.foto.eigenes', { nr: i + 1 })} />
                 <button type="button" className="social-eigene-weg" aria-label={`${t('social.foto.entfernen')}: ${t('social.foto.eigenes', { nr: i + 1 })}`}
-                  title={t('social.foto.entfernen')} onClick={() => { void loeschen(x.id) }}>×</button>
+                  title={t('social.foto.entfernen')} onClick={() => { void loeschen(x) }}>×</button>
               </li>
             ))}
           </ul>
-        ) : <p className="feld-hilfe">{t('social.foto.keine')}</p>}
+        ) : <p className="feld-hilfe">{laedt ? '…' : t('social.foto.keine')}</p>}
         {voll ? <p className="feld-hilfe">{t('social.foto.voll', { anzahl: HOECHSTENS })}</p> : (
           <label className="knopf klein social-foto-knopf">
             {t('social.foto.waehlen')}
             <input type="file" accept="image/*" multiple className="unsichtbar" onChange={(ev) => { void neueFotos(ev.target.files); ev.target.value = '' }} />
           </label>
         )}
-        {fehler && <p className="fehlermeldung">{t('social.foto.fehler')}</p>}
+        {fehler && <p className="fehlermeldung">{t(`social.foto.fehler.${fehler}`)}</p>}
       </div>
 
       {!schriften ? <p className="hand kuli">…</p> : (

@@ -1,7 +1,7 @@
 import { connectStorageEmulator, getStorage, type FirebaseStorage } from 'firebase/storage'
 import { EMULATOR_HOST, firebaseApp, MIT_EMULATOR } from './firebase'
 
-// Storage nur für Logos, nur in der Verwaltung (wird mit ihr nachgeladen).
+// Storage für Logos und die Fotos der Beiträge, nur in der Verwaltung (wird mit ihr nachgeladen).
 let speicher: FirebaseStorage | null = null
 
 export function firebaseStorage(): FirebaseStorage {
@@ -12,4 +12,4 @@ export function firebaseStorage(): FirebaseStorage {
   return speicher
 }
 
-export { deleteObject, getDownloadURL, ref, uploadBytes } from 'firebase/storage'
+export { deleteObject, getBlob, getDownloadURL, getMetadata, listAll, ref, uploadBytes } from 'firebase/storage'

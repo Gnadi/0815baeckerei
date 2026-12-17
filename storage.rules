@@ -1,9 +1,13 @@
 rules_version = '2';
 
-// Firebase Storage hält genau eine Art Datei: die Logos der Bäckereien. Alles andere ist zu.
-// Logos sind öffentlich (sie stehen auf dem Zettel); hochladen und löschen darf nur, wer bei
-// der Bäckerei das Recht „auftritt“ hat – nachgesehen im Bäckerei-Dokument, wie in
-// firestore.rules (hatRecht). Kein SVG: es kann Skripte enthalten.
+// Firebase Storage hält zwei Arten Datei, alles andere ist zu:
+// - Logos der Bäckereien. Öffentlich (sie stehen auf dem Zettel); hochladen und löschen darf nur, wer bei
+//   der Bäckerei das Recht „auftritt“ hat – nachgesehen im Bäckerei-Dokument, wie in firestore.rules
+//   (hatRecht). Kein SVG: es kann Skripte enthalten.
+// - Fotos für die Social-Media-Beiträge. Nicht öffentlich: Sehen, hochladen und löschen darf das Team der
+//   Bäckerei, wie es auch die Werbung machen darf. Höchstens 24 je Bäckerei – die Dateinamen sind feste
+//   Plätze 0 bis 23, und ein belegter Platz lässt sich nicht überschreiben. So begrenzen die Regeln die
+//   Menge, ohne zählen zu müssen.
 service firebase.storage {
   match /b/{bucket}/o {
 
@@ -12,6 +16,23 @@ service firebase.storage {
       let rolle = b.mitglieder.get(request.auth.uid, null);
       return rolle == 'inhaber'
         || (rolle == 'mitarbeit' && 'auftritt' in b.get('rechte', {}).get(request.auth.uid, []));
+    }
+
+    function istMitglied(baeckereiId) {
+      return request.auth != null
+        && firestore.get(/databases/(default)/documents/baeckereien/$(baeckereiId)).data.mitglieder.get(request.auth.uid, null) != null;
+    }
+
+    match /fotos/{baeckereiId}/{datei} {
+      allow read: if istMitglied(baeckereiId);
+      // Ausdrücklich: Ein Upload auf einen belegten Platz gilt in Storage sonst als „create“ und ersetzt das Foto.
+      allow create: if istMitglied(baeckereiId)
+        && resource == null
+        && datei.matches('^([0-9]|1[0-9]|2[0-3])[.]jpg$')
+        && request.resource.size < 2 * 1024 * 1024
+        && request.resource.contentType == 'image/jpeg';
+      allow delete: if istMitglied(baeckereiId);
+      allow update: if false;
     }
 
     match /logos/{baeckereiId}/{datei} {

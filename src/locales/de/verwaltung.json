@@ -626,10 +626,13 @@
       "waehlen": "Foto hinzufügen",
       "entfernen": "Foto löschen",
       "titel": "Eure Fotos",
-      "text": "Ohne eigenes Foto zeigt jeder Beitrag ein Beispielfoto zum Anlass – es zeigt aber nicht euer Gebäck. Eigene Fotos wirken am stärksten. Gut wird ein Foto so: ein Stück Gebäck nah, Tageslicht von der Seite, ruhiger Hintergrund, scharf, nicht durch die Vitrine. Die Fotos bleiben auf diesem Gerät und werden nirgends hochgeladen.",
+      "text": "Ohne eigenes Foto zeigt jeder Beitrag ein Beispielfoto zum Anlass – es zeigt aber nicht euer Gebäck. Eigene Fotos wirken am stärksten. Gut wird ein Foto so: ein Stück Gebäck nah, Tageslicht von der Seite, ruhiger Hintergrund, scharf, nicht durch die Vitrine. Die Fotos sieht euer ganzes Team in der Verwaltung, öffentlich sind sie nicht.",
       "keine": "Noch keine eigenen Fotos.",
       "voll": "Höchstens {{anzahl}} Fotos. Löscht eines, um ein neues hinzuzufügen.",
-      "fehler": "Das Foto ließ sich nicht lesen. Versucht es mit einem JPEG oder PNG.",
+      "fehler": {
+        "laden": "Eure Fotos ließen sich gerade nicht laden. Versucht es später noch einmal.",
+        "speichern": "Das hat nicht geklappt. Prüft die Verbindung; ein Foto muss ein JPEG, PNG oder ähnliches Bild sein."
+      },
       "auswahl": "Foto für diesen Beitrag",
       "beispiel": "Beispielfoto",
       "beispielHinweis": "Beispielfoto – zeigt nicht euer Gebäck.",

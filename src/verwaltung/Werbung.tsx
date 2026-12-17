@@ -108,7 +108,7 @@ export function Werbung({ b }: { b: VerwalteteBaeckerei }) {
         ))}
       </nav>
       {bereich === 'kalender' ? <Kalender w={w} vorlage={(x) => { w.waehleAnlass(x.anlass); setZiel(x.schluessel); setBereich('social') }} />
-        : bereich === 'drucken' ? <Flyer w={w} /> : bereich === 'social' ? <Social w={w} ziel={ziel} /> : <MailVorlage w={w} />}
+        : bereich === 'drucken' ? <Flyer w={w} /> : bereich === 'social' ? <Social w={w} ziel={ziel} baeckereiId={b.id} /> : <MailVorlage w={w} />}
     </>
   )
 }
