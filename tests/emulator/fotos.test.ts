@@ -34,6 +34,7 @@ beforeEach(async () => {
   dateien.set('fotos/b1/5.jpg', { daten: Buffer.from('neu'), typ: 'image/jpeg', angelegt: 2 })
   dateien.set('fotos/b2/0.jpg', { daten: Buffer.from('fremd'), typ: 'image/jpeg', angelegt: 3 })
   dateien.set('logos/b1/abc-symbol.png', { daten: Buffer.from('logo'), typ: 'image/png', angelegt: 1 })
+  dateien.set('logos/b2/xyz.png', { daten: Buffer.from('fremdes-logo'), typ: 'image/png', angelegt: 1 })
 })
 
 describe('listeFotos', () => {
@@ -56,6 +57,9 @@ describe('ladeBild', () => {
   })
   it('nichts aus fremden Bäckereien und keine anderen Pfade', async () => {
     expect(await ladeBild(db, ablage, anrufer('helfer'), { pfad: 'fotos/b2/0.jpg' })).toEqual({ ok: false, grund: 'kein-mitglied' })
+    expect(await ladeBild(db, ablage, anrufer('helfer'), { pfad: 'logos/b2/xyz.png' })).toEqual({ ok: false, grund: 'kein-mitglied' })
+    expect(await ladeBild(db, ablage, anrufer('fremd'), { pfad: 'fotos/b1/0.jpg' })).toEqual({ ok: false, grund: 'kein-mitglied' })
+    expect(await listeFotos(db, ablage, anrufer('fremd'), { baeckereiId: 'b1' })).toEqual({ ok: false, grund: 'kein-mitglied' })
     expect(await ladeBild(db, ablage, anrufer('helfer'), { pfad: 'fotos/baeckerei-b2/0.jpg' })).toEqual({ ok: false, grund: 'kein-mitglied' })
     for (const pfad of ['fotos/b1/../../b2/0.jpg', 'fotos/b1/24.jpg', 'fotos/b1/0.png', 'mail/x', 'fotos/b1', '', 'logos/b1/../../fotos/b2/0.jpg']) {
       expect(await ladeBild(db, ablage, anrufer('helfer'), { pfad }), pfad).toEqual({ ok: false, grund: 'ungueltig' })

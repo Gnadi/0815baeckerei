@@ -23,6 +23,8 @@ beforeEach(async () => {
     await setDoc(doc(ctx.firestore(), 'baeckereien/b1'), {
       name: 'Kornblume', mitglieder: { inhaber: 'inhaber', grafik: 'mitarbeit', helfer: 'mitarbeit' }, rechte: { grafik: ['auftritt'], helfer: ['bestellungen'] },
     })
+    // Inhaberin einer anderen Bäckerei: bei sich darf sie alles, bei b1 nichts.
+    await setDoc(doc(ctx.firestore(), 'baeckereien/b2'), { name: 'Nachbar', mitglieder: { nachbar: 'inhaber' }, rechte: {} })
   })
 })
 
@@ -102,5 +104,30 @@ describe('Fotos für Beiträge in Storage', () => {
     await assertFails(jpeg('inhaber', 'fotos/b1/abc.jpg'))
     await assertFails(hoch('inhaber', 'fotos/b1/1.jpg', 'image/png'))
     await assertFails(jpeg('inhaber', 'fotos/b1/1.jpg', new Uint8Array(2 * 1024 * 1024 + 1)))
+  })
+})
+
+describe('Trennung der Bäckereien in Storage', () => {
+  const ablegen = (pfad: string) => env.withSecurityRulesDisabled(async (ctx) => { await ctx.storage().ref(pfad).put(bild, { contentType: 'image/jpeg' }) })
+  const nachbar = () => env.authenticatedContext('nachbar').storage()
+
+  it.runIf(ohneProxy)('Gegenprobe: im eigenen Ordner geht es', async () => {
+    await assertSucceeds(hoch('nachbar', 'logos/b2/abc.webp'))
+    await assertSucceeds(hoch('nachbar', 'fotos/b2/0.jpg', 'image/jpeg'))
+  })
+  it('die Inhaberin einer anderen Bäckerei lädt nichts in fremde Ordner und löscht nichts', async () => {
+    await ablegen('fotos/b1/0.jpg')
+    await ablegen('logos/b1/abc.webp')
+    await assertFails(hoch('nachbar', 'logos/b1/neu.webp'))
+    await assertFails(hoch('nachbar', 'fotos/b1/1.jpg', 'image/jpeg'))
+    await assertFails(nachbar().ref('logos/b1/abc.webp').delete())
+    await assertFails(nachbar().ref('fotos/b1/0.jpg').delete())
+  })
+  it('und sieht die Fotos der anderen nicht', async () => {
+    await ablegen('fotos/b1/0.jpg')
+    await assertFails(nachbar().ref('fotos/b1/0.jpg').getMetadata())
+    await assertFails(nachbar().ref('fotos/b1/0.jpg').getDownloadURL())
+    await assertFails(nachbar().ref('fotos/b1').listAll())
+    await assertFails(nachbar().ref('fotos').listAll())
   })
 })

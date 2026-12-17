@@ -1,4 +1,6 @@
 import type { Firestore } from 'firebase-admin/firestore'
+import { mitgliedschaftAus } from '../../src/shared/rechte'
+import { BAECKEREIEN, istBaeckereiId } from './anlegen'
 import type { Anrufer } from './team'
 
 // Fotos und Logo für die Social-Media-Beiträge, gelesen auf dem Server. Ein Canvas darf ein Bild aus Storage nur
@@ -20,22 +22,19 @@ export interface Ablage {
 export type BildFehler = 'ungueltig' | 'kein-mitglied' | 'nicht-gefunden'
 export type BildErgebnis<T> = ({ ok: true } & T) | { ok: false; grund: BildFehler }
 
-// Firestore-IDs: automatisch vergeben (20 Zeichen) oder beim Anlegen gewählt, etwa „baeckerei-kornblume“.
-const ID = /^[A-Za-z0-9_-]{1,64}$/
 /** Die festen Plätze aus storage.rules (0–23) – nichts anderes liegt dort. */
-const FOTO = /^fotos\/([A-Za-z0-9_-]{1,64})\/([0-9]|1[0-9]|2[0-3])[.]jpg$/
-const LOGO = /^logos\/([A-Za-z0-9_-]{1,64})\/[A-Za-z0-9_-]{1,40}[.](webp|png|jpg)$/
+const FOTO = /^fotos\/([A-Za-z0-9_-]{1,128})\/([0-9]|1[0-9]|2[0-3])[.]jpg$/
+const LOGO = /^logos\/([A-Za-z0-9_-]{1,128})\/[A-Za-z0-9_-]{1,40}[.](webp|png|jpg)$/
 
+/** Wie überall: Mitglied ist, wer im Dokument der Bäckerei mit einer Rolle unter `mitglieder` steht. */
 async function istMitglied(db: Firestore, baeckereiId: string, uid: string): Promise<boolean> {
-  const b = await db.doc(`baeckereien/${baeckereiId}`).get()
-  const mitglieder = b.get('mitglieder') as Record<string, unknown> | undefined
-  return b.exists && !!mitglieder && Object.prototype.hasOwnProperty.call(mitglieder, uid)
+  return mitgliedschaftAus((await db.collection(BAECKEREIEN).doc(baeckereiId).get()).data(), uid) !== null
 }
 
 /** Die Fotos einer Bäckerei, die neuesten zuerst – ohne Inhalt, den lädt `ladeBild` einzeln. */
 export async function listeFotos(db: Firestore, ablage: Ablage, anrufer: Anrufer, roh: unknown): Promise<BildErgebnis<{ fotos: AblageEintrag[] }>> {
   const baeckereiId = (roh as { baeckereiId?: unknown } | null)?.baeckereiId
-  if (typeof baeckereiId !== 'string' || !ID.test(baeckereiId)) return { ok: false, grund: 'ungueltig' }
+  if (!istBaeckereiId(baeckereiId)) return { ok: false, grund: 'ungueltig' }
   if (!(await istMitglied(db, baeckereiId, anrufer.uid))) return { ok: false, grund: 'kein-mitglied' }
   const fotos = (await ablage.liste(`fotos/${baeckereiId}`))
     .filter((f) => FOTO.exec(f.pfad)?.[1] === baeckereiId)

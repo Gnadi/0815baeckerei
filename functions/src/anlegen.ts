@@ -11,6 +11,12 @@ export const SUBDOMAINS = 'subdomains'
 /** `konten/{uid}`: bei welchen Bäckereien ein Konto Mitglied ist. Nur Functions schreiben es. */
 export const KONTEN = 'konten'
 
+/**
+ * Eine Bäckerei-ID aus einer Anfrage: nur Zeichen, die Firestore selbst vergibt (und die Demo-ID mit Bindestrich).
+ * Vor allem kein „/“ – sonst zeigte `doc(id)` auf ein Dokument in einer Untersammlung oder einer fremden Bäckerei.
+ */
+export const istBaeckereiId = (v: unknown): v is string => typeof v === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(v)
+
 export type AnlegenErgebnis =
   | { ok: true; baeckereiId: string; slug: string }
   | { ok: false; grund: Ablehnung | 'adresse-vergeben' | 'schon-eine-baeckerei' }
