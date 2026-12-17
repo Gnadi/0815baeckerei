@@ -177,6 +177,11 @@ Abstand nach oben macht das Foto: Mit Testfotos aus einer Bilddatenbank lagen di
 Birley und GAIL's; Kritik betraf fast nur noch den Stock-Look der Testfotos. Ohne Foto deckeln die Zeichnungen das
 Ergebnis (Produktbild und Bildqualität). Deshalb lädt die Seite bei jedem Beitrag zum eigenen Foto ein.
 
+Runde 5 (nur Beiträge ohne Foto, gegen je zwei Posts pro Bäckerei): Gebäck mit Licht, Schatten und braunen statt
+schwarzen Umrissen hob die Beiträge ohne Foto von 5,5 auf 5,7 (Bildqualität 3,0 → 3,2), knapp unter Sailer (6,0) und vor
+Schwarz, Voigt, Merzenich, Schmidt, Anker und Der Mann. Die Referenzbilder bekamen in beiden Runden fast dieselben Noten,
+die Prüfer waren also gleich streng. Mehr ist ohne Foto kaum zu holen: Das Produktbild bleibt bei Zeichnungen bei 2 von 5.
+
 **Kanal-Links (14.12.):** „Auftritt“ hat den Abschnitt „Eure Kanäle“ (`kanaele` an der Bäckerei, Recht „auftritt“). Jeder Link
 darf nur zu seinem Anbieter führen (https, kein Weiterleitungs-Endpunkt wie `google.com/url`); die Muster stehen in
 `src/shared/kanaele.ts` und `firestore.rules` und werden im Spiegel noch einmal angewendet. Sie erscheinen als „Folgt

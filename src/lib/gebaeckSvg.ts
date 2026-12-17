@@ -68,14 +68,32 @@ function motiv(form: BildForm, c: GebaeckFarben): string {
   }
 }
 
+/**
+ * Licht und Schatten für Gebäck auf Papier: Die Kruste wird zur Mitte hin heller und am Rand dunkler, darunter liegt
+ * ein weicher Schatten. Flache Flächen wirkten in der Blindbewertung wie Icons; so sieht das Gebäck nach etwas aus.
+ */
+function plastik(c: GebaeckFarben): { defs: string; farben: GebaeckFarben; schatten: string } {
+  const verlauf = (id: string, licht: string, mitte: string, rand: string) =>
+    `<radialGradient id="${id}" cx="42%" cy="32%" r="70%"><stop offset="0" stop-color="${licht}"/>`
+    + `<stop offset=".55" stop-color="${mitte}"/><stop offset="1" stop-color="${rand}"/></radialGradient>`
+  return {
+    defs: verlauf('gk', '#e6b274', c.kruste, '#8f5a2b') + verlauf('gh', '#fbe7c2', c.krusteHell, '#c99556')
+      + '<filter id="s" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter>',
+    // Die Umrisse in dunklem Braun und etwas feiner: schwarze Linien lassen auch schattiertes Gebäck wie ein Symbol aussehen.
+    farben: { ...c, kruste: 'url(#gk)', krusteHell: 'url(#gh)', linie: '#5b3818', punkt: '#5b3818' },
+    schatten: '<ellipse cx="50" cy="60" rx="33" ry="5" fill="#3a2410" opacity=".22" filter="url(#s)"/>',
+  }
+}
+
 /** Ein eigenständiges SVG (viewBox 100 × 70) in fester Pixelgröße, leicht krakelig wie von Hand. */
-export function gebaeckSvg(form: BildForm, farben: GebaeckFarben = FARBEN_PAPIER, breite = 600): string {
+export function gebaeckSvg(form: BildForm, farben: GebaeckFarben = FARBEN_PAPIER, breite = 600, plastisch = farben === FARBEN_PAPIER): string {
   const hoehe = Math.round(breite * 0.7)
+  const p = plastisch ? plastik(farben) : null
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 70" width="${breite}" height="${hoehe}">`
     + '<defs><filter id="k"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7"/>'
-    + '<feDisplacementMap in="SourceGraphic" scale="1.6"/></filter>'
-    + `<style>.l{fill:none;stroke:${farben.linie};stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}</style></defs>`
-    + `<g filter="url(#k)">${motiv(form, farben)}</g></svg>`
+    + `<feDisplacementMap in="SourceGraphic" scale="1.6"/></filter>${p?.defs ?? ''}`
+    + `<style>.l{fill:none;stroke:${p?.farben.linie ?? farben.linie};stroke-width:${p ? 1.7 : 2.2};stroke-linecap:round;stroke-linejoin:round}</style></defs>`
+    + `${p?.schatten ?? ''}<g filter="url(#k)">${motiv(form, p?.farben ?? farben)}</g></svg>`
 }
 
 /** Lädt ein SVG als Bild für `drawImage`. Data-URLs gelten als gleiche Herkunft und sperren das Canvas nicht. */
