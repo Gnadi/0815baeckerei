@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { anzeigeGroesse, beobachteGroesse, GROESSEN, setzeGroesse } from '../lib/anzeigeGroesse'
 
 /**
- * „Größe − Normal +“ in der Kopfleiste – für Bäckerei und Kundschaft gleich. Mehrere davon auf einer
+ * „Größe − Normal +“ in der Anzeigeleiste – für Bäckerei und Kundschaft gleich. Mehrere davon auf einer
  * Seite bleiben über den gemeinsamen Zustand in lib/anzeigeGroesse.ts gleich.
  */
 export function Groessenwahl() {

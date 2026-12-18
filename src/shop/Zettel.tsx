@@ -12,7 +12,7 @@ import { Lieferung } from '../components/Lieferung'
 import { Kanaele } from '../components/Kanaele'
 import { Briefmarke } from '../components/Marke'
 import { Plaetze } from '../components/Plaetze'
-import { Kopfleiste } from '../components/Kopfleiste'
+import { Anzeigeleiste } from '../components/Anzeigeleiste'
 import { Stempel } from '../components/Stempel'
 import { Zahl } from '../components/Zahl'
 import { ZEITPUNKTE, Zeitmaschine } from '../components/Zeitmaschine'
@@ -187,7 +187,6 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
   if (!liefertag || b.produkte.length === 0) {
     return (
       <>
-        <Kopfleiste />
         <main className="tisch">
           <section className="zettel zettel-leer">
             <Briefmarke className="leer-marke" />
@@ -195,6 +194,7 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
             <p className="unterzeile">{b.produkte.length === 0 ? t('einrichten') : t('keineTage')}</p>
           </section>
         </main>
+        <Anzeigeleiste />
         {fuss}
       </>
     )
@@ -236,7 +236,6 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
       <KrakelFilter />
       <OfflineHinweis />
 
-      <Kopfleiste />
       <main className="tisch">
         {stand.art === 'zettel' && tage.length > 1 && (
           <LiefertagReiter tage={tage} gewaehlt={tagIndex} waehle={(i) => { setTagIndex(i); setHinweis(false) }} />
@@ -405,6 +404,7 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
         </div>
       </main>
 
+      <Anzeigeleiste />
       {fuss}
 
       <AnimatePresence>
