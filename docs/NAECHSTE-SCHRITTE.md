@@ -74,6 +74,7 @@ Wochenübersicht mit Abo-Vorschau für die Backmenge.
 - Vor dem Start: den Index `bestellungen (baeckereiId, liefertag)` aus `firestore.indexes.json` deployen, sonst schlagen Übersicht und Auswertung fehl.
 - Gutscheine oder Stammkunden-Rabatt – nur, wenn es ohne Online-Zahlung bleibt.
 - Mehrere Lieferrouten je Tag (Fahrer:innen) mit eigener Tourliste.
+- MCP-Server für KI-Assistenten (Auswertung, Beitragsentwürfe, Posten) – Bewertung in [MCP-EVALUATION.md](MCP-EVALUATION.md).
 
 ## Quellen
 
