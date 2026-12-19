@@ -198,6 +198,9 @@ a { color: inherit; }
 .abriss-nr { font-size: 1.3rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .abriss .stempel { position: absolute; right: 22px; top: 92px; font-size: 1.05rem; }
 .gross-hand { font-size: 1.7rem; color: var(--kuli); margin: 6px 0 16px; line-height: 1.2; max-width: 8.5em; }
+/* Die Überschrift im Abriss bekommt nach dem Abgeben den Fokus; sie soll aussehen wie die Handschrift davor. */
+h2.gross-hand { font-weight: 400; letter-spacing: normal; }
+h2.gross-hand:focus { outline: none; }
 .abriss-daten { display: grid; grid-template-columns: 80px 1fr; gap: 6px 12px; margin: 0 0 20px; }
 .abriss-daten dt { font-size: .75rem; text-transform: uppercase; letter-spacing: .1em; color: var(--grau); padding-top: 3px; }
 .abriss-daten dd { margin: 0; }
@@ -444,6 +447,8 @@ nav.reiter .reiter-tab { min-width: max-content; padding-inline: 11px; }
 .tage-auswahl { display: flex; flex-wrap: wrap; gap: 12px 20px; }
 .feld-reihe.dreispaltig > .feld { flex: 1 1 0; }
 .link-knopf.gefahr { color: var(--stempel); margin-left: auto; }
+.knopf.gefahr { background: var(--stempel); border-color: var(--stempel); color: #fff; }
+.knopf.gefahr:disabled { opacity: 0.5; cursor: not-allowed; }
 .vorschau { background: #fff7c9; padding: 14px 18px; transform: rotate(-.4deg); box-shadow: 0 6px 14px -8px rgba(80,60,0,.35); }
 .vorschau ul { margin: 0; padding-left: 18px; }
 

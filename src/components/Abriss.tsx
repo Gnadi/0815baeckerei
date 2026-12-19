@@ -1,4 +1,5 @@
 import { m } from 'motion/react'
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { useLocale } from '../i18n/useFormat'
@@ -49,20 +50,24 @@ export function Abriss({ b, nummer, korb, daten, liefertag, demo, link, neu }: P
   const vorname = daten.name.trim().split(/\s+/)[0]
   const tag = wochentag(liefertag, loc)
   const schluss = bestellschluss(liefertag, e)
+  // Der Zettel verschwindet beim Abgeben samt dem Knopf, der den Fokus hatte. Ohne Fokus hier landen
+  // Tastatur und Screenreader am Seitenanfang und erfahren nicht, dass die Bestellung angenommen ist.
+  // Eine Live-Region hilft dabei nicht verlässlich, weil sie mit dem Inhalt zusammen eingefügt wird.
+  const ueberschrift = useRef<HTMLHeadingElement>(null)
+  useEffect(() => { ueberschrift.current?.focus({ preventScroll: true }) }, [])
   return (
     <m.section
       className="abriss"
       initial={{ y: 80, opacity: 0, rotate: 3 }}
       animate={{ y: 0, opacity: 1, rotate: -1 }}
       transition={{ type: 'spring', stiffness: 90, damping: 14, delay: 0.2 }}
-      aria-live="polite"
     >
       <div className="abriss-kopf">
         <span className="abriss-label">{t('abriss.label')}</span>
         <span className="abriss-nr">{nummer}</span>
       </div>
       <Stempel drehung={-8} verzoegerung={0.9}>{t('abriss.angenommen')}</Stempel>
-      <p className="hand gross-hand">{vorname ? t('abriss.danke', { name: vorname, tag }) : t('abriss.dankeOhneName', { tag })}</p>
+      <h2 ref={ueberschrift} tabIndex={-1} className="hand gross-hand">{vorname ? t('abriss.danke', { name: vorname, tag }) : t('abriss.dankeOhneName', { tag })}</h2>
       <dl className="abriss-daten">
         <dt>{t('abriss.wann')}</dt><dd>{t('abriss.wannWert', { tag: datumLang(liefertag, loc), uhr: daten.zeit })}</dd>
         <dt>{t('abriss.wohin')}</dt><dd>{daten.strasse} {daten.hausnummer}{daten.stock && `/${daten.stock}`}, {daten.plz}</dd>

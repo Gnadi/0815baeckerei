@@ -1,9 +1,10 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Haken } from '../components/Kreis'
 import { useLocale } from '../i18n/useFormat'
 import { Fehler } from '../konto/Fehler'
 import { datumKurz, uhr, wochentagKurz } from '../shared/format'
+import { ladeAbos } from '../services/abos'
 import { fehlerCode } from '../services/konto'
 import type { VerwalteteBaeckerei } from '../services/pruefeBaeckerei'
 import { speichereEinstellungen } from '../services/sortiment'
@@ -104,6 +105,21 @@ export function LieferEinstellungen({ b, aendere }: Props) {
   const [stand, setStand] = useState<'bereit' | 'laeuft' | 'gespeichert'>('bereit')
   const setze = <K extends keyof Entwurf>(k: K, v: Entwurf[K]) => { setD((alt) => ({ ...alt, [k]: v })); setStand('bereit') }
 
+  // Abos je Wochentag: Wird ein Wochentag abgewählt, enden seine Abos (functions/src/abo.ts) – das soll
+  // vor dem Speichern dastehen. Darf das Konto keine Abos lesen, gibt es eben keinen Hinweis.
+  const [abosJeTag, setAbosJeTag] = useState<Map<number, number>>(() => new Map())
+  useEffect(() => {
+    let aktiv = true
+    ladeAbos(b.id).then((abos) => {
+      const m = new Map<number, number>()
+      for (const a of abos) m.set(a.wochentag, (m.get(a.wochentag) ?? 0) + 1)
+      if (aktiv) setAbosJeTag(m)
+    }).catch(() => {})
+    return () => { aktiv = false }
+  }, [b.id])
+  const wegfallend = WOCHE.filter((w) => b.einstellungen.liefertage.includes(w) && !d.liefertage.includes(w) && (abosJeTag.get(w) ?? 0) > 0)
+  const wegfallendeAbos = wegfallend.reduce<number>((n, w) => n + (abosJeTag.get(w) ?? 0), 0)
+
   const e = useMemo(() => einstellungenAus(d), [d])
   const problem = pruefeEinstellungen(e)
   const vorschau = problem ? [] : naechsteLiefertage(wandzeit(new Date()), e, 3)
@@ -139,6 +155,11 @@ export function LieferEinstellungen({ b, aendere }: Props) {
             </label>
           ))}
         </div>
+        {wegfallendeAbos > 0 && (
+          <p className="feld-hilfe" role="status">
+            {t('lieferung.abosEnden', { count: wegfallendeAbos, tage: wegfallend.map((w) => wochentagKurz(tagMit(w), loc)).join(', ') })}
+          </p>
+        )}
       </fieldset>
 
       <div className="feld-reihe zweispaltig">

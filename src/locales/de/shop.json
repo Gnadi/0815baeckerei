@@ -277,5 +277,6 @@
   "wieder": {
     "hinweis": "Deine letzte Bestellung ist eingetragen – such dir den Liefertag aus und prüf die Mengen.",
     "ok": "Passt"
-  }
+  },
+  "tagWeg": "Für {{alt}} ist der Bestellschluss inzwischen vorbei. Der Zettel gilt jetzt für {{neu}} – bitte prüf ihn, bevor du abgibst."
 }

@@ -204,7 +204,9 @@
       "mariaEmpfaengnis": "Mariä Empfängnis",
       "christtag": "Christtag",
       "stefanitag": "Stefanitag"
-    }
+    },
+    "abosEnden_one": "An {{tage}} läuft ein Abo. Es endet kurz nach dem Speichern, und die Kundschaft bekommt eine E-Mail. Schon angelegte Bestellungen bleiben.",
+    "abosEnden_other": "An {{tage}} laufen {{count}} Abos. Sie enden kurz nach dem Speichern, und die Kundschaft bekommt eine E-Mail. Schon angelegte Bestellungen bleiben."
   },
   "bestellungen": {
     "titel": "Bestellungen",
@@ -857,5 +859,15 @@
         "tipp": "Zwei Wochen vorher ankündigen, kurz davor noch einmal erinnern. Der Zeitraum kommt aus „Lieferung“."
       }
     }
+  },
+  "loeschen": {
+    "titel": "Löschen",
+    "baeckereiText": "Löscht die Bäckerei mit Sortiment, Bestellungen, Abos, Team, Logo und Fotos. Kundschaft mit offenen Bestellungen oder Abos bekommt eine E-Mail. Die Adresse ist danach frei. Das lässt sich nicht rückgängig machen.",
+    "bestaetigen": "Zum Bestätigen die Adresse eintippen: {{slug}}",
+    "baeckerei": "Bäckerei endgültig löschen",
+    "kontoText": "Dein Konto löschen: Du verlässt dabei jede Bäckerei, und deine Anmeldung ist weg.",
+    "kontoTextInhaber": "Dein Konto löschen: Du verlässt dabei jede Bäckerei, und deine Anmeldung ist weg. Bist du die letzte Inhaberin oder der letzte Inhaber einer Bäckerei, lösch sie vorher oder mach jemanden zur Inhaberin.",
+    "konto": "Mein Konto löschen",
+    "kontoFrage": "Dein Konto wirklich löschen? Das lässt sich nicht rückgängig machen."
   }
 }

@@ -204,7 +204,9 @@
       "mariaEmpfaengnis": "Immaculate Conception",
       "christtag": "Christmas Day",
       "stefanitag": "St. Stephen’s Day"
-    }
+    },
+    "abosEnden_one": "There is a subscription on {{tage}}. It ends shortly after you save, and the customer gets an email. Orders already created stay.",
+    "abosEnden_other": "There are {{count}} subscriptions on {{tage}}. They end shortly after you save, and the customers get an email. Orders already created stay."
   },
   "bestellungen": {
     "titel": "Orders",
@@ -857,5 +859,15 @@
         "tipp": "Announce it two weeks ahead and remind people shortly before. The period comes from “Delivery”."
       }
     }
+  },
+  "loeschen": {
+    "titel": "Delete",
+    "baeckereiText": "Deletes the bakery with its range, orders, subscriptions, team, logo and photos. Customers with open orders or subscriptions get an email. The address becomes free again. This cannot be undone.",
+    "bestaetigen": "Type the address to confirm: {{slug}}",
+    "baeckerei": "Delete bakery for good",
+    "kontoText": "Delete your account: you leave every bakery, and your login is gone.",
+    "kontoTextInhaber": "Delete your account: you leave every bakery, and your login is gone. If you are the last owner of a bakery, delete it first or make someone else owner.",
+    "konto": "Delete my account",
+    "kontoFrage": "Really delete your account? This cannot be undone."
   }
 }

@@ -20,6 +20,8 @@ import { LEERE_BELEGUNG, type BestellEingabe, type Belegung } from '../shared/be
 import { useLocale } from '../i18n/useFormat'
 import { datumKurz, datumLang, euro, restzeit, tagMonat, uhr, wochentag, wochentagKurz } from '../shared/format'
 import { leereLieferdaten, liesGemerkt, merke, type Lieferdaten } from '../lib/lieferdaten'
+import { liesEntwurf, merkeEntwurf } from '../lib/entwurf'
+import { kontaktVollstaendig } from '../shared/neueBaeckerei'
 import { plattformUrl } from '../lib/ziel'
 import { backbeginn, bestellschluss, kommendeSchliesszeiten, lieferzeit, naechsteLiefertage, tagesStand, type Phase } from '../shared/liefertage'
 import { bestellnummer, summen } from '../shared/preise'
@@ -77,10 +79,24 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
   const [zeitId, setZeitId] = useState('jetzt')
   const jetzt = (demo && ZEITPUNKTE.find((z) => z.id === zeitId)?.zeit(echt, e)) || echt
 
+  // Ein Entwurf aus diesem Tab (Impressum geöffnet und zurück). Nicht in der Demo und nicht, wenn
+  // „Wieder bestellen“ einen Korb mitbringt – der ist dann gewollt.
+  const [entwurf] = useState(() => (demo || wieder ? null : liesEntwurf(b.slug)))
+
   const tage = useMemo(() => naechsteLiefertage(jetzt, e), [jetzt, e])
   const stand0 = tagesStand(jetzt, e)
-  const [tagIndex, setTagIndex] = useState(0)
+  // Der gewählte Tag als Datum, nicht als Platz in der Liste: Läuft während des Ausfüllens ein
+  // Bestellschluss ab, rutschen die Reiter nach – mit einem Index wäre dann still ein anderer Tag gewählt.
+  const [tagWahl, setTagWahl] = useState<string | null>(() => entwurf?.tag ?? null)
+  const gefunden = tagWahl ? tage.findIndex((d) => tagSchluessel(d) === tagWahl) : 0
+  const tagIndex = Math.max(0, gefunden)
+  /** Der gewählte Tag ist nicht mehr bestellbar; der Zettel gilt jetzt für den nächsten. */
+  const tagWeg = tagWahl !== null && gefunden === -1 && tage.length > 0
   const liefertag = tage[Math.min(tagIndex, tage.length - 1)] as Date | undefined
+  // Wurde schon einmal abgegeben, während der Tag weg war, steht hier der alte Tag – der Hinweis bleibt,
+  // und erst der nächste Klick gibt für den neuen Tag ab.
+  const [verschoben, setVerschoben] = useState<string | null>(null)
+  const alterTag = tagWeg ? tagWahl : verschoben
   // Die Phase gilt für den ersten Reiter; spätere Liefertage sind einfach offen.
   const phase: Phase = tagIndex === 0 && stand0 ? stand0.phase : 'offen'
   const vorbestellt = tagIndex > 0
@@ -90,9 +106,9 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
   // Aus „Wieder bestellen“ nur, was noch auf dem Zettel steht; Lieferfenster und Kartenzahlung
   // nur, wenn es sie noch gibt. Mengen prüft wie immer der Server.
   const [korb, setKorb] = useState<Warenkorb>(() =>
-    Object.fromEntries(Object.entries(wieder?.korb ?? {}).filter(([id]) => b.produkte.some((p) => p.id === id))))
+    Object.fromEntries(Object.entries(wieder?.korb ?? entwurf?.korb ?? {}).filter(([id]) => b.produkte.some((p) => p.id === id))))
   const [daten, setDaten] = useState<Lieferdaten>(() => {
-    const w = wieder?.daten ?? {}
+    const w = wieder?.daten ?? entwurf?.daten ?? {}
     return {
       ...leereLieferdaten(e), ...gemerkt?.daten, ...w,
       zeit: w.zeit && e.zeitfenster.includes(w.zeit) ? w.zeit : (gemerkt?.daten?.zeit ?? leereLieferdaten(e).zeit),
@@ -101,7 +117,24 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
   })
   const [wiederHinweis, setWiederHinweis] = useState(!!wieder)
   const [merken, setMerken] = useState(true)
-  const [stand, setStand] = useState<Stand>({ art: 'zettel' })
+  const [stand, setStand] = useState<Stand>(() => {
+    const a = entwurf?.abgegeben
+    const tag = a && ausSchluessel(a.liefertag)
+    return a && tag
+      ? { art: 'abgegeben', nummer: a.nummer, korb: a.korb, daten: { ...leereLieferdaten(e), ...a.daten }, liefertag: tag, link: a.link }
+      : { art: 'zettel' }
+  })
+
+  // Den Entwurf bei jeder Änderung merken, auch den Abriss (siehe lib/entwurf.ts).
+  useEffect(() => {
+    if (demo) return
+    merkeEntwurf(b.slug, {
+      korb, daten, tag: tagWahl,
+      abgegeben: stand.art === 'abgegeben'
+        ? { nummer: stand.nummer, korb: stand.korb, daten: stand.daten, liefertag: tagSchluessel(stand.liefertag), link: stand.link }
+        : undefined,
+    })
+  }, [demo, b.slug, korb, daten, tagWahl, stand])
   const [hinweis, setHinweis] = useState(false)
   const [sendet, setSendet] = useState(false)
   const [abgelehnt, setAbgelehnt] = useState<string | null>(null)
@@ -136,6 +169,11 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
   const abgeben = async (ev: FormEvent) => {
     ev.preventDefault()
     if (!liefertag || sendet) return
+    if (tagWeg && tagWahl) {
+      setVerschoben(tagWahl)
+      setTagWahl(tagSchluessel(liefertag))
+      return
+    }
     if (s.stueck === 0) {
       setHinweis(true)
       document.getElementById('was')?.scrollIntoView({ behavior: 'smooth' })
@@ -151,6 +189,8 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
     try {
       const sprache = loc.startsWith('en') ? 'en' : 'de'
       const ok = await bestellen({ slug: b.slug, liefertag: tagSchluessel(liefertag), korb, daten, sprache })
+      setTagWahl(null)
+      setVerschoben(null)
       merke(b.slug, korb, merken ? daten : null)
       setStand({ art: 'abgegeben', nummer: ok.nummer, korb, daten, liefertag, link: `/bestellung/${ok.id}?k=${encodeURIComponent(ok.schluessel)}` })
       setNeuLaden((n) => n + 1)
@@ -164,6 +204,8 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
   }
 
   const neu = () => {
+    setTagWahl(null)
+    setVerschoben(null)
     setKorb({})
     setDaten((d) => ({ ...d, abo: false, hinweis: '' }))
     setStand({ art: 'zettel' })
@@ -180,18 +222,21 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
         <Link to="/impressum">{t('impressum.link')}</Link> · <Link to="/datenschutz">{t('fuss.datenschutz')}</Link>
         {!demo && <> · <Link to="/verwaltung">{t('fuss.verwaltung')}</Link></>}
       </p>
-      {demo && <Zeitmaschine aktiv={zeitId} waehle={(id) => { setZeitId(id); setTagIndex(0) }} />}
+      {demo && <Zeitmaschine aktiv={zeitId} waehle={(id) => { setZeitId(id); setTagWahl(null) }} />}
     </footer>
   )
 
-  if (!liefertag || b.produkte.length === 0) {
+  // Ohne vollständiges Impressum nimmt der Server keine Bestellung an (functions/src/bestellung.ts):
+  // Die Kundschaft muss wissen, bei wem sie kauft. Der Zettel bleibt dann zu wie beim Einrichten.
+  const impressumFehlt = !demo && !kontaktVollstaendig(b.kontakt)
+  if (!liefertag || b.produkte.length === 0 || impressumFehlt) {
     return (
       <>
         <main className="tisch">
           <section className="zettel zettel-leer">
             <Briefmarke className="leer-marke" />
             <h1>{b.name}</h1>
-            <p className="unterzeile">{b.produkte.length === 0 ? t('einrichten') : t('keineTage')}</p>
+            <p className="unterzeile">{b.produkte.length === 0 || impressumFehlt ? t('einrichten') : t('keineTage')}</p>
           </section>
         </main>
         <Anzeigeleiste />
@@ -238,7 +283,7 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
 
       <main className="tisch">
         {stand.art === 'zettel' && tage.length > 1 && (
-          <LiefertagReiter tage={tage} gewaehlt={tagIndex} waehle={(i) => { setTagIndex(i); setHinweis(false) }} />
+          <LiefertagReiter tage={tage} gewaehlt={tagIndex} waehle={(i) => { setTagWahl(tagSchluessel(tage[i])); setVerschoben(null); setHinweis(false) }} />
         )}
         <AnimatePresence mode="wait" initial={false}>
           {stand.art === 'zettel' ? (
@@ -337,6 +382,11 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
                   <dd>{s.stueck > 0 && s.lieferung === 0 ? t('rechnung.gratis') : <Zahl wert={s.lieferung} />}</dd>
                   <dt className="gesamt">{t('rechnung.gesamt')}</dt><dd className="gesamt hand kuli"><Zahl wert={s.gesamt} /></dd>
                 </dl>
+                {alterTag && ausSchluessel(alterTag) && (
+                  <p className="fehlermeldung" role="alert">
+                    {t('tagWeg', { alt: datumKurz(ausSchluessel(alterTag)!, loc), neu: datumKurz(liefertag, loc) })}
+                  </p>
+                )}
                 <m.button type="submit" className="abgeben" whileTap={{ scale: 0.97 }} disabled={sendet} aria-busy={sendet}>
                   {sendet ? t('rechnung.sendet') : t('rechnung.abgeben')}
                   <small>{t('rechnung.fuer', { tag: datumKurz(liefertag, loc) })}</small>

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 import { useLocale } from '../i18n/useFormat'
 import { Fehler } from '../konto/Fehler'
-import { bestellungStornieren, ladeBestellungen, setzeStatus } from '../services/bestellungen'
+import { bestellungStornieren, ladeBelegung, ladeBestellungen, setzeStatus } from '../services/bestellungen'
 import { fehlerCode } from '../services/konto'
 import type { VerwalteteBaeckerei } from '../services/pruefeBaeckerei'
 import { backliste, nachTour, type VerwalteteBestellung } from '../services/pruefeBestellung'
@@ -22,22 +22,47 @@ const STATUS: Exclude<BestellStatus, 'storniert'>[] = ['neu', 'gepackt', 'gelief
  * Geschlossene Tage bleiben in der Auswahl: Bestellungen von vor dem Eintragen der Schließzeit
  * müssen sich finden und stornieren lassen.
  */
-function tageZurAuswahl(liefertage: number[]): Date[] {
+/** Die Tage von gestern bis in zwei Wochen; `liefer` sagt, ob der Wochentag gerade beliefert wird. */
+function fenster(liefertage: number[]): { d: Date; liefer: boolean }[] {
   const heute = wandzeit(new Date())
   heute.setHours(0, 0, 0, 0)
-  const tage: Date[] = []
+  const tage: { d: Date; liefer: boolean }[] = []
   for (let i = -1; i <= 14; i++) {
     const d = new Date(heute)
     d.setDate(d.getDate() + i)
-    if (liefertage.includes(d.getDay())) tage.push(d)
+    tage.push({ d, liefer: liefertage.includes(d.getDay()) })
   }
   return tage
+}
+
+const tageZurAuswahl = (liefertage: number[]) => fenster(liefertage).filter((x) => x.liefer).map((x) => x.d)
+
+/**
+ * Tage, die kein Liefertag mehr sind, für die aber noch Bestellungen offen sind – etwa weil der Wochentag
+ * gerade abgewählt wurde. Ohne sie würde die Bäckerei diese Bestellungen nirgends mehr sehen und
+ * nicht ausliefern. Gelesen wird die Belegung (eine Zahl je Tag), nicht die Bestellungen selbst.
+ */
+function useTageMitResten(baeckereiId: string, liefertage: number[]): Date[] {
+  const [reste, setReste] = useState<Date[]>([])
+  useEffect(() => {
+    let aktiv = true
+    const kandidaten = fenster(liefertage).filter((x) => !x.liefer).map((x) => x.d)
+    Promise.all(kandidaten.map(async (d) => ((await ladeBelegung(baeckereiId, tagSchluessel(d))).bestellungen > 0 ? d : null)))
+      .then((liste) => { if (aktiv) setReste(liste.filter((d): d is Date => d !== null)) })
+      .catch(() => { if (aktiv) setReste([]) })
+    return () => { aktiv = false }
+  }, [baeckereiId, liefertage.join(',')])
+  return reste
 }
 
 export function Bestellungen({ b }: { b: VerwalteteBaeckerei }) {
   const { t } = useTranslation('verwaltung')
   const loc = useLocale()
-  const tage = useMemo(() => tageZurAuswahl(b.einstellungen.liefertage), [b.einstellungen.liefertage])
+  const reste = useTageMitResten(b.id, b.einstellungen.liefertage)
+  const tage = useMemo(
+    () => [...tageZurAuswahl(b.einstellungen.liefertage), ...reste].sort((x, y) => x.getTime() - y.getTime()),
+    [b.einstellungen.liefertage, reste],
+  )
   const heute = tagSchluessel(wandzeit(new Date()))
   // Die E-Mail an die Bäckerei („neue Bestellung“) führt mit ?tag=2026-12-15 hierher: Dann ist gleich
   // dieser Liefertag offen. Ist er nicht in der Auswahl (zu weit weg), bleibt es beim nächsten.

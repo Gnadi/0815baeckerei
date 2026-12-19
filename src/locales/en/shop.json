@@ -277,5 +277,6 @@
   "wieder": {
     "hinweis": "Your last order is filled in – pick the delivery day and check the quantities.",
     "ok": "Got it"
-  }
+  },
+  "tagWeg": "Ordering for {{alt}} has closed in the meantime. The slip now applies to {{neu}} – please check it before you hand it in."
 }

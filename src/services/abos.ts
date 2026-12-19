@@ -62,8 +62,11 @@ export function pruefeAbo(id: string, roh: unknown): VerwaltetesAbo {
   }
 }
 
-/** Laufende und pausierte Abos einer Bäckerei; gekündigte interessieren beim Planen nicht. */
+/**
+ * Laufende und pausierte Abos einer Bäckerei; gekündigte interessieren beim Planen nicht, unbestätigte
+ * (Double-Opt-In) liefern noch nichts aus.
+ */
 export async function ladeAbos(baeckereiId: string): Promise<VerwaltetesAbo[]> {
   const q = query(collection(firestore(), 'abos'), where('baeckereiId', '==', baeckereiId))
-  return (await getDocs(q)).docs.map((d) => pruefeAbo(d.id, d.data())).filter((a) => a.status !== 'gekuendigt')
+  return (await getDocs(q)).docs.map((d) => pruefeAbo(d.id, d.data())).filter((a) => a.status === 'aktiv' || a.status === 'pausiert')
 }
