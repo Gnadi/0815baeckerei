@@ -105,10 +105,11 @@
     "gratisAb": "(free from {{betrag}})",
     "gratis": "free",
     "gesamt": "Total",
-    "abgeben": "Hand in slip",
+    "abgeben": "Order with obligation to pay",
     "fuer": "for {{tag}}",
     "demo": "Demo – nothing is ordered and nothing is sent.",
-    "sendet": "handing in …"
+    "sendet": "handing in …",
+    "hinweis": "With this click you place a binding order with {{baeckerei}}; payment is due on delivery. All prices are final prices."
   },
   "leiste": {
     "stueck_one": "{{count}} item",
@@ -159,13 +160,17 @@
     "aboAntwort": "Any time until the order deadline – with the link in your confirmation. You don't need an account.",
     "zahlen": "How do I pay?",
     "zahlenBar": "You pay at the door, in cash.",
-    "zahlenKarte": "You pay at the door, in cash or by card."
+    "zahlenKarte": "You pay at the door, in cash or by card.",
+    "ablauf": "How does ordering work?",
+    "ablaufAntwort": "You choose your baked goods, enter delivery time and address and click “Order with obligation to pay”. Until then you can change everything on the slip. The contract is concluded with {{baeckerei}} (details in the legal notice), in German or English depending on the selected language. The confirmation with all details arrives by email; with the link in it you can change or cancel until the order deadline. There is no right of withdrawal as in distance selling for fresh baked goods."
   },
   "fuss": {
     "plattform": "Order page by <a>Semmelpost</a>",
     "verwaltung": "For the bakery: sign in",
     "datenschutz": "Privacy",
-    "folgen": "Follow us:"
+    "folgen": "Follow us:",
+    "melden": "Report content",
+    "meldenBetreff": "Report about {{adresse}}"
   },
   "zeitmaschine": {
     "label": "Demo · show the timeline:",

@@ -127,7 +127,7 @@ export default function Landing() {
       </main>
       <footer className="fuss">
         <p>{t('fuss')}</p>
-        <p className="kleingedruckt"><a href="/impressum">{t('impressum')}</a> · <a href="/datenschutz">{t('datenschutz')}</a></p>
+        <p className="kleingedruckt"><a href="/impressum">{t('impressum')}</a> · <a href="/datenschutz">{t('datenschutz')}</a> · <a href="/nutzungsbedingungen">{t('nutzungsbedingungen')}</a></p>
         <Sprachwahl />
       </footer>
     </>

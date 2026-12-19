@@ -38,7 +38,8 @@
     "zurVerwaltung": "Zur Verwaltung",
     "zumZettel": "Zum Zettel",
     "schonBaeckerei": "Zu diesem Konto gehört schon eine Bäckerei:",
-    "wunsch": "Ihr sichert euch {{adresse}}."
+    "wunsch": "Ihr sichert euch {{adresse}}.",
+    "zustimmung": "Ich stimme für meine Bäckerei den <nutzung>Nutzungsbedingungen</nutzung> und dem <avv>Auftragsverarbeitungsvertrag</avv> zu."
   },
   "anmelden": {
     "titel": "Anmelden",
@@ -82,7 +83,8 @@
     "auth/unauthorized-domain": "Die Anmeldung mit Google ist unter dieser Adresse nicht freigeschaltet. Melde dich mit E-Mail und Passwort an.",
     "auth/operation-not-allowed": "Diese Art der Anmeldung ist gerade nicht möglich. Melde dich mit E-Mail und Passwort an.",
     "letzte-inhaberin": "Du bist die letzte Inhaberin bzw. der letzte Inhaber einer Bäckerei. Lösch sie zuerst oder mach jemanden zur Inhaberin.",
-    "bestaetigung-falsch": "Die Adresse stimmt nicht."
+    "bestaetigung-falsch": "Die Adresse stimmt nicht.",
+    "zustimmung-fehlt": "Bitte stimm den Nutzungsbedingungen und dem Auftragsverarbeitungsvertrag zu."
   },
   "einladung": {
     "titel": "Einladung ins Team",

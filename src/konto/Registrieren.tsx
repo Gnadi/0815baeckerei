@@ -4,6 +4,8 @@ import { baeckereiUrl, HAUPTDOMAIN, plattformUrl } from '../lib/ziel'
 import { adresseFrei, baeckereiAnlegen, eigeneBaeckerei } from '../services/baeckereien'
 import { abmelden, bestaetigungSenden, fehlerCode, registrieren, setzeMailSprache } from '../services/konto'
 import { pruefeNeueBaeckerei } from '../shared/neueBaeckerei'
+import { RECHTSTEXTE_VERSION } from '../shared/recht'
+import { Haken } from '../components/Kreis'
 import { istReserviert, istSlug, slugAus } from '../shared/subdomain'
 import { leseWunsch, vergissWunsch } from '../lib/wunsch'
 import { AnmeldeFormular } from './AnmeldeFormular'
@@ -175,6 +177,7 @@ function BaeckereiSchritt({ fertig }: { fertig: (slug: string) => void }) {
   const [adresse, setAdresse] = useState<AdressStand>('leer')
   const [fehler, setFehler] = useState<string | null>(null)
   const [laeuft, setLaeuft] = useState(false)
+  const [zugestimmt, setZugestimmt] = useState(false)
 
   const adresseWirklich = slugSelbst ? slug : slugAus(name)
 
@@ -196,9 +199,10 @@ function BaeckereiSchritt({ fertig }: { fertig: (slug: string) => void }) {
     setFehler(null)
     const geprueft = pruefeNeueBaeckerei({ name, ort, slug: adresseWirklich, sprache })
     if (!geprueft.ok) return setFehler(geprueft.grund)
+    if (!zugestimmt) return setFehler('zustimmung-fehlt')
     setLaeuft(true)
     try {
-      const { slug: vergeben } = await baeckereiAnlegen(geprueft.wert)
+      const { slug: vergeben } = await baeckereiAnlegen(geprueft.wert, RECHTSTEXTE_VERSION)
       vergissWunsch()
       fertig(vergeben)
     } catch (f) {
@@ -252,6 +256,21 @@ function BaeckereiSchritt({ fertig }: { fertig: (slug: string) => void }) {
           <option value="en">English</option>
         </select>
         <small className="feld-hilfe">{t('registrieren.sprachHilfe')}</small>
+      </label>
+      {/* Neuer Tab, damit das halb ausgefüllte Formular stehen bleibt. */}
+      <label className="ankreuzen zustimmung">
+        <input type="checkbox" required checked={zugestimmt} onChange={(e) => setZugestimmt(e.target.checked)} />
+        <Haken an={zugestimmt} />
+        <span>
+          <Trans
+            t={t}
+            i18nKey="registrieren.zustimmung"
+            components={{
+              nutzung: <a href="/nutzungsbedingungen" target="_blank" rel="noopener" />,
+              avv: <a href="/auftragsverarbeitung" target="_blank" rel="noopener" />,
+            }}
+          />
+        </span>
       </label>
       <Fehler code={fehler} />
       <div className="aktionen">

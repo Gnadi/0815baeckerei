@@ -12,6 +12,7 @@ import { createTransport } from 'nodemailer'
 import { aendereAdresse, raeumeWeiterleitungenAuf } from './adresse'
 import { legeBaeckereiAn } from './anlegen'
 import { loescheBaeckerei, loescheKonto } from './loeschen'
+import { RECHTSTEXTE_VERSION } from '../../src/shared/recht'
 import { raeumeAuf } from './aufraeumen'
 import { LOESCHFRISTEN } from '../../src/shared/fristen'
 import { aendereAbo, aendereAboAlsBaeckerei, fuehreAbosAus, sieheAbo } from './abo'
@@ -125,6 +126,9 @@ function logoUrl(pfad: string): string {
 export const baeckereiAnlegen = onCall(async (anfrage) => {
   if (!anfrage.auth) throw new HttpsError('unauthenticated', 'nicht-angemeldet')
   if (anfrage.auth.token.email_verified !== true) throw new HttpsError('failed-precondition', 'email-nicht-bestaetigt')
+  // Ohne Zustimmung zur aktuellen Fassung von Nutzungsbedingungen und AVV keine Bäckerei: Der AVV
+  // kommt elektronisch mit diesem Klick zustande (src/shared/recht.ts).
+  if ((anfrage.data as { zustimmung?: unknown } | null)?.zustimmung !== RECHTSTEXTE_VERSION) throw new HttpsError('failed-precondition', 'zustimmung-fehlt')
   const ergebnis = await legeBaeckereiAn(db, anfrage.auth.uid, anfrage.data, new Date(), String(anfrage.auth.token.email ?? ''))
   if (!ergebnis.ok) {
     const code = ergebnis.grund === 'adresse-vergeben' || ergebnis.grund === 'schon-eine-baeckerei' ? 'already-exists' : 'invalid-argument'

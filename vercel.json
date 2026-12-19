@@ -58,6 +58,16 @@
       "headers": [{ "key": "Link", "value": "<https://semmelpost.at/datenschutz>; rel=\"canonical\"" }]
     },
     {
+      "source": "/nutzungsbedingungen",
+      "has": [{ "type": "host", "value": "semmelpost.at" }],
+      "headers": [{ "key": "Link", "value": "<https://semmelpost.at/nutzungsbedingungen>; rel=\"canonical\"" }]
+    },
+    {
+      "source": "/auftragsverarbeitung",
+      "has": [{ "type": "host", "value": "semmelpost.at" }],
+      "headers": [{ "key": "Link", "value": "<https://semmelpost.at/auftragsverarbeitung>; rel=\"canonical\"" }]
+    },
+    {
       "source": "/(.*)",
       "headers": [
         { "key": "X-Content-Type-Options", "value": "nosniff" },

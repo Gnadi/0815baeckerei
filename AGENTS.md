@@ -77,6 +77,12 @@ Firestore-Abfragen oder an `functions/` zusätzlich `npm run test:emulator` und 
   (`src/shared/beitraege.ts`, ein Test prüft das). Nur frei lizenzierte Fotos; Quelle und Fotograf:in in
   `docs/BEISPIELFOTOS.md`. Eigene Fotos des Teams liegen in Storage (`fotos/`, höchstens 24 Plätze); der Browser greift darauf
   nie direkt zu – auflisten, lesen, hochladen und löschen nur über die Functions in `functions/src/fotos.ts`.
+- **Löschen nimmt alles mit:** `loescheBaeckerei` (`functions/src/loeschen.ts`) löscht jede Collection und jeden
+  Storage-Ordner einer Bäckerei. Neue Daten mit `baeckereiId` oder unter `baeckereien/{id}/` dort ergänzen, mit Fall in
+  `tests/emulator/loeschen.test.ts`.
+- **Rechtstexte** (`recht.json`: Nutzungsbedingungen, AVV) inhaltlich geändert → `RECHTSTEXTE_VERSION`
+  (`src/shared/recht.ts`) erhöhen und `docs/RECHT.md` nachziehen. Der Bestellknopf heißt „Zahlungspflichtig bestellen“
+  (§ 8 FAGG) – nicht umbenennen.
 - **Nie echte Daten oder echte Projekte.** Nur Emulatoren (`demo-semmelpost`) und die erfundene Demo-Bäckerei.
 
 ## Bekannte Stolperstelle

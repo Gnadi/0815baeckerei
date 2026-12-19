@@ -105,10 +105,11 @@
     "gratisAb": "(ab {{betrag}} gratis)",
     "gratis": "gratis",
     "gesamt": "Zusammen",
-    "abgeben": "Zettel abgeben",
+    "abgeben": "Zahlungspflichtig bestellen",
     "fuer": "für {{tag}}",
     "demo": "Demo – es wird nichts bestellt und nichts verschickt.",
-    "sendet": "wird abgegeben …"
+    "sendet": "wird abgegeben …",
+    "hinweis": "Mit dem Klick bestellst du verbindlich bei {{baeckerei}}; bezahlt wird bei der Lieferung. Alle Preise sind Endpreise."
   },
   "leiste": {
     "stueck_one": "{{count}} Stück",
@@ -159,13 +160,17 @@
     "aboAntwort": "Jederzeit bis zum Bestellschluss – über den Link in deiner Bestätigung. Ein Konto brauchst du nicht.",
     "zahlen": "Wie bezahle ich?",
     "zahlenBar": "Bezahlt wird an der Tür, bar.",
-    "zahlenKarte": "Bezahlt wird an der Tür, bar oder mit Karte."
+    "zahlenKarte": "Bezahlt wird an der Tür, bar oder mit Karte.",
+    "ablauf": "Wie läuft das Bestellen ab?",
+    "ablaufAntwort": "Du suchst Gebäck aus, trägst Lieferzeit und Adresse ein und klickst auf „Zahlungspflichtig bestellen“. Bis dahin kannst du alles auf dem Zettel ändern. Der Vertrag kommt mit {{baeckerei}} zustande (Angaben im Impressum), auf Deutsch oder Englisch – je nach eingestellter Sprache. Die Bestätigung mit allen Angaben kommt per E-Mail; über den Link darin änderst oder stornierst du bis zum Bestellschluss. Ein Rücktrittsrecht wie im Versandhandel gibt es für frische Backwaren nicht."
   },
   "fuss": {
     "plattform": "Bestellseite von <a>Semmelpost</a>",
     "verwaltung": "Für die Bäckerei: Anmelden",
     "datenschutz": "Datenschutz",
-    "folgen": "Folgt uns:"
+    "folgen": "Folgt uns:",
+    "melden": "Inhalt melden",
+    "meldenBetreff": "Meldung zu {{adresse}}"
   },
   "zeitmaschine": {
     "label": "Demo · Ablauf vorführen:",

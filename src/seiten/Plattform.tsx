@@ -8,6 +8,8 @@ const Registrieren = lazy(() => mitTexten(['konto'], () => import('../konto/Regi
 const AnmeldenPlattform = lazy(() => mitTexten(['konto'], () => import('../konto/AnmeldenPlattform')))
 const Impressum = lazy(() => mitTexten(['recht'], () => import('./Recht').then((m) => ({ default: m.PlattformImpressum }))))
 const Datenschutz = lazy(() => mitTexten(['recht'], () => import('./Recht').then((m) => ({ default: () => <m.Datenschutz /> }))))
+const Nutzungsbedingungen = lazy(() => mitTexten(['recht'], () => import('./Recht').then((m) => ({ default: m.Nutzungsbedingungen }))))
+const Auftragsverarbeitung = lazy(() => mitTexten(['recht'], () => import('./Recht').then((m) => ({ default: m.Auftragsverarbeitung }))))
 
 /** Die Hauptdomain: Startseite, Registrierung, Weg zur Anmeldung. */
 export default function Plattform() {
@@ -18,6 +20,8 @@ export default function Plattform() {
         <Route path="/anmelden" element={<AnmeldenPlattform />} />
         <Route path="/impressum" element={<Impressum />} />
         <Route path="/datenschutz" element={<Datenschutz />} />
+        <Route path="/nutzungsbedingungen" element={<Nutzungsbedingungen />} />
+        <Route path="/auftragsverarbeitung" element={<Auftragsverarbeitung />} />
         <Route path="*" element={<Landing />} />
       </Routes>
     </Suspense>

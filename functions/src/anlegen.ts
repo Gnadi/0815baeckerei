@@ -1,6 +1,7 @@
 import type { Firestore } from 'firebase-admin/firestore'
 import { pruefeNeueBaeckerei, STANDARD_EINSTELLUNGEN, type Ablehnung } from '../../src/shared/neueBaeckerei'
 import { kontoBaeckereien } from '../../src/shared/rechte'
+import { RECHTSTEXTE_VERSION } from '../../src/shared/recht'
 
 // Eine Bäckerei samt Adresse anlegen. Nichts hier importiert firebase-admin zur Laufzeit:
 // Die Firestore-Instanz kommt als Parameter, damit die Tests (tests/emulator/) sie mit
@@ -29,6 +30,11 @@ export type AnlegenErgebnis =
  */
 export async function legeBaeckereiAn(db: Firestore, uid: string, roh: unknown, jetzt = new Date(), email = ''): Promise<AnlegenErgebnis> {
   const geprueft = pruefeNeueBaeckerei(roh)
+  // Welcher Fassung von Nutzungsbedingungen und AVV zugestimmt wurde (Nachweis, Art. 28 Abs. 9 DSGVO).
+  // Ob überhaupt zugestimmt wurde, prüft baeckereiAnlegen in index.ts; hier wird es nur festgehalten.
+  const zustimmung = (roh as { zustimmung?: unknown } | null)?.zustimmung === RECHTSTEXTE_VERSION
+    ? { version: RECHTSTEXTE_VERSION, am: jetzt, uid }
+    : null
   if (!geprueft.ok) return geprueft
   const { name, ort, slug, sprache } = geprueft.wert
 
@@ -56,6 +62,7 @@ export async function legeBaeckereiAn(db: Firestore, uid: string, roh: unknown, 
       einstellungen: STANDARD_EINSTELLUNGEN,
       // Neue Bestellungen gehen anfangs an die (bestätigte) Adresse des Kontos.
       benachrichtigung: { email, bestellungen: email !== '' },
+      zustimmung,
       erstelltAm: jetzt,
     })
     tx.set(adresse, { baeckereiId: baeckerei.id, vergebenAm: jetzt })

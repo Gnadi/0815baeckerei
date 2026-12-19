@@ -22,7 +22,8 @@ import { datumKurz, datumLang, euro, restzeit, tagMonat, uhr, wochentag, wochent
 import { leereLieferdaten, liesGemerkt, merke, type Lieferdaten } from '../lib/lieferdaten'
 import { liesEntwurf, merkeEntwurf } from '../lib/entwurf'
 import { kontaktVollstaendig } from '../shared/neueBaeckerei'
-import { plattformUrl } from '../lib/ziel'
+import { adresseVon, plattformUrl } from '../lib/ziel'
+import { BETREIBER } from '../config/betreiber'
 import { backbeginn, bestellschluss, kommendeSchliesszeiten, lieferzeit, naechsteLiefertage, tagesStand, type Phase } from '../shared/liefertage'
 import { bestellnummer, summen } from '../shared/preise'
 import type { BaeckereiSeite, Warenkorb } from '../shared/typen'
@@ -220,6 +221,10 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
       </p>
       <p className="kleingedruckt">
         <Link to="/impressum">{t('impressum.link')}</Link> · <Link to="/datenschutz">{t('fuss.datenschutz')}</Link>
+        {/* Meldeweg für rechtswidrige Inhalte (Art. 16 DSA): an die Betreiberin von Semmelpost, nicht an die Bäckerei. */}
+        {BETREIBER.email && (
+          <> · <a href={`mailto:${BETREIBER.email}?subject=${encodeURIComponent(t('fuss.meldenBetreff', { adresse: adresseVon(b.slug) }))}`}>{t('fuss.melden')}</a></>
+        )}
         {!demo && <> · <Link to="/verwaltung">{t('fuss.verwaltung')}</Link></>}
       </p>
       {demo && <Zeitmaschine aktiv={zeitId} waehle={(id) => { setZeitId(id); setTagWahl(null) }} />}
@@ -387,6 +392,8 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
                     {t('tagWeg', { alt: datumKurz(ausSchluessel(alterTag)!, loc), neu: datumKurz(liefertag, loc) })}
                   </p>
                 )}
+                {/* Bestellknopf nach § 8 Abs. 2 FAGG / § 312j BGB: eindeutig „zahlungspflichtig“ (docs/RECHT.md). */}
+                <p className="kleingedruckt">{t('rechnung.hinweis', { baeckerei: b.name })}</p>
                 <m.button type="submit" className="abgeben" whileTap={{ scale: 0.97 }} disabled={sendet} aria-busy={sendet}>
                   {sendet ? t('rechnung.sendet') : t('rechnung.abgeben')}
                   <small>{t('rechnung.fuer', { tag: datumKurz(liefertag, loc) })}</small>
@@ -445,6 +452,10 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
             <details>
               <summary>{t('fragen.abo')}</summary>
               <p>{t('fragen.aboAntwort')}</p>
+            </details>
+            <details>
+              <summary>{t('fragen.ablauf')}</summary>
+              <p>{t('fragen.ablaufAntwort', { baeckerei: b.name })}</p>
             </details>
             <details>
               <summary>{t('fragen.zahlen')}</summary>

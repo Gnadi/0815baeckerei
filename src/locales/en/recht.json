@@ -21,11 +21,11 @@
       },
       "bestellen": {
         "titel": "When you order",
-        "text": "We store what you enter on the order sheet: name, email, phone (optional), delivery address, delivery note, delivery window, payment method and the order itself; for a subscription also the weekday. The bakery uses this to deliver, and you receive a confirmation, a reminder the evening before (optional) and the link to change or cancel. The legal basis is the performance of your contract with the bakery (Art. 6(1)(b) GDPR). There is no customer account."
+        "text": "We store what you enter on the order sheet: name, email, phone (optional), delivery address, delivery note, delivery window, payment method and the order itself; for a subscription also the weekday. The bakery uses this to deliver, and you receive a confirmation, a reminder the evening before (optional) and the link to change or cancel. A subscription only starts once you confirm it with the link in the email; we delete unconfirmed subscriptions after 7 days. The legal basis is the performance of your contract with the bakery (Art. 6(1)(b) GDPR). There is no customer account."
       },
       "konto": {
         "titel": "When you set up a bakery",
-        "text": "For the account we store your email address and password (only as a hash, with Firebase Authentication) and the bakery details you enter in the admin area. People invited to the team receive an email; we store the invited address for this. The legal basis is the terms of use (Art. 6(1)(b) GDPR)."
+        "text": "For the account we store your email address and password (only as a hash, with Firebase Authentication), the bakery details you enter in the admin area, and when you agreed to which version of the terms of use and the data processing agreement. People invited to the team receive an email; we store the invited address for this. The legal basis is the terms of use (Art. 6(1)(b) GDPR)."
       },
       "schutz": {
         "titel": "Protection against abuse",
@@ -37,11 +37,11 @@
       },
       "dauer": {
         "titel": "How long",
-        "text": "We delete orders {{bestellungen}} months after the delivery day, cancelled subscriptions {{abos}} months after cancellation, team invitations 30 days after they expire, and sent emails 30 days after sending. Accounts and bakeries remain until you ask us to delete them."
+        "text": "We delete orders {{bestellungen}} months after the delivery day, cancelled subscriptions {{abos}} months after cancellation, unconfirmed subscriptions after 7 days, team invitations 30 days after they expire, and sent emails 30 days after sending. Accounts and bakeries remain until you delete them in the admin area; this also removes all of the bakery's orders, subscriptions and photos."
       },
       "geraet": {
         "titel": "On your device",
-        "text": "No cookies, no tracking, no ads. Your browser's storage remembers your chosen language and – only on this device – your last order and address at a bakery, so that “same as last time” works. You can delete this at any time in your browser settings. Bakeries that sign in stay signed in via Firebase Authentication."
+        "text": "No cookies, no tracking, no ads – in emails we count neither opens nor clicks. Your browser's storage remembers your chosen language, – only on this device – your last order and address at a bakery so that “same as last time” works, and the half-filled order sheet until the tab is closed. You can delete this at any time in your browser settings. Bakeries that sign in stay signed in via Firebase Authentication."
       },
       "rechte": {
         "titel": "Your rights",
@@ -49,5 +49,98 @@
       }
     }
   },
-  "zurueck": "Back to the home page"
+  "zurueck": "Back to the home page",
+  "nutzung": {
+    "titel": "Terms of use",
+    "unterzeile": "For bakeries using Semmelpost. Customers contract with their bakery – Semmelpost is not a party to that contract.",
+    "abschnitte": {
+      "geltung": {
+        "titel": "1. Who, what, for whom",
+        "text": "Semmelpost is operated by {{betreiber}} (see legal notice). These terms apply to bakeries and their team members using Semmelpost as businesses. By creating a bakery you agree to them and to the data processing agreement. Use is free of charge."
+      },
+      "leistung": {
+        "titel": "2. What Semmelpost provides",
+        "text": "Semmelpost gives you an order page at your address, an admin area for range, delivery days, orders and subscriptions, and sends the related emails. Purchase contracts are concluded only between you and your customers; payment happens at the door. We strive for uninterrupted operation but cannot guarantee it – maintenance and outages are possible. There is no search and no ranking between bakeries; all are treated equally."
+      },
+      "pflichten": {
+        "titel": "3. Your obligations",
+        "text": "You provide true information and keep your slip's legal notice complete (without it, the slip takes no orders). Towards your customers you are responsible for prices (including VAT), allergen labelling, delivery and the other legal duties of a seller. You only upload texts, logos and photos you hold the rights to. You keep your login secret and grant team rights with care."
+      },
+      "inhalte": {
+        "titel": "4. Prohibited content and how we handle it",
+        "text": "Not allowed: illegal content, content infringing third-party rights, misleading information and offers unrelated to your bakery. We do not check content in advance and use no automated filters. If we learn of a violation, a person reviews the notice. Depending on severity we remove content, close the slip temporarily or end the use. We explain every such decision to you by email: what we did, why, on what basis and how you can challenge it."
+      },
+      "melden": {
+        "titel": "5. Reporting content, point of contact",
+        "text": "You and anyone else can report illegal content to {{email}}; “Report content” on every slip leads there. Please state what it is about and why it is illegal, the exact address, your name and email address, and that you provide the information in good faith. We confirm receipt and tell you our decision. The same address is the point of contact for authorities and users (Art. 11 and 12 DSA); we answer in German and English."
+      },
+      "sperre": {
+        "titel": "6. Restricting, suspending, ending",
+        "text": "We only restrict use for objective reasons: violations of these terms or the law, abuse (such as sending unwanted emails through Semmelpost) or when an authority requires it. We give reasons for a restriction or suspension at the latest when it takes effect. If we end the use altogether, we announce it at least 30 days in advance with reasons – unless a legal obligation or repeated serious violations require otherwise. You can respond at any time. You can stop at any time yourself: in the admin area you delete your bakery and your account."
+      },
+      "aenderungen": {
+        "titel": "7. Changes to these terms",
+        "text": "We notify you of changes by email at least 15 days before they take effect. If you disagree, you can delete your bakery before then. Shorter periods apply only where the law requires them."
+      },
+      "daten": {
+        "titel": "8. Data",
+        "text": "We process your customers' data only on your behalf and under the data processing agreement; we do not use it for our own purposes and pass it on to no one except the sub-processors named there. You see all orders and subscriptions in your admin area. The privacy policy applies to your own accounts."
+      },
+      "haftung": {
+        "titel": "9. Liability",
+        "text": "Because Semmelpost is free, we are liable only for intent and gross negligence; without limit for personal injury and where mandatory law requires. We are not liable for lost orders during an outage. You are responsible for your content and your contracts with customers and indemnify us if third parties take action against us because of them."
+      },
+      "recht": {
+        "titel": "10. Law and jurisdiction",
+        "text": "Austrian law applies, excluding its conflict-of-law rules and the UN Convention on Contracts for the International Sale of Goods. Place of jurisdiction is the competent court at the seat of {{betreiber}}. Send complaints to {{email}}."
+      }
+    }
+  },
+  "avv": {
+    "titel": "Data processing agreement",
+    "unterzeile": "Under Art. 28 GDPR, between your bakery as controller and {{betreiber}} as processor. It is concluded electronically when the bakery is created (Art. 28(9) GDPR).",
+    "abschnitte": {
+      "gegenstand": {
+        "titel": "1. Subject and duration",
+        "text": "We process personal data on your behalf so that your customers can order from you through Semmelpost. The agreement applies as long as your bakery exists on Semmelpost."
+      },
+      "art": {
+        "titel": "2. Nature, purpose, data, data subjects",
+        "text": "Purpose: accepting, storing and showing orders and subscriptions in your admin area; sending confirmations, reminders and messages by email; preventing abuse. Data: name, email address, phone number (optional), delivery address, delivery note, ordered goods, delivery day and window, payment method, weekday for subscriptions; a hash of the IP address to prevent abuse. Data subjects are your customers and your team members."
+      },
+      "weisung": {
+        "titel": "3. Instructions",
+        "text": "We process the data only on your instructions. Your instructions are Semmelpost's features as you configure and use them in the admin area; further instructions you give by email. If we consider an instruction unlawful, we tell you. If the law requires us to process data differently, we inform you beforehand unless the law prohibits it."
+      },
+      "vertraulichkeit": {
+        "titel": "4. Confidentiality",
+        "text": "Anyone with access to the data on our side is bound to confidentiality."
+      },
+      "sicherheit": {
+        "titel": "5. Technical and organisational measures",
+        "text": "Transfer only encrypted (HTTPS with HSTS), storage encrypted in data centres in Frankfurt; every bakery is strictly separated, only members with the matching right have access, checked on the server; links to orders and subscriptions contain random keys of which only the hash is stored; rate limits and App Check against automated abuse; fixed deletion periods; backups; server logs."
+      },
+      "unterauftrag": {
+        "titel": "6. Sub-processors",
+        "text": "You approve: Google Ireland Limited (Firebase: database, sign-in, files and functions, Frankfurt region), Vercel Inc. (serving the page; transfer to the USA based on the EU-US Data Privacy Framework or standard contractual clauses) and {{maildienst}} (sending emails). We announce a new or different sub-processor at least 15 days in advance by email; you can object and, if we cannot agree, delete your bakery. We bind sub-processors contractually to the same obligations."
+      },
+      "unterstuetzung": {
+        "titel": "7. Assistance",
+        "text": "We help you answer requests from data subjects – you see and delete most data yourself in the admin area anyway – and with your obligations under Art. 32 to 36 GDPR. We report a personal data breach to you without undue delay, if possible within 48 hours, with everything you need for your own notification."
+      },
+      "loeschung": {
+        "titel": "8. Deletion and return",
+        "text": "During the term we delete data according to the periods in the privacy policy. If you delete your bakery, we delete all data immediately; anything still in backups disappears when they expire regularly. You can take a copy from the admin area beforehand (such as the route as CSV)."
+      },
+      "nachweis": {
+        "titel": "9. Evidence and audits",
+        "text": "We provide all information you need to demonstrate compliance with these obligations and allow audits after reasonable notice."
+      },
+      "schluss": {
+        "titel": "10. Final provisions",
+        "text": "The terms of use apply additionally. In case of conflict, this agreement prevails in matters of data protection."
+      }
+    }
+  },
+  "version": "Version of {{datum}}"
 }

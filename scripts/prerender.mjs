@@ -46,7 +46,7 @@ writeFileSync(pfad, html)
 // der Hauptdomain nicht zählt. Ohne lastmod – ein Build-Datum wäre bei jedem Deploy „neu“ und
 // brächte Google bei, dem Feld nicht zu trauen.
 const domain = env.VITE_HAUPTDOMAIN || 'semmelpost.at'
-const seiten = ['/', '/demo', '/registrieren', '/anmelden', '/impressum', '/datenschutz']
+const seiten = ['/', '/demo', '/registrieren', '/anmelden', '/impressum', '/datenschutz', '/nutzungsbedingungen', '/auftragsverarbeitung']
 writeFileSync('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${seiten.map((s) => `  <url><loc>https://${domain}${s}</loc></url>`).join('\n')}

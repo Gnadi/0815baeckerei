@@ -32,23 +32,25 @@
 2. **Datenschutzerklärung juristisch prüfen lassen** (`src/locales/*/recht.json`). Sie beschreibt, was der Code
    tatsächlich tut. Ob Formulierung, Rechtsgrundlagen und die Angaben zu Drittlandübermittlungen (Vercel, der
    SMTP-Dienst) so passen, kann nur eine Fachperson sagen.
-3. **Nutzungsbedingungen und Auftragsverarbeitungsvertrag** für Bäckereien: Texte fehlen. Danach eine
-   Zustimmung bei der Registrierung (Schritt 3) einbauen – ein kleiner Schritt, sobald die Texte da sind.
-4. **Löschfristen bestätigen:** 13 Monate für Bestellungen ist ein Vorschlag. Andere Werte über
+3. **Nutzungsbedingungen und Auftragsverarbeitungsvertrag** stehen als Entwurf unter `/nutzungsbedingungen` und
+   `/auftragsverarbeitung`. Beim Anlegen einer Bäckerei muss man zustimmen; gespeichert wird die Fassung
+   (`RECHTSTEXTE_VERSION`). Was umgesetzt ist und warum: [RECHT.md](RECHT.md). **Juristisch prüfen lassen**,
+   zusammen mit der Datenschutzerklärung.
+4. **Löschfristen:** 13 Monate für Bestellungen bleiben vorerst (Entscheidung vom 19. Dezember 2026). Andere Werte über
    `LOESCHFRIST_BESTELLUNGEN_MONATE` / `LOESCHFRIST_ABOS_MONATE` (Functions) **und** `src/shared/fristen.ts`
    (Text der Datenschutzerklärung).
-5. **Löschanfragen:** Konten und Bäckereien lassen sich nicht selbst löschen; die Datenschutzerklärung sagt
-   „bis ihr sie löschen lasst“. Es braucht einen Ablauf, wer das in der Firebase-Konsole erledigt.
+5. ~~Löschanfragen~~ – erledigt: Bäckereien und Konten lassen sich in der Verwaltung selbst löschen
+   (`functions/src/loeschen.ts`).
 
 ## Einrichtung des echten Projekts (Checkliste)
 
 - [ ] Firebase-Projekt in `europe-west3`; `.firebaserc` um das echte Projekt ergänzen (Standard bleibt `demo-semmelpost`).
-- [ ] `npm --prefix functions run build && firebase deploy --only firestore,storage,functions --project produktion`; beim ersten Deploy der Storage-Regeln den Zugriff auf Firestore erlauben.
+- [ ] `npm run deploy:backend` (prüft die Konfiguration mit `scripts/vor-deploy.mjs`, baut die Functions und deployt Regeln, Indexe, Storage und Functions); beim ersten Deploy der Storage-Regeln den Zugriff auf Firestore erlauben.
 - [ ] Firestore: **TTL-Richtlinie** auf `drossel.ablauf`; Point-in-Time-Recovery oder tägliche Sicherung.
 - [ ] Authentication: E-Mail/Passwort und Google als Anmeldemethoden, Schutz vor E-Mail-Aufzählung, Passwort-Richtlinie, autorisierte Domain `semmelpost.at`, deutsche Vorlagen.
 - [ ] API-Schlüssel im Browser auf `semmelpost.at` und `*.semmelpost.at` beschränken.
-- [ ] **E-Mail-Versand** (Function `mailVersenden`, Secret `BREVO_SMTP_KEY`, Brevo-SMTP); SPF, DKIM und DMARC für die Absenderdomain.
-- [ ] **App Check** mit reCAPTCHA Enterprise; `VITE_RECAPTCHA_ENTERPRISE_KEY` setzen, danach `APP_CHECK_PFLICHT=true` – nur für Functions erzwingen.
+- [ ] **E-Mail-Versand** (Function `mailVersenden`, Secret `BREVO_SMTP_KEY`, `BREVO_SMTP_LOGIN` in `functions/.env.<projekt-id>`); SPF, DKIM und DMARC für die Absenderdomain; **Öffnungs- und Klick-Tracking bei Brevo ausschalten**.
+- [ ] **App Check** mit reCAPTCHA Enterprise; `VITE_RECAPTCHA_ENTERPRISE_KEY` setzen. Die Functions verlangen App Check standardmäßig – nur für Functions erzwingen, nicht für Firestore.
 - [ ] Cloud Scheduler aktiv (für `regelmaessig`), Budget mit Warnung, Alarm auf Fehler in den Functions-Logs.
 - [ ] Vercel: Domain `semmelpost.at` plus Wildcard `*.semmelpost.at` (Vercel-Nameserver), alle `VITE_*`-Variablen (auch für `api/manifest`).
 - [ ] **Ein echter Probelauf im Testprojekt**: Logo über die Oberfläche hochladen, Trigger `seiteSpiegeln`, eine Erinnerungs-E-Mail am Vorabend, App-Symbol beim Installieren auf Android und iOS. Diese Teile ließen sich in der Sandbox nur ersatzweise prüfen.

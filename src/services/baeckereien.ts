@@ -91,10 +91,11 @@ export async function eigeneBaeckerei(uid: string): Promise<{ baeckereiId: strin
   return eigene ? { baeckereiId: eigene[0], slug: eigene[1].slug } : null
 }
 
-export async function baeckereiAnlegen(eingabe: NeueBaeckerei): Promise<{ slug: string }> {
+/** `zustimmung`: die Fassung der Rechtstexte, der zugestimmt wurde (RECHTSTEXTE_VERSION). */
+export async function baeckereiAnlegen(eingabe: NeueBaeckerei, zustimmung: string): Promise<{ slug: string }> {
   const { firebaseFunctions, httpsCallable } = await import('../config/functions')
-  const anlegen = httpsCallable<NeueBaeckerei, { baeckereiId: string; slug: string }>(firebaseFunctions(), 'baeckereiAnlegen')
-  const { data } = await anlegen(eingabe)
+  const anlegen = httpsCallable<NeueBaeckerei & { zustimmung: string }, { baeckereiId: string; slug: string }>(firebaseFunctions(), 'baeckereiAnlegen')
+  const { data } = await anlegen({ ...eingabe, zustimmung })
   return { slug: data.slug }
 }
 

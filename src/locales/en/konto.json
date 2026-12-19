@@ -38,7 +38,8 @@
     "zurVerwaltung": "Go to management",
     "zumZettel": "See the slip",
     "schonBaeckerei": "This account already has a bakery:",
-    "wunsch": "You're claiming {{adresse}}."
+    "wunsch": "You're claiming {{adresse}}.",
+    "zustimmung": "On behalf of my bakery I agree to the <nutzung>terms of use</nutzung> and the <avv>data processing agreement</avv>."
   },
   "anmelden": {
     "titel": "Sign in",
@@ -82,7 +83,8 @@
     "auth/unauthorized-domain": "Signing in with Google isn't enabled at this address. Sign in with email and password.",
     "auth/operation-not-allowed": "This sign-in method isn't available right now. Sign in with email and password.",
     "letzte-inhaberin": "You are the last owner of a bakery. Delete it first or make someone else owner.",
-    "bestaetigung-falsch": "The address does not match."
+    "bestaetigung-falsch": "The address does not match.",
+    "zustimmung-fehlt": "Please agree to the terms of use and the data processing agreement."
   },
   "einladung": {
     "titel": "Invitation to the team",

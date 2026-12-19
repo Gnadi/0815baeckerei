@@ -249,6 +249,11 @@ describe('Rechte der Mitarbeit', () => {
     await assertFails(updateDoc(doc(helfer(), 'baeckereien/b1'), { mitglieder: { inhaber: 'inhaber', helfer: 'inhaber', leser: 'mitarbeit' } }))
     await assertFails(updateDoc(doc(env.authenticatedContext('inhaber').firestore(), 'baeckereien/b1'), { rechte: { leser: ['bestellungen'] } }))
   })
+  it('Zustimmung zu den Rechtstexten und Löschmarke schreiben nur Functions', async () => {
+    const inhaber = env.authenticatedContext('inhaber').firestore()
+    await assertFails(updateDoc(doc(inhaber, 'baeckereien/b1'), { zustimmung: { version: '2099-01-01', am: new Date(), uid: 'inhaber' } }))
+    await assertFails(updateDoc(doc(inhaber, 'baeckereien/b1'), { geloescht: true }))
+  })
   it('Team-Liste schreibt nur die Function', async () => {
     await assertFails(setDoc(doc(env.authenticatedContext('inhaber').firestore(), 'baeckereien/b1/team/neu'), { rolle: 'inhaber' }))
   })
