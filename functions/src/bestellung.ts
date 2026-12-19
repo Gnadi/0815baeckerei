@@ -5,6 +5,8 @@ import {
   type BestellAblehnung, type BestellAnsicht, type BestellStatus, type Lieferdaten,
 } from '../../src/shared/bestellung'
 import { bereinigeEinstellungen, bereinigeKontakt, bereinigeProdukt } from '../../src/shared/bereinigen'
+import { ABO_BESTAETIGEN_TAGE } from '../../src/shared/abo'
+import { kontaktVollstaendig } from '../../src/shared/neueBaeckerei'
 import { datumKurz, locale, uhr } from '../../src/shared/format'
 import { bestellschluss, gleicherTag, naechsteLiefertage } from '../../src/shared/liefertage'
 import { bestellnummer, summen } from '../../src/shared/preise'
@@ -63,6 +65,8 @@ export interface Kontext {
   stueck: Record<string, number>
   /** Telefon und E-Mail aus dem Impressum – für Rückfragen in E-Mails. */
   kontakt: { telefon: string; email: string } | null
+  /** Das Impressum ist vollständig: Ohne weiß die Kundschaft nicht, bei wem sie bestellt. */
+  impressum: boolean
   /** Logo und Farbe für E-Mails, wie veröffentlicht. */
   marke: { logoUrl: string | null; farbe: string | null }
   /** E-Mail der Bäckerei für Benachrichtigungen, oder null. */
@@ -94,6 +98,7 @@ export async function ladeKontext(tx: Transaction, db: Firestore, baeckereiId: s
     name: typeof seite.name === 'string' ? seite.name : String(b.name ?? ''),
     e: bereinigeEinstellungen(seite.einstellungen),
     kontakt: kontaktFuerMails(seite.kontakt),
+    impressum: kontaktVollstaendig(bereinigeKontakt(seite.kontakt)),
     marke: { logoUrl: typeof seite.logoUrl === 'string' ? seite.logoUrl : null, farbe: typeof seite.farbe === 'string' ? seite.farbe : null },
     produkte: new Map(
       (Array.isArray(seite.produkte) ? seite.produkte : [])
@@ -148,8 +153,11 @@ export function schreibeBestellung(
   tx: Transaction, db: Firestore, k: Kontext, u: Umgebung,
   b: {
     tag: Date; korb: Warenkorb; daten: Lieferdaten; sprache: 'de' | 'en'; token: string
-    /** Gehört zu diesem Abo; `aboToken` ergibt einen frischen Link zum Abo in der E-Mail. */
-    abo?: { id: string; token: string; neu: boolean; gekuerzt?: boolean }
+    /**
+     * Gehört zu diesem Abo; `aboToken` ergibt einen frischen Link zum Abo in der E-Mail. `unbestaetigt`:
+     * ein neues Abo vom Zettel, das erst über den Link bestätigt werden muss (Double-Opt-In).
+     */
+    abo?: { id: string; token: string; neu: boolean; gekuerzt?: boolean; unbestaetigt?: boolean }
     /** Von einem Mitglied der Bäckerei eingetragen (uid) – dann bekommt die Bäckerei keine Nachricht darüber. */
     eingetragenVon?: string
   },
@@ -204,7 +212,7 @@ export function schreibeBestellung(
     `${u.url(k.slug)}/bestellung/${ref.id}?k=${b.token}`,
     `${datumKurz(schluss, loc)} ${uhr(schluss, loc)}`,
     b.abo && !b.abo.neu ? 'abo' : 'neu',
-    b.abo ? { link: aboLink(u, k.slug, b.abo.id, b.abo.token), gekuerzt: b.abo.gekuerzt } : undefined,
+    b.abo ? { link: aboLink(u, k.slug, b.abo.id, b.abo.token), gekuerzt: b.abo.gekuerzt, unbestaetigt: b.abo.unbestaetigt } : undefined,
     wiederLink(u, k.slug, ref.id, b.token),
   ))
   if (k.melden && !b.eingetragenVon) {
@@ -213,12 +221,17 @@ export function schreibeBestellung(
   return { id: ref.id, nummer }
 }
 
-/** Legt das Abo zu einer gerade geschriebenen Bestellung an (gleiche Transaktion). */
+/**
+ * Legt das Abo zu einer gerade geschriebenen Bestellung an (gleiche Transaktion). Vom Zettel kommt es
+ * unbestätigt: Erst der Klick auf den Link in der E-Mail zeigt, dass die Adresse der Person gehört, die
+ * bestellt hat. Trägt die Bäckerei es selbst ein (Telefon, Geschäft), gilt es sofort.
+ */
 export function legeAboAn(
   tx: Transaction, db: Firestore, k: Kontext, u: Umgebung,
-  a: { id: string; token: string; tag: Date; korb: Warenkorb; daten: Lieferdaten; sprache: 'de' | 'en'; eingetragenVon?: string },
+  a: { id: string; token: string; tag: Date; korb: Warenkorb; daten: Lieferdaten; sprache: 'de' | 'en'; eingetragenVon?: string; bestaetigt: boolean },
 ): void {
   const d = a.daten
+  const jetzt = u.jetzt ?? new Date()
   tx.set(db.collection(ABOS).doc(a.id), {
     baeckereiId: k.baeckereiId, slug: k.slug, baeckereiName: k.name,
     wochentag: a.tag.getDay(),
@@ -228,14 +241,19 @@ export function legeAboAn(
     adresse: { strasse: d.strasse, hausnummer: d.hausnummer, stock: d.stock, plz: d.plz },
     hinweis: d.hinweis, zeit: d.zeit, zahlung: d.zahlung, erinnern: d.erinnern,
     kontakt: k.kontakt, marke: k.marke,
-    sprache: a.sprache, status: 'aktiv', pausiertBis: null,
+    sprache: a.sprache, status: a.bestaetigt ? 'aktiv' : 'unbestaetigt', pausiertBis: null,
+    // Unbestätigte Abos löscht raeumeAuf nach dieser Zeit; bestätigte tragen null und fallen aus der Abfrage.
+    verfaelltAm: a.bestaetigt ? null : new Date(jetzt.getTime() + ABO_BESTAETIGEN_TAGE * 86_400_000),
     // Der zuletzt erledigte Liefertag: bis hierher gibt es nichts mehr anzulegen.
     letzterTag: tagSchluessel(a.tag),
     zugangHashes: [hash(a.token)],
-    erstelltAm: u.jetzt ?? new Date(),
+    erstelltAm: jetzt,
     eingetragenVon: a.eingetragenVon ?? null,
   })
 }
+
+/** Ein Abo, das ein neues für dieselbe E-Mail und denselben Wochentag ausschließt. Unbestätigte zählen nicht – sonst könnte jemand mit fremder E-Mail das echte Abo blockieren. */
+export const aboZaehlt = (status: unknown) => status === 'aktiv' || status === 'pausiert'
 
 export type BestellErgebnis =
   | { ok: true; id: string; nummer: string; token: string; abo?: { id: string; token: string } }
@@ -265,6 +283,7 @@ export async function bestelle(db: Firestore, roh: unknown, u: Umgebung): Promis
         : Promise.resolve(null),
     ])
     if (!k) return { ok: false, grund: 'baeckerei-fehlt' }
+    if (!k.impressum) return { ok: false, grund: 'nicht-bereit' }
 
     if (!naechsteLiefertage(jetzt, k.e).some((t) => gleicherTag(t, tag))) return { ok: false, grund: 'tag-nicht-bestellbar' }
     if (!k.e.zeitfenster.includes(daten.zeit)) return { ok: false, grund: 'zeit-ungueltig' }
@@ -278,11 +297,11 @@ export async function bestelle(db: Firestore, roh: unknown, u: Umgebung): Promis
     }
 
     // Ein Abo pro E-Mail, Bäckerei und Wochentag; ändern geht über den Link des bestehenden.
-    if (gleichesAbo?.docs.some((d) => d.data().status !== 'gekuendigt')) return { ok: false, grund: 'abo-schon-da' }
+    if (gleichesAbo?.docs.some((d) => aboZaehlt(d.data().status))) return { ok: false, grund: 'abo-schon-da' }
 
-    const abo = daten.abo ? { id: db.collection(ABOS).doc().id, token: (u.token ?? neuerSchluessel)(), neu: true } : undefined
+    const abo = daten.abo ? { id: db.collection(ABOS).doc().id, token: (u.token ?? neuerSchluessel)(), neu: true, unbestaetigt: true } : undefined
     const { id, nummer } = schreibeBestellung(tx, db, k, u, { tag, korb, daten, sprache, token, abo })
-    if (abo) legeAboAn(tx, db, k, u, { id: abo.id, token: abo.token, tag, korb, daten, sprache })
+    if (abo) legeAboAn(tx, db, k, u, { id: abo.id, token: abo.token, tag, korb, daten, sprache, bestaetigt: false })
     return { ok: true, id, nummer, token, abo: abo ? { id: abo.id, token: abo.token } : undefined }
   })
 }
@@ -367,7 +386,7 @@ export type StornoErgebnis = { ok: true } | { ok: false; grund: 'nicht-gefunden'
  * Mitglied, per `uid`) bis zur Lieferung. Zweimal stornieren ist kein Fehler.
  */
 export async function storniere(
-  db: Firestore, id: unknown, wer: { token?: unknown; uid?: string; imAuftragDesAbos?: boolean }, jetzt = new Date(), u?: Umgebung,
+  db: Firestore, id: unknown, wer: { token?: unknown; uid?: string; imAuftragDesAbos?: boolean; wegenAbo?: boolean }, jetzt = new Date(), u?: Umgebung,
 ): Promise<StornoErgebnis> {
   if (typeof id !== 'string' || !id || id.length > 100) return { ok: false, grund: 'nicht-gefunden' }
   const ref = db.collection(BESTELLUNGEN).doc(id)
@@ -397,7 +416,9 @@ export async function storniere(
       for (const [pid, n] of Object.entries(korbAus(d.positionen))) stueck[pid] = Math.max(0, (stueck[pid] ?? 0) - n)
       tx.set(k.belegungRef, { baeckereiId: k.baeckereiId, liefertag: d.liefertag, bestellungen: Math.max(0, k.bestellungenBisher - 1), stueck })
     }
-    tx.update(ref, { status: 'storniert', storniertVon: von, storniertAm: jetzt })
+    // `durchAbo`: storniert, weil das Abo pausiert oder gekündigt wurde. Wird die Pause aufgehoben,
+    // legt das Abo solche Tage wieder an (abo.ts) – ein Storno über den Link der Bestellung bleibt.
+    tx.update(ref, { status: 'storniert', storniertVon: von, storniertAm: jetzt, durchAbo: !!(wer.imAuftragDesAbos || wer.wegenAbo) })
     const tag = ausSchluessel(d.liefertag) ?? new Date()
     verschicke(tx, db, stornoMail({ nummer: d.nummer, baeckereiName: d.baeckereiName, sprache: d.sprache === 'en' ? 'en' : 'de', liefertag: tag, kunde: d.kunde, kontakt: k?.kontakt ?? d.kontakt ?? null, marke: k?.marke ?? d.marke ?? null }, von))
     if (von === 'kunde' && k?.melden && u) {

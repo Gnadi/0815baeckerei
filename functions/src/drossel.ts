@@ -21,7 +21,35 @@ export const GRENZEN = {
   bestellenJeIp: { art: 'bestellen-ip', grenze: 20, fensterMs: 60 * 60_000 },
   /** Einladungs-E-Mails je Konto und Tag. */
   einladenJeKonto: { art: 'einladen', grenze: 30, fensterMs: 24 * 60 * 60_000 },
+  /**
+   * Von der Bäckerei eingetragene Bestellungen mit E-Mail, je Konto und Tag. Jede verschickt eine
+   * Bestätigung an eine frei gewählte Adresse mit Texten, die die Bäckerei bestimmt (Name, Produkte):
+   * Ohne Grenze ließe sich eine kostenlose Bäckerei als Versandweg für Spam und Phishing benutzen.
+   * Telefonbestellungen ohne E-Mail zählen nicht.
+   */
+  eintragenJeKonto: { art: 'eintragen', grenze: 60, fensterMs: 24 * 60 * 60_000 },
+  /** Stornos durch die Bäckerei je Konto und Tag – auch jedes davon ist eine E-Mail an die Kundschaft. */
+  stornierenJeKonto: { art: 'stornieren', grenze: 60, fensterMs: 24 * 60 * 60_000 },
 } satisfies Record<string, Grenze>
+
+/**
+ * Der Schlüssel für die Drossel aus einer IP-Adresse. IPv6-Anschlüsse bekommen meist ein ganzes
+ * /64-Netz; wer darin für jede Anfrage eine neue Adresse nimmt, käme sonst unbegrenzt durch.
+ * Deshalb zählt bei IPv6 das /64-Präfix, bei IPv4 die Adresse.
+ */
+export function ipBereich(ip: string): string {
+  const roh = ip.trim().toLowerCase().replace(/^\[|\]$/g, '').replace(/%.*$/, '')
+  // IPv4 in IPv6 („::ffff:203.0.113.7“) ist eine IPv4-Adresse.
+  const v4 = /^(?:::ffff:)?(\d{1,3}(?:\.\d{1,3}){3})$/.exec(roh)
+  if (v4) return v4[1]
+  if (!roh.includes(':')) return roh
+  const [links, rechts = ''] = roh.split('::')
+  const vorne = links ? links.split(':') : []
+  const hinten = roh.includes('::') && rechts ? rechts.split(':') : []
+  const fehlend = roh.includes('::') ? Math.max(0, 8 - vorne.length - hinten.length) : 0
+  const gruppen = [...vorne, ...Array<string>(fehlend).fill('0'), ...hinten]
+  return `${gruppen.slice(0, 4).map((g) => (g.replace(/^0+(?=.)/, '') || '0')).join(':')}::/64`
+}
 
 /** Zählt einen Vorgang; false, wenn die Grenze im laufenden Fenster schon erreicht ist. */
 export async function drossle(db: Firestore, g: Grenze, schluessel: string, jetzt = new Date()): Promise<boolean> {

@@ -415,6 +415,8 @@
       "zu-wenig": "Von einem Gebäck ist nicht mehr genug da – die Restmengen sind aktualisiert.",
       "voll": "Für diesen Tag sind alle Plätze vergeben. Mehr Platz gibt es unter „Lieferung“.",
       "abo-schon-da": "Mit dieser E-Mail gibt es für diesen Wochentag schon ein Abo.",
+      "zu-viele-bestellungen": "Mit dieser E-Mail gibt es für diesen Tag schon drei Bestellungen.",
+      "gedrosselt": "Heute wurden von diesem Konto schon sehr viele Bestellungen mit E-Mail eingetragen. Morgen geht es wieder; ohne E-Mail jederzeit.",
       "nicht-erlaubt": "Dafür brauchst du das Recht „Bestellungen“.",
       "functions/unavailable": "Keine Verbindung. Bist du online?"
     }

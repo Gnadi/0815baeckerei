@@ -5,7 +5,16 @@ import type { Warenkorb, Wochentag, Zahlart } from './typen'
 // regelmäßige Function für jeden passenden Liefertag als Bestellung anlegt. Verwaltet wird
 // es über einen Link mit Schlüssel (functions/src/abo.ts).
 
-export type AboStatus = 'aktiv' | 'pausiert' | 'gekuendigt'
+/**
+ * `unbestaetigt`: vom Zettel angelegt, aber noch nicht über den Link in der E-Mail bestätigt.
+ * Bis dahin legt es keine Bestellungen an – sonst könnte jemand mit fremder Adresse und E-Mail ein
+ * Abo anlegen, das jede Woche liefert und E-Mails schickt (Double-Opt-In). Nach ABO_BESTAETIGEN_TAGE
+ * ohne Bestätigung wird es gelöscht.
+ */
+export type AboStatus = 'unbestaetigt' | 'aktiv' | 'pausiert' | 'gekuendigt'
+
+/** So lange gilt der Link zum Bestätigen eines neuen Abos. */
+export const ABO_BESTAETIGEN_TAGE = 7
 
 /** Was die Kundschaft über ihr Abo sieht (Function aboAnsehen). */
 export interface AboAnsicht {
@@ -26,6 +35,7 @@ export interface AboAnsicht {
 }
 
 export type AboAktion =
+  | { art: 'bestaetigen' }
   | { art: 'pausieren'; bis: string }
   | { art: 'fortsetzen' }
   | { art: 'kuendigen' }

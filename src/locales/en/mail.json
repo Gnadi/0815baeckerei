@@ -56,7 +56,10 @@
     "pausiert": "your repeat order for every {{wochentag}} is paused until {{bis}}. It continues by itself afterwards.",
     "fortgesetzt": "your repeat order for every {{wochentag}} is running again.",
     "geaendert": "your repeat order for every {{wochentag}} has been changed. This applies from the next order that is placed.",
-    "gekuendigt": "your repeat order for every {{wochentag}} is cancelled. Open orders from it that could still be changed have been cancelled."
+    "gekuendigt": "your repeat order for every {{wochentag}} is cancelled. Open orders from it that could still be changed have been cancelled.",
+    "bitteBestaetigen": "Your subscription for every {{wochentag}} only starts once you confirm it – that way we know the email address is yours. Without confirmation it expires after 7 days; this one order still arrives. Confirm here:",
+    "bestaetigt": "your subscription for every {{wochentag}} is confirmed. From now on {{baeckerei}} brings you the same order every week.",
+    "eingestellt": "{{baeckerei}} no longer delivers on {{wochentag}}. Your subscription for that day has therefore ended; you pay nothing more. If you like, simply order again for another day."
   },
   "fragen": "Questions? {{kontakt}}",
   "einladung": {

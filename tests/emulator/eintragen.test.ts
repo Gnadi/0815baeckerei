@@ -4,6 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { aendereAboAlsBaeckerei, fuehreAboAus } from '../../functions/src/abo'
 import { legeBaeckereiAn } from '../../functions/src/anlegen'
 import { trageEin } from '../../functions/src/eintragen'
+import { IMPRESSUM } from './impressum'
 
 // Bestellungen, die die Bäckerei selbst einträgt (Anruf, Zettel im Geschäft), gegen den
 // Firestore-Emulator. Zeiten in Wien: Bestellschluss für Samstag ist Freitag 18:00, die
@@ -55,7 +56,7 @@ beforeEach(async () => {
     'mitglieder.packer': 'mitarbeit', 'rechte.packer': ['bestellungen'],
   })
   await db.doc(`baeckereiSeiten/${baeckereiId}`).set({
-    name: 'Backstube Kornblume', slug: 'kornblume', einstellungen: EINSTELLUNGEN,
+    name: 'Backstube Kornblume', slug: 'kornblume', einstellungen: EINSTELLUNGEN, kontakt: IMPRESSUM,
     produkte: [
       { id: 'semmel', name: 'Kaisersemmel', notiz: '', preis: 0.6, form: 'semmel', kontingent: 5, allergene: ['A'] },
       { id: 'brot', name: 'Bauernbrot', notiz: '', preis: 4.9, form: 'laib', kontingent: 10, allergene: ['A'] },
@@ -92,6 +93,15 @@ describe('trageEin', () => {
     expect(await trageEin(db, 'inhaber', eintrag({ semmel: 1 }), am(SAMSTAG_FRUEH))).toEqual({ ok: false, grund: 'tag-nicht-bestellbar' })
     await db.doc(`baeckereiSeiten/${baeckereiId}`).update({ einstellungen: { ...EINSTELLUNGEN, geschlossen: [{ von: '2026-11-28', bis: '2026-11-28' }] } })
     expect(await trageEin(db, 'inhaber', eintrag({ semmel: 1 }), am(FREITAG_ABEND))).toEqual({ ok: false, grund: 'tag-nicht-bestellbar' })
+  })
+
+  it('mit E-Mail höchstens drei Bestellungen je Adresse und Tag – jede verschickt eine E-Mail', async () => {
+    await db.doc(`baeckereiSeiten/${baeckereiId}`).update({ 'einstellungen.kapazitaet': 0 })
+    const mit = daten({ email: 'huber@beispiel.at' })
+    for (let i = 0; i < 3; i++) expect((await trageEin(db, 'inhaber', eintrag({ brot: 1 }, { daten: mit }), am(FREITAG_ABEND))).ok).toBe(true)
+    expect(await trageEin(db, 'inhaber', eintrag({ brot: 1 }, { daten: mit }), am(FREITAG_ABEND))).toEqual({ ok: false, grund: 'zu-viele-bestellungen' })
+    // Ohne E-Mail geht keine Post raus – da gibt es keine Grenze.
+    for (let i = 0; i < 4; i++) expect((await trageEin(db, 'inhaber', eintrag({ brot: 1 }), am(FREITAG_ABEND))).ok).toBe(true)
   })
 
   it('ohne Begrenzung (Kapazität 0) ist ein Tag nie voll', async () => {

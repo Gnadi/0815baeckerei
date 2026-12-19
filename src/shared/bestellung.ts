@@ -35,7 +35,7 @@ export const STATUS_DER_BAECKEREI: BestellStatus[] = ['neu', 'gepackt', 'geliefe
 export type BestellAblehnung =
   | 'eingabe-ungueltig' | 'korb-leer' | 'baeckerei-fehlt' | 'tag-nicht-bestellbar' | 'zeit-ungueltig'
   | 'zahlung-ungueltig' | 'produkt-fehlt' | 'zu-wenig' | 'voll' | 'zu-viele-bestellungen' | 'gedrosselt'
-  | 'nicht-gefunden' | 'zu-spaet' | 'abo-schon-da' | 'nicht-erlaubt'
+  | 'nicht-gefunden' | 'zu-spaet' | 'abo-schon-da' | 'nicht-erlaubt' | 'nicht-bereit'
 
 /** Längen der Lieferdaten. Die Function prüft sie; firestore.rules schreibt Bestellungen nie selbst. */
 export const GRENZEN_LIEFERDATEN = {

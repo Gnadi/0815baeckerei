@@ -95,8 +95,10 @@ ersten Deploy die Zustimmung, dass Storage auf Firestore zugreifen darf (die Fir
 
 ## Deployen
 
-Firestore-Regeln, Storage-Regeln und Functions gehen mit `npm run deploy:backend` ins Projekt `produktion` (`.firebaserc`). Das Skript baut
-zuerst `functions/lib/` und ruft dann `firebase deploy` auf. `lib/` steht nicht im Repository, und Firebase lädt genau
+Firestore-Regeln, Storage-Regeln und Functions gehen mit `npm run deploy:backend` ins Projekt `produktion` (`.firebaserc`). Das Skript
+prüft zuerst mit `scripts/vor-deploy.mjs` die Konfiguration des Zielprojekts (`functions/.env.<projekt-id>`): Ohne
+`BREVO_SMTP_LOGIN` ginge keine E-Mail hinaus, und `APP_CHECK_PFLICHT=false` würde den Schutz vor Bestell-Skripten
+abschalten – in beiden Fällen bricht es ab. Danach baut es `functions/lib/` und ruft `firebase deploy` auf. `lib/` steht nicht im Repository, und Firebase lädt genau
 diesen Ordner hoch: Ohne frisches Build ginge still der alte Stand in Produktion.
 
 Einen `predeploy`-Hook in `firebase.json` gibt es bewusst nicht. Die Firebase-CLI startet ihn über `cross-env-shell`,
@@ -112,11 +114,19 @@ läuft sie nicht von selbst; ihre Logik (`fuehreAbosAus`, `erinnere`) ist in `te
 ## Sicherheit und Missbrauch
 
 - **Berechtigungen** stehen in `firestore.rules` und `storage.rules`, getestet in `tests/emulator/`.
-- **Drossel** (`functions/src/drossel.ts`): höchstens 20 Bestellungen je IP-Adresse und Stunde, 30
-  Einladungs-E-Mails je Konto und Tag. Gespeichert wird nur ein Hash in `drossel/`; die Dokumente tragen
+- **Drossel** (`functions/src/drossel.ts`): höchstens 20 Bestellungen je IP-Adresse und Stunde (bei IPv6 je
+  /64-Netz, sonst hätte ein Anschluss Milliarden Adressen), 30 Einladungs-E-Mails je Konto und Tag, 60
+  eingetragene Bestellungen mit E-Mail und 60 Stornos je Konto und Tag. Dazu höchstens drei offene Bestellungen
+  je E-Mail-Adresse, Bäckerei und Liefertag – so lässt sich keine fremde Adresse mit Bestätigungen fluten. Gespeichert wird nur ein Hash in `drossel/`; die Dokumente tragen
   `ablauf` – dafür eine **TTL-Richtlinie** auf `drossel.ablauf` anlegen (Firestore → TTL), sonst bleiben sie liegen.
-- **App Check** gegen Bestell-Skripte: in der Firebase-Konsole reCAPTCHA Enterprise einrichten,
-  `VITE_RECAPTCHA_ENTERPRISE_KEY` setzen und danach in `functions/.env.<projekt-id>` `APP_CHECK_PFLICHT=true`.
+- **App Check** gegen Bestell-Skripte: in der Firebase-Konsole reCAPTCHA Enterprise einrichten und
+  `VITE_RECAPTCHA_ENTERPRISE_KEY` setzen. Die Functions verlangen App Check standardmäßig (`APP_CHECK_PFLICHT`
+  ist `true`); nur die Emulatoren schalten es in `functions/.env.demo-semmelpost` ab.
+- **Abos vom Zettel** starten erst, wenn jemand den Link in der E-Mail anklickt (Double-Opt-In). Den Schlüssel
+  dafür bekommt nur die E-Mail, nicht der Browser. Unbestätigte Abos verfallen nach sieben Tagen.
+- **Brevo:** Öffnungs- und Klick-Tracking im Brevo-Konto ausschalten (*Transactional → Settings → Tracking*).
+  Sonst schreibt Brevo Links in den E-Mails um und misst Öffnungen – das steht nicht in der Datenschutzerklärung,
+  und umgeschriebene Links tragen die Schlüssel für Bestellung und Abo über einen fremden Server.
   App Check nur für die Functions erzwingen, nicht für Firestore: Das Manifest (`api/manifest.ts`) liest
   Firestore ohne App Check.
 - **Content-Security-Policy:** `scripts/prerender.mjs` schreibt sie als `<meta>` in `dist/index.html`

@@ -8,6 +8,7 @@ import { storniere } from '../../functions/src/bestellung'
 import { trageEin } from '../../functions/src/eintragen'
 import { spiegeleSeite } from '../../functions/src/spiegel'
 import { aendereMitglied, entferneMitglied, ladeEin, nimmAn, zieheEinladungZurueck } from '../../functions/src/team'
+import { IMPRESSUM } from './impressum'
 
 // Die wichtigste Grenze der Functions: Eine Bäckerei liest und ändert nichts von einer anderen. „nachbar“ ist
 // Inhaberin ihrer eigenen Bäckerei und hat dort alle Rechte; jede Function muss trotzdem an der Bäckerei
@@ -32,7 +33,7 @@ const EINSTELLUNGEN = {
   kartenzahlung: false, liefergebiet: { plz: ['4020'], strassen: [] }, vorausTage: 4,
 }
 const seite = (name: string, slug: string) => ({
-  name, slug, einstellungen: EINSTELLUNGEN,
+  name, slug, einstellungen: EINSTELLUNGEN, kontakt: IMPRESSUM,
   produkte: [{ id: 'semmel', name: 'Kaisersemmel', notiz: '', preis: 0.6, form: 'semmel', kontingent: 50, allergene: ['A'] }],
 })
 const eintrag = (baeckereiId: string, mehr: Record<string, unknown> = {}) => ({

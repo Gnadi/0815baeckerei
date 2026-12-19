@@ -98,7 +98,23 @@ export default function AboSeite({ slug }: { slug: string }) {
             <p className="feld-hilfe">{t('abo.hinweisBestellungen')}</p>
             {meldung && <p className="erfolg" role="status">{meldung}</p>}
             {fehlerText && <p className="fehlermeldung" role="alert">{fehlerText}</p>}
-            {abo.status !== 'gekuendigt' && (
+            {abo.status === 'unbestaetigt' && (
+              <>
+                <p className="feld-hilfe">{t('abo.bestaetigenHilfe')}</p>
+                <div className="knopf-reihe">
+                  <button type="button" className="knopf" disabled={laeuft} onClick={() => ausfuehren({ art: 'bestaetigen' }, t('abo.bestaetigt'))}>{t('abo.bestaetigen')}</button>
+                  <button
+                    type="button"
+                    className="link-knopf gefahr"
+                    disabled={laeuft}
+                    onClick={() => { if (window.confirm(t('abo.kuendigenFrage'))) ausfuehren({ art: 'kuendigen' }, t('abo.gekuendigt')) }}
+                  >
+                    {t('abo.kuendigen')}
+                  </button>
+                </div>
+              </>
+            )}
+            {(abo.status === 'aktiv' || abo.status === 'pausiert') && (
               <div className="knopf-reihe">
                 {abo.status === 'pausiert'
                   ? <button type="button" className="knopf" disabled={laeuft} onClick={() => ausfuehren({ art: 'fortsetzen' }, t('abo.fortgesetzt'))}>{t('abo.fortsetzen')}</button>

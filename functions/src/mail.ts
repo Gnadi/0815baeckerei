@@ -99,7 +99,7 @@ const adresseText = (a: MailBestellung['adresse']) => `${a.strasse} ${a.hausnumm
  */
 export function bestaetigungsMail(
   b: MailBestellung, link: string, schluss: string, art: 'neu' | 'geaendert' | 'abo' = 'neu',
-  abo?: { link: string; gekuerzt?: boolean },
+  abo?: { link: string; gekuerzt?: boolean; unbestaetigt?: boolean },
   /** Öffnet den Zettel mit dieser Bestellung vorausgefüllt. Nicht bei Abos – die kommen ohnehin wieder. */
   wieder?: string,
 ): Mail {
@@ -117,7 +117,7 @@ export function bestaetigungsMail(
   const betreff = { neu: t.bestaetigung.betreff, geaendert: t.aenderung.betreff, abo: t.abo.bestellungBetreff }[art]
   const danke = { neu: t.bestaetigung.danke, geaendert: t.aenderung.danke, abo: t.abo.bestellungDanke }[art]
   const aboTeil = abo
-    ? [...(abo.gekuerzt ? [t.abo.gekuerzt] : []), art === 'neu' ? ersetze(t.abo.bestaetigung, { ...w, wochentag: wochentag(b.liefertag, loc) }) : t.abo.verwalten, { link: abo.link }]
+    ? [...(abo.gekuerzt ? [t.abo.gekuerzt] : []), art === 'neu' ? ersetze(abo.unbestaetigt ? t.abo.bitteBestaetigen : t.abo.bestaetigung, { ...w, wochentag: wochentag(b.liefertag, loc) }) : t.abo.verwalten, { link: abo.link }]
     : []
   return mitAntwort(zusammensetzen(b.kunde.email, ersetze(betreff, w), [
     ersetze(t.bestaetigung.hallo, w),
@@ -136,7 +136,7 @@ export function bestaetigungsMail(
   ], b.marke), b.kontakt)
 }
 
-type AboMailArt = 'pausiert' | 'fortgesetzt' | 'geaendert' | 'gekuendigt' | 'ausgefallen' | 'geschlossen'
+type AboMailArt = 'pausiert' | 'fortgesetzt' | 'geaendert' | 'gekuendigt' | 'ausgefallen' | 'geschlossen' | 'eingestellt' | 'bestaetigt'
 
 /** Nachrichten rund ums Abo: Bestätigung einer Aktion oder „diesmal ausverkauft“. */
 export function aboMail(

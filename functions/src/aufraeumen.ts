@@ -46,6 +46,9 @@ export async function raeumeAuf(db: Firestore, jetzt = new Date(), f: Fristen = 
   return {
     bestellungen: await loesche(db, db.collection(BESTELLUNGEN).where('liefertag', '<', tagSchluessel(grenzeTag))),
     abos: await loesche(db, db.collection(ABOS).where('gekuendigtAm', '<=', grenzeAbo)),
+    // Nie bestätigte Abos vom Zettel (Double-Opt-In): Nach ABO_BESTAETIGEN_TAGE hat niemand mehr darauf
+    // reagiert, die Adresse gehört womöglich gar nicht der Person, die bestellt hat.
+    unbestaetigt: await loesche(db, db.collection(ABOS).where('verfaelltAm', '<=', jetzt)),
     einladungen: await loesche(db, db.collection(EINLADUNGEN).where('ablauf', '<=', grenzeEinladung)),
     // Verschickte E-Mails: `versende` (versand.ts) trägt delivery.endTime ein, bei Erfolg und
     // nach dem letzten Fehlversuch. Was noch nicht verschickt ist, bleibt liegen, damit nichts verloren geht.

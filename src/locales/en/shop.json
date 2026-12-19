@@ -136,7 +136,7 @@
     "kalenderTitel": "Breakfast from {{name}}",
     "neu": "Fill in a new slip",
     "ansehen": "View order",
-    "aboVerwalten": "Manage repeat order"
+    "aboBestaetigen": "The subscription starts once you confirm it with the link in the email."
   },
   "gebiet": {
     "titel": "Where we deliver",
@@ -193,7 +193,8 @@
     "functions/internal": "That didn't work. Please try again in a moment.",
     "abo-schon-da": "You already have a repeat order with this bakery for this weekday. Change it with the link in your email.",
     "gedrosselt": "We just received a lot of orders from here. Please try again in an hour.",
-    "app-check": "The page couldn't confirm this order comes from a browser. Please reload and try again."
+    "app-check": "The page couldn't confirm this order comes from a browser. Please reload and try again.",
+    "nicht-bereit": "This bakery is not taking orders yet – its legal notice is not complete."
   },
   "bestellung": {
     "titel": "Your order",
@@ -233,7 +234,8 @@
       "aktiv": "running",
       "pausiert": "paused",
       "pausiertBis": "paused until {{bis}}",
-      "gekuendigt": "cancelled"
+      "gekuendigt": "cancelled",
+      "unbestaetigt": "not confirmed yet"
     },
     "kommende": "Placed",
     "nochKeine": "none yet – the next order is placed as soon as the day can be ordered.",
@@ -253,8 +255,12 @@
     "fehler": {
       "gekuendigt": "This repeat order is already cancelled.",
       "eingabe-ungueltig": "The date doesn't work – at most one year ahead.",
-      "nicht-gefunden": "This repeat order doesn't exist."
-    }
+      "nicht-gefunden": "This repeat order doesn't exist.",
+      "unbestaetigt": "Please confirm the subscription first."
+    },
+    "bestaetigen": "Confirm subscription",
+    "bestaetigenHilfe": "The subscription only starts once you confirm it. Without confirmation it expires after 7 days – the first order still arrives.",
+    "bestaetigt": "Confirmed – from now on the same order arrives every week."
   },
   "impressum": {
     "titel": "Legal notice",

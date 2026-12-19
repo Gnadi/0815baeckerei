@@ -56,7 +56,10 @@
     "pausiert": "dein Abo für jeden {{wochentag}} ist bis {{bis}} pausiert. Danach geht es von selbst weiter.",
     "fortgesetzt": "dein Abo für jeden {{wochentag}} läuft wieder.",
     "geaendert": "dein Abo für jeden {{wochentag}} ist geändert. Das gilt ab der nächsten Bestellung, die angelegt wird.",
-    "gekuendigt": "dein Abo für jeden {{wochentag}} ist gekündigt. Offene Bestellungen daraus, die noch zu ändern waren, sind storniert."
+    "gekuendigt": "dein Abo für jeden {{wochentag}} ist gekündigt. Offene Bestellungen daraus, die noch zu ändern waren, sind storniert.",
+    "bitteBestaetigen": "Dein Abo für jeden {{wochentag}} startet erst, wenn du es bestätigst – so wissen wir, dass die E-Mail-Adresse dir gehört. Ohne Bestätigung verfällt es nach 7 Tagen; diese eine Bestellung kommt trotzdem. Hier bestätigen:",
+    "bestaetigt": "dein Abo für jeden {{wochentag}} ist bestätigt. Ab jetzt bringt dir {{baeckerei}} jede Woche dieselbe Bestellung.",
+    "eingestellt": "{{baeckerei}} liefert am {{wochentag}} nicht mehr. Dein Abo für diesen Tag ist deshalb beendet; du zahlst nichts weiter. Wenn du magst, bestell einfach für einen anderen Tag neu."
   },
   "fragen": "Fragen? {{kontakt}}",
   "einladung": {

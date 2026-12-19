@@ -19,8 +19,6 @@ interface Props {
   demo: boolean
   /** Seite zum Ansehen und Stornieren (mit Schlüssel); nur bei echten Bestellungen. */
   link?: string
-  /** Seite zum Verwalten des Abos, wenn eines angelegt wurde. */
-  aboLink?: string
   neu: () => void
 }
 
@@ -42,7 +40,7 @@ function kalender(tag: Date, zeit: string, minuten: number, nummer: string, tite
 }
 
 /** Der abgerissene Abschnitt, den man nach dem Abgeben behält. */
-export function Abriss({ b, nummer, korb, daten, liefertag, demo, link, aboLink, neu }: Props) {
+export function Abriss({ b, nummer, korb, daten, liefertag, demo, link, neu }: Props) {
   const { t } = useTranslation('shop')
   const loc = useLocale()
   const e = b.einstellungen
@@ -79,10 +77,11 @@ export function Abriss({ b, nummer, korb, daten, liefertag, demo, link, aboLink,
         <li><strong>{daten.zeit}</strong> {t('abriss.ablaufLieferung')}</li>
       </ol>
       {daten.email && <p className="abriss-mail">{t('abriss.bestaetigung', { email: daten.email })}</p>}
+      {/* Den Link zum Abo gibt es nur in der E-Mail – über ihn wird das Abo bestätigt (Double-Opt-In). */}
+      {daten.abo && !demo && <p className="abriss-mail">{t('abriss.aboBestaetigen')}</p>}
       <div className="abriss-aktionen">
         <a className="knopf" href={kalender(liefertag, daten.zeit, e.fensterMinuten, nummer, t('abriss.kalenderTitel', { name: b.name }))} download="semmelpost.ics">{t('abriss.kalender')}</a>
         {link && <Link className="knopf leise" to={link}>{t('abriss.ansehen')}</Link>}
-        {aboLink && <Link className="knopf leise" to={aboLink}>{t('abriss.aboVerwalten')}</Link>}
         <button type="button" className="knopf leise" onClick={neu}>{t('abriss.neu')}</button>
       </div>
       <Briefmarke className="abriss-marke" />

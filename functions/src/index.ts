@@ -17,7 +17,7 @@ import { trageEin } from './eintragen'
 import { aendere, bestelle, erinnere, sieheBestellung, storniere } from './bestellung'
 import { aendereMitglied, entferneMitglied, ladeEin, nimmAn, sieheEinladung, zieheEinladungZurueck, type Anrufer, type TeamErgebnis } from './team'
 import { spiegeleSeite } from './spiegel'
-import { drossle, GRENZEN } from './drossel'
+import { drossle, GRENZEN, ipBereich } from './drossel'
 import { ladeBild, listeFotos, loescheFoto, speichereFoto, type Ablage, type BildFehler } from './fotos'
 import { versende, wiederhole, type Postausgang } from './versand'
 
@@ -39,10 +39,10 @@ const urlVon = (slug: string) => BAECKEREI_URL.value().replace('{slug}', slug)
 /**
  * Firebase App Check für die Aufrufe ohne Anmeldung: Ist es eingeschaltet, nimmt bestellen
  * nur Anfragen aus der echten Seite an (reCAPTCHA Enterprise im Browser), keine Skripte.
- * Standardmäßig aus, damit Emulator und ein frisches Projekt ohne reCAPTCHA-Schlüssel laufen;
- * vor dem Start in functions/.env.<projekt> auf true setzen (README, „Vor dem Start“).
+ * Standardmäßig an: Ein vergessener Eintrag soll den Schutz nicht still abschalten. Nur der
+ * Emulator schaltet es aus (functions/.env.demo-semmelpost).
  */
-const APP_CHECK_PFLICHT = defineBoolean('APP_CHECK_PFLICHT', { default: false })
+const APP_CHECK_PFLICHT = defineBoolean('APP_CHECK_PFLICHT', { default: true })
 
 /**
  * E-Mail-Versand über Brevo (SMTP). Der Schlüssel liegt im Secret Manager
@@ -63,11 +63,17 @@ function postausgang(): Postausgang | null {
   const schluessel = BREVO_SMTP_KEY.value().trim()
   const login = BREVO_SMTP_LOGIN.value().trim()
   if (!schluessel && process.env.FUNCTIONS_EMULATOR === 'true') return null
+  if (!login && process.env.FUNCTIONS_EMULATOR !== 'true') logger.error('BREVO_SMTP_LOGIN fehlt – in functions/.env.<projekt> eintragen (README, E-Mails)')
   const smtp = createTransport({
     host: 'smtp-relay.brevo.com',
     port: 587,
     requireTLS: true,
     auth: { user: login, pass: schluessel },
+    // Kurze Zeitgrenzen: Hängt Brevo, soll die regelmäßige Function nicht minutenlang warten,
+    // sondern die E-Mail auf RETRY lassen und mit dem Rest weitermachen.
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 20_000,
   })
   return {
     senden: async (mail) => {
@@ -94,7 +100,7 @@ function pruefeAppCheck(anfrage: { app?: unknown }) {
  */
 function ipVon(req: { ip?: string; headers: Record<string, string | string[] | undefined> }): string {
   const kette = String(req.headers['x-forwarded-for'] ?? '').split(',').map((s) => s.trim()).filter(Boolean)
-  return kette.at(-1) ?? req.ip ?? 'unbekannt'
+  return ipBereich(kette.at(-1) ?? req.ip ?? 'unbekannt')
 }
 
 /**
@@ -169,7 +175,9 @@ export const bestellen = onCall(async (anfrage) => {
   if (!(await drossle(db, GRENZEN.bestellenJeIp, ipVon(anfrage.rawRequest)))) throw new HttpsError('resource-exhausted', 'gedrosselt')
   const e = await bestelle(db, anfrage.data, { url: urlVon })
   if (!e.ok) throw new HttpsError(BESTELL_CODES[e.grund] ?? 'invalid-argument', e.grund, { produkte: e.produkte ?? [] })
-  return { id: e.id, nummer: e.nummer, schluessel: e.token, abo: e.abo ? { id: e.abo.id, schluessel: e.abo.token } : null }
+  // Den Schlüssel des Abos bekommt nur die E-Mail: Mit ihm wird das Abo bestätigt (Double-Opt-In), und
+  // das soll nur können, wem die Adresse gehört – nicht, wer sie in den Zettel getippt hat.
+  return { id: e.id, nummer: e.nummer, schluessel: e.token }
 })
 
 /**
@@ -178,6 +186,12 @@ export const bestellen = onCall(async (anfrage) => {
  */
 export const bestellungEintragen = onCall(async (anfrage) => {
   if (!anfrage.auth) throw new HttpsError('unauthenticated', 'nicht-angemeldet')
+  // Mit E-Mail verschickt jeder Eintrag eine Bestätigung an eine frei gewählte Adresse: je Konto begrenzt
+  // (drossel.ts). Gezählt wird je Konto, damit kein fremdes Konto das Kontingent einer Bäckerei aufbraucht.
+  const email = (anfrage.data as { daten?: { email?: unknown } } | undefined)?.daten?.email
+  if (typeof email === 'string' && email.trim() && !(await drossle(db, GRENZEN.eintragenJeKonto, anfrage.auth.uid))) {
+    throw new HttpsError('resource-exhausted', 'gedrosselt')
+  }
   const e = await trageEin(db, anfrage.auth.uid, anfrage.data, { url: urlVon })
   if (!e.ok) throw new HttpsError(BESTELL_CODES[e.grund] ?? 'invalid-argument', e.grund, { produkte: e.produkte ?? [] })
   return { id: e.id, nummer: e.nummer }
@@ -191,6 +205,10 @@ export const bestellungAnsehen = onCall(async (anfrage) => {
 
 /** Mit dem Schlüssel aus der E-Mail (Kundschaft) oder angemeldet als Mitglied der Bäckerei. */
 export const bestellungStornieren = onCall(async (anfrage) => {
+  // Stornos durch die Bäckerei (ohne Schlüssel) schicken eine E-Mail an die Kundschaft: je Konto begrenzt.
+  if (anfrage.auth && !anfrage.data?.schluessel && !(await drossle(db, GRENZEN.stornierenJeKonto, anfrage.auth.uid))) {
+    throw new HttpsError('resource-exhausted', 'gedrosselt')
+  }
   const e = await storniere(db, anfrage.data?.id, { token: anfrage.data?.schluessel, uid: anfrage.auth?.uid }, new Date(), { url: urlVon })
   if (!e.ok) throw new HttpsError(e.grund === 'nicht-gefunden' ? 'not-found' : 'failed-precondition', e.grund)
   return { ok: true }
@@ -211,28 +229,42 @@ const LOESCHFRIST_BESTELLUNGEN_MONATE = defineInt('LOESCHFRIST_BESTELLUNGEN_MONA
 const LOESCHFRIST_ABOS_MONATE = defineInt('LOESCHFRIST_ABOS_MONATE', { default: LOESCHFRISTEN.abosMonate })
 
 /**
+ * Ein Schritt der regelmäßigen Arbeit. Ein Fehler darin wird geloggt, hält die anderen Schritte
+ * aber nicht auf: Sonst bliebe nach einem kaputten Abo auch der Mail-Versand und das Löschen
+ * nach Frist (DSGVO) liegen – in jeder Runde wieder.
+ */
+async function schritt<T>(name: string, arbeit: () => Promise<T>, melden: (ergebnis: T) => void): Promise<void> {
+  try {
+    melden(await arbeit())
+  } catch (fehler) {
+    logger.error(`regelmaessig: ${name} fehlgeschlagen`, fehler instanceof Error ? fehler : new Error(String(fehler)))
+  }
+}
+
+/**
  * Regelmäßige Arbeit in Wiener Zeit, alle 15 Minuten: Bestellungen aus Abos anlegen, sobald
  * ihr Liefertag bestellbar ist, und Erinnerungen am Vorabend verschicken (kurz nach dem
  * Bestellschluss bzw. ab 17 Uhr). Abos zuerst, damit ihre Bestellungen mit erinnert werden.
+ * Die Zeitgrenze liegt weit über einer üblichen Runde, damit ein Tag mit vielen fälligen Abos
+ * die späteren Schritte nicht abschneidet.
  */
-export const regelmaessig = onSchedule({ schedule: 'every 15 minutes', timeZone: 'Europe/Vienna', secrets: [BREVO_SMTP_KEY] }, async () => {
-  const abos = await fuehreAbosAus(db, { url: urlVon })
-  if (abos.angelegt || abos.gekuerzt || abos.ausgefallen) console.log('Abos', abos)
-  const erinnert = await erinnere(db)
-  if (erinnert) console.log(`Erinnerungen verschickt: ${erinnert}`)
-  const frei = await raeumeWeiterleitungenAuf(db)
-  if (frei) console.log(`Weiterleitungen abgelaufen: ${frei}`)
+export const regelmaessig = onSchedule({ schedule: 'every 15 minutes', timeZone: 'Europe/Vienna', secrets: [BREVO_SMTP_KEY], timeoutSeconds: 540 }, async () => {
+  await schritt('Abos', () => fuehreAbosAus(db, { url: urlVon }), (abos) => {
+    if (abos.angelegt || abos.gekuerzt || abos.ausgefallen || abos.beendet) logger.info('Abos', abos)
+  })
+  await schritt('Erinnerungen', () => erinnere(db), (n) => { if (n) logger.info('Erinnerungen verschickt', { anzahl: n }) })
+  await schritt('Weiterleitungen', () => raeumeWeiterleitungenAuf(db), (n) => { if (n) logger.info('Weiterleitungen abgelaufen', { anzahl: n }) })
   const post = postausgang()
   if (post) {
-    const mails = await wiederhole(db, post, MAIL_ABSENDER.value())
-    if (mails.gesendet || mails.aufgegeben || mails.ungueltig) logger.warn('E-Mails, zweiter Anlauf', mails)
+    await schritt('E-Mails', () => wiederhole(db, post, MAIL_ABSENDER.value()), (mails) => {
+      if (mails.gesendet || mails.aufgegeben || mails.ungueltig) logger.warn('E-Mails, zweiter Anlauf', mails)
+    })
   }
-  const geloescht = await raeumeAuf(db, new Date(), {
+  await schritt('Löschfristen', () => raeumeAuf(db, new Date(), {
     bestellungenMonate: LOESCHFRIST_BESTELLUNGEN_MONATE.value(),
     abosMonate: LOESCHFRIST_ABOS_MONATE.value(),
     einladungenTage: LOESCHFRISTEN.einladungenTage,
-  })
-  if (Object.values(geloescht).some(Boolean)) console.log('Löschfristen', geloescht)
+  }), (geloescht) => { if (Object.values(geloescht).some(Boolean)) logger.info('Löschfristen', geloescht) })
 })
 
 export const aboAnsehen = onCall(async (anfrage) => {

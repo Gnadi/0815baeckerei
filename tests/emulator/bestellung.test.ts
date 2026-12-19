@@ -3,6 +3,7 @@ import { getFirestore, type Firestore } from 'firebase-admin/firestore'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { legeBaeckereiAn } from '../../functions/src/anlegen'
 import { aendere, bestelle, erinnere, sieheBestellung, storniere } from '../../functions/src/bestellung'
+import { IMPRESSUM } from './impressum'
 
 // Bestellungen gegen den Firestore-Emulator (npm run test:emulator). Die Zeit ist fest:
 // Freitag, 27. November 2026, 11:00 in Wien – Samstag ist noch bestellbar (Schluss Fr 18:00).
@@ -44,7 +45,7 @@ beforeEach(async () => {
   if (!e.ok) throw new Error(e.grund)
   baeckereiId = e.baeckereiId
   await db.doc(`baeckereiSeiten/${baeckereiId}`).set({
-    name: 'Backstube Kornblume', slug: 'kornblume', einstellungen: EINSTELLUNGEN,
+    name: 'Backstube Kornblume', slug: 'kornblume', einstellungen: EINSTELLUNGEN, kontakt: IMPRESSUM,
     produkte: [
       { id: 'semmel', name: 'Kaisersemmel', notiz: '', preis: 0.6, form: 'semmel', kontingent: 5, allergene: ['A'] },
       { id: 'brot', name: 'Bauernbrot', notiz: '', preis: 4.9, form: 'laib', kontingent: 10, allergene: ['A'] },
@@ -228,7 +229,7 @@ describe('Benachrichtigung der Bäckerei', () => {
 
 describe('Kontakt der Bäckerei in E-Mails', () => {
   it('Antworten gehen an die Bäckerei, und die E-Mail nennt Telefon und Adresse', async () => {
-    await db.doc(`baeckereiSeiten/${baeckereiId}`).update({ kontakt: { firma: 'Kornblume e.U.', telefon: '+43 732 000', email: 'hallo@kornblume.test' } })
+    await db.doc(`baeckereiSeiten/${baeckereiId}`).update({ kontakt: { ...IMPRESSUM, telefon: '+43 732 000' } })
     const e = await bestelle(db, eingabe({ semmel: 1 }), am(FREITAG_VORMITTAG))
     if (!e.ok) throw new Error(e.grund)
     const mail = (await db.collection('mail').where('to', '==', 'anna@beispiel.at').get()).docs[0].data()
@@ -238,10 +239,12 @@ describe('Kontakt der Bäckerei in E-Mails', () => {
     const storno = (await db.collection('mail').where('to', '==', 'anna@beispiel.at').get()).docs.map((d) => d.data()).find((m) => m.message.subject.startsWith('Storniert'))
     expect(storno?.replyTo).toBe('hallo@kornblume.test')
   })
-  it('ohne Kontakt kein replyTo', async () => {
-    await bestelle(db, eingabe({ semmel: 1 }), am(FREITAG_VORMITTAG))
-    const mail = (await db.collection('mail').where('to', '==', 'anna@beispiel.at').get()).docs[0].data()
-    expect(mail).not.toHaveProperty('replyTo')
+  it('ohne vollständiges Impressum nimmt die Bäckerei keine Bestellungen an', async () => {
+    await db.doc(`baeckereiSeiten/${baeckereiId}`).update({ kontakt: { ...IMPRESSUM, strasse: '' } })
+    expect(await bestelle(db, eingabe({ semmel: 1 }), am(FREITAG_VORMITTAG))).toEqual({ ok: false, grund: 'nicht-bereit' })
+    await db.doc(`baeckereiSeiten/${baeckereiId}`).update({ kontakt: null })
+    expect(await bestelle(db, eingabe({ semmel: 1 }), am(FREITAG_VORMITTAG))).toEqual({ ok: false, grund: 'nicht-bereit' })
+    expect((await db.collection('mail').get()).size).toBe(0)
   })
 })
 

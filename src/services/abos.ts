@@ -47,7 +47,7 @@ export function pruefeAbo(id: string, roh: unknown): VerwaltetesAbo {
   return {
     id,
     wochentag: (Number.isInteger(w) && w >= 0 && w <= 6 ? w : 0) as Wochentag,
-    status: d.status === 'pausiert' || d.status === 'gekuendigt' ? d.status : 'aktiv',
+    status: d.status === 'pausiert' || d.status === 'gekuendigt' || d.status === 'unbestaetigt' ? d.status : 'aktiv',
     pausiertBis: typeof d.pausiertBis === 'string' ? d.pausiertBis : null,
     positionen: (Array.isArray(d.positionen) ? d.positionen : []).map((p) => {
       const o = objekt(p)

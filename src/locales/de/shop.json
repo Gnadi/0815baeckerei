@@ -136,7 +136,7 @@
     "kalenderTitel": "Frühstück von {{name}}",
     "neu": "Neuen Zettel ausfüllen",
     "ansehen": "Bestellung ansehen",
-    "aboVerwalten": "Abo verwalten"
+    "aboBestaetigen": "Das Abo startet, sobald du es über den Link in der E-Mail bestätigst."
   },
   "gebiet": {
     "titel": "Hierhin liefern wir",
@@ -193,7 +193,8 @@
     "functions/internal": "Das hat nicht geklappt. Bitte versuch es gleich nochmal.",
     "abo-schon-da": "Für diesen Wochentag hast du bei dieser Bäckerei schon ein Abo. Ändern kannst du es über den Link in der E-Mail.",
     "gedrosselt": "Von hier kamen gerade sehr viele Bestellungen. Bitte versuch es in einer Stunde nochmal.",
-    "app-check": "Die Seite konnte nicht bestätigen, dass hier ein Browser bestellt. Bitte lad sie neu und versuch es nochmal."
+    "app-check": "Die Seite konnte nicht bestätigen, dass hier ein Browser bestellt. Bitte lad sie neu und versuch es nochmal.",
+    "nicht-bereit": "Diese Bäckerei nimmt noch keine Bestellungen an – ihr Impressum ist noch nicht vollständig."
   },
   "bestellung": {
     "titel": "Deine Bestellung",
@@ -233,7 +234,8 @@
       "aktiv": "läuft",
       "pausiert": "pausiert",
       "pausiertBis": "pausiert bis {{bis}}",
-      "gekuendigt": "gekündigt"
+      "gekuendigt": "gekündigt",
+      "unbestaetigt": "noch nicht bestätigt"
     },
     "kommende": "Angelegt",
     "nochKeine": "noch keine – die nächste Bestellung wird angelegt, sobald der Tag bestellbar ist.",
@@ -253,8 +255,12 @@
     "fehler": {
       "gekuendigt": "Dieses Abo ist schon gekündigt.",
       "eingabe-ungueltig": "Das Datum passt nicht – höchstens ein Jahr im Voraus.",
-      "nicht-gefunden": "Dieses Abo gibt es nicht."
-    }
+      "nicht-gefunden": "Dieses Abo gibt es nicht.",
+      "unbestaetigt": "Bitte bestätige das Abo zuerst."
+    },
+    "bestaetigen": "Abo bestätigen",
+    "bestaetigenHilfe": "Das Abo startet erst mit deiner Bestätigung. Ohne sie verfällt es nach 7 Tagen – die erste Bestellung kommt trotzdem.",
+    "bestaetigt": "Bestätigt – ab jetzt kommt jede Woche dieselbe Bestellung."
   },
   "impressum": {
     "titel": "Impressum",

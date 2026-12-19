@@ -415,6 +415,8 @@
       "zu-wenig": "There is not enough of an item left – the remaining quantities are updated.",
       "voll": "All slots for this day are taken. You can allow more under “Delivery”.",
       "abo-schon-da": "There is already a repeat order for this weekday with this email.",
+      "zu-viele-bestellungen": "There are already three orders with this email for this day.",
+      "gedrosselt": "This account has already entered a lot of orders with email today. It works again tomorrow; without email at any time.",
       "nicht-erlaubt": "You need the “Orders” permission for this.",
       "functions/unavailable": "No connection. Are you online?"
     }

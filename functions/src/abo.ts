@@ -56,7 +56,17 @@ export async function sieheAbo(db: Firestore, id: unknown, token: unknown, jetzt
   }
 }
 
-export type AboErgebnis = { ok: true } | { ok: false; grund: 'nicht-gefunden' | 'eingabe-ungueltig' | 'gekuendigt' | 'produkt-fehlt' | 'zeit-ungueltig' }
+export type AboErgebnis =
+  | { ok: true }
+  | { ok: false; grund: 'nicht-gefunden' | 'eingabe-ungueltig' | 'gekuendigt' | 'produkt-fehlt' | 'zeit-ungueltig' | 'unbestaetigt' | 'abo-schon-da' }
+
+/** Der Kalendertag vor einem Liefertag als Schlüssel ("2026-12-05" → "2026-12-04"). */
+function tagDavor(tag: string): string {
+  const d = ausSchluessel(tag)
+  if (!d) return tag
+  d.setDate(d.getDate() - 1)
+  return tagSchluessel(d)
+}
 
 /** Wer ein Abo verwalten will: die Kundschaft mit dem Schlüssel aus einer E-Mail oder ein Mitglied der Bäckerei. */
 type AboZugang = { token: unknown } | { uid: string }
@@ -93,25 +103,61 @@ async function aboAktion(db: Firestore, id: unknown, wer: AboZugang, aktion: unk
   const ergebnis = await db.runTransaction(async (tx): Promise<AboErgebnis & { storniereBis?: string }> => {
     const d = (await tx.get(ref)).data()
     if (!d || !(await darfAbo(tx, db, d, wer))) return { ok: false, grund: 'nicht-gefunden' }
-    if (d.status === 'gekuendigt') return { ok: false, grund: 'gekuendigt' }
+    // Noch einmal kündigen ist kein Fehler: So lässt sich ein Abbruch beim Stornieren der offenen
+    // Bestellungen (unten, nach der Transaktion) mit einem zweiten Klick nachholen.
+    if (d.status === 'gekuendigt') return a.art === 'kuendigen' ? { ok: true, storniereBis: '9999-12-31' } : { ok: false, grund: 'gekuendigt' }
+    // Ein unbestätigtes Abo lässt sich nur bestätigen oder verwerfen; die Bäckerei bestätigt nie für die Kundschaft.
+    if (d.status === 'unbestaetigt' && a.art !== 'bestaetigen' && a.art !== 'kuendigen') return { ok: false, grund: 'unbestaetigt' }
+    if (a.art === 'bestaetigen' && 'uid' in wer) return { ok: false, grund: 'eingabe-ungueltig' }
     // Die Adresse der Bäckerei kann sich seit dem Anlegen geändert haben: Links nennen die heutige.
     const slug = (await tx.get(db.collection(SEITEN).doc(String(d.baeckereiId)))).data()?.slug ?? d.slug
     const neuerToken = (u.token ?? neuerSchluessel)()
     const link = `${u.url(String(slug))}/abo/${id}?k=${neuerToken}`
     const k = kundeAus(d)
 
+    const heute = tagSchluessel(wandzeit(jetzt))
+
+    /**
+     * Pausieren storniert die schon angelegten Bestellungen bis zum Ende der Pause, `letzterTag` bleibt
+     * dabei stehen. Wird die Pause danach verkürzt oder aufgehoben, müssen die stornierten Tage nach dem
+     * neuen Ende wieder „fällig“ werden – sonst kommt trotz „läuft wieder“ nichts. Ob der Tag noch
+     * bestellbar ist, entscheidet danach wie immer fuehreAboAus.
+     */
+    const letzterTagNach = async (ab: string): Promise<string> => {
+      const alle = (await tx.get(db.collection(BESTELLUNGEN).where('aboId', '==', id))).docs.map((x) => x.data())
+      // Ein Tag wird nur wieder fällig, wenn jede Bestellung dafür vom Abo storniert wurde. Gibt es eine
+      // offene (sonst käme sie doppelt) oder hat die Kundschaft den Tag selbst storniert, bleibt er, wie er ist.
+      const gesperrt = new Set(alle.filter((x) => x.status !== 'storniert' || x.durchAbo !== true).map((x) => String(x.liefertag)))
+      const tage = alle
+        .filter((x) => x.status === 'storniert' && x.durchAbo === true)
+        .map((x) => String(x.liefertag))
+        .filter((t) => !gesperrt.has(t) && t > ab && t >= heute && t <= String(d.letzterTag ?? ''))
+        .sort()
+      return tage.length ? tagDavor(tage[0]) : String(d.letzterTag ?? '')
+    }
+
+    if (a.art === 'bestaetigen') {
+      if (d.status !== 'unbestaetigt') return { ok: true }
+      // Ein Abo pro E-Mail, Bäckerei und Wochentag – auch wenn inzwischen ein anderes bestätigt wurde.
+      const andere = await tx.get(db.collection(ABOS).where('baeckereiId', '==', d.baeckereiId).where('kunde.email', '==', d.kunde?.email ?? '').where('wochentag', '==', d.wochentag))
+      if (andere.docs.some((x) => x.id !== id && (x.data().status === 'aktiv' || x.data().status === 'pausiert'))) return { ok: false, grund: 'abo-schon-da' }
+      tx.update(ref, { status: 'aktiv', verfaelltAm: null, bestaetigtAm: jetzt, zugangHashes: mitNeuemSchluessel(d, neuerToken) })
+      verschicke(tx, db, aboMail(k, 'bestaetigt', { link }))
+      return { ok: true }
+    }
     if (a.art === 'pausieren') {
       const bis = ausSchluessel(a.bis)
-      const heute = tagSchluessel(wandzeit(jetzt))
       if (!bis || a.bis < heute || a.bis > tagSchluessel(new Date(wandzeit(jetzt).getTime() + 366 * 86_400_000))) {
         return { ok: false, grund: 'eingabe-ungueltig' }
       }
-      tx.update(ref, { status: 'pausiert', pausiertBis: a.bis, zugangHashes: mitNeuemSchluessel(d, neuerToken) })
+      const letzterTag = await letzterTagNach(a.bis)
+      tx.update(ref, { status: 'pausiert', pausiertBis: a.bis, letzterTag, zugangHashes: mitNeuemSchluessel(d, neuerToken) })
       verschicke(tx, db, aboMail(k, 'pausiert', { bis, link }))
       return { ok: true, storniereBis: a.bis }
     }
     if (a.art === 'fortsetzen') {
-      tx.update(ref, { status: 'aktiv', pausiertBis: null, zugangHashes: mitNeuemSchluessel(d, neuerToken) })
+      const letzterTag = await letzterTagNach('')
+      tx.update(ref, { status: 'aktiv', pausiertBis: null, letzterTag, zugangHashes: mitNeuemSchluessel(d, neuerToken) })
       verschicke(tx, db, aboMail(k, 'fortgesetzt', { link }))
       return { ok: true }
     }
@@ -143,6 +189,8 @@ async function aboAktion(db: Firestore, id: unknown, wer: AboZugang, aktion: unk
   // Offene Bestellungen, die das Abo angelegt hat, im betroffenen Zeitraum stornieren – jede in
   // ihrer eigenen Transaktion; was schon geschlossen oder gepackt ist, bleibt (storniere sagt
   // dann „zu-spaet“). Die Bestellung, mit der das Abo entstand, hat ihren eigenen Link.
+  // Jedes Storno für sich: Scheitert eines (Konflikt, Zeitüberschreitung), werden die anderen trotzdem
+  // storniert. Was übrig bleibt, holt ein zweites Kündigen oder Pausieren nach – beides ist wiederholbar.
   if (ergebnis.ok && ergebnis.storniereBis) {
     const heute = tagSchluessel(wandzeit(jetzt))
     const offen = await db.collection(BESTELLUNGEN).where('aboId', '==', id).where('status', '==', 'neu').get()
@@ -150,14 +198,19 @@ async function aboAktion(db: Firestore, id: unknown, wer: AboZugang, aktion: unk
       if (b.data().ausAbo !== true) continue
       const tag = String(b.data().liefertag)
       // Handelt die Bäckerei, storniert sie als Bäckerei – dann bekommt sie keine Nachricht über ihre eigene Änderung.
-      const als = 'uid' in wer ? { uid: wer.uid } : { imAuftragDesAbos: true }
-      if (tag >= heute && tag <= ergebnis.storniereBis) await storniere(db, b.id, als, jetzt, u)
+      const als = 'uid' in wer ? { uid: wer.uid, wegenAbo: true } : { imAuftragDesAbos: true }
+      if (tag < heute || tag > ergebnis.storniereBis) continue
+      try {
+        await storniere(db, b.id, als, jetzt, u)
+      } catch (f) {
+        console.error(`Abo ${id}: Bestellung ${b.id} nicht storniert`, f)
+      }
     }
   }
   return ergebnis.ok ? { ok: true } : ergebnis
 }
 
-export type AboLauf = 'angelegt' | 'gekuerzt' | 'ausgefallen' | 'geschlossen' | 'pausiert' | 'nichts'
+export type AboLauf = 'angelegt' | 'gekuerzt' | 'ausgefallen' | 'geschlossen' | 'pausiert' | 'beendet' | 'nichts'
 
 /**
  * Der nächste bestellbare Liefertag des Abos nach dem zuletzt erledigten, oder undefined.
@@ -180,10 +233,19 @@ export async function fuehreAboAus(db: Firestore, id: string, u: Umgebung): Prom
   const jetzt = wandzeit(u.jetzt ?? new Date())
   return db.runTransaction(async (tx): Promise<AboLauf> => {
     const d = (await tx.get(ref)).data()
-    if (!d || d.status === 'gekuendigt') return 'nichts'
+    // Unbestätigte Abos liefern nichts aus, bis jemand den Link in der E-Mail geklickt hat.
+    if (!d || (d.status !== 'aktiv' && d.status !== 'pausiert')) return 'nichts'
     const seite = (await tx.get(db.collection(SEITEN).doc(String(d.baeckereiId)))).data()
     if (!seite) return 'nichts'
     const e = bereinigeEinstellungen(seite.einstellungen)
+    // Liefert die Bäckerei an diesem Wochentag nicht mehr, käme nie wieder etwas – ohne dass es jemand
+    // merkt. Das Abo endet deshalb, und die Kundschaft bekommt Bescheid. Die Löschfrist für gekündigte
+    // Abos räumt es später weg. Schon angelegte Bestellungen bleiben und sind in der Verwaltung zu sehen.
+    if (!e.liefertage.includes(Number(d.wochentag) as Wochentag)) {
+      tx.update(ref, { status: 'gekuendigt', gekuendigtAm: u.jetzt ?? new Date(), gekuendigtVon: 'baeckerei', pausiertBis: null })
+      verschicke(tx, db, aboMail(kundeAus(d), 'eingestellt', {}))
+      return 'beendet'
+    }
     const tag = faelligerTag(jetzt, e, d)
     if (!tag) return 'nichts'
     const tagText = tagSchluessel(tag)
@@ -243,7 +305,7 @@ export async function fuehreAboAus(db: Firestore, id: string, u: Umgebung): Prom
  * danach alles noch einmal – die Vorauswahl spart nur Arbeit, sie entscheidet nichts.
  */
 export async function fuehreAbosAus(db: Firestore, u: Umgebung): Promise<Record<AboLauf, number>> {
-  const zaehler: Record<AboLauf, number> = { angelegt: 0, gekuerzt: 0, ausgefallen: 0, geschlossen: 0, pausiert: 0, nichts: 0 }
+  const zaehler: Record<AboLauf, number> = { angelegt: 0, gekuerzt: 0, ausgefallen: 0, geschlossen: 0, pausiert: 0, beendet: 0, nichts: 0 }
   const jetzt = wandzeit(u.jetzt ?? new Date())
   const laufend = await db.collection(ABOS).where('status', 'in', ['aktiv', 'pausiert']).get()
   const seiten = new Map<string, Promise<Einstellungen | null>>()
@@ -254,7 +316,8 @@ export async function fuehreAbosAus(db: Firestore, u: Umgebung): Promise<Record<
   for (const a of laufend.docs) {
     try {
       const e = await einstellungenVon(String(a.data().baeckereiId))
-      if (!e || !faelligerTag(jetzt, e, a.data())) {
+      const eingestellt = e && !e.liefertage.includes(Number(a.data().wochentag) as Wochentag)
+      if (!e || (!eingestellt && !faelligerTag(jetzt, e, a.data()))) {
         zaehler.nichts++
         continue
       }
