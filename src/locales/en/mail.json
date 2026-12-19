@@ -59,7 +59,8 @@
     "gekuendigt": "your repeat order for every {{wochentag}} is cancelled. Open orders from it that could still be changed have been cancelled.",
     "bitteBestaetigen": "Your subscription for every {{wochentag}} only starts once you confirm it – that way we know the email address is yours. Without confirmation it expires after 7 days; this one order still arrives. Confirm here:",
     "bestaetigt": "your subscription for every {{wochentag}} is confirmed. From now on {{baeckerei}} brings you the same order every week.",
-    "eingestellt": "{{baeckerei}} no longer delivers on {{wochentag}}. Your subscription for that day has therefore ended; you pay nothing more. If you like, simply order again for another day."
+    "eingestellt": "{{baeckerei}} no longer delivers on {{wochentag}}. Your subscription for that day has therefore ended; you pay nothing more. If you like, simply order again for another day.",
+    "beendet": "{{baeckerei}} no longer takes orders through Semmelpost. Your subscription for every {{wochentag}} has therefore ended, and open orders are cancelled. You pay nothing more."
   },
   "fragen": "Questions? {{kontakt}}",
   "einladung": {

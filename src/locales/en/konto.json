@@ -80,7 +80,9 @@
     "auth/popup-blocked": "Your browser blocked the Google window. Allow pop-ups for this page and try again.",
     "auth/account-exists-with-different-credential": "There is already an account with a password for this email. Sign in with email and password.",
     "auth/unauthorized-domain": "Signing in with Google isn't enabled at this address. Sign in with email and password.",
-    "auth/operation-not-allowed": "This sign-in method isn't available right now. Sign in with email and password."
+    "auth/operation-not-allowed": "This sign-in method isn't available right now. Sign in with email and password.",
+    "letzte-inhaberin": "You are the last owner of a bakery. Delete it first or make someone else owner.",
+    "bestaetigung-falsch": "The address does not match."
   },
   "einladung": {
     "titel": "Invitation to the team",

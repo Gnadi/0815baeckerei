@@ -80,7 +80,9 @@
     "auth/popup-blocked": "Der Browser hat das Fenster von Google blockiert. Erlaube Popups für diese Seite und versuch es nochmal.",
     "auth/account-exists-with-different-credential": "Für diese E-Mail gibt es schon ein Konto mit Passwort. Melde dich mit E-Mail und Passwort an.",
     "auth/unauthorized-domain": "Die Anmeldung mit Google ist unter dieser Adresse nicht freigeschaltet. Melde dich mit E-Mail und Passwort an.",
-    "auth/operation-not-allowed": "Diese Art der Anmeldung ist gerade nicht möglich. Melde dich mit E-Mail und Passwort an."
+    "auth/operation-not-allowed": "Diese Art der Anmeldung ist gerade nicht möglich. Melde dich mit E-Mail und Passwort an.",
+    "letzte-inhaberin": "Du bist die letzte Inhaberin bzw. der letzte Inhaber einer Bäckerei. Lösch sie zuerst oder mach jemanden zur Inhaberin.",
+    "bestaetigung-falsch": "Die Adresse stimmt nicht."
   },
   "einladung": {
     "titel": "Einladung ins Team",

@@ -1,6 +1,7 @@
 import { initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
 import { getStorage } from 'firebase-admin/storage'
+import { getAuth } from 'firebase-admin/auth'
 import { onDocumentCreated, onDocumentWritten } from 'firebase-functions/firestore'
 import { onSchedule } from 'firebase-functions/scheduler'
 import { HttpsError, onCall, type FunctionsErrorCode } from 'firebase-functions/https'
@@ -10,6 +11,7 @@ import { defineBoolean, defineInt, defineSecret, defineString } from 'firebase-f
 import { createTransport } from 'nodemailer'
 import { aendereAdresse, raeumeWeiterleitungenAuf } from './adresse'
 import { legeBaeckereiAn } from './anlegen'
+import { loescheBaeckerei, loescheKonto } from './loeschen'
 import { raeumeAuf } from './aufraeumen'
 import { LOESCHFRISTEN } from '../../src/shared/fristen'
 import { aendereAbo, aendereAboAlsBaeckerei, fuehreAbosAus, sieheAbo } from './abo'
@@ -297,6 +299,7 @@ const TEAM_CODES: Record<string, FunctionsErrorCode> = {
   'falsche-email': 'permission-denied',
   'email-nicht-bestaetigt': 'failed-precondition',
   'letzte-inhaberin': 'failed-precondition',
+  'bestaetigung-falsch': 'invalid-argument',
   'nicht-gefunden': 'not-found',
   'adresse-ungueltig': 'invalid-argument',
   'adresse-reserviert': 'invalid-argument',
@@ -394,3 +397,21 @@ export const bildLaden = onCall(async (a) => bildAntwort(await ladeBild(db, abla
 export const fotoHochladen = onCall(async (a) => bildAntwort(await speichereFoto(db, ablage, anruferAus(a.auth), a.data)))
 /** Ein Foto der eigenen Bäckerei löschen. */
 export const fotoLoeschen = onCall(async (a) => bildAntwort(await loescheFoto(db, ablage, anruferAus(a.auth), a.data)))
+
+/**
+ * Eine Bäckerei mit allem, was dazugehört, löschen (loeschen.ts). Nur Inhaber:innen, mit der Adresse
+ * als Bestätigung. Kann bei großen Bäckereien dauern; ein zweiter Aufruf setzt fort, wo der erste stand.
+ */
+export const baeckereiLoeschen = onCall({ timeoutSeconds: 540 }, async (a) =>
+  teamAntwort(await loescheBaeckerei(db, ablage, anruferAus(a.auth), a.data)))
+
+/**
+ * Das eigene Konto löschen: zuerst die Mitgliedschaften und den Eintrag in `konten/`, dann das Konto in
+ * Authentication. In dieser Reihenfolge, damit kein Konto verschwindet, das noch irgendwo Mitglied ist.
+ */
+export const kontoLoeschen = onCall(async (a) => {
+  const anrufer = anruferAus(a.auth)
+  teamAntwort(await loescheKonto(db, anrufer))
+  await getAuth().deleteUser(anrufer.uid)
+  return { ok: true }
+})

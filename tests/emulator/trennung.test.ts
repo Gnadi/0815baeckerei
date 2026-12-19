@@ -8,6 +8,8 @@ import { storniere } from '../../functions/src/bestellung'
 import { trageEin } from '../../functions/src/eintragen'
 import { spiegeleSeite } from '../../functions/src/spiegel'
 import { aendereMitglied, entferneMitglied, ladeEin, nimmAn, zieheEinladungZurueck } from '../../functions/src/team'
+import { loescheBaeckerei } from '../../functions/src/loeschen'
+import type { Ablage } from '../../functions/src/fotos'
 import { IMPRESSUM } from './impressum'
 
 // Die wichtigste Grenze der Functions: Eine Bäckerei liest und ändert nichts von einer anderen. „nachbar“ ist
@@ -142,6 +144,25 @@ describe('Trennung der Bäckereien in den Functions', () => {
       expect(await ladeEin(db, ich('nachbar'), { baeckereiId: id, email: 'x@beispiel.test', rolle: 'inhaber' }, { url: URL })).toEqual({ ok: false, grund: 'eingabe-ungueltig' })
     }
     expect(await stand()).toEqual(vorher)
+  })
+
+  it('die andere Bäckerei nicht löschen – auch nicht mit ihrer Adresse als Bestätigung', async () => {
+    const geloescht: string[] = []
+    const ablage: Ablage = {
+      lade: async () => null, speichere: async () => false,
+      liste: async (ordner) => [{ pfad: `${ordner}/0.jpg`, id: 'x', angelegt: 0 }],
+      loesche: async (pfad) => { geloescht.push(pfad) },
+    }
+    const vorher = await stand()
+    expect(await loescheBaeckerei(db, ablage, { uid: 'nachbar' }, { baeckereiId: kornblume, slug: 'kornblume' }, FREITAG_ABEND)).toEqual({ ok: false, grund: 'nicht-erlaubt' })
+    expect(await loescheBaeckerei(db, ablage, { uid: 'nachbar' }, { baeckereiId: `${nachbar}/../${kornblume}`, slug: 'kornblume' }, FREITAG_ABEND)).toEqual({ ok: false, grund: 'eingabe-ungueltig' })
+    expect(await stand()).toEqual(vorher)
+    expect((await db.doc(`baeckereiSeiten/${kornblume}`).get()).exists).toBe(true)
+    expect(geloescht).toEqual([])
+    // Gegenprobe: Die eigene löscht sie, und dabei bleibt von „kornblume“ alles stehen.
+    expect(await loescheBaeckerei(db, ablage, { uid: 'nachbar' }, { baeckereiId: nachbar, slug: 'nachbar' }, FREITAG_ABEND)).toEqual({ ok: true })
+    expect(await stand()).toEqual(vorher)
+    expect(geloescht.every((p) => p.includes(`/${nachbar}/`))).toBe(true)
   })
 
   it('der öffentliche Zettel zeigt nie das Logo der anderen', async () => {

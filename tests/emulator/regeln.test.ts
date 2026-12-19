@@ -237,6 +237,13 @@ describe('Rechte der Mitarbeit', () => {
     await assertSucceeds(updateDoc(doc(helfer(), 'baeckereien/b1'), { gruss: 'Hallo' }))
     await assertSucceeds(updateDoc(doc(helfer(), 'baeckereien/b1'), { einstellungen: { ...EINSTELLUNGEN, kapazitaet: 10 } }))
   })
+  it('die Benachrichtigung (Kundendaten per E-Mail) nur mit „stammdaten“ und „bestellungen“', async () => {
+    const neu = { benachrichtigung: { email: 'a@b.at', bestellungen: true } }
+    await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), 'baeckereien/b1'), { rechte: { helfer: ['stammdaten'] } }))
+    await assertFails(updateDoc(doc(helfer(), 'baeckereien/b1'), neu))
+    await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), 'baeckereien/b1'), { rechte: { helfer: ['stammdaten', 'bestellungen'] } }))
+    await assertSucceeds(updateDoc(doc(helfer(), 'baeckereien/b1'), neu))
+  })
   it('die eigenen Rechte vergibt sich niemand selbst', async () => {
     await assertFails(updateDoc(doc(helfer(), 'baeckereien/b1'), { rechte: { helfer: ['stammdaten'] } }))
     await assertFails(updateDoc(doc(helfer(), 'baeckereien/b1'), { mitglieder: { inhaber: 'inhaber', helfer: 'inhaber', leser: 'mitarbeit' } }))

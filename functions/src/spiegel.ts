@@ -64,7 +64,8 @@ export async function spiegeleSeite(db: Firestore, id: string, logoUrl?: LogoUrl
   const ziel = db.collection(SEITEN).doc(id)
   return db.runTransaction(async (tx) => {
     const baeckerei = await tx.get(quelle)
-    if (!baeckerei.exists) {
+    // Eine Bäckerei, die gerade gelöscht wird (loeschen.ts), verliert ihre Seite schon jetzt.
+    if (!baeckerei.exists || baeckerei.data()?.geloescht === true) {
       tx.delete(ziel)
       return 'entfernt'
     }

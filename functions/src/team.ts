@@ -1,4 +1,4 @@
-import type { DocumentData, Firestore } from 'firebase-admin/firestore'
+import type { DocumentData, DocumentReference, Firestore, Transaction } from 'firebase-admin/firestore'
 import { bereinigeRechte, darf, kontoBaeckereien, mitgliedschaftAus, type Recht, type Rolle } from '../../src/shared/rechte'
 import { BAECKEREIEN, istBaeckereiId, KONTEN } from './anlegen'
 import { hash, neuerSchluessel, type Umgebung } from './bestellung'
@@ -32,6 +32,25 @@ export type TeamErgebnis<T = unknown> = ({ ok: true } & T) | { ok: false; grund:
 const objekt = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {})
 const rolleAus = (v: unknown): Rolle | null => (v === 'inhaber' || v === 'mitarbeit' ? v : null)
 const anzahlInhaber = (b: DocumentData) => Object.values(objekt(b.mitglieder)).filter((r) => r === 'inhaber').length
+
+/**
+ * Geht die Benachrichtigung über neue Bestellungen (mit Name und Adresse der Kundschaft) an ein Mitglied,
+ * das gerade entfernt wird oder das Recht „bestellungen“ verliert, kommt sie sonst weiter bei ihm an.
+ * Dann geht sie an eine andere Inhaberin; gibt es keine mit E-Mail, wird sie abgeschaltet.
+ * Nur lesen – das Ergebnis kommt in das Update der Bäckerei (Transaktionen lesen vor dem Schreiben).
+ */
+async function benachrichtigungOhne(tx: Transaction, bRef: DocumentReference, bd: DocumentData, uid: string): Promise<Record<string, unknown>> {
+  const b = objekt(bd.benachrichtigung)
+  const an = typeof b.email === 'string' ? b.email.trim().toLowerCase() : ''
+  if (!an) return {}
+  const eigene = (await tx.get(bRef.collection('team').doc(uid))).data()?.email
+  if (typeof eigene !== 'string' || eigene.toLowerCase() !== an) return {}
+  const andere = Object.entries(objekt(bd.mitglieder)).find(([u, r]) => r === 'inhaber' && u !== uid)?.[0]
+  const ersatz = andere ? (await tx.get(bRef.collection('team').doc(andere))).data()?.email : undefined
+  return typeof ersatz === 'string' && ersatz
+    ? { benachrichtigung: { email: ersatz.toLowerCase(), bestellungen: b.bestellungen === true } }
+    : { benachrichtigung: { email: '', bestellungen: false } }
+}
 
 /** Neue Karten für `mitglieder` und `rechte` – ganz geschrieben, damit nichts aus firebase-admin nötig ist. */
 function mitMitglied(b: DocumentData, uid: string, rolle: Rolle | null, rechte: Recht[]) {
@@ -155,8 +174,10 @@ export async function aendereMitglied(db: Firestore, anrufer: Anrufer, roh: unkn
     const bisher = mitgliedschaftAus(bd, uid)
     if (!bisher) return { ok: false, grund: 'nicht-gefunden' }
     if (bisher.rolle === 'inhaber' && rolle !== 'inhaber' && anzahlInhaber(bd) <= 1) return { ok: false, grund: 'letzte-inhaberin' }
+    const verliertBestellungen = rolle === 'mitarbeit' && !rechte.includes('bestellungen')
+    const benachrichtigung = verliertBestellungen ? await benachrichtigungOhne(tx, bRef, bd, uid) : {}
 
-    tx.update(bRef, mitMitglied(bd, uid, rolle, rechte))
+    tx.update(bRef, { ...mitMitglied(bd, uid, rolle, rechte), ...benachrichtigung })
     tx.set(bRef.collection('team').doc(uid), { rolle, rechte }, { merge: true })
     const eintraege = kontoBaeckereien(konto.data())
     if (eintraege[bRef.id]) tx.set(kRef, { baeckereien: { ...eintraege, [bRef.id]: { ...eintraege[bRef.id], rolle } } })
@@ -189,7 +210,8 @@ export async function entferneMitglied(db: Firestore, anrufer: Anrufer, roh: unk
     if (bisher.rolle === 'inhaber' && anzahlInhaber(bd) <= 1) return { ok: false, grund: 'letzte-inhaberin' }
 
     const epoche = (typeof bd.einladungsEpoche === 'number' ? bd.einladungsEpoche : 0) + 1
-    tx.update(bRef, { ...mitMitglied(bd, uid, null, []), einladungsEpoche: epoche })
+    const benachrichtigung = await benachrichtigungOhne(tx, bRef, bd, uid)
+    tx.update(bRef, { ...mitMitglied(bd, uid, null, []), einladungsEpoche: epoche, ...benachrichtigung })
     tx.delete(bRef.collection('team').doc(uid))
     const eintraege = kontoBaeckereien(konto.data())
     delete eintraege[bRef.id]

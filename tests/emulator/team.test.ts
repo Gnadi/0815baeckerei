@@ -125,6 +125,24 @@ describe('Rollen ändern und entfernen', () => {
     expect(await sieheEinladung(db, 'offener-schluessel')).toBeNull()
   })
 
+  it('geht die Benachrichtigung an das entfernte Mitglied, geht sie wieder an die Inhaberin', async () => {
+    await db.doc(`baeckereien/${baeckereiId}`).update({ benachrichtigung: { email: 'helfer@kornblume.test', bestellungen: true } })
+    expect(await entferneMitglied(db, INHABERIN, { baeckereiId, uid: 'helfer' })).toEqual({ ok: true })
+    expect((await baeckerei()).benachrichtigung).toEqual({ email: 'chefin@kornblume.test', bestellungen: true })
+  })
+
+  it('ebenso, wenn es das Recht „bestellungen“ verliert – eine andere Adresse bleibt', async () => {
+    await db.doc(`baeckereien/${baeckereiId}`).update({ benachrichtigung: { email: 'HELFER@kornblume.test', bestellungen: true } })
+    expect(await aendereMitglied(db, INHABERIN, { baeckereiId, uid: 'helfer', rolle: 'mitarbeit', rechte: ['bestellungen', 'lieferung'] })).toEqual({ ok: true })
+    expect((await baeckerei()).benachrichtigung.email).toBe('HELFER@kornblume.test')
+    expect(await aendereMitglied(db, INHABERIN, { baeckereiId, uid: 'helfer', rolle: 'mitarbeit', rechte: ['lieferung'] })).toEqual({ ok: true })
+    expect((await baeckerei()).benachrichtigung).toEqual({ email: 'chefin@kornblume.test', bestellungen: true })
+
+    await db.doc(`baeckereien/${baeckereiId}`).update({ benachrichtigung: { email: 'laden@kornblume.test', bestellungen: true } })
+    expect(await entferneMitglied(db, INHABERIN, { baeckereiId, uid: 'helfer' })).toEqual({ ok: true })
+    expect((await baeckerei()).benachrichtigung.email).toBe('laden@kornblume.test')
+  })
+
   it('selbst gehen darf jede:r, die letzte Inhaberin nicht', async () => {
     expect(await entferneMitglied(db, HELFER, { baeckereiId, uid: 'helfer' })).toEqual({ ok: true })
     expect(await entferneMitglied(db, INHABERIN, { baeckereiId, uid: 'inhaberin' })).toEqual({ ok: false, grund: 'letzte-inhaberin' })

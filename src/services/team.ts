@@ -48,3 +48,7 @@ export const einladungAnnehmen = aufruf<{ schluessel: string }, { ok: true; slug
 export const mitgliedAendern = aufruf<{ baeckereiId: string; uid: string; rolle: Rolle; rechte: Recht[] }, { ok: true }>('mitgliedAendern')
 export const mitgliedEntfernen = aufruf<{ baeckereiId: string; uid: string }, { ok: true }>('mitgliedEntfernen')
 export const einladungZurueckziehen = aufruf<{ baeckereiId: string; id: string }, { ok: true }>('einladungZurueckziehen')
+/** Löscht die Bäckerei mit allem (functions/src/loeschen.ts); `slug` ist die Bestätigung. */
+export const baeckereiLoeschen = aufruf<{ baeckereiId: string; slug: string }, { ok: true }>('baeckereiLoeschen')
+/** Löscht das eigene Konto samt Mitgliedschaften. */
+export const kontoLoeschen = aufruf<Record<string, never>, { ok: true }>('kontoLoeschen')

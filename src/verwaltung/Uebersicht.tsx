@@ -14,6 +14,7 @@ import { darf } from '../shared/rechte'
 import { AufEinenBlick } from './AufEinenBlick'
 import { Einrichtung } from './Einrichtung'
 import { bereitPunkte } from './bereit'
+import { Loeschen } from './Loeschen'
 import { ADRESS_WECHSEL } from '../shared/adresse'
 import { istReserviert, istSlug } from '../shared/subdomain'
 
@@ -52,12 +53,14 @@ export function Uebersicht({ b, aendere, uid }: Props) {
       {b.mitgliedschaft.rolle === 'mitarbeit' && <Verlassen b={b} uid={uid} />}
       {darf(b.mitgliedschaft, 'stammdaten') && (
         <>
-          <BenachrichtigungFormular b={b} gespeichert={(n) => aendere({ benachrichtigung: n })} />
+          {/* Die Benachrichtigung trägt Kundendaten – nur, wer auch Bestellungen sieht (firestore.rules). */}
+          {darf(b.mitgliedschaft, 'bestellungen') && <BenachrichtigungFormular b={b} gespeichert={(n) => aendere({ benachrichtigung: n })} />}
           <StammdatenFormular b={b} gespeichert={(s) => aendere({ stammdaten: s })} />
           <KontaktFormular b={b} gespeichert={(k) => aendere({ kontakt: k })} />
         </>
       )}
       {darf(b.mitgliedschaft, 'adresse') && <AdresseFormular b={b} />}
+      <Loeschen b={b} />
     </>
   )
 }

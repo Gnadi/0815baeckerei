@@ -136,7 +136,7 @@ export function bestaetigungsMail(
   ], b.marke), b.kontakt)
 }
 
-type AboMailArt = 'pausiert' | 'fortgesetzt' | 'geaendert' | 'gekuendigt' | 'ausgefallen' | 'geschlossen' | 'eingestellt' | 'bestaetigt'
+type AboMailArt = 'pausiert' | 'fortgesetzt' | 'geaendert' | 'gekuendigt' | 'ausgefallen' | 'geschlossen' | 'eingestellt' | 'bestaetigt' | 'beendet'
 
 /** Nachrichten rund ums Abo: Bestätigung einer Aktion oder „diesmal ausverkauft“. */
 export function aboMail(

@@ -28,7 +28,7 @@ function mitAboSchluessel(d: DocumentData, token: unknown): boolean {
 const mitNeuemSchluessel = (d: DocumentData, token: string) =>
   [...(Array.isArray(d.zugangHashes) ? d.zugangHashes : []), hash(token)].slice(-MAX_ABO_SCHLUESSEL)
 
-const kundeAus = (d: DocumentData) => ({
+export const kundeAus = (d: DocumentData) => ({
   baeckereiName: String(d.baeckereiName ?? ''), sprache: (d.sprache === 'en' ? 'en' : 'de') as 'de' | 'en',
   kunde: { name: String(d.kunde?.name ?? ''), email: String(d.kunde?.email ?? '') }, wochentag: Number(d.wochentag),
   kontakt: d.kontakt ?? null,
