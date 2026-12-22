@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Haken } from '../components/Kreis'
 import { useLocale } from '../i18n/useFormat'
 import { Fehler } from '../konto/Fehler'
-import { datumKurz, uhr, wochentagKurz } from '../shared/format'
+import { betragFeld, datumKurz, uhr, wochentagKurz } from '../shared/format'
 import { ladeAbos } from '../services/abos'
 import { fehlerCode } from '../services/fehlergrund'
 import type { VerwalteteBaeckerei } from '../services/pruefeBaeckerei'
@@ -28,7 +28,6 @@ const LAENGEN = [15, 20, 30, 45, 60]
 const zweistellig = (z: string) => z.padStart(5, '0')
 /** Ein Datum, dessen Wochentag `w` ist (für die Namen der Wochentage). */
 const tagMit = (w: number) => new Date(2026, 10, 1 + w)
-const betrag = (n: number) => n.toFixed(2).replace('.', ',')
 
 interface Entwurf {
   liefertage: Wochentag[]
@@ -51,7 +50,7 @@ interface Entwurf {
   geschlossen: Zeitraum[]
 }
 
-function entwurfAus(e: Einstellungen): Entwurf {
+function entwurfAus(e: Einstellungen, loc: string): Entwurf {
   return {
     liefertage: e.liefertage,
     tageVorher: e.bestellschluss.tageVorher,
@@ -60,8 +59,8 @@ function entwurfAus(e: Einstellungen): Entwurf {
     von: zweistellig(e.zeitfenster[0] ?? '6:30'),
     bis: zweistellig(e.zeitfenster[e.zeitfenster.length - 1] ?? '8:30'),
     laenge: e.fensterMinuten,
-    gebuehr: betrag(e.liefergebuehr),
-    gratisAb: e.gratisAb === null ? '' : betrag(e.gratisAb),
+    gebuehr: betragFeld(e.liefergebuehr, loc),
+    gratisAb: e.gratisAb === null ? '' : betragFeld(e.gratisAb, loc),
     begrenzt: e.kapazitaet > 0,
     kapazitaet: e.kapazitaet > 0 ? String(e.kapazitaet) : '30',
     plaetzeZeigen: e.plaetzeZeigen !== false,
@@ -99,7 +98,7 @@ function einstellungenAus(d: Entwurf): Einstellungen {
 export function LieferEinstellungen({ b, aendere }: Props) {
   const { t } = useTranslation('verwaltung')
   const loc = useLocale()
-  const [d, setD] = useState<Entwurf>(() => entwurfAus(b.einstellungen))
+  const [d, setD] = useState<Entwurf>(() => entwurfAus(b.einstellungen, loc))
   const [zeigeProblem, setZeigeProblem] = useState(false)
   const [fehler, setFehler] = useState<string | null>(null)
   const [stand, setStand] = useState<'bereit' | 'laeuft' | 'gespeichert'>('bereit')

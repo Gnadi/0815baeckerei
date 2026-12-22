@@ -41,5 +41,7 @@
     "titel": "Da ist etwas schiefgegangen.",
     "text": "Die Seite ist hängen geblieben. Lad sie bitte neu – deine Bestellung ist davon nicht betroffen, falls du schon bestellt hast.",
     "neuLaden": "Neu laden"
-  }
+  },
+  "zitat": "„{{text}}“",
+  "laedt": "Lädt …"
 }

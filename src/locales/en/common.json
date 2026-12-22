@@ -41,5 +41,7 @@
     "titel": "Something went wrong.",
     "text": "The page got stuck. Please reload it – if you have already ordered, your order is not affected.",
     "neuLaden": "Reload"
-  }
+  },
+  "zitat": "“{{text}}”",
+  "laedt": "Loading …"
 }

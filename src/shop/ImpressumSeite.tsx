@@ -8,6 +8,7 @@ import type { BaeckereiSeite } from '../shared/typen'
 /** Impressum der Bäckerei (ECG § 5), aus ihrer öffentlichen Seite. */
 export default function ImpressumSeite({ slug, demo }: { slug: string; demo: boolean }) {
   const { t } = useTranslation('shop')
+  const { t: tc } = useTranslation('common')
   const [b, setB] = useState<BaeckereiSeite | null | undefined>(demo ? DEMO_BAECKEREI : undefined)
 
   useEffect(() => {
@@ -16,7 +17,7 @@ export default function ImpressumSeite({ slug, demo }: { slug: string; demo: boo
   }, [slug, demo])
   useEffect(() => { document.title = `${t('impressum.titel')}${b ? ` · ${b.name}` : ''}` }, [t, b])
 
-  if (b === undefined) return <Seitenblatt><p className="hand kuli">…</p></Seitenblatt>
+  if (b === undefined) return <Seitenblatt><p className="hand kuli" role="status">{tc('laedt')}</p></Seitenblatt>
   const k = b?.kontakt
   return (
     <Seitenblatt kopf={b ? <p className="formular-konto"><strong>{b.name}</strong></p> : null}>

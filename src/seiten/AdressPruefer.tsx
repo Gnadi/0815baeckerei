@@ -58,10 +58,12 @@ export function AdressPruefer() {
   return (
     <div className="adress-pruefer">
       <form onSubmit={pruefen}>
-        <label className="feld">
-          <span>{t('pruefer.name')}</span>
+        {/* Kein <label> um alles: Es schlösse den Knopf ein, und das Feld hieße für Screenreader „… Prüfen“. */}
+        <div className="feld">
+          <span id="pruefer-name">{t('pruefer.name')}</span>
           <span className="pruefer-zeile">
             <input
+              aria-labelledby="pruefer-name"
               value={name}
               onChange={(e) => aendern(e.target.value)}
               placeholder={t('pruefer.beispiel')}
@@ -73,10 +75,11 @@ export function AdressPruefer() {
               {stand === 'pruefen' ? t('pruefer.laeuft') : t('pruefer.pruefen')}
             </button>
           </span>
-        </label>
+        </div>
       </form>
 
-      <p className="landing-adresse hand kuli" aria-label={t('pruefer.adresseLabel')}>
+      <p className="landing-adresse hand kuli">
+        <span className="unsichtbar">{t('pruefer.adresseLabel')}: </span>
         {slug || t('adresse')}<span className="landing-domain">.{HAUPTDOMAIN}</span>
       </p>
 

@@ -1,3 +1,4 @@
+import { useFokusNachWechsel } from '../lib/fokus'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
@@ -40,6 +41,7 @@ export default function BestellungSeite({ slug }: { slug: string }) {
   const [fehler, setFehler] = useState<string | null>(null)
   const [laeuft, setLaeuft] = useState(false)
   const [bearbeiten, setBearbeiten] = useState(false)
+  useFokusNachWechsel(bearbeiten, '.formular-inhalt h1')
   const [geaendert, setGeaendert] = useState(false)
 
   const [ladeFehler, setLadeFehler] = useState(false)

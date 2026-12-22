@@ -30,7 +30,7 @@ export function Ablauf({ stand, e }: { stand: TagesStand; e: Einstellungen }) {
   }
 
   return (
-    <div className="wochenuhr" aria-label={t('ablauf.label')}>
+    <div className="wochenuhr" role="group" aria-label={t('ablauf.label')}>
       <div className="wochenuhr-spur">
         {REIHE.map((p) => (
           <div key={p} className={`abschnitt ${p === stand.phase ? 'jetzt' : ''}`} style={{ width: `${BREITE[p]}%` }}>

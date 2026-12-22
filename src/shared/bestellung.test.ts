@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pruefeBestellEingabe } from './bestellung'
+import { pruefeBestellEingabe, trenneHausnummer } from './bestellung'
 import { ausSchluessel, tagSchluessel, wandzeit } from './zeit'
 
 describe('wandzeit', () => {
@@ -49,5 +49,17 @@ describe('pruefeBestellEingabe', () => {
     expect(pruefeBestellEingabe({ ...gut, daten: { ...gut.daten, name: '' } })).toEqual({ ok: false, grund: 'eingabe-ungueltig' })
     expect(pruefeBestellEingabe({ ...gut, daten: { ...gut.daten, zahlung: 'online' } })).toEqual({ ok: false, grund: 'zahlung-ungueltig' })
     expect(pruefeBestellEingabe(null).ok).toBe(false)
+  })
+})
+
+describe('trenneHausnummer', () => {
+  it('verschiebt eine Nummer am Ende der Straße ins leere Nummernfeld', () => {
+    expect(trenneHausnummer('Hauptstraße 5', '')).toEqual({ strasse: 'Hauptstraße', hausnummer: '5' })
+    expect(trenneHausnummer('Am Anger 12a / 3', '')).toEqual({ strasse: 'Am Anger', hausnummer: '12a/3' })
+  })
+  it('lässt alles stehen, wenn schon eine Nummer da ist oder keine am Ende steht', () => {
+    expect(trenneHausnummer('Hauptstraße 5', '7')).toEqual({ strasse: 'Hauptstraße 5', hausnummer: '7' })
+    expect(trenneHausnummer('Straße des 17. Juni', '')).toEqual({ strasse: 'Straße des 17. Juni', hausnummer: '' })
+    expect(trenneHausnummer('12', '')).toEqual({ strasse: '12', hausnummer: '' })
   })
 })

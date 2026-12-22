@@ -247,7 +247,8 @@
     "halt": "Halt {{n}}",
     "spalten": "Nummer;Status;Lieferfenster;Name;E-Mail;Telefon;Straße;Nr.;Stock/Tür;PLZ;Notiz;Bestellung;Summe;Zahlung;Außerhalb;Abo",
     "geschlossen": "geschlossen",
-    "eingetragen": "eingetragen"
+    "eingetragen": "eingetragen",
+    "statusVon": "Status von {{nummer}} ({{name}})"
   },
   "benachrichtigung": {
     "titel": "Benachrichtigungen",
@@ -366,7 +367,8 @@
       },
       "ungueltig": "Das ist kein passender Link. Er muss mit https:// beginnen und zu {{kanal}} gehören."
     },
-    "laedtHoch": "Logo wird hochgeladen …"
+    "laedtHoch": "Logo wird hochgeladen …",
+    "entfernenFrage": "Logo wirklich entfernen? Es wird gelöscht und muss neu hochgeladen werden."
   },
   "adresse": {
     "titel": "Adresse ändern",
@@ -387,7 +389,7 @@
     "nachSchluss": "Der Bestellschluss für diesen Tag ist vorbei – eintragen geht trotzdem, ändern kann die Kundschaft dann aber nichts mehr.",
     "gebaeck": "Gebäck",
     "rest": "noch {{n}}",
-    "summe": "{{stueck}} Stück · {{betrag}} mit Zustellung",
+    "summe": "{{count}} Stück · {{betrag}} mit Zustellung",
     "name": "Name",
     "telefon": "Telefon",
     "email": "E-Mail (optional)",
@@ -647,7 +649,8 @@
       "beispielHinweis": "Beispielfoto – zeigt nicht euer Gebäck.",
       "eigenes": "Eigenes Foto {{nr}}",
       "vorbereiten": "Foto {{nr}} von {{von}} wird vorbereitet …",
-      "hochladen": "Foto {{nr}} von {{von}} wird hochgeladen … {{prozent}} %"
+      "hochladen": "Foto {{nr}} von {{von}} wird hochgeladen … {{prozent}} %",
+      "entfernenFrage": "Foto wirklich löschen? Das lässt sich nicht rückgängig machen."
     },
     "welcherTag": "Welcher Liefertag ist neu?",
     "herunterladen": "Herunterladen",
@@ -767,7 +770,6 @@
       "titel": "Feste und Saison",
       "text": "Beiträge zu den nächsten Festen – das Datum stimmt jeweils für das kommende Mal.",
       "andere": "Anderes Fest",
-      "name": "Saison",
       "schonOben": "Steht schon oben"
     }
   },
@@ -796,7 +798,9 @@
       "anrede": "Liebe Kundschaft,",
       "bestellen": "Hier bestellen: {{link}}",
       "gruss": "Herzliche Grüße",
-      "abmelden": "Sie möchten keine Nachrichten mehr von uns? Antworten Sie einfach kurz auf diese E-Mail, wir tragen Sie sofort aus."
+      "abmelden": "Sie möchten keine Nachrichten mehr von uns? Antworten Sie einfach kurz auf diese E-Mail, wir tragen Sie sofort aus.",
+      "tel": "Tel.",
+      "uid": "UID"
     }
   },
   "kalender": {

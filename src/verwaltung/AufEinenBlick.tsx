@@ -70,8 +70,8 @@ export function AufEinenBlick({ b }: { b: VerwalteteBaeckerei }) {
                       )}
                       <span className="plan-zahlen">
                         {p.kapazitaet > 0
-                          ? t('blick.zahlen', { sackerl: p.sackerl, kapazitaet: p.kapazitaet, stueck: zahl(p.stueck) })
-                          : t('blick.zahlenOhneGrenze', { sackerl: p.sackerl, stueck: zahl(p.stueck) })}
+                          ? t('blick.zahlen', { count: p.stueck, sackerl: p.sackerl, kapazitaet: p.kapazitaet, stueck: zahl(p.stueck) })
+                          : t('blick.zahlenOhneGrenze', { count: p.stueck, sackerl: p.sackerl, stueck: zahl(p.stueck) })}
                         {p.ausAbos.sackerl > 0 && <small> {t('blick.plusAbos', { sackerl: p.ausAbos.sackerl, stueck: zahl(p.ausAbos.stueck) })}</small>}
                       </span>
                     </>

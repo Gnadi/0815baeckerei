@@ -137,6 +137,17 @@ export function imGebiet(d: Pick<Lieferdaten, 'strasse' | 'plz'>, gebiet: Einste
   return gebiet.strassen.some((r) => s.startsWith(normal(r)))
 }
 
+/**
+ * Das automatische Ausfüllen des Browsers schreibt „Hauptstraße 5“ oft ganz ins Straßenfeld. Steht am Ende eine
+ * Hausnummer und ist das Nummernfeld leer, wird sie dorthin verschoben; sonst bleibt alles, wie es ist.
+ */
+export function trenneHausnummer(strasse: string, hausnummer: string): { strasse: string; hausnummer: string } {
+  if (hausnummer.trim() !== '') return { strasse, hausnummer }
+  const treffer = /^(.*?\D)\s+(\d+[a-zA-Z]?(?:\s*[/-]\s*\d+[a-zA-Z]?)*)\s*$/.exec(strasse.trim())
+  if (!treffer || treffer[1].trim().length < 2) return { strasse, hausnummer }
+  return { strasse: treffer[1].trim(), hausnummer: treffer[2].replace(/\s+/g, '') }
+}
+
 /** Was für einen Liefertag schon vergeben ist: Bestellungen (Sackerl) und Stück pro Produkt. */
 export interface Belegung {
   bestellungen: number

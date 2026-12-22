@@ -7,12 +7,15 @@ import { entferneLogo, ladeLogoHoch, logoVorschau, speichereFarbe } from '../ser
 import { speichereKanaele } from '../services/baeckereien'
 import { fehlerCode } from '../services/fehlergrund'
 import type { VerwalteteBaeckerei } from '../services/pruefeBaeckerei'
+import { useLocale } from '../i18n/useFormat'
 import { FARB_MUSTER, kontrast, lesbar, PAPIER } from '../shared/farbe'
+import { zahl1 } from '../shared/format'
 import { KANAELE_LINKS, pruefeKanalLink, type Kanaele } from '../shared/kanaele'
 
 /** Logo und Akzentfarbe. Sichtbar für Inhaber:innen und wer das Recht „auftritt“ hat. */
 export function Auftritt({ b, aendere }: { b: VerwalteteBaeckerei; aendere: (teil: Partial<VerwalteteBaeckerei>) => void }) {
   const { t } = useTranslation('verwaltung')
+  const loc = useLocale()
   const [vorschau, setVorschau] = useState<string | null>(null)
   const [farbe, setFarbe] = useState(b.auftritt.farbe ?? '#2d47a8')
   const [kanaele, setKanaele] = useState<Kanaele>(b.kanaele)
@@ -67,7 +70,7 @@ export function Auftritt({ b, aendere }: { b: VerwalteteBaeckerei; aendere: (tei
             </label>
             {b.auftritt.logo && (
               <button type="button" className="link-knopf gefahr" disabled={laeuft}
-                onClick={() => tun(async () => { aendere({ auftritt: await entferneLogo(b.id, b.auftritt) }) }, t('gespeichert'))}>
+                onClick={() => { if (window.confirm(t('auftritt.entfernenFrage'))) tun(async () => { aendere({ auftritt: await entferneLogo(b.id, b.auftritt) }) }, t('gespeichert')) }}>
                 {t('auftritt.entfernen')}
               </button>
             )}
@@ -96,7 +99,7 @@ export function Auftritt({ b, aendere }: { b: VerwalteteBaeckerei; aendere: (tei
           )}
         </div>
         {!gueltig && <p className="fehlermeldung">{t('auftritt.ungueltig')}</p>}
-        {dunkler && <p className="feld-hilfe">{t('auftritt.dunkler', { farbe: veroeffentlicht, kontrast: kontrast(farbe, PAPIER).toFixed(1) })}</p>}
+        {dunkler && <p className="feld-hilfe">{t('auftritt.dunkler', { farbe: veroeffentlicht, kontrast: zahl1(kontrast(farbe, PAPIER), loc) })}</p>}
         <div className="knopf-reihe">
           <button type="button" className="knopf" disabled={laeuft || !gueltig}
             onClick={() => tun(async () => { aendere({ auftritt: await speichereFarbe(b.id, farbe.toLowerCase(), b.auftritt) }) }, t('gespeichert'))}>

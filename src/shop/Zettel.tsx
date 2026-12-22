@@ -13,6 +13,7 @@ import { Kanaele } from '../components/Kanaele'
 import { Briefmarke } from '../components/Marke'
 import { Plaetze } from '../components/Plaetze'
 import { Anzeigeleiste } from '../components/Anzeigeleiste'
+import { sanft, springeZu } from '../lib/bewegung'
 import { Stempel } from '../components/Stempel'
 import { Zahl } from '../components/Zahl'
 import { ZEITPUNKTE, Zeitmaschine } from '../components/Zeitmaschine'
@@ -191,6 +192,12 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
     return letzteAnfrage.current.schluessel
   }
 
+  /** Leerer Korb: Hinweis zeigen (wird angesagt) und den Fokus auf „Was darf's sein?“ setzen. */
+  const zeigeLeerHinweis = () => {
+    setHinweis(true)
+    springeZu(document.getElementById('was-titel'))
+  }
+
   const abgeben = async (ev: FormEvent) => {
     ev.preventDefault()
     if (!liefertag || sendet) return
@@ -200,14 +207,13 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
       return
     }
     if (s.stueck === 0) {
-      setHinweis(true)
-      document.getElementById('was')?.scrollIntoView({ behavior: 'smooth' })
+      zeigeLeerHinweis()
       return
     }
     setAbgelehnt(null)
     if (!bestellen) {
       setStand({ art: 'abgegeben', nummer: bestellnummer(), korb, daten, liefertag })
-      window.scrollTo({ top: 0, behavior: 'smooth' })
+      window.scrollTo({ top: 0, behavior: sanft() })
       return
     }
     setSendet(true)
@@ -334,12 +340,15 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
                 <div className="kopf-zeile">
                   <div className="marke">
                     <Briefmarke className="marke-zeichen" />
-                    <span>{b.name}</span>
+                    <span lang={b.sprache}>{b.name}</span>
                   </div>
                   <div className="ausgabe">
                     <span>{t('kopf.zettel')}</span>
                     <strong>{datumKurz(liefertag, loc)}</strong>
                   </div>
+                  <a href="#anzeige" className="schrift-link nicht-drucken" onClick={(ev) => { ev.preventDefault(); springeZu(document.getElementById('anzeige'), 'center') }}>
+                    {t('kopf.schrift')}
+                  </a>
                 </div>
 
                 <h1>{vorbestellt || phase === 'offen' ? t('titel.offen', { tag: tagName }) : t(`titel.${phase}`)}</h1>
@@ -351,7 +360,7 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
                   <Stempel className="phasen-stempel" drehung={-7}>{t('stempelZu', { tag: datumKurz(stand0.liefertag, loc) })}</Stempel>
                 )}
 
-                <m.p key={`${phase}-${tagIndex}`} className="notiz hand" initial={{ opacity: 0, clipPath: 'inset(0 100% 0 0)' }} animate={{ opacity: 1, clipPath: 'inset(0 0% 0 0)' }} transition={{ duration: 1.2, ease: 'easeOut', delay: 0.3 }}>
+                <m.p key={`${phase}-${tagIndex}`} lang={b.sprache} className="notiz hand" initial={{ opacity: 0, clipPath: 'inset(0 100% 0 0)' }} animate={{ opacity: 1, clipPath: 'inset(0 0% 0 0)' }} transition={{ duration: 1.2, ease: 'easeOut', delay: 0.3 }}>
                   {notiz}
                   <span className="unterschrift">– {b.unterschrift}</span>
                 </m.p>
@@ -365,7 +374,7 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
 
               <section id="was" className="abschnitt-zettel">
                 <div className="abschnitt-kopf">
-                  <h2><span className="nr">1</span> {t('was.titel')}</h2>
+                  <h2 id="was-titel" tabIndex={-1}><span className="nr">1</span> {t('was.titel')}</h2>
                   {letztesMal && Object.keys(letztesMal).length > 0 && (
                     <button type="button" className="letzte-woche" onClick={() => { setKorb(letztesMal); setHinweis(false) }}>
                       <span className="hand">{t('was.letztesMal')}</span>
@@ -380,12 +389,12 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
                 )}
                 <AnimatePresence>
                   {hinweis && s.stueck === 0 && (
-                    <m.p className="hand kuli hinweis" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
+                    <m.p className="hand kuli hinweis" role="alert" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
                       {t('was.leer')}
                     </m.p>
                   )}
                 </AnimatePresence>
-                <Bestellliste produkte={b.produkte} korb={korb} vergeben={beleg.stueck} setzeMenge={(id, n) => { setzeMenge(id, n); setHinweis(false) }} />
+                <Bestellliste sprache={b.sprache} produkte={b.produkte} korb={korb} vergeben={beleg.stueck} setzeMenge={(id, n) => { setzeMenge(id, n); setHinweis(false) }} />
               </section>
 
               {/* Ohne Begrenzung (kapazitaet 0) oder wenn die Bäckerei sie nicht zeigen will, gibt es keine Plätze. */}
@@ -420,7 +429,10 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
                 )}
                 {/* Bestellknopf nach § 8 Abs. 2 FAGG / § 312j BGB: eindeutig „zahlungspflichtig“ (docs/RECHT.md). */}
                 <p className="kleingedruckt">{t('rechnung.hinweis', { baeckerei: b.name })}</p>
-                <m.button type="submit" className="abgeben" whileTap={{ scale: 0.97 }} disabled={sendet} aria-busy={sendet}>
+                {/* Der leere Korb wird vor der Prüfung der Pflichtfelder abgefangen: Sonst erfährt man erst nach dem
+                    Ausfüllen der ganzen Adresse, dass noch gar nichts ausgesucht ist. */}
+                <m.button type="submit" id="abgeben-ziel" className="abgeben" whileTap={{ scale: 0.97 }} disabled={sendet} aria-busy={sendet}
+                  onClick={(ev) => { if (s.stueck === 0 && !(tagWeg && tagWahl)) { ev.preventDefault(); zeigeLeerHinweis() } }}>
                   {sendet ? t('rechnung.sendet') : t('rechnung.abgeben')}
                   <small>{t('rechnung.fuer', { tag: datumKurz(liefertag, loc) })}</small>
                 </m.button>
@@ -450,7 +462,7 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
           </section>
 
           {b.ueberUns && (
-            <section className="blatt wer">
+            <section className="blatt wer" lang={b.sprache}>
               <Briefmarke className="wer-marke" />
               <div>
                 <h2>{t('wer.titel')}</h2>
@@ -467,7 +479,7 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
               <p>{t('fragen.nichtDaAntwort')}</p>
             </details>
             {benutzteAllergene.length > 0 && (
-              <details>
+              <details id="allergene">
                 <summary>{t('fragen.allergene')}</summary>
                 <p>{t('fragen.allergeneAntwort')}</p>
                 <ul className="allergen-liste">
@@ -499,7 +511,7 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
           <m.a
             href="#abgeben-ziel"
             className="leiste"
-            onClick={(ev) => { ev.preventDefault(); document.querySelector('.rechnung')?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }}
+            onClick={(ev) => { ev.preventDefault(); springeZu(document.getElementById('abgeben-ziel'), 'center') }}
             initial={{ y: 100 }}
             animate={{ y: 0 }}
             exit={{ y: 100 }}

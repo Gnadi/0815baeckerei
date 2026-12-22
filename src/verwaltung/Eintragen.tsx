@@ -117,7 +117,7 @@ export function Eintragen({ b, fertig, abbrechen }: Props) {
             )
           })}
         </ul>
-        <p className="feld-hilfe">{t('eintragen.summe', { stueck: s.stueck, betrag: euro(s.gesamt, loc) })}</p>
+        <p className="feld-hilfe">{t('eintragen.summe', { count: s.stueck, betrag: euro(s.gesamt, loc) })}</p>
       </fieldset>
 
       <div className="feld-reihe zweispaltig">

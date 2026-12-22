@@ -1,3 +1,4 @@
+import { useFokusNachWechsel } from '../lib/fokus'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
@@ -31,6 +32,7 @@ export default function AboSeite({ slug }: { slug: string }) {
   const [schluessel] = useState(() => linkSchluessel('abo', id))
   const [abo, setAbo] = useState<AboAnsicht | null | undefined>(undefined)
   const [modus, setModus] = useState<'ansicht' | 'pausieren' | 'aendern'>('ansicht')
+  useFokusNachWechsel(modus, '.formular-inhalt h1')
   const [meldung, setMeldung] = useState<string | null>(null)
   const [fehler, setFehler] = useState<string | null>(null)
   const [laeuft, setLaeuft] = useState(false)

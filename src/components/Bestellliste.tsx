@@ -7,6 +7,8 @@ import { Gebaeck } from './Gebaeck'
 import { Stempel } from './Stempel'
 
 interface Props {
+  /** Sprache der Bäckerei: Produktnamen werden nicht übersetzt und sollen richtig vorgelesen werden. */
+  sprache?: 'de' | 'en'
   produkte: Produkt[]
   korb: Warenkorb
   /** Für den gewählten Liefertag schon vergebene Stück pro Produkt. */
@@ -14,7 +16,13 @@ interface Props {
   setzeMenge: (id: string, menge: number) => void
 }
 
-export function Bestellliste({ produkte, korb, vergeben, setzeMenge }: Props) {
+/** Öffnet die Frage „Allergene“ unten auf dem Zettel, zu der der Link springt. */
+function zeigeAllergene() {
+  const frage = document.getElementById('allergene')
+  if (frage instanceof HTMLDetailsElement) frage.open = true
+}
+
+export function Bestellliste({ sprache, produkte, korb, vergeben, setzeMenge }: Props) {
   const { t } = useTranslation('shop')
   const { t: tc } = useTranslation('common')
   const loc = useLocale()
@@ -29,16 +37,24 @@ export function Bestellliste({ produkte, korb, vergeben, setzeMenge }: Props) {
           <li key={p.id} className={`zeile ${aus ? 'aus' : ''} ${menge > 0 ? 'gewaehlt' : ''}`}>
             <Gebaeck form={p.form} className="zeile-bild" />
             <div className="zeile-text">
-              <span className="zeile-name">{p.name}</span>
+              <span className="zeile-name" lang={sprache}>{p.name}</span>
               <span className="zeile-notiz">
-                {p.notiz}
+                <span lang={sprache}>{p.notiz}</span>
                 {p.allergene.length > 0 && (
-                  <abbr className="zeile-allergene" title={t('liste.allergene', { liste: allergene })}> {p.allergene.join(' ')}</abbr>
+                  // Ein Tooltip erscheint am Handy nie, und `abbr title` liest nicht jeder Screenreader vor: Die Namen
+                  // stehen unsichtbar daneben, und die Buchstaben führen zur Liste der Allergene unten auf dem Zettel.
+                  <>
+                    {' '}
+                    <a className="zeile-allergene" href="#allergene" onClick={zeigeAllergene} title={t('liste.allergene', { liste: allergene })}>
+                      <span aria-hidden>{p.allergene.join(' ')}</span>
+                      <span className="unsichtbar">{t('liste.allergene', { liste: allergene })}</span>
+                    </a>
+                  </>
                 )}
               </span>
               <span className="zeile-rest">
                 <span className="rest-preis">{euro(p.preis, loc)} · </span>
-                {aus ? t('liste.aus') : rest <= 10 ? t('liste.nurNoch', { n: rest }) : t('liste.noch', { n: rest })}
+                {aus ? t('liste.aus') : rest <= 10 ? t('liste.nurNoch', { count: rest }) : t('liste.noch', { count: rest })}
               </span>
             </div>
             <span className="zeile-preis">{euro(p.preis, loc)}</span>
@@ -47,8 +63,10 @@ export function Bestellliste({ produkte, korb, vergeben, setzeMenge }: Props) {
                 <Stempel drehung={-10} verzoegerung={0}>{t('liste.stempel')}</Stempel>
               </div>
             ) : (
+              // `aria-disabled` statt `disabled`: Ein deaktivierter Knopf verliert den Fokus, und wer mit Tastatur
+              // oder Screenreader auf 0 zählt, landete sonst wieder ganz oben auf der Seite.
               <div className="zaehler" role="group" aria-label={t('liste.anzahl', { name: p.name })}>
-                <button type="button" onClick={() => setzeMenge(p.id, menge - 1)} disabled={menge === 0} aria-label={t('liste.weniger', { name: p.name })}>−</button>
+                <button type="button" onClick={() => { if (menge > 0) setzeMenge(p.id, menge - 1) }} aria-disabled={menge === 0} aria-label={t('liste.weniger', { name: p.name })}>−</button>
                 <span className="zaehler-feld">
                   <AnimatePresence mode="popLayout" initial={false}>
                     {menge > 0 && (
@@ -65,7 +83,8 @@ export function Bestellliste({ produkte, korb, vergeben, setzeMenge }: Props) {
                     )}
                   </AnimatePresence>
                 </span>
-                <button type="button" onClick={() => setzeMenge(p.id, Math.min(menge + 1, rest))} disabled={menge >= rest} aria-label={t('liste.mehr', { name: p.name })}>+</button>
+                <button type="button" onClick={() => { if (menge < rest) setzeMenge(p.id, menge + 1) }} aria-disabled={menge >= rest} aria-label={t('liste.mehr', { name: p.name })}>+</button>
+                <span className="unsichtbar" aria-live="polite">{t('liste.imKorb', { count: menge, name: p.name })}</span>
               </div>
             )}
             {aus && <m.span className="durchgestrichen" initial={{ scaleX: 0 }} whileInView={{ scaleX: 1 }} viewport={{ once: true }} transition={{ duration: 0.5, delay: 0.3 }} aria-hidden />}

@@ -57,6 +57,7 @@ function useTageMitResten(baeckereiId: string, liefertage: number[]): Date[] {
 
 export function Bestellungen({ b }: { b: VerwalteteBaeckerei }) {
   const { t } = useTranslation('verwaltung')
+  const { t: tc } = useTranslation('common')
   const loc = useLocale()
   const reste = useTageMitResten(b.id, b.einstellungen.liefertage)
   const tage = useMemo(
@@ -173,7 +174,7 @@ export function Bestellungen({ b }: { b: VerwalteteBaeckerei }) {
       </div>
 
       <h3 className="nur-drucken">{datumLang(tag, loc)}</h3>
-      {liste === null ? <p className="hand kuli">…</p> : (
+      {liste === null ? <p className="hand kuli" role="status">{tc('laedt')}</p> : (
         <p className="bestellungen-summe">
           {t('bestellungen.summe', { count: offen.length, stueck, betrag: euro(summe, loc) })}
         </p>
@@ -206,10 +207,10 @@ export function Bestellungen({ b }: { b: VerwalteteBaeckerei }) {
               <p>{x.adresse.strasse} {x.adresse.hausnummer}{x.adresse.stock && `/${x.adresse.stock}`}, {x.adresse.plz}{x.kunde.telefon && ` · ${x.kunde.telefon}`}</p>
               <p>{x.positionen.map((p) => `${p.menge}× ${p.name}`).join(', ')}</p>
               <p className="feld-hilfe">
-                {euro(x.gesamt, loc)} · {t(`bestellungen.zahlung.${x.zahlung}`)}{x.hinweis && ` · „${x.hinweis}“`}
+                {euro(x.gesamt, loc)} · {t(`bestellungen.zahlung.${x.zahlung}`)}{x.hinweis && ` · ${tc('zitat', { text: x.hinweis })}`}
               </p>
               {x.status !== 'storniert' && (
-                <div className="knopf-reihe status-reihe">
+                <div className="knopf-reihe status-reihe" role="group" aria-label={t('bestellungen.statusVon', { nummer: x.nummer, name: x.kunde.name })}>
                   {STATUS.map((s) => (
                     <button key={s} type="button" className={`knopf klein ${x.status === s ? '' : 'leise'}`} aria-pressed={x.status === s} onClick={() => status(x, s)}>
                       {t(`bestellungen.status.${s}`)}
@@ -246,7 +247,7 @@ export function Bestellungen({ b }: { b: VerwalteteBaeckerei }) {
                   {halte.map((x) => (
                     <li key={x.id}>
                       <strong>{x.adresse.strasse} {x.adresse.hausnummer}{x.adresse.stock && `/${x.adresse.stock}`}</strong>, {x.adresse.plz} · {x.kunde.name}
-                      {x.hinweis && <em> · „{x.hinweis}“</em>}
+                      {x.hinweis && <em> · {tc('zitat', { text: x.hinweis })}</em>}
                       {' '}<a className="nicht-drucken" href={kartenLink(kartenAdresse(x, b.stammdaten.ort))} target="_blank" rel="noreferrer">{t('bestellungen.karte')}</a>
                     </li>
                   ))}
@@ -274,7 +275,7 @@ export function Bestellungen({ b }: { b: VerwalteteBaeckerei }) {
               <p>{x.adresse.strasse} {x.adresse.hausnummer}{x.adresse.stock && `/${x.adresse.stock}`}, {x.adresse.plz}</p>
               <ul>{x.positionen.map((p) => <li key={p.id}>{p.menge}× {p.name}</li>)}</ul>
               <p><strong>{euro(x.gesamt, loc)}</strong> · {t(`bestellungen.zahlung.${x.zahlung}`)}</p>
-              {x.hinweis && <p className="packzettel-hinweis">„{x.hinweis}“</p>}
+              {x.hinweis && <p className="packzettel-hinweis">{tc('zitat', { text: x.hinweis })}</p>}
             </article>
           ))}
         </div>

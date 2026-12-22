@@ -22,7 +22,7 @@ function useBearbeitbar(vorschlag: string): [string, (s: string) => void] {
 export function MailVorlage({ w }: { w: WerbungsInhalt }) {
   const { t } = useTranslation('verwaltung')
   const { seite, f } = w
-  const impressum = impressumZeilen(seite.kontakt, seite.name)
+  const impressum = impressumZeilen(seite.kontakt, seite.name, { tel: f('vorlage.inhalt.tel'), uid: f('vorlage.inhalt.uid') })
 
   const mail = mailVorlage({
     werbung: f('vorlage.inhalt.werbung'), anrede: f('vorlage.inhalt.anrede'), titel: w.titelText, text: w.textText,

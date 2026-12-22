@@ -1,10 +1,11 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Gebaeck } from '../components/Gebaeck'
+import { useFokusNachWechsel } from '../lib/fokus'
 import { Haken } from '../components/Kreis'
 import { useLocale } from '../i18n/useFormat'
 import { Fehler } from '../konto/Fehler'
-import { euro } from '../shared/format'
+import { betragFeld, euro } from '../shared/format'
 import { fehlerCode } from '../services/fehlergrund'
 import type { VerwalteteBaeckerei } from '../services/pruefeBaeckerei'
 import { ladeProdukte, legeProdukteAn, loescheProdukt, loescheProdukte, setzeAktiv, speichereProdukt, tauscheReihenfolge, type GespeichertesProdukt } from '../services/sortiment'
@@ -24,6 +25,14 @@ export function Sortiment({ b, aendere }: Props) {
   const loc = useLocale()
   const [liste, setListe] = useState<GespeichertesProdukt[] | null>(null)
   const [offen, setOffen] = useState<string | null>(null)
+  // Geht der Editor zu, zurück auf „Bearbeiten“ des Produkts (bzw. „Neues Gebäck“); geht er auf, zu seinem ersten Feld.
+  const zuletzt = useRef<string | null>(null)
+  useFokusNachWechsel(offen, () => {
+    const vorher = zuletzt.current
+    zuletzt.current = offen
+    if (offen !== null) return '.produkt-editor input'
+    return vorher && vorher !== 'neu' ? `[data-bearbeiten="${CSS.escape(vorher)}"]` : '[data-bearbeiten="neu"]'
+  })
   const [fehler, setFehler] = useState<string | null>(null)
   const [gespeichert, setGespeichert] = useState(false)
   const [vorlage, setVorlage] = useState(false)
@@ -129,7 +138,7 @@ export function Sortiment({ b, aendere }: Props) {
                     onClick={() => nachAenderung(() => tauscheReihenfolge(b.id, p, liste[i - 1])).catch(() => {})}>↑</button>
                   <button type="button" className="knopf klein leise" aria-label={t('sortiment.runter', { name: p.name })} disabled={i === liste.length - 1}
                     onClick={() => nachAenderung(() => tauscheReihenfolge(b.id, p, liste[i + 1])).catch(() => {})}>↓</button>
-                  <button type="button" className="knopf klein" onClick={() => { setOffen(p.id); setGespeichert(false) }}>{t('sortiment.bearbeiten')}</button>
+                  <button type="button" className="knopf klein" data-bearbeiten={p.id} onClick={() => { setOffen(p.id); setGespeichert(false) }}>{t('sortiment.bearbeiten')}</button>
                 </div>
               </div>
             )}
@@ -179,7 +188,7 @@ export function Sortiment({ b, aendere }: Props) {
           ? <p className="feld-hilfe">{t('sortiment.voll', { max: MAX_PRODUKTE })}</p>
           : (
             <div className="knopf-reihe">
-              <button type="button" className="knopf" onClick={() => { setOffen('neu'); setGespeichert(false) }}>{t('sortiment.neu')}</button>
+              <button type="button" className="knopf" data-bearbeiten="neu" onClick={() => { setOffen('neu'); setGespeichert(false) }}>{t('sortiment.neu')}</button>
               <button type="button" className={liste.length === 0 ? 'knopf leise' : 'link-knopf'} onClick={() => { setVorlage(true); setGespeichert(false) }}>
                 {t('sortiment.vorlage.oeffnen')}
               </button>
@@ -267,9 +276,10 @@ interface EditorProps {
 function ProduktEditor({ start, speichern, loeschen, abbrechen }: EditorProps) {
   const { t } = useTranslation('verwaltung')
   const { t: tc } = useTranslation('common')
+  const loc = useLocale()
   const [d, setD] = useState<ProduktDaten>(start)
   // Preis und Menge als Text, damit „0,6“ beim Tippen nicht springt.
-  const [preis, setPreis] = useState(start.name ? start.preis.toFixed(2).replace('.', ',') : '')
+  const [preis, setPreis] = useState(start.name ? betragFeld(start.preis, loc) : '')
   const [kontingent, setKontingent] = useState(String(start.kontingent))
   const [fehler, setFehler] = useState<string | null>(null)
   const [laeuft, setLaeuft] = useState(false)
@@ -301,7 +311,7 @@ function ProduktEditor({ start, speichern, loeschen, abbrechen }: EditorProps) {
       <div className="feld-reihe zweispaltig">
         <label className="feld">
           <span>{t('sortiment.preis')}</span>
-          <input required inputMode="decimal" value={preis} onChange={(e) => setPreis(e.target.value)} placeholder="0,60" />
+          <input required inputMode="decimal" value={preis} onChange={(e) => setPreis(e.target.value)} placeholder={betragFeld(0.6, loc)} />
         </label>
         <label className="feld">
           <span>{t('sortiment.kontingent')}</span>

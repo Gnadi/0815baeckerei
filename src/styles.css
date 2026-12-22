@@ -79,9 +79,12 @@ a { color: inherit; }
 .klebestreifen.links { display: none; }
 .klebestreifen.rechts { right: 40px; transform: rotate(3deg); }
 
-.kopf-zeile { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; border-bottom: 1.5px solid var(--tusche); padding-bottom: 14px; margin-bottom: 26px; }
+/* Umbrechen statt abschneiden: Bei 320 px oder „Groß“ passt das Datum nicht mehr neben den Namen. */
+.kopf-zeile { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px 16px; border-bottom: 1.5px solid var(--tusche); padding-bottom: 14px; margin-bottom: 26px; }
 .marke { display: flex; align-items: center; gap: 10px; font-style: italic; font-weight: 600; font-size: 1.35rem; }
-.ausgabe { text-align: right; line-height: 1.1; }
+.marke, .ausgabe { min-width: 0; overflow-wrap: anywhere; }
+.schrift-link { flex-basis: 100%; text-align: right; font-size: .8rem; color: var(--grau); padding: 4px 0; margin-top: -6px; }
+.ausgabe { text-align: right; line-height: 1.1; margin-left: auto; }
 .ausgabe span { display: block; font-size: .72rem; text-transform: uppercase; letter-spacing: .14em; color: var(--grau); }
 .ausgabe strong { font-size: 1.6rem; font-weight: 600; font-variant-numeric: oldstyle-nums; }
 
@@ -132,9 +135,9 @@ a { color: inherit; }
 .zeile-preis { font-variant-numeric: tabular-nums; font-size: 1rem; }
 .zaehler { display: flex; align-items: center; gap: 2px; }
 .zaehler button { width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid var(--tusche); background: var(--papier); font-size: 1.15rem; line-height: 1; transition: background .15s, transform .15s; }
-.zaehler button:hover:not(:disabled) { background: var(--tusche); color: var(--papier); }
-.zaehler button:active:not(:disabled) { transform: scale(.92); }
-.zaehler button:disabled { opacity: .25; cursor: default; }
+.zaehler button:hover:not([aria-disabled="true"]) { background: var(--tusche); color: var(--papier); }
+.zaehler button:active:not([aria-disabled="true"]) { transform: scale(.92); }
+.zaehler button[aria-disabled="true"] { opacity: .25; cursor: default; }
 .zaehler-feld { width: 42px; height: 40px; display: grid; place-items: center; border-bottom: 1.5px solid var(--tusche); margin: 0 4px; font-size: 1.6rem; overflow: hidden; }
 .zeile.aus { color: var(--grau); }
 .zeile.aus .zeile-bild { opacity: .45; }
@@ -166,13 +169,16 @@ a { color: inherit; }
 .feld em, legend em, .ankreuzen em { font-style: italic; text-transform: none; letter-spacing: 0; color: var(--grau); font-weight: 400; }
 .feld input, .feld select, .feld textarea { border: 0; border-bottom: 1.5px solid var(--tusche); background: transparent; padding: 6px 2px 4px; font-family: var(--hand); color: var(--kuli); font-size: 1.2rem; border-radius: 0; width: 100%; }
 .runde-hinweis { margin: -8px 0 0; font-size: .95rem; overflow: hidden; }
-.feld input::placeholder { color: #b5ab9c; font-size: 1rem; }
+/* Beispiele in Druckschrift und kursiv, damit sie nicht wie schon Eingetragenes in Handschrift aussehen. */
+.feld input::placeholder { color: var(--grau); font-family: var(--druck); font-style: italic; font-size: .95rem; opacity: 1; }
 .feld input:focus, .feld select:focus, .feld textarea:focus { outline: none; border-bottom-color: var(--kuli); box-shadow: 0 1.5px 0 var(--kuli); }
 
 .kreis-gruppe { border: 0; padding: 0; margin: 0; min-width: 0; }
 .kreis-gruppe legend { padding: 0; font-weight: 600; margin-bottom: 8px; }
 .kreis-optionen { display: flex; flex-wrap: wrap; gap: 4px 6px; }
-.kreis-option { position: relative; display: inline-flex; align-items: center; justify-content: center; padding: 8px 16px; cursor: pointer; min-height: 44px; }
+/* Ein dezenter Umriss zeigt, dass auch die nicht gewählten Optionen antippbar sind. */
+.kreis-option { position: relative; display: inline-flex; align-items: center; justify-content: center; padding: 8px 16px; cursor: pointer; min-height: 44px; border: 1px dashed rgba(60,50,40,.28); border-radius: 999px; }
+.kreis-option:has(input:checked) { border-color: transparent; }
 .kreis-option.zeit { min-width: 72px; font-variant-numeric: tabular-nums; font-size: 1.1rem; }
 .kreis-option input, .ankreuzen input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .kreis-option:has(input:focus-visible) { outline: 2px dotted var(--kuli); outline-offset: 2px; border-radius: 999px; }
@@ -190,7 +196,8 @@ a { color: inherit; }
 .rechnung .gesamt { border-top: 1.5px solid var(--tusche); padding-top: 8px; margin-top: 4px; font-weight: 600; font-size: 1.15rem; }
 .rechnung dd.gesamt { font-size: 1.6rem; font-weight: 500; line-height: 1.1; }
 .abgeben { display: flex; flex-direction: column; align-items: center; width: 100%; border: 0; background: var(--tusche); color: var(--papier); padding: 16px 20px 12px; font-size: 1.3rem; font-weight: 600; font-style: italic; border-radius: 4px; box-shadow: 0 6px 0 -2px #5b5248; transition: transform .15s, box-shadow .15s; }
-.abgeben small { font-style: normal; font-weight: 400; font-size: .8rem; opacity: .7; }
+/* Ohne Deckkraft: Auf der Akzentfarbe der Bäckerei fiele die kleine Schrift sonst unter 4,5:1. */
+.abgeben small { font-style: normal; font-weight: 400; font-size: .85rem; }
 .abgeben:hover { transform: translateY(-1px); box-shadow: 0 8px 0 -2px #5b5248; }
 .perforation { margin: 26px -44px -30px; height: 22px; background: radial-gradient(circle at 11px 22px, var(--tisch) 7px, transparent 7.5px) 0 0 / 22px 22px repeat-x; border-top: 1.5px dashed #b9ad99; }
 
@@ -241,6 +248,9 @@ h2.gross-hand:focus { outline: none; }
 
 .fuss { text-align: center; padding: 20px 16px 110px; font-size: .9rem; color: #5b5248; }
 .fuss p { margin: 4px 0; }
+/* Im Fuß liegt das Kleingedruckte auf dem dunkleren Tisch: dort dunkler, damit es 4,5:1 erreicht. */
+.fuss .kleingedruckt { color: #5b5248; }
+.fuss a { display: inline-block; padding: 6px 2px; }
 
 /* Leiste unten (mobil) */
 .leiste { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 20; display: none; justify-content: space-between; align-items: center; gap: 10px; background: var(--tusche); color: var(--papier); text-decoration: none; padding: 14px 20px; border-radius: 6px; box-shadow: 0 10px 24px -6px rgba(0,0,0,.4); font-variant-numeric: tabular-nums; }
@@ -266,7 +276,7 @@ h2.gross-hand:focus { outline: none; }
   .zeile-notiz { font-size: .82rem; }
   .zeile-preis { display: none; }
   .rest-preis { display: inline; color: var(--tusche); letter-spacing: 0; text-transform: none; font-size: .85rem; }
-  .zaehler button { width: 34px; height: 34px; }
+  .zaehler button { width: 40px; height: 40px; }
   .zaehler-feld { width: 30px; margin: 0 2px; font-size: 1.4rem; }
   .zeile-aus { width: auto; padding-right: 6px; }
   .durchgestrichen { left: 66px; right: 76px; top: 38%; }
@@ -317,7 +327,7 @@ html[data-ziel] .vorab-zettel { display: block; max-width: 728px; height: 85vh; 
 .zettel-leer .leer-marke { margin: 0 auto 18px; }
 .zettel-leer h1 { font-size: clamp(2rem, 6vw, 3rem); }
 .zettel-leer .unterzeile { margin-left: auto; margin-right: auto; }
-.zeile-allergene { font-style: normal; font-size: .72rem; letter-spacing: .06em; color: var(--grau); text-decoration: none; cursor: help; }
+.zeile-allergene { font-style: normal; font-size: .72rem; letter-spacing: .06em; color: var(--grau); text-decoration: underline dotted; text-underline-offset: 2px; }
 .feld-reihe.zweispaltig > .feld { flex: 1 1 0; }
 .feld-hilfe { font-size: .75rem; color: var(--grau); font-style: italic; margin-top: 2px; }
 .feld select { cursor: pointer; background-image: linear-gradient(45deg, transparent 50%, var(--tusche) 50%), linear-gradient(135deg, var(--tusche) 50%, transparent 50%); background-position: calc(100% - 12px) 55%, calc(100% - 7px) 55%; background-size: 5px 5px; background-repeat: no-repeat; }
@@ -533,6 +543,8 @@ nav.reiter .reiter-tab { min-width: max-content; padding-inline: 11px; }
 .farb-probe { display: flex; align-items: center; gap: 14px; }
 .farb-probe-text { color: var(--akzent); font-family: var(--hand); }
 label.knopf { cursor: pointer; position: relative; }
+/* Das Dateifeld ist unsichtbar; den Tastaturfokus zeigt deshalb sein Knopf. */
+label.knopf:has(input:focus-visible) { outline: 2px dotted var(--kuli); outline-offset: 2px; }
 
 /* Schließzeiten, Bestellung eintragen, Abo-Aktionen, Sortiment-Vorlage */
 .schliess-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
@@ -697,12 +709,12 @@ label.knopf { cursor: pointer; position: relative; }
    Sie wird nie gezoomt, damit sie an derselben Stelle bleibt, egal welche Größe gewählt ist. */
 .anzeigeleiste { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 4px 22px; padding: 6px 16px calc(6px + env(safe-area-inset-bottom)); border-top: 1px solid rgba(120,100,70,.18); background: rgba(255,255,255,.28); font-size: .8rem; color: var(--grau); }
 .anzeigeleiste .sprachwahl { margin: 0; gap: 2px; }
-.anzeigeleiste .sprachwahl button { border: 0; border-radius: 4px; padding: 2px 8px; min-height: 30px; font-size: .8rem; color: var(--grau); background: none; cursor: pointer; }
+.anzeigeleiste .sprachwahl button { border: 0; border-radius: 4px; padding: 2px 10px; min-height: 40px; font-size: .85rem; color: var(--grau); background: none; cursor: pointer; }
 .anzeigeleiste .sprachwahl button.aktiv { background: none; color: var(--tusche); font-weight: 600; }
 .anzeigeleiste .sprachwahl button:hover, .groessenwahl button:hover:not(:disabled) { background: rgba(120,100,70,.1); color: var(--tusche); }
 .groessenwahl { display: inline-flex; align-items: center; gap: 2px; }
 .groessenwahl-titel { margin-right: 6px; }
-.groessenwahl button { border: 0; background: none; border-radius: 4px; width: 30px; min-height: 30px; font-size: 1.05rem; line-height: 1; color: var(--tusche); cursor: pointer; }
+.groessenwahl button { border: 0; background: none; border-radius: 4px; width: 40px; min-height: 40px; font-size: 1.05rem; line-height: 1; color: var(--tusche); cursor: pointer; }
 .groessenwahl button:disabled { opacity: .3; cursor: default; }
 .groessenwahl-stufe { min-width: 4.2em; text-align: center; color: var(--tusche); font-weight: 600; }
 
@@ -826,7 +838,7 @@ label.knopf { cursor: pointer; position: relative; }
 .social-eigene-liste { list-style: none; margin: 10px 0 12px; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
 .social-eigene-liste li { position: relative; }
 .social-eigene-liste img { display: block; width: 84px; height: 84px; object-fit: cover; border-radius: 6px; box-shadow: 0 1px 4px rgba(0, 0, 0, .2); }
-.social-eigene-weg { position: absolute; top: -8px; right: -8px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: var(--tusche); color: #fff; font-size: 1rem; line-height: 1; cursor: pointer; }
+.social-eigene-weg { position: absolute; top: -10px; right: -10px; width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--tusche); color: #fff; font-size: 1rem; line-height: 1; cursor: pointer; }
 .social-eigene-weg:focus-visible { outline: 2px dotted var(--kuli); outline-offset: 2px; }
 .social-foto-knopf { position: relative; }
 /* Fotowahl unter jedem Beitrag: Beispielfoto, eigene Fotos, neues Foto. Läuft seitlich, wenn es viele sind. */

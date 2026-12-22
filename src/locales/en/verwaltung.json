@@ -247,7 +247,8 @@
     "halt": "Stop {{n}}",
     "spalten": "Number;Status;Time slot;Name;Email;Phone;Street;No.;Flat;Postcode;Note;Order;Total;Payment;Outside area;Repeat",
     "geschlossen": "closed",
-    "eingetragen": "added by you"
+    "eingetragen": "added by you",
+    "statusVon": "Status of {{nummer}} ({{name}})"
   },
   "benachrichtigung": {
     "titel": "Notifications",
@@ -366,7 +367,8 @@
       },
       "ungueltig": "That is not a matching link. It has to start with https:// and belong to {{kanal}}."
     },
-    "laedtHoch": "Uploading logo …"
+    "laedtHoch": "Uploading logo …",
+    "entfernenFrage": "Really remove the logo? It will be deleted and has to be uploaded again."
   },
   "adresse": {
     "titel": "Change address",
@@ -387,7 +389,8 @@
     "nachSchluss": "The cut-off for this day has passed – you can still add the order, but the customer can no longer change it.",
     "gebaeck": "Baked goods",
     "rest": "{{n}} left",
-    "summe": "{{stueck}} items · {{betrag}} incl. delivery",
+    "summe_one": "{{count}} item · {{betrag}} incl. delivery",
+    "summe_other": "{{count}} items · {{betrag}} incl. delivery",
     "name": "Name",
     "telefon": "Phone",
     "email": "Email (optional)",
@@ -506,8 +509,10 @@
     "ausAbos": "still to come from repeat orders",
     "geschlossen": "closed",
     "meter": "{{sackerl}} ordered, {{abos}} expected from repeat orders, room for {{kapazitaet}}",
-    "zahlen": "{{sackerl}} of {{kapazitaet}} bags · {{stueck}} items",
-    "zahlenOhneGrenze": "{{sackerl}} bags · {{stueck}} pieces",
+    "zahlen_one": "{{sackerl}} of {{kapazitaet}} bags · {{stueck}} item",
+    "zahlen_other": "{{sackerl}} of {{kapazitaet}} bags · {{stueck}} items",
+    "zahlenOhneGrenze_one": "{{sackerl}} bags · {{stueck}} piece",
+    "zahlenOhneGrenze_other": "{{sackerl}} bags · {{stueck}} pieces",
     "plusAbos": "+ {{sackerl}} from repeat orders ({{stueck}} items)",
     "nochNichts": "Nothing ordered yet.",
     "planHinweis": "Repeat-order deliveries are created once the day can be ordered – until then they show here as “still to come”. If something runs short then, quantities are reduced.",
@@ -647,7 +652,8 @@
       "beispielHinweis": "Sample photo – not your own bakes.",
       "eigenes": "Your photo {{nr}}",
       "vorbereiten": "Preparing photo {{nr}} of {{von}} …",
-      "hochladen": "Uploading photo {{nr}} of {{von}} … {{prozent}} %"
+      "hochladen": "Uploading photo {{nr}} of {{von}} … {{prozent}} %",
+      "entfernenFrage": "Really delete this photo? This cannot be undone."
     },
     "welcherTag": "Which delivery day is new?",
     "herunterladen": "Download",
@@ -767,7 +773,6 @@
       "titel": "Holidays and seasons",
       "text": "Posts for the next holidays – the date is always the coming one.",
       "andere": "Another holiday",
-      "name": "Season",
       "schonOben": "Already shown above"
     }
   },
@@ -796,7 +801,9 @@
       "anrede": "Dear customers,",
       "bestellen": "Order here: {{link}}",
       "gruss": "Kind regards",
-      "abmelden": "Do not want to hear from us any more? Just reply briefly to this email and we will remove you straight away."
+      "abmelden": "Do not want to hear from us any more? Just reply briefly to this email and we will remove you straight away.",
+      "tel": "Tel.",
+      "uid": "VAT no."
     }
   },
   "kalender": {

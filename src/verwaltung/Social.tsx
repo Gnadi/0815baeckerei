@@ -436,7 +436,7 @@ export function Social({ w, ziel, baeckereiId, logoPfad }: { w: WerbungsInhalt; 
               <li key={x.id}>
                 <img src={x.url} alt={t('social.foto.eigenes', { nr: i + 1 })} />
                 <button type="button" className="social-eigene-weg" aria-label={`${t('social.foto.entfernen')}: ${t('social.foto.eigenes', { nr: i + 1 })}`}
-                  title={t('social.foto.entfernen')} onClick={() => { void loeschen(x) }}>×</button>
+                  title={t('social.foto.entfernen')} onClick={() => { if (window.confirm(t('social.foto.entfernenFrage'))) void loeschen(x) }}>×</button>
               </li>
             ))}
           </ul>

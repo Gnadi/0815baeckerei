@@ -13,7 +13,7 @@
   "keineTage": "Gerade sind keine Liefertage eingetragen. Schau bald wieder vorbei!",
   "kopf": {
     "zettel": "Frühstückszettel",
-    "fuer": "für"
+    "schrift": "Aa Schrift größer"
   },
   "titel": {
     "offen": "{{tag}} früh an deiner Tür.",
@@ -58,13 +58,14 @@
   },
   "liste": {
     "aus": "ausverkauft",
-    "nurNoch": "nur noch {{n}}",
-    "noch": "noch {{n}}",
+    "nurNoch": "nur noch {{count}}",
+    "noch": "noch {{count}}",
     "stempel": "aus!",
     "anzahl": "Anzahl {{name}}",
     "weniger": "{{name}} weniger",
     "mehr": "{{name}} mehr",
-    "allergene": "Allergene: {{liste}}"
+    "allergene": "Allergene: {{liste}}",
+    "imKorb": "{{name}}: {{count}} im Korb"
   },
   "plaetze": {
     "titel": "Platz in der Backstube",
@@ -84,6 +85,7 @@
     "strasseBeispiel": "z. B. Hauptstraße",
     "nr": "Nr.",
     "stock": "Stock/Tür",
+    "stockBeispiel": "z. B. 2/7",
     "plz": "PLZ",
     "plzWaehlen": "wählen",
     "ausserhalb": "Die liegt nicht in unserem Liefergebiet – bestell trotzdem, wir melden uns, ob wir's schaffen.",

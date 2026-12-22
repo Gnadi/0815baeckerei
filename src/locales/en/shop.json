@@ -13,7 +13,7 @@
   "keineTage": "No delivery days are set up right now. Check back soon!",
   "kopf": {
     "zettel": "Breakfast slip",
-    "fuer": "for"
+    "schrift": "Aa Larger text"
   },
   "titel": {
     "offen": "At your door on {{tag}} morning.",
@@ -58,13 +58,14 @@
   },
   "liste": {
     "aus": "sold out",
-    "nurNoch": "only {{n}} left",
-    "noch": "{{n}} left",
+    "nurNoch": "only {{count}} left",
+    "noch": "{{count}} left",
     "stempel": "gone!",
     "anzahl": "Number of {{name}}",
     "weniger": "One {{name}} less",
     "mehr": "One {{name}} more",
-    "allergene": "Allergens: {{liste}}"
+    "allergene": "Allergens: {{liste}}",
+    "imKorb": "{{name}}: {{count}} in the basket"
   },
   "plaetze": {
     "titel": "Room in the bakery",
@@ -84,6 +85,7 @@
     "strasseBeispiel": "e.g. Main Street",
     "nr": "No.",
     "stock": "Flat",
+    "stockBeispiel": "e.g. 2/7",
     "plz": "Postcode",
     "plzWaehlen": "choose",
     "ausserhalb": "That's outside our delivery area – order anyway and we'll let you know if we can make it.",
