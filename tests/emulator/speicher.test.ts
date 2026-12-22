@@ -110,12 +110,12 @@ describe('Trennung der Bäckereien in Storage', () => {
   const nachbar = () => env.authenticatedContext('nachbar').storage()
 
   it.runIf(ohneProxy)('Gegenprobe: im eigenen Ordner geht es', async () => {
-    await assertSucceeds(hoch('nachbar', 'logos/b2/abc.webp'))
+    await assertSucceeds(hoch('nachbar', 'logos/b2/logo-a.webp'))
   })
   it('die Inhaberin einer anderen Bäckerei lädt nichts in fremde Ordner und löscht nichts', async () => {
     await ablegen('fotos/b1/0.jpg')
     await ablegen('logos/b1/abc.webp')
-    await assertFails(hoch('nachbar', 'logos/b1/neu.webp'))
+    await assertFails(hoch('nachbar', 'logos/b1/logo-b.webp'))
     await assertFails(hoch('nachbar', 'fotos/b1/1.jpg', 'image/jpeg'))
     await assertFails(nachbar().ref('logos/b1/abc.webp').delete())
     await assertFails(nachbar().ref('fotos/b1/0.jpg').delete())
