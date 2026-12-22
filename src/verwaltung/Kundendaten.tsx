@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Fehler } from '../konto/Fehler'
+import { Fehler } from '../components/Fehler'
 import { fehlerCode } from '../services/fehlergrund'
 import type { VerwalteteBaeckerei } from '../services/pruefeBaeckerei'
 import { kundendatenAnsehen, kundendatenLoeschen } from '../services/team'

@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Haken } from '../components/Kreis'
-import { useLocale } from '../i18n/useFormat'
-import { Fehler } from '../konto/Fehler'
+import { useLocale } from '../i18n/useLocale'
+import { Fehler } from '../components/Fehler'
 import { betragFeld, datumKurz, uhr, wochentagKurz } from '../shared/format'
 import { ladeAbos } from '../services/abos'
 import { fehlerCode } from '../services/fehlergrund'
@@ -113,7 +113,7 @@ export function LieferEinstellungen({ b, aendere }: Props) {
       const m = new Map<number, number>()
       for (const a of abos) m.set(a.wochentag, (m.get(a.wochentag) ?? 0) + 1)
       if (aktiv) setAbosJeTag(m)
-    }).catch(() => {})
+    }).catch((f: unknown) => console.warn('Abos für den Hinweis nicht geladen', f))
     return () => { aktiv = false }
   }, [b.id])
   const wegfallend = WOCHE.filter((w) => b.einstellungen.liefertage.includes(w) && !d.liefertage.includes(w) && (abosJeTag.get(w) ?? 0) > 0)

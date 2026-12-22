@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { useLocale } from '../i18n/useFormat'
+import { useLocale } from '../i18n/useLocale'
 import { datumLang } from '../shared/format'
 import { ausSchluessel, tagSchluessel, wandzeit } from '../shared/zeit'
 import { werbekalender, type KalenderEintrag } from '../shared/werbekalender'

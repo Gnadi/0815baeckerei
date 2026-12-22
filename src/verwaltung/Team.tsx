@@ -1,8 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Haken } from '../components/Kreis'
-import { useLocale } from '../i18n/useFormat'
-import { Fehler } from '../konto/Fehler'
+import { useLocale } from '../i18n/useLocale'
+import { Fehler } from '../components/Fehler'
 import { fehlerCode } from '../services/fehlergrund'
 import type { VerwalteteBaeckerei } from '../services/pruefeBaeckerei'
 import {

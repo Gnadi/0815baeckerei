@@ -42,8 +42,8 @@ Firestore-Abfragen oder an `functions/` zusätzlich `npm run test:emulator` und 
 - **Die Adresse einer Bäckerei kann sich ändern** (`functions/src/adresse.ts`). Links in E-Mails nehmen den
   `slug` der öffentlichen Seite, nicht den in einer Bestellung oder einem Abo gespeicherten. Alte Adressen
   leiten zwölf Monate weiter (`subdomains/{alt}.weiterleitung`, der Browser folgt in `BaeckereiApp.tsx`).
-- **Schlüssel in Links** (Bestellung, Abo) werden nur als SHA-256-Hash gespeichert und mit `gleich()` (zeitkonstant)
-  verglichen. Ein Abo behält die Hashes der letzten zehn Links; jede Abo-E-Mail bringt einen neuen mit.
+- **Schlüssel in Links** (Bestellung, Abo, Einladung) werden nur als SHA-256-Hash gespeichert und mit `gleich()` (zeitkonstant)
+  verglichen; beides steht in `functions/src/schluessel.ts`. Ein Abo behält die Hashes der letzten zehn Links; jede Abo-E-Mail bringt einen neuen mit.
 - **Abo-Aktionen betreffen nur Bestellungen mit `ausAbo: true`** – die Bestellung, mit der ein Abo entstand,
   hat ihren eigenen Link und bleibt beim Pausieren und Kündigen stehen.
 - **E-Mail-Texte** stehen in `src/locales/*/mail.json` (gleiche Schlüssel, ein Test prüft das) und werden in
@@ -71,6 +71,12 @@ Firestore-Abfragen oder an `functions/` zusätzlich `npm run test:emulator` und 
   auf dessen Adressen beschränkt, mit https und ohne Weiterleitung. Die Muster stehen zweimal: `KANAL_MUSTER` in
   `src/shared/kanaele.ts` und `gueltigeKanaele` in `firestore.rules`; der Spiegel prüft sie ein drittes Mal. Neue Anbieter
   an allen drei Stellen und in `tests/emulator/regeln.test.ts` ergänzen.
+- **Grenzen für Bilder** (Plätze und Größe der Fotos, Größe der Logos) stehen in `src/shared/bilder.ts` und gelten für Browser
+  und Functions; die Logo-Grenze steht zusätzlich in `storage.rules` (`tests/bilder.test.ts` vergleicht).
+- **Laden in einem Effekt:** mit `let aktiv` gegen späte Antworten nach einem Wechsel; Fehler zeigen (`fehlerCode`) oder,
+  wo die Seite bewusst ohne auskommt, mindestens `console.warn` mit Grund – nie still verschlucken.
+- **Neue Firestore-Abfragen** mit Gleichheit und Bereich auf verschiedenen Feldern brauchen einen Index in
+  `firestore.indexes.json` und einen Eintrag in `tests/indizes.test.ts`; der Emulator merkt einen fehlenden Index nicht.
 - **Produkte immer vollständig schreiben** (`services/sortiment.ts`): Die Regeln prüfen das ganze Dokument, ein
   Teil-Update eines alten Produkts ohne alle Felder würde abgelehnt.
 - **Beispielfotos der Social-Media-Beiträge** liegen in `public/beispielfotos/<motiv>.webp`, eines je Eintrag in `MOTIVE`, dazu eine 240-px-Vorschau in `public/beispielfotos/klein/`

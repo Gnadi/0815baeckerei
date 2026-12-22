@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { DEMO_BAECKEREI } from '../demo/demoDaten'
-import { Seitenblatt } from '../konto/Seitenblatt'
+import { Seitenblatt } from '../components/Seitenblatt'
 import type { BaeckereiSeite } from '../shared/typen'
 
 /** Impressum der Bäckerei (ECG § 5), aus ihrer öffentlichen Seite. */
@@ -13,7 +13,7 @@ export default function ImpressumSeite({ slug, demo }: { slug: string; demo: boo
 
   useEffect(() => {
     if (demo) return
-    import('../services/baeckereien').then(({ ladeBaeckereiSeite }) => ladeBaeckereiSeite(slug)).then(setB).catch(() => setB(null))
+    import('../services/baeckereien').then(({ ladeBaeckereiSeite }) => ladeBaeckereiSeite(slug)).then(setB).catch((f: unknown) => { console.warn('Impressum nicht geladen', f); setB(null) })
   }, [slug, demo])
   useEffect(() => { document.title = `${t('impressum.titel')}${b ? ` · ${b.name}` : ''}` }, [t, b])
 

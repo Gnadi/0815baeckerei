@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useLocale } from '../i18n/useFormat'
-import { Fehler } from '../konto/Fehler'
+import { useLocale } from '../i18n/useLocale'
+import { Fehler } from '../components/Fehler'
 import { aboVerwalten, ladeAbos, type VerwaltetesAbo } from '../services/abos'
 import type { AboAktion } from '../shared/abo'
 import { fehlerCode } from '../services/fehlergrund'
@@ -75,7 +75,13 @@ export function Abos({ b }: { b: VerwalteteBaeckerei }) {
   const [abos, setAbos] = useState<VerwaltetesAbo[] | null>(null)
   const [fehler, setFehler] = useState<string | null>(null)
 
-  useEffect(() => { ladeAbos(b.id).then(setAbos).catch((f) => { setFehler(fehlerCode(f)); setAbos([]) }) }, [b.id])
+  useEffect(() => {
+    let aktiv = true
+    ladeAbos(b.id)
+      .then((a) => { if (aktiv) setAbos(a) })
+      .catch((f: unknown) => { if (aktiv) { setFehler(fehlerCode(f)); setAbos([]) } })
+    return () => { aktiv = false }
+  }, [b.id])
   // Nach einer Aktion nur das eine Abo hier nachziehen, statt alle neu zu laden: Was der Server daraus macht,
   // ist bekannt (functions/src/abo.ts), und jeder Neuladevorgang kostet einen Lesezugriff je Abo.
   const nachAktion = (id: string) => (f: string | null, aktion?: AboAktion) => {

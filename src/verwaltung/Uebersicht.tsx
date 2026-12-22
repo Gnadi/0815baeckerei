@@ -1,7 +1,9 @@
+import { type AdressGrund, useAdressStand } from '../lib/useAdressStand'
+import { EMAIL_MUSTER } from '../shared/email'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
-import { Fehler } from '../konto/Fehler'
+import { Fehler } from '../components/Fehler'
 import { adresseVon, baeckereiUrl, HAUPTDOMAIN } from '../lib/ziel'
 import { adresseFuer, aendereAdresse, speichereBenachrichtigung, speichereKontakt, speichereStammdaten } from '../services/baeckereien'
 import { mitgliedEntfernen } from '../services/team'
@@ -17,7 +19,6 @@ import { bereitPunkte } from './bereit'
 import { Loeschen } from './Loeschen'
 import { Kundendaten } from './Kundendaten'
 import { ADRESS_WECHSEL } from '../shared/adresse'
-import { istReserviert, istSlug } from '../shared/subdomain'
 
 interface Props {
   b: VerwalteteBaeckerei
@@ -140,7 +141,6 @@ function StammdatenFormular({ b, gespeichert }: { b: VerwalteteBaeckerei; gespei
   )
 }
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 function BenachrichtigungFormular({ b, gespeichert }: { b: VerwalteteBaeckerei; gespeichert: (n: Benachrichtigung) => void }) {
   const { t } = useTranslation('verwaltung')
@@ -152,7 +152,7 @@ function BenachrichtigungFormular({ b, gespeichert }: { b: VerwalteteBaeckerei; 
     e.preventDefault()
     setFehler(null)
     const email = n.email.trim()
-    if ((email || n.bestellungen) && !EMAIL.test(email)) return setFehler('ungueltig')
+    if ((email || n.bestellungen) && !EMAIL_MUSTER.test(email)) return setFehler('ungueltig')
     setStand('laeuft')
     try {
       await speichereBenachrichtigung(b.id, { ...n, email })
@@ -272,7 +272,7 @@ function Verlassen({ b, uid }: { b: VerwalteteBaeckerei; uid: string }) {
   )
 }
 
-type AdressStand = 'leer' | 'pruefen' | 'frei' | 'eigene' | 'vergeben' | 'ungueltig' | 'reserviert' | 'gleich'
+type AdressStand = AdressGrund | 'frei' | 'eigene' | 'vergeben' | 'gleich'
 
 /**
  * Neue Adresse für die Bäckerei (nur Inhaber:innen). Die alte leitet zwölf Monate weiter;
@@ -283,24 +283,11 @@ function AdresseFormular({ b }: { b: VerwalteteBaeckerei }) {
   const { t } = useTranslation('verwaltung')
   const { t: tk } = useTranslation('konto')
   const [slug, setSlug] = useState('')
-  const [stand, setStand] = useState<AdressStand>('leer')
   const [fehler, setFehler] = useState<string | null>(null)
   const [laeuft, setLaeuft] = useState(false)
   const uebrig = Math.max(0, ADRESS_WECHSEL - b.adressWechsel)
 
-  useEffect(() => {
-    const s = slug.trim()
-    if (!s) return setStand('leer')
-    if (s === b.slug) return setStand('gleich')
-    if (!istSlug(s)) return setStand('ungueltig')
-    if (istReserviert(s)) return setStand('reserviert')
-    setStand('pruefen')
-    let aktiv = true
-    const zeit = setTimeout(() => {
-      adresseFuer(s, b.id).then((x) => { if (aktiv) setStand(x) }).catch(() => { if (aktiv) setStand('leer') })
-    }, 400)
-    return () => { aktiv = false; clearTimeout(zeit) }
-  }, [slug, b.slug, b.id])
+  const stand: AdressStand = useAdressStand(slug, (s) => adresseFuer(s, b.id), (s) => (s === b.slug ? 'gleich' : null), `${b.id}/${b.slug}`)
 
   const absenden = async (e: FormEvent) => {
     e.preventDefault()

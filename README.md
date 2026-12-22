@@ -5,10 +5,11 @@ mit Hauszustellung: Jede Bäckerei bekommt ihre eigene Adresse (`kornblume.semme
 bestellt ohne Konto bis zum Bestellschluss am Vorabend und bezahlt an der Tür.
 
 - Konzept und Entscheidungen: [docs/KONZEPT.md](docs/KONZEPT.md)
-- Umsetzungsplan und Stand: [docs/PLAN-SAAS.md](docs/PLAN-SAAS.md) – **Phase 0 bis 5 sind fertig**:
+- Umsetzungsplan und Stand: [docs/PLAN-SAAS.md](docs/PLAN-SAAS.md) – **Phase 0 bis 6 sind fertig**:
   Bäckereien registrieren sich, pflegen Sortiment und Lieferung, ihre Kundschaft bestellt ohne Konto –
   auch als Abo –, ändert, storniert oder pausiert per Link und wird am Vorabend erinnert; die Bäckerei
-  bekommt E-Mails zu Bestellungen und hat Bestellliste, Tour, Backliste, Packzettel, CSV-Export und Abos.
+  bekommt E-Mails zu Bestellungen und hat Bestellliste, Tour, Backliste, Packzettel, CSV-Export, Abos, Auswertung,
+  ein Team mit Rollen und Rechten, Logo und Farbe sowie Vorlagen für Flyer und Social-Media-Beiträge.
 - Hinweise für Coding-Agents: [AGENTS.md](AGENTS.md)
 
 ## Loslegen
@@ -16,7 +17,7 @@ bestellt ohne Konto bis zum Bestellschluss am Vorabend und bezahlt an der Tür.
 ```bash
 npm install
 npm run dev            # Startseite und Demo-Bäckerei (/demo), ohne Firebase
-npm run dev:local      # Emulatoren (Auth, Firestore, Functions) + Demo-Daten + Dev-Server (braucht Java)
+npm run dev:local      # Emulatoren (Auth, Firestore, Functions, Storage) + Demo-Daten + Dev-Server (braucht Java)
 npm test               # Logik, Adressen, Übersetzungen
 npm run test:emulator  # firestore.rules und Function-Logik gegen den Emulator (braucht Java)
 npm run build          # Typecheck, Build, PWA, Vorrendern der Startseite
@@ -37,18 +38,22 @@ den Bestätigungslink findest du in der Emulator-Oberfläche (http://localhost:4
 | `semmelpost.at/registrieren` | Konto anlegen, E-Mail bestätigen, Bäckerei mit Adresse anlegen |
 | `semmelpost.at/anmelden` | führt zur Verwaltung unter der eigenen Adresse |
 | `semmelpost.at/demo` | Demo-Bäckerei ohne Firebase, mit Zeitmaschine |
+| `semmelpost.at/datenschutz`, `/nutzungsbedingungen`, `/auftragsverarbeitung` | Rechtstexte der Plattform |
 | `<slug>.semmelpost.at/` | Frühstückszettel der Bäckerei |
 | `<slug>.semmelpost.at/bestellung/<id>?k=…` | Bestellung ansehen, ändern, stornieren (Link aus der Bestätigungs-E-Mail) |
 | `<slug>.semmelpost.at/abo/<id>?k=…` | Abo ansehen, pausieren, fortsetzen, ändern, kündigen (Link aus jeder Abo-E-Mail) |
 | `<slug>.semmelpost.at/verwaltung` | Anmeldung, Übersicht, Benachrichtigungen und Stammdaten der Bäckerei |
 | `<slug>.semmelpost.at/verwaltung/abos` | laufende und pausierte Abos mit Summen pro Wochentag |
 | `<slug>.semmelpost.at/verwaltung/bestellungen` | Bestellungen pro Liefertag: Liste, Tour, Backliste, Packzettel, Drucken, CSV |
+| `<slug>.semmelpost.at/verwaltung/auswertung` | Bestellungen, Umsatz und Auslastung über Wochen |
 | `<slug>.semmelpost.at/verwaltung/sortiment` | Sortiment |
 | `<slug>.semmelpost.at/verwaltung/lieferung` | Liefertage, Bestellschluss, Lieferfenster, Gebiet, Gebühren |
 | `<slug>.semmelpost.at/verwaltung/auftritt` | Logo und Akzentfarbe |
+| `<slug>.semmelpost.at/verwaltung/werbung` | Flyer, Aushang und Social-Media-Beiträge mit eigenen Fotos |
 | `<slug>.semmelpost.at/verwaltung/team` | Mitglieder, Rollen und Rechte, Einladungen (nur Inhaber:innen) |
 | `<slug>.semmelpost.at/einladung?k=…` | Einladung ins Team annehmen (Link aus der E-Mail) |
 | `<slug>.semmelpost.at/impressum` | Impressum der Bäckerei |
+| `<slug>.semmelpost.at/datenschutz` | Datenschutzerklärung für die Kundschaft der Bäckerei |
 | `…/b/<slug>/…` | dasselbe ohne Subdomain (lokal, Vercel-Vorschauen) |
 
 Inhaber:innen können die Adresse in der Verwaltung ändern (höchstens dreimal in zwölf Monaten). Die alte
@@ -81,7 +86,7 @@ Log der Function (Alarm darauf einrichten).
 
 Lokal ist kein Schlüssel nötig: Im Emulator bleiben die E-Mails unverschickt in der Emulator-Oberfläche unter Firestore → `mail`.
 
-## Logos (Firebase Storage)
+## Logos und Fotos (Firebase Storage)
 
 Logos liegen in Firebase Storage unter `logos/{baeckereiId}/…` (`storage.rules`): öffentlich lesbar, schreiben
 nur Mitglieder mit dem Recht „Auftritt“, höchstens 1 MB, nur WebP, PNG oder JPEG. Der Browser verkleinert das
@@ -89,6 +94,15 @@ Bild vorher auf 512 px und erzeugt daraus das App-Symbol (512 × 512 PNG) für d
 (`api/manifest.ts`, eine Vercel Function; sie braucht dieselben `VITE_FIREBASE_*`-Variablen wie der Build).
 Ins Bäckerei-Dokument kommen nur die Pfade; die öffentliche URL baut die Spiegel-Function
 aus dem Bucket. Den Bucket nennt `VITE_FIREBASE_STORAGE_BUCKET`.
+
+**Fotos des Teams** für die Social-Media-Beiträge liegen unter `fotos/{baeckereiId}/0.jpg … 23.jpg` (höchstens 24,
+je höchstens 2 MB, Grenzen in `src/shared/bilder.ts`). Sie sind nicht öffentlich: Auflisten, Lesen, Hochladen und
+Löschen gehen nur über die Functions in `functions/src/fotos.ts`, der Browser greift nie direkt zu.
+
+**Warum zwei Wege:** Logos sind öffentlich – Zettel, Manifest und E-Mails laden sie über eine feste URL, also müssen sie
+ohnehin direkt aus Storage lesbar sein, und die Regeln für zwei feste Plätze sind kurz. Fotos sind privat und waren
+direkt hochgeladen fehleranfällig (Bucket-Name, Regeln, App Check, jede Panne sah gleich aus); über eine Function prüft
+der Server Mitgliedschaft, Format und Größe an einer Stelle und wählt den freien Platz.
 
 Die Storage-Regeln lesen mit `firestore.get` das Bäckerei-Dokument. In einem echten Projekt braucht das beim
 ersten Deploy die Zustimmung, dass Storage auf Firestore zugreifen darf (die Firebase-CLI fragt danach).
@@ -151,9 +165,10 @@ src/
   lib/         Browser-Helfer: welche Seite (ziel.ts), Formate, Lieferdaten
   i18n/        i18next; Texte in src/locales/{de,en}/
   services/    alle Firestore-Zugriffe
-  config/      Firebase (lazy, Emulator per VITE_USE_EMULATOR): Firestore Lite, Auth, Functions
+  config/      Firebase (lazy, Emulator per VITE_USE_EMULATOR): Firestore Lite, Auth, Functions, Storage
   shop/        der Frühstückszettel
   seiten/      Startseite, Router für Plattform und Bäckerei
+  components/  Bausteine für alle Seiten (Seitenblatt, Fehler, Zahl, Diagramme …)
   konto/       Registrierung, Anmeldung
   verwaltung/  Verwaltung der Bäckerei
   demo/        Demo-Bäckerei
@@ -168,7 +183,8 @@ scripts/       dev:local, Seed für den Emulator, Vorrendern, Schriften zuschnei
   Auf der Adresse einer Bäckerei blendet ein kleines Skript in `index.html` sie aus und zeigt bis zum Start einen leeren Zettel.
 - **Schriften** liegen zugeschnitten in `src/fonts` (Newsreader und Shantell Sans, nur Latein + deutsche Zeichen).
   Neu erzeugen mit `scripts/schriften-zuschneiden.sh`.
-- **Firebase** lädt nur auf Bäckerei-Seiten, und dort nur Firestore Lite. Motion wird schlank geladen (`LazyMotion`).
+- **Firebase** lädt nur auf Bäckerei-Seiten: Der Zettel liest mit Firestore Lite, das Functions-SDK kommt nachgeladen
+  dazu (Bestellen, Restmengen); Auth und Storage kommen nur mit der Verwaltung. Motion wird schlank geladen (`LazyMotion`).
 - **Zettel:** Das Skript in `index.html` baut auf Bäckerei-Adressen schon die Verbindung zu Firestore auf, und
   `main.tsx` fragt die Seite der Bäckerei an, während der Zettel noch lädt.
 - **Texte:** Konto und Verwaltung (gut die Hälfte aller Texte) kommen erst mit ihren Seiten (`mitTexten` in

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { anruferAus, BESTELL_CODES, BILD_CODES, codeFuer, ipVon, TEAM_CODES } from '../../functions/src/aufruf'
+import { AKTION_CODES, ANLEGEN_CODES, anruferAus, BESTELL_CODES, BILD_CODES, codeFuer, ipVon, TEAM_CODES } from '../../functions/src/aufruf'
 import de from '../../src/locales/de/shop.json'
 import deKonto from '../../src/locales/de/konto.json'
 import deVerwaltung from '../../src/locales/de/verwaltung.json'
@@ -39,6 +39,10 @@ describe('Fehlercodes', () => {
     expect(codeFuer(TEAM_CODES, 'noch-offen')).toBe('failed-precondition')
     expect(codeFuer(BESTELL_CODES, 'gibt-es-nicht')).toBe('invalid-argument')
     expect(BILD_CODES.voll).toBe('resource-exhausted')
+    expect(codeFuer(AKTION_CODES, 'nicht-gefunden', 'failed-precondition')).toBe('not-found')
+    expect(codeFuer(AKTION_CODES, 'zu-spaet', 'failed-precondition')).toBe('failed-precondition')
+    expect(codeFuer(ANLEGEN_CODES, 'schon-eine-baeckerei')).toBe('already-exists')
+    expect(codeFuer(ANLEGEN_CODES, 'name-ungueltig')).toBe('invalid-argument')
   })
   it('jeder Grund, den der Zettel erklärt, hat einen eigenen Code', () => {
     // Fehlt eine Zuordnung, kommt der Grund trotzdem an – aber als invalid-argument, und ein Netzfehler

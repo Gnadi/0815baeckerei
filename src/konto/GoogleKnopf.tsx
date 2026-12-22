@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { mitGoogleAnmelden } from '../services/konto'
 import { fehlerCode } from '../services/fehlergrund'
-import { Fehler } from './Fehler'
+import { Fehler } from '../components/Fehler'
 
 /**
  * „Mit Google anmelden“ unter einem Formular mit E-Mail und Passwort. Was nach der Anmeldung

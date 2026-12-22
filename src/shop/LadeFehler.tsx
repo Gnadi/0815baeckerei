@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Seitenblatt } from '../konto/Seitenblatt'
+import { Seitenblatt } from '../components/Seitenblatt'
 
 /** Ob eine Function „nicht gefunden“ gemeldet hat – im Unterschied zu einem Netz- oder Serverfehler. */
 export const istNichtGefunden = (f: unknown) => typeof f === 'object' && f !== null && (f as { code?: unknown }).code === 'functions/not-found'

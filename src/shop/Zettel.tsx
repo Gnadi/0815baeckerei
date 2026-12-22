@@ -1,7 +1,6 @@
 import { AnimatePresence, m } from 'motion/react'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
 import { Abriss } from '../components/Abriss'
 import { Ablauf } from '../components/Ablauf'
 import { AppHinweis, OfflineHinweis } from '../components/AppHinweis'
@@ -9,7 +8,6 @@ import { Bestellliste } from '../components/Bestellliste'
 import { KrakelFilter } from '../components/Gebaeck'
 import { LiefertagReiter } from '../components/LiefertagReiter'
 import { Lieferung } from '../components/Lieferung'
-import { Kanaele } from '../components/Kanaele'
 import { Briefmarke } from '../components/Marke'
 import { Plaetze } from '../components/Plaetze'
 import { Anzeigeleiste } from '../components/Anzeigeleiste'
@@ -17,30 +15,29 @@ import { sanft, springeZu } from '../lib/bewegung'
 import { Stempel } from '../components/Stempel'
 import { Zahl } from '../components/Zahl'
 import { ZEITPUNKTE, Zeitmaschine } from '../components/Zeitmaschine'
+import { ZettelFuss } from './ZettelFuss'
 import { LEERE_BELEGUNG, type BestellEingabe, type Belegung } from '../shared/bestellung'
-import { useLocale } from '../i18n/useFormat'
+import { useLocale } from '../i18n/useLocale'
 import { datumKurz, datumLang, euro, restzeit, tagMonat, uhr, wochentag, wochentagKurz } from '../shared/format'
 import { leereLieferdaten, liesGemerkt, merke, vergiss, type Lieferdaten } from '../lib/lieferdaten'
 import { liesEntwurf, merkeEntwurf } from '../lib/entwurf'
 import { kontaktVollstaendig } from '../shared/neueBaeckerei'
-import { adresseVon, plattformUrl } from '../lib/ziel'
-import { BETREIBER } from '../config/betreiber'
 import { backbeginn, bestellschluss, kommendeSchliesszeiten, lieferzeit, naechsteLiefertage, tagesStand, type Phase } from '../shared/liefertage'
 import { bestellnummer, summen } from '../shared/preise'
 import type { BaeckereiSeite, Warenkorb } from '../shared/typen'
 import { ausSchluessel, tagSchluessel, wandzeit } from '../shared/zeit'
-
-/**
- * Die Wiener Wanduhr, wie in den Functions: Liefertage und Bestellschluss gelten in Wien, auch
- * wenn das Handy auf einer anderen Zeitzone steht (Urlaub, falsch eingestellt). Sonst böte der
- * Zettel Tage an, die der Server ablehnt.
- */
 
 /** 24 Zufallsbytes als base64url (32 Zeichen) – siehe `anfrage` in BestellEingabe. */
 function neuerAnfrageSchluessel(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(24))
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_')
 }
+
+/**
+ * Die Wiener Wanduhr, wie in den Functions: Liefertage und Bestellschluss gelten in Wien, auch
+ * wenn das Handy auf einer anderen Zeitzone steht (Urlaub, falsch eingestellt). Sonst böte der
+ * Zettel Tage an, die der Server ablehnt.
+ */
 function useJetzt(intervallMs = 30_000) {
   const [jetzt, setJetzt] = useState(() => wandzeit(new Date()))
   useEffect(() => {
@@ -245,22 +242,9 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
   }
 
   const fuss = (
-    <footer className="fuss">
-      <p><strong>{b.name}</strong> · {b.ort}</p>
-      <Kanaele kanaele={b.kanaele} />
-      <p className="kleingedruckt">
-        <Trans t={t} i18nKey="fuss.plattform" components={{ a: <a href={typeof window === 'undefined' ? '/' : plattformUrl(window.location)} /> }} />
-      </p>
-      <p className="kleingedruckt">
-        <Link to="/impressum">{t('impressum.link')}</Link> · <Link to="/datenschutz">{t('fuss.datenschutz')}</Link>
-        {/* Meldeweg für rechtswidrige Inhalte (Art. 16 DSA): an die Betreiberin von Semmelpost, nicht an die Bäckerei. */}
-        {BETREIBER.email && (
-          <> · <a href={`mailto:${BETREIBER.email}?subject=${encodeURIComponent(t('fuss.meldenBetreff', { adresse: adresseVon(b.slug) }))}`}>{t('fuss.melden')}</a></>
-        )}
-        {!demo && <> · <Link to="/verwaltung">{t('fuss.verwaltung')}</Link></>}
-      </p>
+    <ZettelFuss b={b} demo={demo}>
       {demo && <Zeitmaschine aktiv={zeitId} waehle={(id) => { setZeitId(id); setTagWahl(null) }} />}
-    </footer>
+    </ZettelFuss>
   )
 
   // Ohne vollständiges Impressum nimmt der Server keine Bestellung an (functions/src/bestellung.ts):

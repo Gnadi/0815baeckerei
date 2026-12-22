@@ -14,7 +14,7 @@
 |---|---|---|
 | **Auftragsverarbeitungsvertrag (AVV)** zwischen Semmelpost und jeder Bäckerei | Die Bäckerei ist Verantwortliche für die Daten ihrer Kundschaft, Semmelpost verarbeitet sie in ihrem Auftrag. Nach Art. 28 DSGVO braucht es dafür einen Vertrag mit Mindestinhalt (Weisungen, Unterauftragsverarbeiter wie Google/Firebase und der SMTP-Dienst, Löschung, Kontrollrechte). Beim Registrieren zustimmen lassen. | Semmelpost (Vorlage prüfen lassen) |
 | **Datenschutzerklärung** für Kund:innen auf jedem Zettel, für Bäckereien auf der Plattform – ✅ Seite steht (`/datenschutz`), Text juristisch prüfen | Informationspflicht Art. 13 DSGVO; Firebase-Dienste (Region europe-west3), E-Mail-Versand, App Check/reCAPTCHA nennen. | Semmelpost, Bäckerei ergänzt Kontakt |
-| **Löschfristen** für Bestellungen und Abos – ✅ umgesetzt (`functions/src/aufraeumen.ts`), Werte bestätigen | Heute bleiben Namen, Adressen und E-Mails unbegrenzt gespeichert. Vorschlag: Bestellungen 13 Monate nach dem Liefertag anonymisieren, gekündigte Abos nach 3 Monaten löschen – als Schritt in der Function `regelmaessig`. Die Frist sollte vorher festgelegt werden (Aufbewahrungspflichten der Bäckerei liegen in ihrer Kasse, nicht hier). | Entscheidung, dann Umsetzung |
+| **Löschfristen** für Bestellungen und Abos – ✅ umgesetzt (`functions/src/aufraeumen.ts`, Werte in `src/shared/fristen.ts`) | Bestellungen werden 13 Monate nach dem Liefertag gelöscht, gekündigte Abos nach 3 Monaten – ein Schritt der Function `regelmaessig`. 13 Monate gelten vorerst; Aufbewahrungspflichten der Bäckerei liegen in ihrer Kasse, nicht hier. | Werte vor dem Start bestätigen |
 | **Allergene vor der Bestellung** | Beim Verkauf im Fernabsatz müssen die Pflichtangaben, darunter die Allergene, vor Abschluss des Kaufs vorliegen (Art. 14 LMIV). Der Zettel zeigt die Buchstaben je Gebäck samt Legende – das passt. Für lose Backwaren regelt Österreich die Allergeninformation in einer eigenen Verordnung; ob dort für den Online-Verkauf etwas anderes gilt, bei der WKO klären. | Klären; Bäckereien in der Verwaltung darauf hinweisen |
 | **Beleg an der Tür** | Bezahlt wird bar oder mit Karte an der Tür. Die Registrierkassen- und Belegerteilungspflicht (§§ 131b, 132a BAO) trifft die Bäckerei; die Ausnahmen (z. B. für mobilen Verkauf) stehen im Erlass des BMF. Semmelpost stellt keine Belege aus – ein Hinweis in der Verwaltung und in den Nutzungsbedingungen reicht. | Hinweis einbauen, Bäckerei klärt mit Steuerberatung |
 | **Nutzungsbedingungen** für Bäckereien | Kostenlos, ohne Gewähr für Verfügbarkeit, Pflichten der Bäckerei (Impressum, Allergene, Belege). | Semmelpost |
@@ -31,8 +31,9 @@ Steht ausführlicher in der [README](../README.md) („Sicherheit und Missbrauch
 5. **Budget mit Warnung** und **Point-in-Time-Recovery** bzw. tägliche Sicherung für Firestore.
 6. **Vercel:** Wildcard-Domain `*.semmelpost.at` (Vercel-Nameserver), Umgebungsvariablen `VITE_FIREBASE_*` auch für
    die Function `api/manifest`.
-7. Ein **echter Durchlauf** gegen ein Testprojekt: Logo über die Oberfläche hochladen (in der Cloud-Sandbox nicht
-   prüfbar, siehe AGENTS.md), Firestore-Trigger `seiteSpiegeln`, geplante Function `regelmaessig`.
+7. Ein **echter Durchlauf** gegen ein Testprojekt: Logo über die Oberfläche hochladen (die Storage-Regeln mit
+   `firestore.get` sind in der Cloud-Sandbox nicht prüfbar, siehe „Bekannte Stolperstelle“ in AGENTS.md),
+   Firestore-Trigger `seiteSpiegeln`, geplante Function `regelmaessig`.
 
 ## 2. Bald nach dem Start (sollte)
 

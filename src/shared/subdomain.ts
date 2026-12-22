@@ -7,7 +7,7 @@ export const SLUG_MUSTER = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])$/
 
 /**
  * Adressen, die nach dem Dienst selbst aussehen. `login.semmelpost.at` wäre eine fertige
- * Phishing-Seite, `demo` ist die Demo-Bäckerei. Wie in Kaydo (functions/slugs.js).
+ * Phishing-Seite, `demo` ist die Demo-Bäckerei, und Namen wie `api` oder `www` braucht womöglich die Plattform selbst.
  */
 export const RESERVIERT = [
   'www', 'api', 'app', 'admin', 'login', 'auth', 'konto', 'account', 'verwaltung', 'support', 'hilfe', 'help',

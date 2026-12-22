@@ -20,7 +20,6 @@ export interface Fristen {
   einladungenTage: number
 }
 
-export const STANDARD_FRISTEN: Fristen = LOESCHFRISTEN
 const STAPEL = 400
 /** Verschickte E-Mails: 30 Tage, genug um Zustellprobleme nachzusehen. */
 export const MAIL_TAGE = 30
@@ -34,7 +33,7 @@ async function loesche(db: Firestore, q: Query): Promise<number> {
   return treffer.size
 }
 
-export async function raeumeAuf(db: Firestore, jetzt = new Date(), f: Fristen = STANDARD_FRISTEN) {
+export async function raeumeAuf(db: Firestore, jetzt = new Date(), f: Fristen = LOESCHFRISTEN) {
   // Liefertage sind Wiener Kalendertage ("2026-11-29"); verglichen wird als Text.
   const grenzeTag = wandzeit(jetzt)
   grenzeTag.setMonth(grenzeTag.getMonth() - f.bestellungenMonate)

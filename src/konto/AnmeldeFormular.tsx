@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { anmelden, passwortVergessen, setzeMailSprache } from '../services/konto'
 import { fehlerCode } from '../services/fehlergrund'
-import { Fehler } from './Fehler'
+import { Fehler } from '../components/Fehler'
 import { GoogleKnopf } from './GoogleKnopf'
 
 interface Props {

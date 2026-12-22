@@ -1,19 +1,21 @@
+import { EMAIL_MUSTER } from '../../src/shared/email'
 import type { DocumentData, DocumentReference, Firestore, Transaction } from 'firebase-admin/firestore'
 import { bereinigeRechte, darf, kontoBaeckereien, mitgliedschaftAus, type Recht, type Rolle } from '../../src/shared/rechte'
 import { BAECKEREIEN, istBaeckereiId, KONTEN } from './anlegen'
-import { hash, neuerSchluessel, type Umgebung } from './bestellung'
+import type { Umgebung } from './bestellung'
+import { hash, neuerSchluessel } from './schluessel'
 import { einladungsMail, MAIL } from './mail'
 
 // Das Team einer Bäckerei: einladen, annehmen, Rolle und Rechte ändern, entfernen.
-// Wie in 0815memories (functions/membership.js) ist jede dieser Aktionen eine Transaktion
-// in einer Function: Sie liest die Bäckerei, entscheidet und schreibt alles oder nichts.
+// Jede dieser Aktionen ist eine Transaktion in einer Function: Sie liest die Bäckerei, entscheidet und schreibt
+// alles oder nichts – zwei Inhaberinnen, die sich gleichzeitig gegenseitig entfernen, lassen so nie eine Bäckerei
+// ohne Inhaberin zurück.
 // Der Browser ändert `mitglieder` und `rechte` nie selbst (firestore.rules).
 
 export const EINLADUNGEN = 'einladungen'
-export const EINLADUNG_TAGE = 7
-export const MAX_OFFENE_EINLADUNGEN = 20
+const EINLADUNG_TAGE = 7
+const MAX_OFFENE_EINLADUNGEN = 20
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const ID = /^[A-Za-z0-9_-]{1,128}$/
 
 /** Wer ruft auf – aus dem geprüften ID-Token, nie aus der Anfrage. */
@@ -71,7 +73,7 @@ export async function ladeEin(db: Firestore, anrufer: Anrufer, roh: unknown, u: 
   const d = objekt(roh)
   const email = typeof d.email === 'string' ? d.email.trim().toLowerCase() : ''
   const rolle = rolleAus(d.rolle)
-  if (!istBaeckereiId(d.baeckereiId) || !EMAIL.test(email) || email.length > 120 || !rolle) {
+  if (!istBaeckereiId(d.baeckereiId) || !EMAIL_MUSTER.test(email) || email.length > 120 || !rolle) {
     return { ok: false, grund: 'eingabe-ungueltig' }
   }
   const rechte = rolle === 'mitarbeit' ? bereinigeRechte(d.rechte) : []

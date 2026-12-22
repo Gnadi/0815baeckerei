@@ -402,8 +402,6 @@ html[data-ziel] .vorab-zettel { display: block; max-width: 728px; height: 85vh; 
 .verwaltung-abschnitt h2 { font-size: 1.6rem; }
 .verwaltung-abschnitt p { margin: 0; }
 .verwaltung-abschnitt .knopf { align-self: flex-start; }
-.bald-liste li { color: var(--grau); }
-.bald-liste li::before { content: '○'; }
 
 /* Verwaltung */
 .rollen-wahl { display: grid; gap: 10px; }

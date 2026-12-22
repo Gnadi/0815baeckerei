@@ -5,9 +5,10 @@ import { darf, mitgliedschaftAus } from '../../src/shared/rechte'
 import { ausSchluessel, tagSchluessel, wandzeit } from '../../src/shared/zeit'
 import { BAECKEREIEN, istBaeckereiId } from './anlegen'
 import {
-  aboZaehlt, ABOS, BESTELLUNGEN, ladeKontext, legeAboAn, MAX_BESTELLUNGEN_PRO_EMAIL, neuerSchluessel, pruefeVerfuegbar, schreibeBestellung,
+  aboZaehlt, ABOS, BESTELLUNGEN, ladeKontext, legeAboAn, MAX_BESTELLUNGEN_PRO_EMAIL, pruefeVerfuegbar, schreibeBestellung,
   type BestellErgebnis, type Umgebung,
 } from './bestellung'
+import { neuerSchluessel } from './schluessel'
 
 // Bestellungen, die die Bäckerei selbst einträgt: Stammkundschaft, die anruft oder einen
 // Zettel im Geschäft abgibt. Sonst müsste die Bäckerei zwei Listen führen. Es gelten dieselben

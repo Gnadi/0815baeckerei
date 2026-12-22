@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router'
-import { Seitenblatt } from '../konto/Seitenblatt'
+import { Seitenblatt } from '../components/Seitenblatt'
 import { abmelden } from '../services/konto'
 import type { VerwalteteBaeckerei } from '../services/pruefeBaeckerei'
 import { darf, type Recht } from '../shared/rechte'

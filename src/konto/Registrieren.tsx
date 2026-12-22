@@ -1,3 +1,4 @@
+import { type AdressGrund, useAdressStand } from '../lib/useAdressStand'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { baeckereiUrl, HAUPTDOMAIN, plattformUrl } from '../lib/ziel'
@@ -7,12 +8,12 @@ import { fehlerCode } from '../services/fehlergrund'
 import { pruefeNeueBaeckerei } from '../shared/neueBaeckerei'
 import { RECHTSTEXTE_VERSION } from '../shared/recht'
 import { Haken } from '../components/Kreis'
-import { istReserviert, istSlug, slugAus } from '../shared/subdomain'
+import { slugAus } from '../shared/subdomain'
 import { leseWunsch, vergissWunsch } from '../lib/wunsch'
 import { AnmeldeFormular } from './AnmeldeFormular'
-import { Fehler } from './Fehler'
+import { Fehler } from '../components/Fehler'
 import { GoogleKnopf } from './GoogleKnopf'
-import { Seitenblatt } from './Seitenblatt'
+import { Seitenblatt } from '../components/Seitenblatt'
 import { plattformSeite, useKonto } from './useKonto'
 
 // Drei Schritte: Konto anlegen → E-Mail bestätigen → Bäckerei mit Adresse anlegen. Mit Google
@@ -185,7 +186,7 @@ export function BestaetigenSchritt({ email, pruefen }: { email: string; pruefen:
   )
 }
 
-type AdressStand = 'leer' | 'pruefen' | 'frei' | 'vergeben' | 'ungueltig' | 'reserviert'
+type AdressStand = AdressGrund | 'frei' | 'vergeben'
 
 function BaeckereiSchritt({ fertig }: { fertig: (slug: string) => void }) {
   const { t, i18n } = useTranslation('konto')
@@ -196,25 +197,13 @@ function BaeckereiSchritt({ fertig }: { fertig: (slug: string) => void }) {
   const [slug, setSlug] = useState(wunsch?.slug ?? '')
   const [slugSelbst, setSlugSelbst] = useState(!!wunsch && wunsch.slug !== slugAus(wunsch.name))
   const [sprache, setSprache] = useState<'de' | 'en'>(i18n.language === 'en' ? 'en' : 'de')
-  const [adresse, setAdresse] = useState<AdressStand>('leer')
   const [fehler, setFehler] = useState<string | null>(null)
   const [laeuft, setLaeuft] = useState(false)
   const [zugestimmt, setZugestimmt] = useState(false)
 
   const adresseWirklich = slugSelbst ? slug : slugAus(name)
+  const adresse: AdressStand = useAdressStand(adresseWirklich, async (s) => ((await adresseFrei(s)) ? 'frei' : 'vergeben'))
 
-  useEffect(() => {
-    const s = adresseWirklich
-    if (!s) return setAdresse('leer')
-    if (!istSlug(s)) return setAdresse('ungueltig')
-    if (istReserviert(s)) return setAdresse('reserviert')
-    setAdresse('pruefen')
-    let aktiv = true
-    const t = setTimeout(() => {
-      adresseFrei(s).then((frei) => { if (aktiv) setAdresse(frei ? 'frei' : 'vergeben') }).catch(() => { if (aktiv) setAdresse('leer') })
-    }, 400)
-    return () => { aktiv = false; clearTimeout(t) }
-  }, [adresseWirklich])
 
   const absenden = async (e: FormEvent) => {
     e.preventDefault()

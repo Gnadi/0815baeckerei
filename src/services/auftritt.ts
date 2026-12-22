@@ -1,6 +1,7 @@
+import { LOGO_MAX_BYTES } from '../shared/bilder'
 import { doc, firestore, updateDoc } from '../config/firestore'
 import { deleteObject, firebaseStorage, getDownloadURL, ref, uploadBytes } from '../config/storage'
-import { groesse, leseBild } from '../lib/bildLesen'
+import { leseBild, zeichneVerkleinert } from '../lib/bildLesen'
 import { PAPIER } from '../shared/farbe'
 import type { Auftritt } from './pruefeBaeckerei'
 
@@ -10,18 +11,10 @@ import type { Auftritt } from './pruefeBaeckerei'
 // In Storage landet immer WebP oder PNG. In Firestore steht nur der Pfad; die öffentliche URL baut die Spiegel-Function.
 
 export const MAX_SEITE = 512
-export const MAX_GROESSE = 1024 * 1024
-export type LogoFehler = 'zu-gross' | 'unlesbar'
 
 /** Verkleinert auf höchstens MAX_SEITE Pixel; WebP, wo der Browser es kann, sonst PNG. */
 export async function verkleinere(datei: Blob): Promise<Blob> {
-  const bild = await leseBild(datei)
-  const { breite, hoehe } = groesse(bild)
-  const faktor = Math.min(1, MAX_SEITE / Math.max(breite, hoehe))
-  const leinwand = document.createElement('canvas')
-  leinwand.width = Math.max(1, Math.round(breite * faktor))
-  leinwand.height = Math.max(1, Math.round(hoehe * faktor))
-  leinwand.getContext('2d')!.drawImage(bild, 0, 0, leinwand.width, leinwand.height)
+  const leinwand = zeichneVerkleinert(await leseBild(datei), MAX_SEITE)
   const als = (typ: string) => new Promise<Blob | null>((fertig) => leinwand.toBlob(fertig, typ, 0.9))
   // Safari kann (noch) kein WebP schreiben und liefert dann PNG – beides ist erlaubt.
   const webp = await als('image/webp')
@@ -65,7 +58,7 @@ const loesche = (pfade: (string | null)[]) =>
 export async function ladeLogoHoch(baeckereiId: string, datei: File, alt: Auftritt): Promise<Auftritt> {
   const klein = await verkleinere(datei)
   const symbol = await symbolAus(klein)
-  if (klein.size > MAX_GROESSE || symbol.size > MAX_GROESSE) throw new Error('zu-gross')
+  if (klein.size >= LOGO_MAX_BYTES || symbol.size >= LOGO_MAX_BYTES) throw new Error('zu-gross')
   // storage.rules erlaubt nur die Plätze a und b; das neue Logo kommt auf den, den das alte nicht belegt.
   // So bleibt die alte Datei stehen, bis das Dokument auf die neue zeigt, und die Adresse ändert sich
   // (der Browser holt also nichts Veraltetes aus dem Cache).

@@ -1,3 +1,4 @@
+import { EMAIL_MUSTER } from './email'
 import type { Einstellungen, Warenkorb, Zahlart } from './typen'
 
 // Was der Zettel an die Function `bestellen` schickt, und wie beide Seiten es prüfen.
@@ -39,7 +40,7 @@ export const ANFRAGE_MUSTER = /^[A-Za-z0-9_-]{32,64}$/
 
 export type BestellStatus = 'neu' | 'gepackt' | 'geliefert' | 'storniert'
 /** Was die Bäckerei selbst setzen darf; Stornieren geht über die Function (gibt Plätze frei). */
-export const STATUS_DER_BAECKEREI: BestellStatus[] = ['neu', 'gepackt', 'geliefert']
+export const STATUS_DER_BAECKEREI = ['neu', 'gepackt', 'geliefert'] as const satisfies readonly BestellStatus[]
 
 export type BestellAblehnung =
   | 'eingabe-ungueltig' | 'korb-leer' | 'baeckerei-fehlt' | 'tag-nicht-bestellbar' | 'zeit-ungueltig'
@@ -74,7 +75,6 @@ export interface BestellAenderung {
   erinnern: boolean
 }
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /**
  * Was die Bäckerei für Kund:innen einträgt, die anrufen oder im Geschäft bestellen. Wie eine
@@ -100,7 +100,7 @@ export function pruefeBestellEingabe(roh: unknown, { emailPflicht = true } = {})
     if (!ohneEmail && (wert.length < min || wert.length > max)) return { ok: false, grund: 'eingabe-ungueltig' }
     daten[feld] = wert
   }
-  if ((emailPflicht || daten.email) && !EMAIL.test(daten.email)) return { ok: false, grund: 'eingabe-ungueltig' }
+  if ((emailPflicht || daten.email) && !EMAIL_MUSTER.test(daten.email)) return { ok: false, grund: 'eingabe-ungueltig' }
   if (typeof d.slug !== 'string' || typeof d.liefertag !== 'string' || typeof l.zeit !== 'string') return { ok: false, grund: 'eingabe-ungueltig' }
   if (d.anfrage !== undefined && (typeof d.anfrage !== 'string' || !ANFRAGE_MUSTER.test(d.anfrage))) return { ok: false, grund: 'eingabe-ungueltig' }
   if (l.zahlung !== 'bar' && l.zahlung !== 'karte') return { ok: false, grund: 'zahlung-ungueltig' }

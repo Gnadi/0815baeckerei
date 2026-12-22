@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { DEMO_BAECKEREI } from '../demo/demoBaeckerei'
 import { pruefeNeueBaeckerei } from './neueBaeckerei'
 import { bestellschluss, eintragbareTage, naechsteLiefertage, tagesStand } from './liefertage'
-import { tagSchluessel, wandzeit } from './zeit'
+import { ausWandText, tagSchluessel, wandText, wandzeit } from './zeit'
 import { bestellnummer, summen } from './preise'
 import { istReserviert, istSlug, slugAus } from './subdomain'
 import type { Einstellungen } from './typen'
@@ -142,5 +142,14 @@ describe('Zeitumstellung', () => {
     expect(tagSchluessel(wand('2026-10-25T01:30:00Z'))).toBe('2026-10-25')
     expect(wand('2026-10-25T00:30:00Z').getHours()).toBe(2)
     expect(wand('2026-10-25T01:30:00Z').getHours()).toBe(2)
+  })
+})
+
+describe('wandText', () => {
+  it('schreibt und liest denselben Zeitpunkt der Wanduhr', () => {
+    const d = new Date(2026, 10, 28, 6, 5)
+    expect(wandText(d)).toBe('2026-11-28T06:05')
+    expect(ausWandText(wandText(d))?.getTime()).toBe(d.getTime())
+    for (const s of ['', '2026-11-28', '2026-02-30T06:00', '2026-11-28 06:00', 42]) expect(ausWandText(s)).toBeNull()
   })
 })

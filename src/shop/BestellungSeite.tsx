@@ -6,8 +6,8 @@ import { Bestellliste } from '../components/Bestellliste'
 import { Haken } from '../components/Kreis'
 import { Stempel } from '../components/Stempel'
 import { Lieferfenster, NichtAufDemZettel } from './AendernTeile'
-import { useLocale } from '../i18n/useFormat'
-import { Seitenblatt } from '../konto/Seitenblatt'
+import { useLocale } from '../i18n/useLocale'
+import { Seitenblatt } from '../components/Seitenblatt'
 import { linkSchluessel } from '../lib/linkSchluessel'
 import { istNichtGefunden, LadeFehler } from './LadeFehler'
 import { ladeBaeckereiSeite } from '../services/baeckereien'
@@ -16,17 +16,8 @@ import { fehlerCode } from '../services/fehlergrund'
 import type { BestellAnsicht, Belegung } from '../shared/bestellung'
 import type { BaeckereiSeite, Warenkorb } from '../shared/typen'
 import { datumKurz, datumLang, euro, uhr } from '../shared/format'
-import { ausSchluessel } from '../shared/zeit'
+import { ausSchluessel, ausWandText } from '../shared/zeit'
 import { LINK_PERSONENDATEN_TAGE } from '../shared/fristen'
-
-/** "2026-11-27T18:00" (Wanduhr der Bäckerei) als lokales Datum für die Anzeige. */
-function ausWandText(s: string): Date | null {
-  const tag = ausSchluessel(s.slice(0, 10))
-  const [h, m] = s.slice(11).split(':').map(Number)
-  if (!tag || !Number.isFinite(h) || !Number.isFinite(m)) return null
-  tag.setHours(h, m)
-  return tag
-}
 
 /**
  * Die Seite hinter dem Link in der Bestätigungs-E-Mail: ansehen und bis zum Bestellschluss

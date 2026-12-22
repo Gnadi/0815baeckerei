@@ -34,7 +34,7 @@ function useBreite<T extends HTMLElement>(): [React.RefObject<T | null>, number]
 }
 
 /** Runde Teilstriche: 0, 5, 10 … bis über das Maximum. */
-export function teilstriche(max: number, anzahl = 4): number[] {
+function teilstriche(max: number, anzahl = 4): number[] {
   if (max <= 0) return [0, 1]
   const roh = max / anzahl
   const zehner = 10 ** Math.floor(Math.log10(roh))
@@ -45,7 +45,7 @@ export function teilstriche(max: number, anzahl = 4): number[] {
 }
 
 /** Kleine Verlaufslinie ohne Achsen; der letzte Punkt ist markiert. Werte stehen in der Kachel. */
-export function Verlaufslinie({ werte }: { werte: number[] }) {
+function Verlaufslinie({ werte }: { werte: number[] }) {
   if (werte.length < 2) return null
   const b = 120
   const h = 32

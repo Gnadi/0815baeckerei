@@ -1,6 +1,6 @@
 import { m } from 'motion/react'
 import { useTranslation } from 'react-i18next'
-import { useLocale } from '../i18n/useFormat'
+import { useLocale } from '../i18n/useLocale'
 import { uhr, wochentagKurz } from '../shared/format'
 import { backbeginn, bestellschluss, lieferzeit, type Phase, type TagesStand } from '../shared/liefertage'
 import type { Einstellungen } from '../shared/typen'

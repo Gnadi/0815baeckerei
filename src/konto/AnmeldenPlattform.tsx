@@ -3,8 +3,8 @@ import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { baeckereiUrl, HAUPTDOMAIN } from '../lib/ziel'
 import { istSlug } from '../shared/subdomain'
-import { Fehler } from './Fehler'
-import { Seitenblatt } from './Seitenblatt'
+import { Fehler } from '../components/Fehler'
+import { Seitenblatt } from '../components/Seitenblatt'
 
 /**
  * Anmelden auf der Hauptdomain heißt: zur Adresse der eigenen Bäckerei wechseln. Eine

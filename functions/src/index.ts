@@ -21,7 +21,7 @@ import { aendere, bestelle, erinnere, sieheBestellung, storniere } from './beste
 import { aendereMitglied, entferneMitglied, ladeEin, nimmAn, sieheEinladung, zieheEinladungZurueck, type Anrufer, type TeamErgebnis } from './team'
 import { spiegeleSeite } from './spiegel'
 import { drossle, GRENZEN } from './drossel'
-import { anruferAus as anruferAusToken, BESTELL_CODES, BILD_CODES, codeFuer, ipVon, TEAM_CODES } from './aufruf'
+import { AKTION_CODES, ANLEGEN_CODES, anruferAus as anruferAusToken, BESTELL_CODES, BILD_CODES, codeFuer, ipVon, TEAM_CODES } from './aufruf'
 import { ladeBild, listeFotos, loescheFoto, speichereFoto, type BildFehler } from './fotos'
 import { ablageIn } from './ablage'
 import { kundendatenAuskunft, loescheKundendaten } from './kundendaten'
@@ -121,16 +121,13 @@ function logoUrl(pfad: string): string {
  * oder erfundenen E-Mail belegen.
  */
 export const baeckereiAnlegen = onCall(async (anfrage) => {
-  if (!anfrage.auth) throw new HttpsError('unauthenticated', 'nicht-angemeldet')
-  if (anfrage.auth.token.email_verified !== true) throw new HttpsError('failed-precondition', 'email-nicht-bestaetigt')
+  const anrufer = anruferAus(anfrage.auth)
+  if (!anrufer.bestaetigt) throw new HttpsError('failed-precondition', 'email-nicht-bestaetigt')
   // Ohne Zustimmung zur aktuellen Fassung von Nutzungsbedingungen und AVV keine Bäckerei: Der AVV
   // kommt elektronisch mit diesem Klick zustande (src/shared/recht.ts).
   if ((anfrage.data as { zustimmung?: unknown } | null)?.zustimmung !== RECHTSTEXTE_VERSION) throw new HttpsError('failed-precondition', 'zustimmung-fehlt')
-  const ergebnis = await legeBaeckereiAn(db, anfrage.auth.uid, anfrage.data, new Date(), String(anfrage.auth.token.email ?? ''))
-  if (!ergebnis.ok) {
-    const code = ergebnis.grund === 'adresse-vergeben' || ergebnis.grund === 'schon-eine-baeckerei' ? 'already-exists' : 'invalid-argument'
-    throw new HttpsError(code, ergebnis.grund)
-  }
+  const ergebnis = await legeBaeckereiAn(db, anrufer.uid, anfrage.data, new Date(), anrufer.email)
+  if (!ergebnis.ok) throw new HttpsError(codeFuer(ANLEGEN_CODES, ergebnis.grund), ergebnis.grund)
   return { baeckereiId: ergebnis.baeckereiId, slug: ergebnis.slug }
 })
 
@@ -186,14 +183,14 @@ export const bestellen = onCall(async (anfrage) => {
  * Geschäft bestellt – nur angemeldet und mit dem Recht „bestellungen“ (functions/src/eintragen.ts).
  */
 export const bestellungEintragen = onCall(async (anfrage) => {
-  if (!anfrage.auth) throw new HttpsError('unauthenticated', 'nicht-angemeldet')
+  const { uid } = anruferAus(anfrage.auth)
   // Mit E-Mail verschickt jeder Eintrag eine Bestätigung an eine frei gewählte Adresse: je Konto begrenzt
   // (drossel.ts). Gezählt wird je Konto, damit kein fremdes Konto das Kontingent einer Bäckerei aufbraucht.
   const email = (anfrage.data as { daten?: { email?: unknown } } | undefined)?.daten?.email
-  if (typeof email === 'string' && email.trim() && !(await drossle(db, GRENZEN.eintragenJeKonto, anfrage.auth.uid))) {
+  if (typeof email === 'string' && email.trim() && !(await drossle(db, GRENZEN.eintragenJeKonto, uid))) {
     throw new HttpsError('resource-exhausted', 'gedrosselt')
   }
-  const e = await trageEin(db, anfrage.auth.uid, anfrage.data, { url: urlVon })
+  const e = await trageEin(db, uid, anfrage.data, { url: urlVon })
   if (!e.ok) throw new HttpsError(codeFuer(BESTELL_CODES, e.grund), e.grund, { produkte: e.produkte ?? [] })
   return { id: e.id, nummer: e.nummer }
 })
@@ -211,7 +208,7 @@ export const bestellungStornieren = onCall(async (anfrage) => {
     throw new HttpsError('resource-exhausted', 'gedrosselt')
   }
   const e = await storniere(db, anfrage.data?.id, { token: anfrage.data?.schluessel, uid: anfrage.auth?.uid }, new Date(), { url: urlVon })
-  if (!e.ok) throw new HttpsError(e.grund === 'nicht-gefunden' ? 'not-found' : 'failed-precondition', e.grund)
+  if (!e.ok) throw new HttpsError(codeFuer(AKTION_CODES, e.grund, 'failed-precondition'), e.grund)
   return { ok: true }
 })
 
@@ -268,15 +265,15 @@ export const aboAnsehen = onCall(async (anfrage) => {
 /** Pausieren, fortsetzen, ändern oder kündigen – mit dem Schlüssel aus einer Abo-E-Mail. */
 export const aboAendern = onCall(async (anfrage) => {
   const e = await aendereAbo(db, anfrage.data?.id, anfrage.data?.schluessel, anfrage.data?.aktion, { url: urlVon })
-  if (!e.ok) throw new HttpsError(e.grund === 'nicht-gefunden' ? 'not-found' : 'failed-precondition', e.grund)
+  if (!e.ok) throw new HttpsError(codeFuer(AKTION_CODES, e.grund, 'failed-precondition'), e.grund)
   return { ok: true }
 })
 
 /** Pausieren, fortsetzen oder kündigen durch die Bäckerei (angemeldet, Recht „bestellungen“). */
 export const aboVerwalten = onCall(async (anfrage) => {
-  if (!anfrage.auth) throw new HttpsError('unauthenticated', 'nicht-angemeldet')
-  const e = await aendereAboAlsBaeckerei(db, anfrage.auth.uid, anfrage.data?.id, anfrage.data?.aktion, { url: urlVon })
-  if (!e.ok) throw new HttpsError(e.grund === 'nicht-gefunden' ? 'not-found' : 'failed-precondition', e.grund)
+  const { uid } = anruferAus(anfrage.auth)
+  const e = await aendereAboAlsBaeckerei(db, uid, anfrage.data?.id, anfrage.data?.aktion, { url: urlVon })
+  if (!e.ok) throw new HttpsError(codeFuer(AKTION_CODES, e.grund, 'failed-precondition'), e.grund)
   return { ok: true }
 })
 
@@ -297,29 +294,29 @@ function teamAntwort<E extends TeamErgebnis | { ok: true } | { ok: false; grund:
   return e
 }
 
-export const einladen = onCall(async (a) => {
-  const anrufer = anruferAus(a.auth)
+export const einladen = onCall(async (anfrage) => {
+  const anrufer = anruferAus(anfrage.auth)
   // Jede Einladung ist eine E-Mail an eine frei gewählte Adresse: je Konto und Tag begrenzt.
   // Gezählt wird je Konto, nicht je Bäckerei – sonst könnte ein fremdes Konto das Kontingent
   // einer Bäckerei aufbrauchen, ohne dort etwas zu dürfen.
   if (!(await drossle(db, GRENZEN.einladenJeKonto, anrufer.uid))) throw new HttpsError('resource-exhausted', 'zu-viele-einladungen')
-  return teamAntwort(await ladeEin(db, anrufer, a.data, { url: urlVon }))
+  return teamAntwort(await ladeEin(db, anrufer, anfrage.data, { url: urlVon }))
 })
 
 /** Vor dem Anmelden: für welche Bäckerei und welche E-Mail die Einladung gilt. */
-export const einladungAnsehen = onCall(async (a) => {
-  const e = await sieheEinladung(db, a.data?.schluessel)
+export const einladungAnsehen = onCall(async (anfrage) => {
+  const e = await sieheEinladung(db, anfrage.data?.schluessel)
   if (!e) throw new HttpsError('not-found', 'einladung-ungueltig')
   return e
 })
 
-export const einladungAnnehmen = onCall(async (a) => teamAntwort(await nimmAn(db, anruferAus(a.auth), a.data?.schluessel)))
-export const mitgliedAendern = onCall(async (a) => teamAntwort(await aendereMitglied(db, anruferAus(a.auth), a.data)))
-export const mitgliedEntfernen = onCall(async (a) => teamAntwort(await entferneMitglied(db, anruferAus(a.auth), a.data)))
-export const einladungZurueckziehen = onCall(async (a) => teamAntwort(await zieheEinladungZurueck(db, anruferAus(a.auth), a.data)))
+export const einladungAnnehmen = onCall(async (anfrage) => teamAntwort(await nimmAn(db, anruferAus(anfrage.auth), anfrage.data?.schluessel)))
+export const mitgliedAendern = onCall(async (anfrage) => teamAntwort(await aendereMitglied(db, anruferAus(anfrage.auth), anfrage.data)))
+export const mitgliedEntfernen = onCall(async (anfrage) => teamAntwort(await entferneMitglied(db, anruferAus(anfrage.auth), anfrage.data)))
+export const einladungZurueckziehen = onCall(async (anfrage) => teamAntwort(await zieheEinladungZurueck(db, anruferAus(anfrage.auth), anfrage.data)))
 
 /** Neue Adresse (nur Inhaber:innen); die alte leitet zwölf Monate weiter. */
-export const adresseAendern = onCall(async (a) => teamAntwort(await aendereAdresse(db, anruferAus(a.auth), a.data)))
+export const adresseAendern = onCall(async (anfrage) => teamAntwort(await aendereAdresse(db, anruferAus(anfrage.auth), anfrage.data)))
 
 /** Storage für `fotos.ts`: der Standard-Bucket des Projekts (im Emulator der Storage-Emulator). */
 const ablage = ablageIn(() => getStorage().bucket())
@@ -330,35 +327,35 @@ function bildAntwort<T>(e: { ok: true } & T | { ok: false; grund: BildFehler }) 
 }
 
 /** Die Fotos des Teams für die Beiträge (ohne Inhalt). Nur für Mitglieder der Bäckerei. */
-export const fotosAuflisten = onCall(async (a) => bildAntwort(await listeFotos(db, ablage, anruferAus(a.auth), a.data)))
+export const fotosAuflisten = onCall(async (anfrage) => bildAntwort(await listeFotos(db, ablage, anruferAus(anfrage.auth), anfrage.data)))
 /** Ein Foto oder das Logo als Daten fürs Canvas – ohne CORS-Freigabe am Bucket. Nur für Mitglieder. */
 // Ein Foto bis 2 MB liegt als Puffer, Base64 und JSON drei- bis viermal im Speicher: mehr Speicher und weniger
 // gleichzeitige Anfragen je Instanz als der Rest.
-export const bildLaden = onCall({ memory: '512MiB', concurrency: 8 }, async (a) => bildAntwort(await ladeBild(db, ablage, anruferAus(a.auth), a.data)))
+export const bildLaden = onCall({ memory: '512MiB', concurrency: 8 }, async (anfrage) => bildAntwort(await ladeBild(db, ablage, anruferAus(anfrage.auth), anfrage.data)))
 /** Ein Foto hochladen (JPEG, schon im Browser verkleinert). Nur für Mitglieder; der Platz wird hier gewählt. */
-export const fotoHochladen = onCall(async (a) => bildAntwort(await speichereFoto(db, ablage, anruferAus(a.auth), a.data)))
+export const fotoHochladen = onCall(async (anfrage) => bildAntwort(await speichereFoto(db, ablage, anruferAus(anfrage.auth), anfrage.data)))
 /** Ein Foto der eigenen Bäckerei löschen. */
-export const fotoLoeschen = onCall(async (a) => bildAntwort(await loescheFoto(db, ablage, anruferAus(a.auth), a.data)))
+export const fotoLoeschen = onCall(async (anfrage) => bildAntwort(await loescheFoto(db, ablage, anruferAus(anfrage.auth), anfrage.data)))
 
 /**
  * Eine Bäckerei mit allem, was dazugehört, löschen (loeschen.ts). Nur Inhaber:innen, mit der Adresse
  * als Bestätigung. Kann bei großen Bäckereien dauern; ein zweiter Aufruf setzt fort, wo der erste stand.
  */
-export const baeckereiLoeschen = onCall({ timeoutSeconds: 540 }, async (a) =>
-  teamAntwort(await loescheBaeckerei(db, ablage, anruferAus(a.auth), a.data)))
+export const baeckereiLoeschen = onCall({ timeoutSeconds: 540 }, async (anfrage) =>
+  teamAntwort(await loescheBaeckerei(db, ablage, anruferAus(anfrage.auth), anfrage.data)))
 
 /** Auskunft (Art. 15): alles zu einer E-Mail-Adresse in der eigenen Bäckerei, mit dem Recht „bestellungen“. */
-export const kundendatenAnsehen = onCall(async (a) => teamAntwort(await kundendatenAuskunft(db, anruferAus(a.auth), a.data)))
+export const kundendatenAnsehen = onCall(async (anfrage) => teamAntwort(await kundendatenAuskunft(db, anruferAus(anfrage.auth), anfrage.data)))
 
 /** Löschung (Art. 17): leert Name, E-Mail, Telefon, Adresse und Hinweis, sobald nichts mehr offen ist. */
-export const kundendatenLoeschen = onCall(async (a) => teamAntwort(await loescheKundendaten(db, anruferAus(a.auth), a.data)))
+export const kundendatenLoeschen = onCall(async (anfrage) => teamAntwort(await loescheKundendaten(db, anruferAus(anfrage.auth), anfrage.data)))
 
 /**
  * Das eigene Konto löschen: zuerst die Mitgliedschaften und den Eintrag in `konten/`, dann das Konto in
  * Authentication. In dieser Reihenfolge, damit kein Konto verschwindet, das noch irgendwo Mitglied ist.
  */
-export const kontoLoeschen = onCall(async (a) => {
-  const anrufer = anruferAus(a.auth)
+export const kontoLoeschen = onCall(async (anfrage) => {
+  const anrufer = anruferAus(anfrage.auth)
   teamAntwort(await loescheKonto(db, anrufer))
   await getAuth().deleteUser(anrufer.uid)
   return { ok: true }

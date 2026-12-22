@@ -1,4 +1,4 @@
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
+import { gleich, hash, istDokId, neuerSchluessel } from './schluessel'
 import type { DocumentData, DocumentReference, Firestore, Transaction } from 'firebase-admin/firestore'
 import {
   imGebiet, pruefeBestellEingabe, pruefeKorb,
@@ -14,7 +14,7 @@ import { bestellschluss, gleicherTag, naechsteLiefertage } from '../../src/share
 import { bestellnummer, summen } from '../../src/shared/preise'
 import type { Einstellungen, Produkt, Warenkorb } from '../../src/shared/typen'
 import { darf, mitgliedschaftAus } from '../../src/shared/rechte'
-import { ausSchluessel, tagSchluessel, wandzeit } from '../../src/shared/zeit'
+import { ausSchluessel, tagSchluessel, wandText, wandzeit } from '../../src/shared/zeit'
 import { BAECKEREIEN, SUBDOMAINS } from './anlegen'
 import { baeckereiMail, bestaetigungsMail, erinnerungsMail, stornoMail, verschicke } from './mail'
 import { SEITEN } from './spiegel'
@@ -28,7 +28,7 @@ export const BELEGUNG = 'belegung'
 export const ABOS = 'abos'
 
 /** Ein Dokument pro Bäckerei und Liefertag: wie viele Sackerl und wie viel Stück vergeben sind. */
-export const belegungsId = (baeckereiId: string, tag: string) => `${baeckereiId}_${tag}`
+const belegungsId = (baeckereiId: string, tag: string) => `${baeckereiId}_${tag}`
 
 /**
  * Die Belegung eines Liefertags. `ablauf` (30 Tage nach dem Liefertag) nimmt die TTL-Richtlinie in
@@ -43,21 +43,7 @@ const belegungMit = (baeckereiId: string, liefertag: string, bestellungen: numbe
 export const MAX_BESTELLUNGEN_PRO_EMAIL = 3
 
 /** Ab dieser Uhrzeit am Vortag geht die Erinnerung raus – frühestens aber nach dem Bestellschluss. */
-export const ERINNERUNG_AB = '17:00'
-
-export const hash = (token: string) => createHash('sha256').update(token).digest('hex')
-export const neuerSchluessel = () => randomBytes(24).toString('base64url')
-
-export function gleich(a: string, b: string): boolean {
-  const x = Buffer.from(a)
-  const y = Buffer.from(b)
-  return x.length === y.length && timingSafeEqual(x, y)
-}
-
-/** "2026-11-28T18:00" – Wanduhr als Text, damit Vergleiche nicht von der Zeitzone abhängen. */
-/** Dokument-IDs aus Anfragen: sonst wirft `doc('a/b')` und die Antwort wäre „internal“ statt „nicht gefunden“. */
-export const istDokId = (v: unknown): v is string => typeof v === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(v)
-export const wandText = (d: Date) => `${tagSchluessel(d)}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+const ERINNERUNG_AB = '17:00'
 
 export interface Umgebung {
   jetzt?: Date
@@ -87,7 +73,7 @@ export interface Kontext {
 }
 
 /** Nur Telefon und E-Mail; null, wenn beides fehlt. */
-export function kontaktFuerMails(roh: unknown): { telefon: string; email: string } | null {
+function kontaktFuerMails(roh: unknown): { telefon: string; email: string } | null {
   const k = bereinigeKontakt(roh)
   return k && (k.telefon || k.email) ? { telefon: k.telefon, email: k.email } : null
 }
@@ -164,7 +150,7 @@ export const verwaltungsLink = (u: Umgebung, slug: string, tag: string) => `${u.
  * im Link zum Ansehen: Der Zettel holt Korb und Adresse damit über bestellungAnsehen, so steht
  * nichts davon in der URL, und es geht auch auf einem anderen Gerät.
  */
-export const wiederLink = (u: Umgebung, slug: string, id: string, token: string) => `${u.url(slug)}/?wieder=${id}&k=${token}`
+const wiederLink = (u: Umgebung, slug: string, id: string, token: string) => `${u.url(slug)}/?wieder=${id}&k=${token}`
 export const aboLink = (u: Umgebung, slug: string, id: string, token: string) => `${u.url(slug)}/abo/${id}?k=${token}`
 
 /**

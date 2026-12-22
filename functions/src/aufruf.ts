@@ -66,5 +66,15 @@ export function anruferAus(auth: { uid: string; token: { email?: unknown; email_
   return { uid: auth.uid, email: String(auth.token.email ?? ''), bestaetigt: auth.token.email_verified === true }
 }
 
-/** Der Code zu einem Grund; was keine eigene Zuordnung hat, gilt als ungültige Eingabe. */
-export const codeFuer = (tabelle: Record<string, FunctionsErrorCode>, grund: string): FunctionsErrorCode => tabelle[grund] ?? 'invalid-argument'
+/**
+ * Stornieren und Abo-Aktionen: Was nicht gefunden wird (falscher Schlüssel, fremde Bäckerei), ist not-found;
+ * alles andere (zu spät, schon gekündigt, Eingabe) eine Vorbedingung, die nicht stimmt.
+ */
+export const AKTION_CODES: Record<string, FunctionsErrorCode> = { 'nicht-gefunden': 'not-found' }
+
+/** Eine Bäckerei anlegen: Adresse oder eigene Bäckerei schon da; alles andere ist eine ungültige Angabe. */
+export const ANLEGEN_CODES: Record<string, FunctionsErrorCode> = { 'adresse-vergeben': 'already-exists', 'schon-eine-baeckerei': 'already-exists' }
+
+/** Der Code zu einem Grund; was keine eigene Zuordnung hat, bekommt `sonst`. */
+export const codeFuer = (tabelle: Record<string, FunctionsErrorCode>, grund: string, sonst: FunctionsErrorCode = 'invalid-argument'): FunctionsErrorCode =>
+  tabelle[grund] ?? sonst

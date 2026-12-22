@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BETREIBER, betreiberVollstaendig } from '../config/betreiber'
-import { Seitenblatt } from '../konto/Seitenblatt'
+import { Seitenblatt } from '../components/Seitenblatt'
 import { LINK_PERSONENDATEN_TAGE, LOESCHFRISTEN } from '../shared/fristen'
 import { ausSchluessel } from '../shared/zeit'
 import { RECHTSTEXTE_VERSION } from '../shared/recht'

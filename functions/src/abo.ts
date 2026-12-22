@@ -4,12 +4,12 @@ import { pruefeKorb, type Lieferdaten } from '../../src/shared/bestellung'
 import { bereinigeEinstellungen } from '../../src/shared/bereinigen'
 import { bestellschluss, istGeschlossen, istLiefertag, naechsteLiefertage } from '../../src/shared/liefertage'
 import type { Einstellungen, Warenkorb, Wochentag } from '../../src/shared/typen'
-import { ausSchluessel, tagSchluessel, wandzeit } from '../../src/shared/zeit'
+import { ausSchluessel, tagSchluessel, wandText, wandzeit } from '../../src/shared/zeit'
 import { aboAusfallMail, aboMail, verschicke } from './mail'
 import {
-  ABOS, BESTELLUNGEN, gleich, hash, ladeKontext, neuerSchluessel, schreibeBestellung, storniere, verwaltungsLink, wandText, istDokId,
-  type Umgebung,
+  ABOS, BESTELLUNGEN, ladeKontext, schreibeBestellung, storniere, verwaltungsLink, type Umgebung,
 } from './bestellung'
+import { gleich, hash, istDokId, neuerSchluessel } from './schluessel'
 import { SEITEN } from './spiegel'
 import { BAECKEREIEN } from './anlegen'
 import { darf, mitgliedschaftAus } from '../../src/shared/rechte'

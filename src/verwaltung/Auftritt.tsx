@@ -1,13 +1,13 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Briefmarke } from '../components/Marke'
-import { Fehler } from '../konto/Fehler'
+import { Fehler } from '../components/Fehler'
 import { BILD_AUSWAHL } from '../lib/bildLesen'
 import { entferneLogo, ladeLogoHoch, logoVorschau, speichereFarbe } from '../services/auftritt'
 import { speichereKanaele } from '../services/baeckereien'
 import { fehlerCode } from '../services/fehlergrund'
 import type { VerwalteteBaeckerei } from '../services/pruefeBaeckerei'
-import { useLocale } from '../i18n/useFormat'
+import { useLocale } from '../i18n/useLocale'
 import { FARB_MUSTER, kontrast, lesbar, PAPIER } from '../shared/farbe'
 import { zahl1 } from '../shared/format'
 import { KANAELE_LINKS, pruefeKanalLink, type Kanaele } from '../shared/kanaele'
@@ -26,7 +26,12 @@ export function Auftritt({ b, aendere }: { b: VerwalteteBaeckerei; aendere: (tei
 
   useEffect(() => {
     setVorschau(null)
-    if (b.auftritt.logo) logoVorschau(b.auftritt.logo).then(setVorschau).catch(() => setVorschau(null))
+    if (!b.auftritt.logo) return
+    let aktiv = true
+    logoVorschau(b.auftritt.logo)
+      .then((v) => { if (aktiv) setVorschau(v) })
+      .catch((f: unknown) => console.warn('Logo-Vorschau nicht geladen', f))
+    return () => { aktiv = false }
   }, [b.auftritt.logo])
 
   const tun = async (f: () => Promise<void>, erfolg: string) => {

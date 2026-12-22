@@ -1,21 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
-import { useLocale } from '../i18n/useFormat'
-import { Fehler } from '../konto/Fehler'
+import { useLocale } from '../i18n/useLocale'
+import { Fehler } from '../components/Fehler'
 import { bestellungStornieren, ladeBelegung, ladeBestellungen, setzeStatus } from '../services/bestellungen'
 import { fehlerCode } from '../services/fehlergrund'
 import type { VerwalteteBaeckerei } from '../services/pruefeBaeckerei'
 import { backliste, nachTour, type VerwalteteBestellung } from '../services/pruefeBestellung'
 import { datumKurz, datumLang, euro } from '../shared/format'
-import type { BestellStatus } from '../shared/bestellung'
+import { STATUS_DER_BAECKEREI, type BestellStatus } from '../shared/bestellung'
 import { istGeschlossen } from '../shared/liefertage'
 import { tagSchluessel, wandzeit } from '../shared/zeit'
 import { Eintragen } from './Eintragen'
 import { alsCsv, kartenAdresse, kartenLink, routenLinks } from '../lib/tour'
 
 type Ansicht = 'liste' | 'tour' | 'backliste' | 'packzettel'
-const STATUS: Exclude<BestellStatus, 'storniert'>[] = ['neu', 'gepackt', 'geliefert']
+const STATUS = STATUS_DER_BAECKEREI
 
 /**
  * Liefertage von gestern bis in zwei Wochen – gestern, falls noch etwas nachzutragen ist.

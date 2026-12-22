@@ -6,9 +6,9 @@ import { fehlerCode } from '../services/fehlergrund'
 import { einladungAnnehmen, einladungAnsehen } from '../services/team'
 import type { Recht, Rolle } from '../shared/rechte'
 import { AnmeldeFormular } from './AnmeldeFormular'
-import { Fehler } from './Fehler'
+import { Fehler } from '../components/Fehler'
 import { BestaetigenSchritt, KontoSchritt } from './Registrieren'
-import { Seitenblatt } from './Seitenblatt'
+import { Seitenblatt } from '../components/Seitenblatt'
 import { plattformSeite, useKonto } from './useKonto'
 import { plattformUrl } from '../lib/ziel'
 
@@ -30,7 +30,13 @@ export default function EinladungSeite() {
   const [fehler, setFehler] = useState<string | null>(null)
   const [laeuft, setLaeuft] = useState(false)
 
-  useEffect(() => { einladungAnsehen({ schluessel }).then(setEinladung).catch(() => setEinladung(null)) }, [schluessel])
+  useEffect(() => {
+    let aktiv = true
+    einladungAnsehen({ schluessel })
+      .then((e) => { if (aktiv) setEinladung(e) })
+      .catch((f: unknown) => { console.warn('Einladung nicht geladen', f); if (aktiv) setEinladung(null) })
+    return () => { aktiv = false }
+  }, [schluessel])
 
   if (einladung === undefined || konto === undefined) return <Seitenblatt><p className="hand kuli">{t('laden')}</p></Seitenblatt>
   if (einladung === null) {

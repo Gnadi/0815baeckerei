@@ -1,3 +1,4 @@
+import { FOTO_MAX_BYTES, FOTO_PLAETZE } from '../../src/shared/bilder'
 import { randomUUID } from 'node:crypto'
 import type { Firestore } from 'firebase-admin/firestore'
 import { mitgliedschaftAus } from '../../src/shared/rechte'
@@ -14,9 +15,6 @@ import type { Anrufer } from './team'
 // Nur Mitglieder der Bäckerei, nie die einer anderen (tests/emulator/trennung.test.ts). Storage bekommt das Modul als
 // `Ablage`, damit tests/emulator es ohne firebase-admin/storage prüfen kann.
 
-export const FOTO_PLAETZE = 24
-/** Der Browser verkleinert auf 1800 px; so ein JPEG ist weit darunter. Wie MAX_GROESSE in src/services/fotos.ts. */
-export const FOTO_HOECHSTENS = 2 * 1024 * 1024
 
 export interface AblageEintrag { pfad: string; id: string; angelegt: number }
 
@@ -78,10 +76,10 @@ export async function speichereFoto(
   const d = (typeof roh === 'object' && roh !== null ? roh : {}) as { baeckereiId?: unknown; daten?: unknown }
   if (!istBaeckereiId(d.baeckereiId) || typeof d.daten !== 'string') return { ok: false, grund: 'ungueltig' }
   // Base64 ist ein Drittel größer; schon die Länge sagt, ob es zu groß ist, bevor irgendetwas dekodiert wird.
-  if (d.daten.length > Math.ceil(FOTO_HOECHSTENS / 3) * 4) return { ok: false, grund: 'zu-gross' }
+  if (d.daten.length > Math.ceil(FOTO_MAX_BYTES / 3) * 4) return { ok: false, grund: 'zu-gross' }
   if (!(await istMitglied(db, d.baeckereiId, anrufer.uid))) return { ok: false, grund: 'kein-mitglied' }
   const daten = Buffer.from(d.daten, 'base64')
-  if (daten.length >= FOTO_HOECHSTENS) return { ok: false, grund: 'zu-gross' }
+  if (daten.length >= FOTO_MAX_BYTES) return { ok: false, grund: 'zu-gross' }
   if (!istJpeg(daten)) return { ok: false, grund: 'kein-jpeg' }
 
   const belegt = new Set((await ablage.liste(`fotos/${d.baeckereiId}`)).map((f) => f.pfad))

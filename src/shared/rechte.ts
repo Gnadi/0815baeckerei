@@ -16,7 +16,6 @@ export interface Mitgliedschaft {
   rechte: Recht[]
 }
 
-export const istRecht = (r: unknown): r is Recht => (RECHTE as readonly unknown[]).includes(r)
 
 /** Nur bekannte Rechte, jedes einmal, in fester Reihenfolge. */
 export const bereinigeRechte = (roh: unknown): Recht[] =>
@@ -38,7 +37,9 @@ export function mitgliedschaftAus(baeckerei: Record<string, unknown> | undefined
 
 /**
  * Die Bäckereien eines Kontos aus `konten/{uid}`. Früher stand dort genau eine Bäckerei
- * (`{ baeckereiId, slug, rolle }`), jetzt eine Sammlung; beides wird gelesen.
+ * (`{ baeckereiId, slug, rolle }`), jetzt eine Sammlung; beides wird gelesen. Das alte Format bleibt, solange
+ * ein bereits angelegtes Projekt Konten von vor der Umstellung haben kann – anlegen.ts schreibt es beim nächsten
+ * Anlegen ohnehin ins neue Format um.
  */
 export function kontoBaeckereien(roh: unknown): Record<string, { slug: string; rolle: Rolle }> {
   const d = (typeof roh === 'object' && roh !== null ? roh : {}) as Record<string, unknown>

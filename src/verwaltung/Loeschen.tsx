@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Fehler } from '../konto/Fehler'
+import { Fehler } from '../components/Fehler'
 import { plattformUrl } from '../lib/ziel'
 import { abmelden } from '../services/konto'
 import { fehlerCode } from '../services/fehlergrund'

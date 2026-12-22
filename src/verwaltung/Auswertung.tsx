@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Balkenliste, Diagrammabschnitt, FARBEN, Kachel, Meter, Saeulen, Segmentbalken, type Reihe, type Saeule } from '../components/Diagramme'
-import { useLocale } from '../i18n/useFormat'
-import { Fehler } from '../konto/Fehler'
+import { useLocale } from '../i18n/useLocale'
+import { Fehler } from '../components/Fehler'
 import {
   abErsterBestellung, eimerListe, fensterFuer, inSpanne, kennzahlen, liefertageIn, produkte, produktVerlauf, verlauf, veraenderung, wochentage, zaehle,
   type EimerWerte, type Fenster, type Zeitraum,
@@ -67,8 +67,13 @@ export function Auswertung({ b }: { b: VerwalteteBaeckerei }) {
     return () => { aktiv = false }
   }, [b.id, fenster])
 
+  // Ohne Kontingente fehlt in der Auswertung nur die Auslastung; deshalb kein Fehler, nur ein Hinweis in der Konsole.
   useEffect(() => {
-    ladeBaeckereiSeite(b.slug).then((s) => setKontingente(new Map((s?.produkte ?? []).map((p) => [p.id, p.kontingent])))).catch(() => {})
+    let aktiv = true
+    ladeBaeckereiSeite(b.slug)
+      .then((s) => { if (aktiv) setKontingente(new Map((s?.produkte ?? []).map((p) => [p.id, p.kontingent]))) })
+      .catch((f: unknown) => console.warn('Kontingente nicht geladen', f))
+    return () => { aktiv = false }
   }, [b.slug])
 
   return (

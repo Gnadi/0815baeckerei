@@ -24,6 +24,19 @@ const zwei = (n: number) => String(n).padStart(2, '0')
 /** Ein Liefertag als Schlüssel: "2026-11-29" (lokale Felder). */
 export const tagSchluessel = (d: Date) => `${d.getFullYear()}-${zwei(d.getMonth() + 1)}-${zwei(d.getDate())}`
 
+/** Ein Zeitpunkt an der Wanduhr als Text: "2026-11-28T18:00" (lokale Felder). Sortiert wie die Zeit. */
+export const wandText = (d: Date) => `${tagSchluessel(d)}T${zwei(d.getHours())}:${zwei(d.getMinutes())}`
+
+/** "2026-11-28T18:00" → lokaler Zeitpunkt, oder null bei allem anderen. */
+export function ausWandText(s: unknown): Date | null {
+  if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{1,2}:\d{2}$/.test(s)) return null
+  const tag = ausSchluessel(s.slice(0, 10))
+  if (!tag) return null
+  const [h, m] = s.slice(11).split(':').map(Number)
+  tag.setHours(h, m)
+  return tag
+}
+
 /** "2026-11-29" → lokaler Tagesbeginn, oder null bei allem anderen. */
 export function ausSchluessel(s: unknown): Date | null {
   if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null

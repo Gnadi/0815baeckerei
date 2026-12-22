@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Haken } from '../components/Kreis'
-import { useLocale } from '../i18n/useFormat'
+import { useLocale } from '../i18n/useLocale'
 import { leereLieferdaten, type Lieferdaten } from '../lib/lieferdaten'
 import { ladeBaeckereiSeite } from '../services/baeckereien'
 import { bestellungEintragen, ladeBelegung } from '../services/bestellungen'
@@ -37,13 +37,16 @@ export function Eintragen({ b, fertig, abbrechen }: Props) {
   const [sendet, setSendet] = useState(false)
 
   useEffect(() => {
+    let aktiv = true
     ladeBaeckereiSeite(b.slug)
       .then((s) => {
+        if (!aktiv) return
         // Ohne veröffentlichte Seite gibt es nichts einzutragen – nicht ewig „lädt“ zeigen.
         setSeite(s ?? 'fehler')
         if (s) setDaten(leereLieferdaten(s.einstellungen))
       })
-      .catch(() => setSeite('fehler'))
+      .catch((f: unknown) => { console.warn('Öffentliche Seite nicht geladen', f); if (aktiv) setSeite('fehler') })
+    return () => { aktiv = false }
   }, [b.slug])
 
   const e = seite && seite !== 'fehler' ? seite.einstellungen : null
@@ -53,7 +56,7 @@ export function Eintragen({ b, fertig, abbrechen }: Props) {
   useEffect(() => {
     if (!tag) return
     let aktiv = true
-    ladeBelegung(b.id, tagSchluessel(tag)).then((x) => { if (aktiv) setBeleg(x) }).catch(() => {})
+    ladeBelegung(b.id, tagSchluessel(tag)).then((x) => { if (aktiv) setBeleg(x) }).catch((f: unknown) => console.warn('Belegung nicht geladen', f))
     return () => { aktiv = false }
   }, [b.id, tag?.getTime()])
 
@@ -82,7 +85,7 @@ export function Eintragen({ b, fertig, abbrechen }: Props) {
     } catch (f) {
       setFehler(fehlerCode(f))
       // Nach „zu wenig“ oder „voll“ die Restmengen neu holen.
-      ladeBelegung(b.id, tagSchluessel(tag)).then(setBeleg).catch(() => {})
+      ladeBelegung(b.id, tagSchluessel(tag)).then(setBeleg).catch((f: unknown) => console.warn('Belegung nicht geladen', f))
     } finally {
       setSendet(false)
     }

@@ -1,3 +1,4 @@
+import { EMAIL_MUSTER } from './email'
 import { istReserviert, istSlug } from './subdomain'
 import type { Einstellungen } from './typen'
 
@@ -33,7 +34,7 @@ export function pruefeNeueBaeckerei(roh: unknown): { ok: true; wert: NeueBaecker
 
 /**
  * Damit startet eine neue Bäckerei: Lieferung am Wochenende, Bestellschluss am Vortag um 18 Uhr.
- * Ohne Sortiment ist der Zettel noch zu („richtet sich gerade ein“); das ändert die Bäckerei in Phase 2.
+ * Ohne Sortiment ist der Zettel noch zu („richtet sich gerade ein“), bis die Bäckerei Gebäck anlegt.
  */
 export const STANDARD_EINSTELLUNGEN: Einstellungen = {
   liefertage: [6, 0],
@@ -62,14 +63,13 @@ export type Kontakt = Record<keyof typeof GRENZEN_KONTAKT, string>
 
 export const LEERER_KONTAKT: Kontakt = { firma: '', strasse: '', plz: '', ort: '', telefon: '', email: '', uid: '', firmenbuch: '', behoerde: '' }
 
-const KONTAKT_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /** Welches Feld nicht passt, oder null. Leere Felder sind erlaubt; Pflicht ist erst beim Start. */
 export function pruefeKontakt(k: Kontakt): keyof Kontakt | null {
   for (const [feld, max] of Object.entries(GRENZEN_KONTAKT) as [keyof Kontakt, number][]) {
     if (typeof k[feld] !== 'string' || k[feld].length > max) return feld
   }
-  if (k.email && !KONTAKT_EMAIL.test(k.email)) return 'email'
+  if (k.email && !EMAIL_MUSTER.test(k.email)) return 'email'
   return null
 }
 

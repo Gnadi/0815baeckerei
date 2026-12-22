@@ -1,4 +1,5 @@
 import type { VerwalteteBestellung } from '../services/pruefeBestellung'
+import { betragFeld } from '../shared/format'
 
 // Tour und Export für die Verwaltung. Reine Funktionen, damit sie testbar sind.
 
@@ -44,7 +45,7 @@ export function alsCsv(liste: VerwalteteBestellung[], kopf: string, text: (schlu
     b.nummer, text(`status.${b.status}`), b.zeit, b.kunde.name, b.kunde.email, b.kunde.telefon,
     b.adresse.strasse, b.adresse.hausnummer, b.adresse.stock, b.adresse.plz, b.hinweis,
     b.positionen.map((p) => `${p.menge}× ${p.name}`).join(', '),
-    b.gesamt.toFixed(2).replace('.', ','), text(`zahlung.${b.zahlung}`),
+    betragFeld(b.gesamt, 'de-AT'), text(`zahlung.${b.zahlung}`),
     b.ausserhalbGebiet ? 'x' : '', b.abo ? 'x' : '',
   ].map(feld).join(';'))
   return '﻿' + [kopf, ...zeilen].join('\r\n') + '\r\n'
