@@ -84,4 +84,8 @@ describe('Beispielfotos', () => {
     const da = Object.keys(import.meta.glob('../../public/beispielfotos/*.webp')).map((d) => d.split('/').pop())
     for (const m of MOTIVE) expect(da, m).toContain(`${m}.webp`)
   })
+  it('und als kleine Vorschau für den Auswahlstreifen', () => {
+    const da = Object.keys(import.meta.glob('../../public/beispielfotos/klein/*.webp')).map((d) => d.split('/').pop())
+    for (const m of MOTIVE) expect(da, m).toContain(`${m}.webp`)
+  })
 })

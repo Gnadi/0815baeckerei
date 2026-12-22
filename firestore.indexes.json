@@ -7,9 +7,30 @@
         { "fieldPath": "baeckereiId", "order": "ASCENDING" },
         { "fieldPath": "liefertag", "order": "ASCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "bestellungen",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "aboId", "order": "ASCENDING" },
+        { "fieldPath": "liefertag", "order": "ASCENDING" }
+      ]
     }
   ],
   "fieldOverrides": [
-    { "collectionGroup": "drossel", "fieldPath": "ablauf", "ttl": true, "indexes": [] }
+    { "collectionGroup": "drossel", "fieldPath": "ablauf", "ttl": true, "indexes": [] },
+    { "collectionGroup": "belegung", "fieldPath": "ablauf", "ttl": true, "indexes": [] },
+    { "collectionGroup": "belegung", "fieldPath": "stueck", "indexes": [] },
+    { "collectionGroup": "mail", "fieldPath": "message", "indexes": [] },
+    { "collectionGroup": "bestellungen", "fieldPath": "positionen", "indexes": [] },
+    { "collectionGroup": "bestellungen", "fieldPath": "adresse", "indexes": [] },
+    { "collectionGroup": "bestellungen", "fieldPath": "kontakt", "indexes": [] },
+    { "collectionGroup": "bestellungen", "fieldPath": "marke", "indexes": [] },
+    { "collectionGroup": "bestellungen", "fieldPath": "hinweis", "indexes": [] },
+    { "collectionGroup": "bestellungen", "fieldPath": "zugangHash", "indexes": [] },
+    { "collectionGroup": "abos", "fieldPath": "zugangHashes", "indexes": [] },
+    { "collectionGroup": "abos", "fieldPath": "korb", "indexes": [] },
+    { "collectionGroup": "abos", "fieldPath": "adresse", "indexes": [] },
+    { "collectionGroup": "abos", "fieldPath": "hinweis", "indexes": [] }
   ]
 }

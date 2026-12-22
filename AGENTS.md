@@ -73,7 +73,7 @@ Firestore-Abfragen oder an `functions/` zusätzlich `npm run test:emulator` und 
   an allen drei Stellen und in `tests/emulator/regeln.test.ts` ergänzen.
 - **Produkte immer vollständig schreiben** (`services/sortiment.ts`): Die Regeln prüfen das ganze Dokument, ein
   Teil-Update eines alten Produkts ohne alle Felder würde abgelehnt.
-- **Beispielfotos der Social-Media-Beiträge** liegen in `public/beispielfotos/<motiv>.webp`, eines je Eintrag in `MOTIVE`
+- **Beispielfotos der Social-Media-Beiträge** liegen in `public/beispielfotos/<motiv>.webp`, eines je Eintrag in `MOTIVE`, dazu eine 240-px-Vorschau in `public/beispielfotos/klein/`
   (`src/shared/beitraege.ts`, ein Test prüft das). Nur frei lizenzierte Fotos; Quelle und Fotograf:in in
   `docs/BEISPIELFOTOS.md`. Eigene Fotos des Teams liegen in Storage (`fotos/`, höchstens 24 Plätze); der Browser greift darauf
   nie direkt zu – auflisten, lesen, hochladen und löschen nur über die Functions in `functions/src/fotos.ts`.

@@ -2,7 +2,9 @@
 // Die Werte stehen in functions/.env.<projekt-id> oder functions/.env.<alias> (nicht im Repository,
 // siehe .gitignore). Fehlt die Datei – etwa auf einem frischen Checkout oder einem anderen Rechner –,
 // würden die Functions mit Standardwerten deployt: ohne SMTP-Login, also ohne E-Mails. Lieber hier abbrechen.
+import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
+import { createInterface } from 'node:readline/promises'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 
@@ -35,3 +37,27 @@ if (fehler.length) {
   process.exit(1)
 }
 console.log(`Konfiguration für ${projekt} vollständig.`)
+
+// Nur einen Stand deployen, der auch im Repository steht: Sonst lässt sich nicht nachvollziehen (und nicht
+// zurückrollen), was im echten Projekt läuft.
+const offen = execFileSync('git', ['status', '--porcelain'], { cwd: wurzel, encoding: 'utf8' }).trim()
+if (offen) {
+  console.error('Deploy abgebrochen: Es gibt nicht committete Änderungen (git status). Erst committen.')
+  process.exit(1)
+}
+
+// Ins echte Projekt nur mit ausdrücklicher Bestätigung – ein versehentliches `npm run deploy:backend` (auch
+// durch einen Agenten ohne Terminal) bricht hier ab. Ohne Terminal: DEPLOY_BESTAETIGT=<projekt-id> setzen.
+if (process.env.DEPLOY_BESTAETIGT !== projekt) {
+  if (!process.stdin.isTTY) {
+    console.error(`Deploy abgebrochen: zur Bestätigung DEPLOY_BESTAETIGT=${projekt} setzen.`)
+    process.exit(1)
+  }
+  const frage = createInterface({ input: process.stdin, output: process.stdout })
+  const antwort = await frage.question(`Ins echte Projekt ${projekt} deployen? Zum Bestätigen die Projekt-ID eintippen: `)
+  frage.close()
+  if (antwort.trim() !== projekt) {
+    console.error('Abgebrochen.')
+    process.exit(1)
+  }
+}

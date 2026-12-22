@@ -2,7 +2,7 @@
 
 Fotos für die Social-Media-Beiträge, solange eine Bäckerei kein eigenes einsetzt. Alle von
 [Pexels](https://www.pexels.com/license/) (frei nutzbar, auch geschäftlich, ohne Namensnennung; nicht unverändert
-weiterverkaufen, keine Billigung durch abgebildete Personen oder Marken andeuten). Verkleinert auf 1080 px Breite, WebP.
+weiterverkaufen, keine Billigung durch abgebildete Personen oder Marken andeuten). Verkleinert auf 1080 px Breite, WebP; dazu je eine Vorschau mit 240 px in `klein/` (für den Auswahlstreifen in „Social Media“).
 
 | Motiv | Fotograf:in | Quelle |
 | --- | --- | --- |

@@ -130,10 +130,31 @@ export function BestaetigenSchritt({ email, pruefen }: { email: string; pruefen:
   const [hinweis, setHinweis] = useState<'nochNicht' | 'gesendet' | null>(null)
   const [fehler, setFehler] = useState<string | null>(null)
 
-  // Wer im anderen Tab bestätigt, soll hier nicht klicken müssen.
+  // Wer im anderen Tab bestätigt, soll hier nicht klicken müssen. Nachgefragt wird nur, solange dieser Tab zu
+  // sehen ist, und höchstens 15 Minuten am Stück; kommt er wieder nach vorn, gleich einmal und dann weiter.
+  // Ein vergessener Tab fragte sonst rund 900-mal in der Stunde bei Firebase Authentication nach.
   useEffect(() => {
-    const t = setInterval(() => { pruefen().catch(() => {}) }, 4000)
-    return () => clearInterval(t)
+    let uhr: ReturnType<typeof setInterval> | undefined
+    let start = 0
+    const halt = () => { clearInterval(uhr); uhr = undefined }
+    const los = () => {
+      halt()
+      if (document.hidden) return
+      start = Date.now()
+      pruefen().catch(() => {})
+      uhr = setInterval(() => {
+        if (document.hidden || Date.now() - start > 15 * 60_000) halt()
+        else pruefen().catch(() => {})
+      }, 4000)
+    }
+    los()
+    document.addEventListener('visibilitychange', los)
+    window.addEventListener('focus', los)
+    return () => {
+      halt()
+      document.removeEventListener('visibilitychange', los)
+      window.removeEventListener('focus', los)
+    }
   }, [pruefen])
 
   return (

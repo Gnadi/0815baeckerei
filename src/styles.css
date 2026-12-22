@@ -53,6 +53,10 @@ a { color: inherit; }
 .reiter-tab { position: relative; flex: 0 1 140px; border: 0; background: #efe7d6; border-radius: 9px 9px 0 0; padding: 11px 14px 12px; display: flex; flex-direction: column; align-items: center; line-height: 1.15; color: var(--grau); box-shadow: inset 0 -6px 8px -6px rgba(70,50,20,.25); transition: color .2s, transform .2s; }
 .reiter-tab:hover:not(.aktiv) { transform: translateY(-2px); color: var(--tusche); }
 .reiter-papier { position: absolute; inset: 0 0 -2px; background: var(--papier); border-radius: 9px 9px 0 0; box-shadow: 0 -3px 8px -4px rgba(70,50,20,.25); }
+/* Das Papier taucht beim Wechsel des Tags kurz auf – per CSS statt Motion-Layout-Animation (motion-features.ts). */
+.reiter-papier { animation: reiter-papier .22s cubic-bezier(.2, .8, .3, 1); transform-origin: bottom; }
+@keyframes reiter-papier { from { opacity: .4; transform: scaleY(.85); } }
+@media (prefers-reduced-motion: reduce) { .reiter-papier { animation: none; } }
 .reiter-kw, .reiter-datum { position: relative; }
 /* Die Reiter sind die Menüführung (Liefertage, Bereiche der Verwaltung) und sollen sich leicht treffen lassen. */
 .reiter-kw { font-weight: 600; font-size: 1.15rem; }
@@ -874,3 +878,8 @@ label.knopf { cursor: pointer; position: relative; }
 /* Kurze Listen in Formularen, etwa Produkte, die gerade nicht auf dem Zettel stehen. */
 .einfache-liste { list-style: none; padding: 0; margin: 0.25rem 0 0; }
 .einfache-liste li { margin: 0.25rem 0; }
+
+/* Fehlergrenze (components/Fehlergrenze.tsx): schlicht, ohne Abhängigkeit von der Seite, die gerade abgestürzt ist. */
+.absturz { max-width: 32rem; margin: 4rem auto; padding: 0 1.25rem; }
+.absturz h1 { font-size: 1.6rem; margin-bottom: .5rem; }
+.absturz p { margin-bottom: 1.25rem; }

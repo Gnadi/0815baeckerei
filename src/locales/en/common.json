@@ -36,5 +36,10 @@
     "installieren": "Install as app",
     "ios": "On iPhone: tap “Share”, then “Add to Home Screen”."
   },
-  "offline": "Offline – you can still fill it in and hand it in once you're back online."
+  "offline": "Offline – you can still fill it in and hand it in once you're back online.",
+  "absturz": {
+    "titel": "Something went wrong.",
+    "text": "The page got stuck. Please reload it – if you have already ordered, your order is not affected.",
+    "neuLaden": "Reload"
+  }
 }

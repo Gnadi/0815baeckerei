@@ -13,6 +13,7 @@ import {
 import { SEITEN } from './spiegel'
 import { BAECKEREIEN } from './anlegen'
 import { darf, mitgliedschaftAus } from '../../src/shared/rechte'
+import { meldeFehler } from './protokoll'
 
 // Abos ohne Konto (Phase 5). Angelegt werden sie in bestelle(); hier werden sie ausgeführt
 // (regelmäßige Function) und über den Link mit Schlüssel verwaltet. Wie überall: Firestore
@@ -36,10 +37,11 @@ export const kundeAus = (d: DocumentData) => ({
 })
 
 async function kommende(db: Firestore, id: string, heute: string) {
-  const liste = await db.collection(BESTELLUNGEN).where('aboId', '==', id).get()
+  // Nur die kommenden: Bis zur Löschfrist hätte ein Abo sonst gut 50 alte Bestellungen bei jedem Aufruf.
+  const liste = await db.collection(BESTELLUNGEN).where('aboId', '==', id).where('liefertag', '>=', heute).get()
   return liste.docs
     .map((x) => x.data())
-    .filter((x) => String(x.liefertag) >= heute && x.status !== 'storniert')
+    .filter((x) => x.status !== 'storniert')
     .map((x) => ({ liefertag: String(x.liefertag), nummer: String(x.nummer), status: String(x.status) }))
     .sort((a, b) => a.liefertag.localeCompare(b.liefertag))
 }
@@ -213,7 +215,7 @@ async function aboAktion(db: Firestore, id: unknown, wer: AboZugang, aktion: unk
       try {
         await storniere(db, b.id, als, jetzt, u)
       } catch (f) {
-        console.error(`Abo ${id}: Bestellung ${b.id} nicht storniert`, f)
+        meldeFehler('Abo: Bestellung nicht storniert', f, { abo: id, bestellung: b.id })
       }
     }
   }
@@ -342,7 +344,7 @@ export async function fuehreAbosAus(db: Firestore, u: Umgebung): Promise<Record<
       zaehler[await fuehreAboAus(db, a.id, u)]++
     } catch (f) {
       // Ein kaputtes Abo darf die anderen nicht aufhalten.
-      console.error(`Abo ${a.id} nicht ausgeführt`, f)
+      meldeFehler('Abo nicht ausgeführt', f, { abo: a.id })
     }
   }
   return zaehler

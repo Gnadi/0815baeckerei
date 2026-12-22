@@ -27,7 +27,10 @@ import { ohneAdressen, versende, wiederhole, type Postausgang } from './versand'
 
 // Alle Functions in Frankfurt, nahe bei den Bäckereien. Die Firestore-Trigger müssen in der
 // Region der Datenbank laufen: Liegt sie woanders (z. B. eur3), ist das hier anzupassen.
-setGlobalOptions({ region: 'europe-west3', maxInstances: 10 })
+// Je Instanz mehrere Anfragen zugleich (Gen 2 kann das ab einer ganzen CPU): Sonst bedienten zehn Instanzen
+// zur Abendspitze vor dem Bestellschluss nur zehn Bestellungen gleichzeitig. `maxInstances` bleibt die
+// Kostenbremse gegen Missbrauch.
+setGlobalOptions({ region: 'europe-west3', maxInstances: 10, cpu: 1, concurrency: 40 })
 
 initializeApp()
 const db = getFirestore()
@@ -138,20 +141,35 @@ export const baeckereiAnlegen = onCall(async (anfrage) => {
   return { baeckereiId: ergebnis.baeckereiId, slug: ergebnis.slug }
 })
 
-export const seiteSpiegeln = onDocumentWritten('baeckereien/{id}', async (ereignis) => {
-  await spiegeleSeite(db, ereignis.params.id, logoUrl)
-})
+/**
+ * Der Spiegel baut die öffentliche Seite jedes Mal ganz aus der Quelle neu, ein zweiter Lauf schadet also nie.
+ * Deshalb `retry`: Scheitert ein Lauf (Konflikt beim Umsortieren, kurzer Ausfall), bliebe der Zettel sonst bis
+ * zur nächsten Änderung veraltet, und Bestellungen würden gegen den alten Stand geprüft. Ereignisse, die älter
+ * als eine Stunde sind, verwirft er, damit ein dauerhafter Fehler nicht tagelang wiederholt wird.
+ */
+async function spiegele(id: string, zeit: string) {
+  if (Date.now() - Date.parse(zeit) > 60 * 60 * 1000) {
+    logger.error('Spiegel aufgegeben', { baeckereiId: id, ereignis: zeit })
+    return
+  }
+  await spiegeleSeite(db, id, logoUrl)
+}
 
-export const seiteSpiegelnProdukt = onDocumentWritten('baeckereien/{id}/produkte/{produktId}', async (ereignis) => {
-  await spiegeleSeite(db, ereignis.params.id, logoUrl)
-})
+export const seiteSpiegeln = onDocumentWritten({ document: 'baeckereien/{id}', retry: true }, (ereignis) =>
+  spiegele(ereignis.params.id, ereignis.time))
+
+export const seiteSpiegelnProdukt = onDocumentWritten({ document: 'baeckereien/{id}/produkte/{produktId}', retry: true }, (ereignis) =>
+  spiegele(ereignis.params.id, ereignis.time))
 
 /** Verschickt jedes neue Dokument in `mail/` (Ersatz für die Erweiterung „Trigger Email“). */
 export const mailVersenden = onDocumentCreated({ document: 'mail/{id}', secrets: [BREVO_SMTP_KEY] }, async (ereignis) => {
   const post = postausgang()
   if (!post) return
   const ergebnis = await versende(db, ereignis.params.id, post, MAIL_ABSENDER.value())
-  if (ergebnis === 'spaeter' || ergebnis === 'aufgegeben' || ergebnis === 'ungueltig') logger.error('E-Mail nicht verschickt', { id: ereignis.params.id, ergebnis })
+  // Endgültig verloren ist eine E-Mail erst bei 'aufgegeben' oder 'ungueltig': Das ist ein Fehler mit Stacktrace,
+  // damit Error Reporting ihn zählt und der Alarm aus docs/BETRIEB.md anschlägt. 'spaeter' holt regelmaessig nach.
+  if (ergebnis === 'aufgegeben' || ergebnis === 'ungueltig') logger.error(new Error(`E-Mail nicht verschickt (${ergebnis})`), { id: ereignis.params.id, ergebnis })
+  else if (ergebnis === 'spaeter') logger.warn('E-Mail später', { id: ereignis.params.id })
 })
 
 const BESTELL_CODES: Record<string, FunctionsErrorCode> = {

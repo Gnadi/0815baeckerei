@@ -24,6 +24,8 @@ function useSchriften() {
 }
 
 const beispielUrl = (m: Motiv) => `${import.meta.env.BASE_URL}beispielfotos/${m}.webp`
+/** 240 px breit, für den Auswahlstreifen: Das volle Motiv (1080 px, bis 300 KB) kommt erst auf die Leinwand. */
+const vorschauUrl = (m: Motiv) => `${import.meta.env.BASE_URL}beispielfotos/klein/${m}.webp`
 
 /** Beispielfotos erst laden, wenn ein Beitrag auf der Seite sie braucht, und dann behalten. */
 function useBeispielFotos(motive: Motiv[]) {
@@ -368,7 +370,7 @@ export function Social({ w, ziel, baeckereiId, logoPfad }: { w: WerbungsInhalt; 
         <div className="social-fotowahl" role="radiogroup" aria-label={t('social.foto.auswahl')}>
           <button type="button" role="radio" aria-checked={gewaehlt === null} className={gewaehlt === null ? 'aktiv' : ''}
             title={t('social.foto.beispiel')} onClick={() => setzeFoto(b.id, null)}>
-            <img src={beispielUrl(b.motiv)} alt={t('social.foto.beispiel')} loading="lazy" />
+            <img src={vorschauUrl(b.motiv)} alt={t('social.foto.beispiel')} loading="lazy" />
           </button>
           {fotos.map((x, i) => (
             <button key={x.id} type="button" role="radio" aria-checked={gewaehlt === x.id} className={gewaehlt === x.id ? 'aktiv' : ''}

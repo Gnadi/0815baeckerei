@@ -43,14 +43,14 @@
 
 ## Einrichtung des echten Projekts (Checkliste)
 
-- [ ] Firebase-Projekt in `europe-west3`; `.firebaserc` um das echte Projekt ergänzen (Standard bleibt `demo-semmelpost`).
-- [ ] `npm run deploy:backend` (prüft die Konfiguration mit `scripts/vor-deploy.mjs`, baut die Functions und deployt Regeln, Indexe, Storage und Functions); beim ersten Deploy der Storage-Regeln den Zugriff auf Firestore erlauben.
-- [ ] Firestore: **TTL-Richtlinie** auf `drossel.ablauf`; Point-in-Time-Recovery oder tägliche Sicherung.
+- [ ] Firebase-Projekt in `europe-west3` (in `.firebaserc` schon als `produktion` eingetragen; Standard bleibt `demo-semmelpost`).
+- [ ] `npm run deploy:backend` (prüft die Konfiguration, verlangt einen committeten Stand und die Projekt-ID als Bestätigung, lässt die Tests laufen und deployt Regeln, Indexe samt TTL, Storage und Functions); beim ersten Deploy der Storage-Regeln den Zugriff auf Firestore erlauben. Ablauf und Zurückrollen: [BETRIEB.md](BETRIEB.md).
+- [ ] `scripts/projekt-einrichten.sh`: Point-in-Time-Recovery, tägliche Sicherung, Log-Metriken, Alarm, Budget (die TTL auf `drossel.ablauf` kommt mit dem Deploy).
 - [ ] Authentication: E-Mail/Passwort und Google als Anmeldemethoden, Schutz vor E-Mail-Aufzählung, Passwort-Richtlinie, autorisierte Domain `semmelpost.at`, deutsche Vorlagen.
-- [ ] API-Schlüssel im Browser auf `semmelpost.at` und `*.semmelpost.at` beschränken.
+- [ ] API-Schlüssel im Browser auf `semmelpost.at` und `*.semmelpost.at` beschränken (`api/manifest` liest ohne Schlüssel und ist davon nicht betroffen).
 - [ ] **E-Mail-Versand** (Function `mailVersenden`, Secret `BREVO_SMTP_KEY`, `BREVO_SMTP_LOGIN` in `functions/.env.<projekt-id>`); SPF, DKIM und DMARC für die Absenderdomain; **Öffnungs- und Klick-Tracking bei Brevo ausschalten**.
 - [ ] **App Check** mit reCAPTCHA Enterprise; `VITE_RECAPTCHA_ENTERPRISE_KEY` setzen. Die Functions verlangen App Check standardmäßig – nur für Functions erzwingen, nicht für Firestore.
-- [ ] Cloud Scheduler aktiv (für `regelmaessig`), Budget mit Warnung, Alarm auf Fehler in den Functions-Logs.
+- [ ] Cloud Scheduler aktiv (für `regelmaessig`). In Vercel die CI-Prüfung als erforderlich eintragen und einen Alarm auf `quelle: browser` (Abstürze, `api/fehler`).
 - [ ] Vercel: Domain `semmelpost.at` plus Wildcard `*.semmelpost.at` (Vercel-Nameserver), alle `VITE_*`-Variablen (auch für `api/manifest`).
 - [ ] **Ein echter Probelauf im Testprojekt**: Logo über die Oberfläche hochladen, Trigger `seiteSpiegeln`, eine Erinnerungs-E-Mail am Vorabend, App-Symbol beim Installieren auf Android und iOS. Diese Teile ließen sich in der Sandbox nur ersatzweise prüfen.
 - [ ] Eine Pilot-Bäckerei vor dem breiten Rollout.

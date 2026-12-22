@@ -15,7 +15,6 @@ export interface Umgebung {
   /** z. B. https://firestore.googleapis.com oder http://127.0.0.1:8080 (Emulator) */
   firestore: string
   hauptdomain: string
-  apiKey?: string
 }
 
 export interface Oeffentlich {
@@ -24,7 +23,7 @@ export interface Oeffentlich {
   symbolUrl: string | null
 }
 
-type Holen = (url: string) => Promise<{ ok: boolean; json(): Promise<unknown> }>
+type Holen = (url: string) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>
 
 /** Die Umgebung aus Umgebungsvariablen (Vercel: dieselben VITE_-Werte wie im Build). */
 export function umgebungAus(env: Record<string, string | undefined>): Umgebung {
@@ -32,9 +31,11 @@ export function umgebungAus(env: Record<string, string | undefined>): Umgebung {
     projekt: env.VITE_FIREBASE_PROJECT_ID || 'demo-semmelpost',
     firestore: env.VITE_USE_EMULATOR === 'true' ? 'http://127.0.0.1:8080' : 'https://firestore.googleapis.com',
     hauptdomain: env.VITE_HAUPTDOMAIN || 'semmelpost.at',
-    apiKey: env.VITE_FIREBASE_API_KEY || undefined,
   }
 }
+
+/** Nach drei Sekunden aufgeben: Das Manifest ohne Namen ist besser als ein hängender Installationsdialog. */
+const mitFrist: Holen = (url) => fetch(url, { signal: AbortSignal.timeout(3000) })
 
 const text = (felder: Record<string, { stringValue?: unknown }> | undefined, feld: string) => {
   const v = felder?.[feld]?.stringValue
@@ -43,14 +44,19 @@ const text = (felder: Record<string, { stringValue?: unknown }> | undefined, fel
 
 async function dokument(u: Umgebung, pfad: string, felder: string[], holen: Holen) {
   const q = new URLSearchParams(felder.map((f) => ['mask.fieldPaths', f]))
-  if (u.apiKey) q.set('key', u.apiKey)
+  // Ohne API-Schlüssel: Öffentliche Dokumente liest die REST-API auch so, und der Browser-Schlüssel ist auf die
+  // Referrer der Seite beschränkt – vom Server aus, ohne Referer, würde Google ihn ablehnen.
   const r = await holen(`${u.firestore}/v1/projects/${encodeURIComponent(u.projekt)}/databases/(default)/documents/${pfad}?${q}`)
-  if (!r.ok) return null
+  if (!r.ok) {
+    // 404 heißt: Adresse unbekannt. Alles andere ist ein Fehler der Konfiguration und soll im Log von Vercel stehen.
+    if (r.status !== 404) console.error('manifest: Firestore antwortet', r.status, pfad.split('/')[0])
+    return null
+  }
   return ((await r.json()) as { fields?: Record<string, { stringValue?: unknown }> }).fields ?? {}
 }
 
 /** Name, Sprache und App-Symbol der Bäckerei unter dieser Adresse, oder null. */
-export async function ladeOeffentlich(slug: string, u: Umgebung, holen: Holen = fetch): Promise<Oeffentlich | null> {
+export async function ladeOeffentlich(slug: string, u: Umgebung, holen: Holen = mitFrist): Promise<Oeffentlich | null> {
   const id = text((await dokument(u, `subdomains/${slug}`, ['baeckereiId'], holen)) ?? undefined, 'baeckereiId')
   if (!id || !/^[A-Za-z0-9_-]{1,100}$/.test(id)) return null
   const s = await dokument(u, `baeckereiSeiten/${id}`, ['name', 'sprache', 'symbolUrl'], holen)
@@ -109,10 +115,13 @@ export function basisFuer(slug: string, host: string, hauptdomain: string): stri
   return h === `${slug}.${hauptdomain}` || h === `${slug}.localhost` ? '' : `/b/${slug}`
 }
 
-export async function antwort(url: URL, host: string, u: Umgebung, holen: Holen = fetch): Promise<Response> {
+export async function antwort(url: URL, host: string, u: Umgebung, holen: Holen = mitFrist): Promise<Response> {
   const slug = url.searchParams.get('slug') ?? ''
   if (!SLUG_MUSTER.test(slug)) return new Response('Unbekannte Adresse', { status: 400 })
-  const b = await ladeOeffentlich(slug, u, holen).catch(() => null)
+  const b = await ladeOeffentlich(slug, u, holen).catch((f) => {
+    console.error('manifest: Laden gescheitert', String((f as Error)?.message ?? f))
+    return null
+  })
   return new Response(JSON.stringify(manifestFuer(b, basisFuer(slug, host, u.hauptdomain))), {
     headers: {
       'Content-Type': 'application/manifest+json; charset=utf-8',

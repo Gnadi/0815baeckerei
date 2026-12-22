@@ -73,6 +73,8 @@ export function pruefeAbo(id: string, roh: unknown): VerwaltetesAbo {
  * (Double-Opt-In) liefern noch nichts aus.
  */
 export async function ladeAbos(baeckereiId: string): Promise<VerwaltetesAbo[]> {
-  const q = query(collection(firestore(), 'abos'), where('baeckereiId', '==', baeckereiId))
+  // In der Abfrage gefiltert, nicht erst hier: Gekündigte bleiben drei Monate liegen und kosteten sonst bei
+  // jedem Aufruf der Übersicht einen Lesezugriff.
+  const q = query(collection(firestore(), 'abos'), where('baeckereiId', '==', baeckereiId), where('status', 'in', ['aktiv', 'pausiert']))
   return (await getDocs(q)).docs.map((d) => pruefeAbo(d.id, d.data())).filter((a) => a.status === 'aktiv' || a.status === 'pausiert')
 }

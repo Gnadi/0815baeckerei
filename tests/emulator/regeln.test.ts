@@ -310,6 +310,9 @@ describe('bestellungen', () => {
     await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'abos/a1'), { baeckereiId: 'b1', status: 'aktiv' }))
     await assertSucceeds(getDoc(doc(inhaber(), 'abos/a1')))
     await assertSucceeds(getDocs(query(collection(inhaber(), 'abos'), where('baeckereiId', '==', 'b1'))))
+    // So fragt services/abos.ts: nur laufende und pausierte.
+    await assertSucceeds(getDocs(query(collection(inhaber(), 'abos'), where('baeckereiId', '==', 'b1'), where('status', 'in', ['aktiv', 'pausiert']))))
+    await assertFails(getDocs(query(collection(fremd(), 'abos'), where('baeckereiId', '==', 'b1'), where('status', 'in', ['aktiv', 'pausiert']))))
     await assertFails(getDoc(doc(fremd(), 'abos/a1')))
     await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'abos/a1')))
     await assertFails(updateDoc(doc(inhaber(), 'abos/a1'), { status: 'gekuendigt' }))

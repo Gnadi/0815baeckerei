@@ -26,7 +26,7 @@ export function aboSummen(abos: VerwaltetesAbo[]): { name: string; menge: number
  * Pausieren, fortsetzen und kündigen – für Kundschaft, die anruft. Wer eine E-Mail hat, kann
  * das auch selbst über den Link und bekommt Bescheid, wenn die Bäckerei etwas ändert.
  */
-function AboAktionen({ a, fertig }: { a: VerwaltetesAbo; fertig: (fehler: string | null) => void }) {
+function AboAktionen({ a, fertig }: { a: VerwaltetesAbo; fertig: (fehler: string | null, aktion?: AboAktion) => void }) {
   const { t } = useTranslation('verwaltung')
   const heute = tagSchluessel(wandzeit(new Date()))
   const [bis, setBis] = useState('')
@@ -37,7 +37,7 @@ function AboAktionen({ a, fertig }: { a: VerwaltetesAbo; fertig: (fehler: string
     setLaeuft(true)
     try {
       await aboVerwalten(a.id, aktion)
-      fertig(null)
+      fertig(null, aktion)
     } catch (f) {
       fertig(fehlerCode(f))
     } finally {
@@ -74,12 +74,18 @@ export function Abos({ b }: { b: VerwalteteBaeckerei }) {
   const loc = useLocale()
   const [abos, setAbos] = useState<VerwaltetesAbo[] | null>(null)
   const [fehler, setFehler] = useState<string | null>(null)
-  const [stand, setStand] = useState(0)
 
-  useEffect(() => { ladeAbos(b.id).then(setAbos).catch((f) => { setFehler(fehlerCode(f)); setAbos([]) }) }, [b.id, stand])
-  const nachAktion = (f: string | null) => {
+  useEffect(() => { ladeAbos(b.id).then(setAbos).catch((f) => { setFehler(fehlerCode(f)); setAbos([]) }) }, [b.id])
+  // Nach einer Aktion nur das eine Abo hier nachziehen, statt alle neu zu laden: Was der Server daraus macht,
+  // ist bekannt (functions/src/abo.ts), und jeder Neuladevorgang kostet einen Lesezugriff je Abo.
+  const nachAktion = (id: string) => (f: string | null, aktion?: AboAktion) => {
     setFehler(f)
-    if (!f) setStand((n) => n + 1)
+    if (f || !aktion) return
+    setAbos((alle) => (alle ?? []).flatMap((a): VerwaltetesAbo[] => {
+      if (a.id !== id) return [a]
+      if (aktion.art === 'kuendigen') return []
+      return [aktion.art === 'pausieren' ? { ...a, status: 'pausiert', pausiertBis: aktion.bis } : { ...a, status: 'aktiv', pausiertBis: null }]
+    }))
   }
 
   if (!abos) return <section className="verwaltung-abschnitt erster"><h2>{t('abos.titel')}</h2><p className="hand kuli">…</p></section>
@@ -117,7 +123,7 @@ export function Abos({ b }: { b: VerwalteteBaeckerei }) {
                   </div>
                   <p>{a.adresse.strasse} {a.adresse.hausnummer}{a.adresse.stock && `/${a.adresse.stock}`}, {a.adresse.plz}{a.telefon && ` · ${a.telefon}`}</p>
                   <p>{a.positionen.map((p) => `${p.menge}× ${p.name}`).join(', ')}</p>
-                  <AboAktionen a={a} fertig={nachAktion} />
+                  <AboAktionen a={a} fertig={nachAktion(a.id)} />
                 </li>
               ))}
             </ol>

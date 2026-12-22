@@ -30,6 +30,15 @@ export const ABOS = 'abos'
 /** Ein Dokument pro Bäckerei und Liefertag: wie viele Sackerl und wie viel Stück vergeben sind. */
 export const belegungsId = (baeckereiId: string, tag: string) => `${baeckereiId}_${tag}`
 
+/**
+ * Die Belegung eines Liefertags. `ablauf` (30 Tage nach dem Liefertag) nimmt die TTL-Richtlinie in
+ * firestore.indexes.json: Danach zählt niemand mehr, und das Dokument verschwindet von selbst.
+ */
+const belegungMit = (baeckereiId: string, liefertag: string, bestellungen: number, stueck: Record<string, number>) => ({
+  baeckereiId, liefertag, bestellungen, stueck,
+  ablauf: new Date((ausSchluessel(liefertag) ?? new Date()).getTime() + 30 * 86_400_000),
+})
+
 /** Mehr offene Bestellungen pro E-Mail, Bäckerei und Liefertag sind eher Unfug als Hunger. */
 export const MAX_BESTELLUNGEN_PRO_EMAIL = 3
 
@@ -221,7 +230,7 @@ export function schreibeBestellung(
   }
   const loc = locale(b.sprache)
   tx.set(ref, bestellung)
-  tx.set(k.belegungRef, { baeckereiId: k.baeckereiId, liefertag: tagText, bestellungen: k.bestellungenBisher + 1, stueck })
+  tx.set(k.belegungRef, belegungMit(k.baeckereiId, tagText, k.bestellungenBisher + 1, stueck))
   verschicke(tx, db, bestaetigungsMail(
     { ...bestellung, liefertag: b.tag },
     `${u.url(k.slug)}/bestellung/${ref.id}?k=${b.token}`,
@@ -406,7 +415,7 @@ export async function aendere(db: Firestore, id: unknown, token: unknown, roh: u
       zwischensumme: s.zwischensumme, lieferung: s.lieferung, gesamt: s.gesamt,
       zeit, hinweis, erinnern: a.erinnern !== false, erinnert: a.erinnern === false, geaendertAm: jetzt,
     }
-    tx.set(k.belegungRef, { baeckereiId: k.baeckereiId, liefertag: d.liefertag, bestellungen: k.bestellungenBisher, stueck })
+    tx.set(k.belegungRef, belegungMit(k.baeckereiId, d.liefertag, k.bestellungenBisher, stueck))
     tx.update(ref, neu)
 
     const tag = ausSchluessel(d.liefertag)!
@@ -456,11 +465,12 @@ export async function storniere(
     if (k) {
       const stueck = { ...k.stueck }
       for (const [pid, n] of Object.entries(korbAus(d.positionen))) stueck[pid] = Math.max(0, (stueck[pid] ?? 0) - n)
-      tx.set(k.belegungRef, { baeckereiId: k.baeckereiId, liefertag: d.liefertag, bestellungen: Math.max(0, k.bestellungenBisher - 1), stueck })
+      tx.set(k.belegungRef, belegungMit(k.baeckereiId, d.liefertag, Math.max(0, k.bestellungenBisher - 1), stueck))
     }
     // `durchAbo`: storniert, weil das Abo pausiert oder gekündigt wurde. Wird die Pause aufgehoben,
     // legt das Abo solche Tage wieder an (abo.ts) – ein Storno über den Link der Bestellung bleibt.
-    tx.update(ref, { status: 'storniert', storniertVon: von, storniertAm: jetzt, durchAbo: !!(wer.imAuftragDesAbos || wer.wegenAbo) })
+    // `erinnert: true`: Sonst fände die Abfrage der Erinnerung die stornierte Bestellung bis Mitternacht alle 15 Minuten wieder.
+    tx.update(ref, { status: 'storniert', storniertVon: von, storniertAm: jetzt, durchAbo: !!(wer.imAuftragDesAbos || wer.wegenAbo), erinnert: true })
     const tag = ausSchluessel(d.liefertag) ?? new Date()
     verschicke(tx, db, stornoMail({ nummer: d.nummer, baeckereiName: d.baeckereiName, sprache: d.sprache === 'en' ? 'en' : 'de', liefertag: tag, kunde: d.kunde, kontakt: k?.kontakt ?? d.kontakt ?? null, marke: k?.marke ?? d.marke ?? null }, von))
     if (von === 'kunde' && k?.melden && u) {
