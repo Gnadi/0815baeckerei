@@ -40,6 +40,9 @@
     "zeile": "{{name}}, {{adresse}} – ab {{zeit}} Uhr, {{betrag}} ({{art}})",
     "ausserhalb": "Achtung: Die Adresse liegt außerhalb eures Liefergebiets.",
     "abo": "Diese Bestellung gehört zu einem Abo.",
+    "aboAusgefallen": "Abo fällt aus: {{name}} am {{tag}}",
+    "aboAusgefallenText": "Das Abo von {{name}} ({{adresse}}) konnte für {{tag}} nicht angelegt werden: ausverkauft oder der Tag ist schon voll. Ohne E-Mail-Adresse erfährt {{name}} das nur von euch.",
+    "aboTelefon": "Telefon: {{telefon}}",
     "link": "Alle Bestellungen für diesen Tag:",
     "fuss": "Diese Benachrichtigung schaltet ihr in der Verwaltung unter „Übersicht“ ab."
   },

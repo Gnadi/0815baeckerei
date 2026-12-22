@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { Bestellliste } from '../components/Bestellliste'
+import { Lieferfenster, NichtAufDemZettel } from './AendernTeile'
 import { Haken } from '../components/Kreis'
 import { Stempel } from '../components/Stempel'
 import { useLocale } from '../i18n/useFormat'
@@ -161,7 +162,7 @@ export default function AboSeite({ slug }: { slug: string }) {
 function Pausieren({ laeuft, fehler, pausieren, abbrechen }: { laeuft: boolean; fehler: string | null; pausieren: (bis: string) => void; abbrechen: () => void }) {
   const { t } = useTranslation('shop')
   const heute = tagSchluessel(wandzeit(new Date()))
-  const [bis, setBis] = useState(() => tagSchluessel(new Date(Date.now() + 7 * 86_400_000)))
+  const [bis, setBis] = useState(() => tagSchluessel(new Date(wandzeit(new Date()).getTime() + 7 * 86_400_000)))
   return (
     <form className="formular-inhalt" onSubmit={(e) => { e.preventDefault(); pausieren(bis) }}>
       <label className="feld">
@@ -201,10 +202,9 @@ function Aendern({ slug, abo, laeuft, fehler, speichern, abbrechen }: {
 
   const absenden = (e: FormEvent) => {
     e.preventDefault()
-    const nurBekannte = Object.fromEntries(Object.entries(korb).filter(([pid]) => seite.produkte.some((p) => p.id === pid)))
-    if (Object.keys(nurBekannte).length === 0) return setEigenerFehler(t('abgelehnt.korb-leer'))
+    if (Object.keys(korb).length === 0) return setEigenerFehler(t('abgelehnt.korb-leer'))
     setEigenerFehler(null)
-    speichern({ art: 'aendern', korb: nurBekannte, zeit, hinweis, erinnern })
+    speichern({ art: 'aendern', korb, zeit, hinweis, erinnern })
   }
 
   return (
@@ -212,12 +212,8 @@ function Aendern({ slug, abo, laeuft, fehler, speichern, abbrechen }: {
       <p className="feld-hilfe">{t('abo.aendernHilfe')}</p>
       {/* Für ein Abo zählen keine Restmengen: Es gilt für kommende Tage, nicht für heute. */}
       <Bestellliste produkte={seite.produkte} korb={korb} vergeben={{}} setzeMenge={setzeMenge} />
-      <label className="feld">
-        <span>{t('bestellung.zeit')}</span>
-        <select value={zeit} onChange={(e) => setZeit(e.target.value)}>
-          {seite.einstellungen.zeitfenster.map((z) => <option key={z} value={z}>{z}</option>)}
-        </select>
-      </label>
+      <NichtAufDemZettel seite={seite} korb={korb} namen={new Map(abo.positionen.map((p) => [p.id, p.name]))} entfernen={(pid) => setzeMenge(pid, 0)} />
+      <Lieferfenster fenster={seite.einstellungen.zeitfenster} zeit={zeit} setZeit={setZeit} bisher={abo.zeit} />
       <label className="feld">
         <span>{t('bestellung.hinweis')}</span>
         <input maxLength={200} value={hinweis} onChange={(e) => setHinweis(e.target.value)} />

@@ -120,8 +120,10 @@ export async function ladeKontext(tx: Transaction, db: Firestore, baeckereiId: s
 export function pruefeVerfuegbar(k: Kontext, korb: Warenkorb, bisher: Warenkorb = {}): { grund: 'produkt-fehlt' | 'zu-wenig'; produkte: string[] } | null {
   const fehlend = Object.keys(korb).filter((id) => !k.produkte.has(id))
   if (fehlend.length) return { grund: 'produkt-fehlt', produkte: fehlend }
+  // Nur was mehr wird, muss ins Kontingent passen: Hat die Bäckerei es inzwischen gesenkt, darf eine
+  // Bestellung ihre schon vergebene Menge trotzdem behalten.
   const zuWenig = Object.entries(korb)
-    .filter(([id, n]) => (k.stueck[id] ?? 0) - (bisher[id] ?? 0) + n > k.produkte.get(id)!.kontingent)
+    .filter(([id, n]) => n > (bisher[id] ?? 0) && (k.stueck[id] ?? 0) - (bisher[id] ?? 0) + n > k.produkte.get(id)!.kontingent)
     .map(([id]) => id)
   return zuWenig.length ? { grund: 'zu-wenig', produkte: zuWenig } : null
 }
@@ -131,6 +133,13 @@ const positionenAus = (k: Kontext, korb: Warenkorb) =>
     const p = k.produkte.get(id)!
     return { id, name: p.name, preis: p.preis, menge }
   })
+
+/** Name und Preis je Produkt, wie sie in einer gespeicherten Bestellung stehen. */
+const positionenVon = (positionen: unknown) => new Map<string, { name: string; preis: number }>(
+  (Array.isArray(positionen) ? positionen : [])
+    .filter((p): p is { id: string; name: string; preis: number } => typeof p?.id === 'string' && typeof p?.preis === 'number')
+    .map((p) => [p.id, { name: String(p.name ?? ''), preis: p.preis }]),
+)
 
 const korbAus = (positionen: unknown): Warenkorb =>
   Object.fromEntries((Array.isArray(positionen) ? positionen : []).map((p: { id: string; menge: number }) => [p.id, p.menge]))
@@ -352,15 +361,27 @@ export async function aendere(db: Firestore, id: unknown, token: unknown, roh: u
     if (!k) return { ok: false, grund: 'baeckerei-fehlt' }
     if (!k.e.zeitfenster.includes(zeit)) return { ok: false, grund: 'zeit-ungueltig' }
     const alt = korbAus(d.positionen)
-    const fehlt = pruefeVerfuegbar(k, korb, alt)
+    const altePositionen = positionenVon(d.positionen)
+    // Was die Bäckerei inzwischen pausiert oder vom Zettel genommen hat, darf in der Bestellung bleiben –
+    // höchstens in der bisherigen Menge. Sonst ginge es schon verloren, wenn jemand nur das Lieferfenster
+    // ändert. Alles andere muss es auf dem Zettel geben.
+    const neuerKorb = Object.fromEntries(Object.entries(korb).filter(([pid, n]) => k.produkte.has(pid) || !altePositionen.has(pid) || n > (alt[pid] ?? 0)))
+    const fehlt = pruefeVerfuegbar(k, neuerKorb, alt)
     if (fehlt) return { ok: false, ...fehlt }
 
     const stueck = { ...k.stueck }
     for (const [pid, n] of Object.entries(alt)) stueck[pid] = Math.max(0, (stueck[pid] ?? 0) - n)
     for (const [pid, n] of Object.entries(korb)) stueck[pid] = (stueck[pid] ?? 0) + n
-    const s = summen(korb, [...k.produkte.values()], k.e)
+    // Der Preis, zu dem bestellt wurde, gilt weiter; ist ein Produkt inzwischen billiger, der neue.
+    const preise = new Map<string, { name: string; preis: number }>()
+    for (const [pid, p] of altePositionen) preise.set(pid, p)
+    for (const p of k.produkte.values()) {
+      const vorher = preise.get(p.id)
+      preise.set(p.id, { name: p.name, preis: vorher ? Math.min(vorher.preis, p.preis) : p.preis })
+    }
+    const s = summen(korb, [...preise].map(([id, p]) => ({ id, preis: p.preis }) as Produkt), k.e)
     const neu = {
-      positionen: positionenAus(k, korb),
+      positionen: Object.entries(korb).map(([id, menge]) => ({ id, name: preise.get(id)!.name, preis: preise.get(id)!.preis, menge })),
       zwischensumme: s.zwischensumme, lieferung: s.lieferung, gesamt: s.gesamt,
       zeit, hinweis, erinnern: a.erinnern !== false, erinnert: a.erinnern === false, geaendertAm: jetzt,
     }
@@ -430,7 +451,8 @@ export async function storniere(
 
 /**
  * Erinnerung am Vorabend: für Bestellungen von morgen, deren Bestellschluss vorbei ist, ab
- * ERINNERUNG_AB. Läuft regelmäßig (alle 15 Minuten); `erinnert` verhindert doppelte E-Mails.
+ * ERINNERUNG_AB. Liegt der Bestellschluss erst am Liefertag selbst (`tageVorher: 0`), wäre er am
+ * Vorabend nie vorbei – solche Bestellungen werden trotzdem am Vorabend erinnert. Läuft regelmäßig (alle 15 Minuten); `erinnert` verhindert doppelte E-Mails.
  * Gibt zurück, wie viele Erinnerungen geschrieben wurden.
  */
 export async function erinnere(db: Firestore, jetzt = new Date()): Promise<number> {
@@ -446,7 +468,8 @@ export async function erinnere(db: Firestore, jetzt = new Date()): Promise<numbe
   const offen = await db.collection(BESTELLUNGEN).where('liefertag', '==', morgenText).where('erinnert', '==', false).get()
   const faellig = offen.docs.filter((dok) => {
     const d = dok.data()
-    return d.erinnern !== false && (d.status === 'neu' || d.status === 'gepackt') && String(d.bestellschluss) <= jetztText
+    const schluss = String(d.bestellschluss)
+    return d.erinnern !== false && (d.status === 'neu' || d.status === 'gepackt') && (schluss <= jetztText || schluss >= morgenText)
   })
   // In Stapeln: ein Firestore-Batch fasst 500 Schreibvorgänge, hier zwei pro Bestellung.
   for (let i = 0; i < faellig.length; i += 200) {

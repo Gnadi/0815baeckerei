@@ -185,6 +185,28 @@ describe('Abo ausführen', () => {
     expect((await aboBestellungen(abo.id)).map((b) => b.liefertag)).toEqual(['2026-11-28', '2026-12-12'])
   })
 
+  it('fällt ein Abo ohne E-Mail aus, bekommt die Bäckerei Bescheid', async () => {
+    const abo = await mitAbo()
+    await db.doc(`abos/${abo.id}`).update({ 'kunde.email': '', 'kunde.telefon': '0732 12345' })
+    await db.doc(`baeckereien/${baeckereiId}`).update({ benachrichtigung: { bestellungen: true, email: 'backstube@kornblume.test' } })
+    await db.doc(`belegung/${baeckereiId}_2026-12-05`).set({ bestellungen: 3, stueck: {} })
+    expect(await fuehreAboAus(db, abo.id, am(DI_1))).toBe('ausgefallen')
+    expect((await db.doc(`abos/${abo.id}`).get()).data()).toMatchObject({ letzterTag: '2026-12-05', letzterAusfall: '2026-12-05' })
+    const mails = (await db.collection('mail').where('to', '==', 'backstube@kornblume.test').get()).docs.map((d) => d.data().message)
+    const ausfall = mails.find((m) => m.subject.startsWith('Abo fällt aus: Anna Probe'))
+    expect(ausfall?.text).toContain('0732 12345')
+    expect(ausfall?.text).toContain('https://kornblume.semmelpost.test/verwaltung/bestellungen?tag=2026-12-05')
+  })
+
+  it('endet eine Pause an einem Schließtag, ist das Abo danach wieder aktiv', async () => {
+    const abo = await mitAbo()
+    expect(await aendereAbo(db, abo.id, abo.token, { art: 'pausieren', bis: '2026-12-05' }, am(FR_27))).toEqual({ ok: true })
+    await db.doc(`baeckereiSeiten/${baeckereiId}`).update({ einstellungen: { ...EINSTELLUNGEN, geschlossen: [{ von: '2026-12-12', bis: '2026-12-12' }] } })
+    expect(await fuehreAboAus(db, abo.id, am(DI_1))).toBe('pausiert')
+    expect(await fuehreAboAus(db, abo.id, am(DI_8))).toBe('geschlossen')
+    expect((await db.doc(`abos/${abo.id}`).get()).data()).toMatchObject({ status: 'aktiv', pausiertBis: null, letzterTag: '2026-12-12' })
+  })
+
   it('fuehreAbosAus geht alle laufenden Abos durch', async () => {
     await mitAbo()
     expect(await fuehreAbosAus(db, am(DI_1))).toMatchObject({ angelegt: 1 })
@@ -249,6 +271,16 @@ describe('Abo verwalten', () => {
     expect(naechste.positionen.map((p: { id: string }) => p.id).sort()).toEqual(['brot', 'semmel'])
   })
 
+  it('ändern behält pausierte Produkte in der bisherigen Menge', async () => {
+    const abo = await mitAbo({ semmel: 2, brot: 1 })
+    await db.doc(`baeckereiSeiten/${baeckereiId}`).update({
+      produkte: [{ id: 'semmel', name: 'Kaisersemmel', notiz: '', preis: 0.6, form: 'semmel', kontingent: 5, allergene: ['A'] }],
+    })
+    expect(await aendereAbo(db, abo.id, abo.token, { art: 'aendern', korb: { semmel: 2, brot: 1 }, zeit: '6:30', hinweis: '', erinnern: true }, am(FR_27))).toEqual({ ok: true })
+    expect((await db.doc(`abos/${abo.id}`).get()).data()).toMatchObject({ korb: { semmel: 2, brot: 1 }, zeit: '6:30' })
+    expect(await aendereAbo(db, abo.id, abo.token, { art: 'aendern', korb: { semmel: 2, brot: 2 }, zeit: '6:30', hinweis: '', erinnern: true }, am(FR_27))).toEqual({ ok: false, grund: 'produkt-fehlt' })
+  })
+
   it('die Bestellung, mit der das Abo entstand, bleibt beim Kündigen', async () => {
     const abo = await mitAbo()
     expect(await aendereAbo(db, abo.id, abo.token, { art: 'kuendigen' }, am(FR_27))).toEqual({ ok: true })
@@ -264,6 +296,14 @@ describe('Abo verwalten', () => {
     expect(await aendereAbo(db, abo.id, abo.token, { art: 'fortsetzen' }, am(DI_8))).toEqual({ ok: false, grund: 'gekuendigt' })
     const neu = await bestelle(db, { slug: 'kornblume', liefertag: '2026-12-12', korb: { brot: 1 }, daten: daten(), sprache: 'de' }, am(DI_8))
     expect(neu.ok).toBe(true)
+  })
+
+  it('kündigt die Bäckerei nach dem Bestellschluss, bleibt die schon geschlossene Bestellung', async () => {
+    const abo = await mitAbo()
+    await fuehreAboAus(db, abo.id, am(DI_1))
+    const FR_4_ABEND = new Date(Date.UTC(2026, 11, 4, 18, 0)) // 19:00 in Wien, Schluss für Sa war 18:00
+    expect(await aendereAboAlsBaeckerei(db, 'inhaber', abo.id, { art: 'kuendigen' }, am(FR_4_ABEND))).toEqual({ ok: true })
+    expect((await aboBestellungen(abo.id)).find((b) => b.liefertag === '2026-12-05')?.status).toBe('neu')
   })
 
   it('ohne Schlüssel geht nichts; Unsinn wird abgelehnt', async () => {

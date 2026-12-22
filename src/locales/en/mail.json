@@ -40,6 +40,9 @@
     "zeile": "{{name}}, {{adresse}} – from {{zeit}}, {{betrag}} ({{art}})",
     "ausserhalb": "Note: the address is outside your delivery area.",
     "abo": "This order belongs to a repeat order.",
+    "aboAusgefallen": "Repeat order skipped: {{name}} on {{tag}}",
+    "aboAusgefallenText": "The repeat order of {{name}} ({{adresse}}) could not be placed for {{tag}}: sold out or the day is already full. Without an email address, {{name}} will only hear this from you.",
+    "aboTelefon": "Phone: {{telefon}}",
     "link": "All orders for this day:",
     "fuss": "You can switch off these notifications in management under “Overview”."
   },

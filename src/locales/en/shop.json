@@ -227,7 +227,12 @@
     "geaendert": "Changed – the confirmation is on its way by email.",
     "zeit": "Delivery slot",
     "hinweis": "Note for delivery",
-    "ausAbo": "This order comes from your repeat order. Changing or cancelling only affects this day."
+    "ausAbo": "This order comes from your repeat order. Changing or cancelling only affects this day.",
+    "nichtAufZettel": "Not on the menu right now – stays in, as long as you don't increase the amount:",
+    "entfernen": "Remove {{name}}",
+    "zeitWeg": "Please choose",
+    "zeitWegHilfe": "The delivery window from {{zeit}} no longer exists. Please pick another one.",
+    "ladeFehler": "The order can't be edited right now. Check your connection and try again."
   },
   "abo": {
     "titel": "Your repeat order",

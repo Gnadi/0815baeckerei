@@ -269,8 +269,9 @@ export interface PlanTag {
 
 /**
  * Die nächsten Liefertage zum Planen: was schon bestellt ist und was die Abos noch bringen.
- * Ein Abo zählt für einen Tag, wenn sein Wochentag passt, es an dem Tag nicht pausiert ist und
- * für diesen Tag noch keine Bestellung aus ihm existiert. Ob dann genug da ist, entscheidet erst
+ * Ein Abo zählt für einen Tag, wenn sein Wochentag passt, es an dem Tag nicht pausiert ist,
+ * für diesen Tag noch keine Bestellung aus ihm existiert und es den Tag nicht schon erledigt hat
+ * (ausgefallen oder übersprungen: dann gibt es keine Bestellung, aber `letzterTag` steht dahinter). Ob dann genug da ist, entscheidet erst
  * die regelmäßige Function – die Vorschau ist eine Obergrenze.
  */
 export function planung(heute: Date, e: Einstellungen, bestellungen: VerwalteteBestellung[], abos: VerwaltetesAbo[], anzahl = 5): PlanTag[] {
@@ -284,7 +285,7 @@ export function planung(heute: Date, e: Einstellungen, bestellungen: VerwalteteB
     const geschlossen = istGeschlossen(d, e)
     const amTag = bestellungen.filter((b) => b.liefertag === tag && gueltig(b))
     const mitBestellung = new Set(bestellungen.filter((b) => b.liefertag === tag && b.aboId).map((b) => b.aboId))
-    const offen = geschlossen ? [] : abos.filter((a) => a.wochentag === d.getDay() && !mitBestellung.has(a.id)
+    const offen = geschlossen ? [] : abos.filter((a) => a.wochentag === d.getDay() && !mitBestellung.has(a.id) && a.letzterTag < tag
       && (a.status === 'aktiv' || (a.status === 'pausiert' && !!a.pausiertBis && a.pausiertBis < tag)))
     const gebaeck = new Map<string, { id: string; name: string; menge: number }>()
     const dazu = (p: { id: string; name: string; menge: number }) => {

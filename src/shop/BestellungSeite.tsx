@@ -4,6 +4,7 @@ import { Link, useParams, useSearchParams } from 'react-router'
 import { Bestellliste } from '../components/Bestellliste'
 import { Haken } from '../components/Kreis'
 import { Stempel } from '../components/Stempel'
+import { Lieferfenster, NichtAufDemZettel } from './AendernTeile'
 import { useLocale } from '../i18n/useFormat'
 import { Seitenblatt } from '../konto/Seitenblatt'
 import { ladeBaeckereiSeite } from '../services/baeckereien'
@@ -143,6 +144,7 @@ function Bearbeiten({ slug, id, schluessel, ansicht, fertig }: {
   const [hinweis, setHinweis] = useState(ansicht.hinweis)
   const [erinnern, setErinnern] = useState(ansicht.erinnern)
   const [fehler, setFehler] = useState<string | null>(null)
+  const [ladeFehler, setLadeFehler] = useState(false)
   const [laeuft, setLaeuft] = useState(false)
 
   useEffect(() => {
@@ -154,10 +156,19 @@ function Bearbeiten({ slug, id, schluessel, ansicht, fertig }: {
         const b = await ladeBelegung(s.id, ansicht.liefertag)
         if (aktiv) setBeleg(b)
       })
-      .catch(() => setFehler('unbekannt'))
+      .catch(() => { if (aktiv) setLadeFehler(true) })
     return () => { aktiv = false }
   }, [slug, ansicht.liefertag])
 
+  // Ohne Seite und Belegung lässt sich nichts bearbeiten; bei einem Fehler nicht ewig „lädt“ zeigen.
+  if (ladeFehler) {
+    return (
+      <div className="formular-inhalt">
+        <p className="fehlermeldung" role="alert">{t('bestellung.ladeFehler')}</p>
+        <button type="button" className="link-knopf" onClick={() => fertig(false)}>{t('bestellung.abbrechen')}</button>
+      </div>
+    )
+  }
   if (!seite || !beleg) return <div className="formular-inhalt"><p className="hand kuli">{t('bestellung.laden')}</p></div>
 
   const eigene = korbAus(ansicht)
@@ -172,11 +183,10 @@ function Bearbeiten({ slug, id, schluessel, ansicht, fertig }: {
   const speichern = async (e: FormEvent) => {
     e.preventDefault()
     setFehler(null)
-    const nurBekannte = Object.fromEntries(Object.entries(korb).filter(([pid]) => seite.produkte.some((p) => p.id === pid)))
-    if (Object.keys(nurBekannte).length === 0) return setFehler('korb-leer')
+    if (Object.keys(korb).length === 0) return setFehler('korb-leer')
     setLaeuft(true)
     try {
-      await bestellungAendern(id, schluessel, { korb: nurBekannte, zeit, hinweis, erinnern })
+      await bestellungAendern(id, schluessel, { korb, zeit, hinweis, erinnern })
       fertig(true)
     } catch (f) {
       setFehler(fehlerCode(f))
@@ -188,12 +198,8 @@ function Bearbeiten({ slug, id, schluessel, ansicht, fertig }: {
     <form className="formular-inhalt" onSubmit={speichern}>
       <h1>{t('bestellung.aendern')}</h1>
       <Bestellliste produkte={seite.produkte} korb={korb} vergeben={vergeben} setzeMenge={setzeMenge} />
-      <label className="feld">
-        <span>{t('bestellung.zeit')}</span>
-        <select value={zeit} onChange={(e) => setZeit(e.target.value)}>
-          {seite.einstellungen.zeitfenster.map((z) => <option key={z} value={z}>{z}</option>)}
-        </select>
-      </label>
+      <NichtAufDemZettel seite={seite} korb={korb} namen={new Map(ansicht.positionen.map((p) => [p.id, p.name]))} entfernen={(pid) => setzeMenge(pid, 0)} />
+      <Lieferfenster fenster={seite.einstellungen.zeitfenster} zeit={zeit} setZeit={setZeit} bisher={ansicht.zeit} />
       <label className="feld">
         <span>{t('bestellung.hinweis')}</span>
         <input maxLength={200} value={hinweis} onChange={(e) => setHinweis(e.target.value)} />

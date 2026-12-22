@@ -265,6 +265,7 @@
     "pausiert": "paused",
     "pausiertBis": "paused until {{bis}}",
     "ohneEmail": "no email",
+    "ausgefallen": "skipped on {{tag}}",
     "pausierenBis": "pause until and including",
     "pausieren": "Pause",
     "fortsetzen": "Resume",

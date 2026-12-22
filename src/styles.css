@@ -870,3 +870,7 @@ label.knopf { cursor: pointer; position: relative; }
 .kalender-liste h3 { margin: 2px 0; }
 .kalender-liste p { margin: 4px 0; }
 .kalender-frist { font-family: var(--hand); color: var(--kuli); }
+
+/* Kurze Listen in Formularen, etwa Produkte, die gerade nicht auf dem Zettel stehen. */
+.einfache-liste { list-style: none; padding: 0; margin: 0.25rem 0 0; }
+.einfache-liste li { margin: 0.25rem 0; }

@@ -35,6 +35,10 @@ export interface VerwaltetesAbo {
   email: string
   adresse: { strasse: string; hausnummer: string; stock: string; plz: string }
   eingetragen: boolean
+  /** Der zuletzt erledigte Liefertag (angelegt, ausgefallen, geschlossen oder pausiert), Tagesschlüssel oder ''. */
+  letzterTag: string
+  /** Der letzte Tag, an dem das Abo ausgefallen ist (ausverkauft, Tag voll), oder ''. */
+  letzterAusfall: string
 }
 
 const text = (v: unknown) => (typeof v === 'string' ? v : '')
@@ -59,6 +63,8 @@ export function pruefeAbo(id: string, roh: unknown): VerwaltetesAbo {
     email: text(objekt(d.kunde).email),
     adresse: { strasse: text(a.strasse), hausnummer: text(a.hausnummer), stock: text(a.stock), plz: text(a.plz) },
     eingetragen: typeof d.eingetragenVon === 'string' && d.eingetragenVon !== '',
+    letzterTag: text(d.letzterTag),
+    letzterAusfall: text(d.letzterAusfall),
   }
 }
 

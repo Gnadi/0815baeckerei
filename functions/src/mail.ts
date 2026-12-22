@@ -214,6 +214,27 @@ export function baeckereiMail(
   ])
 }
 
+/**
+ * Ein Abo ohne E-Mail-Adresse ist ausgefallen (ausverkauft, Tag voll). Die Kundschaft erfährt das
+ * sonst von niemandem – also bekommt die Bäckerei Bescheid, mit Telefonnummer, falls vorhanden.
+ */
+export function aboAusfallMail(
+  an: string,
+  sprache: 'de' | 'en',
+  a: { name: string; telefon: string; adresse: MailBestellung['adresse']; tag: Date },
+  link: string,
+): Mail {
+  const t = TEXTE[sprache]
+  const w = { name: a.name, tag: datumLang(a.tag, locale(sprache)), adresse: adresseText(a.adresse), telefon: a.telefon }
+  return zusammensetzen(an, ersetze(t.baeckerei.aboAusgefallen, w), [
+    ersetze(t.baeckerei.aboAusgefallenText, w),
+    ...(a.telefon ? [ersetze(t.baeckerei.aboTelefon, w)] : []),
+    t.baeckerei.link,
+    { link },
+    t.baeckerei.fuss,
+  ])
+}
+
 /** Einladung ins Team einer Bäckerei – in der Sprache der Bäckerei. */
 export function einladungsMail(e: {
   an: string; baeckereiName: string; sprache: 'de' | 'en'; rolle: 'inhaber' | 'mitarbeit'; rechte: string[]; ablauf: Date; link: string

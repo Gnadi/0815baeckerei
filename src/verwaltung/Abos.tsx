@@ -85,6 +85,7 @@ export function Abos({ b }: { b: VerwalteteBaeckerei }) {
   if (!abos) return <section className="verwaltung-abschnitt erster"><h2>{t('abos.titel')}</h2><p className="hand kuli">…</p></section>
 
   const laufend = abos.filter((a) => a.status === 'aktiv').length
+  const heute = tagSchluessel(wandzeit(new Date()))
   return (
     <section className="verwaltung-abschnitt erster">
       <h2>{t('abos.titel')}</h2>
@@ -105,6 +106,9 @@ export function Abos({ b }: { b: VerwalteteBaeckerei }) {
                   <div className="bestell-kopf">
                     <strong>{a.zeit}</strong> · {a.name}
                     {!a.email && <span className="abzeichen">{t('abos.ohneEmail')}</span>}
+                    {a.letzterAusfall && a.letzterAusfall >= heute && (
+                      <span className="abzeichen">{t('abos.ausgefallen', { tag: datumKurz(ausSchluessel(a.letzterAusfall)!, loc) })}</span>
+                    )}
                     {a.status === 'pausiert' && (
                       <span className="abzeichen">
                         {a.pausiertBis ? t('abos.pausiertBis', { bis: datumKurz(ausSchluessel(a.pausiertBis)!, loc) }) : t('abos.pausiert')}

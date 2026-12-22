@@ -5,9 +5,9 @@ import { bereinigeEinstellungen } from '../../src/shared/bereinigen'
 import { istGeschlossen, naechsteLiefertage } from '../../src/shared/liefertage'
 import type { Einstellungen, Warenkorb, Wochentag } from '../../src/shared/typen'
 import { ausSchluessel, tagSchluessel, wandzeit } from '../../src/shared/zeit'
-import { aboMail, verschicke } from './mail'
+import { aboAusfallMail, aboMail, verschicke } from './mail'
 import {
-  ABOS, BESTELLUNGEN, gleich, hash, ladeKontext, neuerSchluessel, schreibeBestellung, storniere,
+  ABOS, BESTELLUNGEN, gleich, hash, ladeKontext, neuerSchluessel, schreibeBestellung, storniere, verwaltungsLink, wandText,
   type Umgebung,
 } from './bestellung'
 import { SEITEN } from './spiegel'
@@ -173,11 +173,17 @@ async function aboAktion(db: Firestore, id: unknown, wer: AboZugang, aktion: unk
       const seite = (await tx.get(db.collection(SEITEN).doc(String(d.baeckereiId)))).data() ?? {}
       const e = bereinigeEinstellungen(seite.einstellungen)
       const produkte = new Map<string, { name: string }>((Array.isArray(seite.produkte) ? seite.produkte : []).map((p: DocumentData) => [String(p.id), { name: String(p.name) }]))
-      if (Object.keys(korb).some((pid) => !produkte.has(pid))) return { ok: false, grund: 'produkt-fehlt' }
+      // Was gerade pausiert ist, darf im Abo bleiben (höchstens in der bisherigen Menge): Sonst wäre es
+      // für immer weg, nur weil jemand das Lieferfenster ändert. Das Abo liefert es wieder, sobald es da ist.
+      const altKorb = pruefeKorb(d.korb) ?? {}
+      const alteNamen = new Map<string, string>((Array.isArray(d.positionen) ? d.positionen : []).map((p: DocumentData) => [String(p.id), String(p.name)]))
+      if (Object.entries(korb).some(([pid, n]) => !produkte.has(pid) && !(alteNamen.has(pid) && n <= (altKorb[pid] ?? 0)))) {
+        return { ok: false, grund: 'produkt-fehlt' }
+      }
       if (!e.zeitfenster.includes(a.zeit)) return { ok: false, grund: 'zeit-ungueltig' }
       tx.update(ref, {
         korb, zeit: a.zeit, hinweis, erinnern: a.erinnern !== false,
-        positionen: Object.entries(korb).map(([pid, menge]) => ({ id: pid, name: produkte.get(pid)!.name, menge })),
+        positionen: Object.entries(korb).map(([pid, menge]) => ({ id: pid, name: produkte.get(pid)?.name ?? alteNamen.get(pid)!, menge })),
         zugangHashes: mitNeuemSchluessel(d, neuerToken),
       })
       verschicke(tx, db, aboMail(k, 'geaendert', { link }))
@@ -200,6 +206,10 @@ async function aboAktion(db: Firestore, id: unknown, wer: AboZugang, aktion: unk
       // Handelt die Bäckerei, storniert sie als Bäckerei – dann bekommt sie keine Nachricht über ihre eigene Änderung.
       const als = 'uid' in wer ? { uid: wer.uid, wegenAbo: true } : { imAuftragDesAbos: true }
       if (tag < heute || tag > ergebnis.storniereBis) continue
+      // Auch die Bäckerei storniert über ein Abo nur, was noch nicht geschlossen ist: Was nach dem
+      // Bestellschluss steht, ist womöglich schon gebacken oder heute schon geliefert, ohne dass jemand
+      // den Status gesetzt hat. Einzelne Tage kann sie in der Bestellliste weiter selbst stornieren.
+      if (wandText(wandzeit(jetzt)) >= String(b.data().bestellschluss)) continue
       try {
         await storniere(db, b.id, als, jetzt, u)
       } catch (f) {
@@ -254,8 +264,11 @@ export async function fuehreAboAus(db: Firestore, id: string, u: Umgebung): Prom
       tx.update(ref, { letzterTag: tagText })
       return 'pausiert'
     }
+    // Ab hier ist die Pause vorbei – auch wenn der Tag geschlossen ist oder ausfällt, sonst bliebe das
+    // Abo bis zur nächsten angelegten Bestellung auf „pausiert bis <vergangenes Datum>“.
+    const status = d.status === 'pausiert' ? { status: 'aktiv', pausiertBis: null } : {}
     if (istGeschlossen(tag, e)) {
-      tx.update(ref, { letzterTag: tagText })
+      tx.update(ref, { letzterTag: tagText, ...status })
       verschicke(tx, db, aboMail(kundeAus(d), 'geschlossen', { tag }))
       return 'geschlossen'
     }
@@ -271,11 +284,16 @@ export async function fuehreAboAus(db: Firestore, id: string, u: Umgebung): Prom
       if (frei > 0) korb[pid] = Math.min(menge, frei)
     }
     const gekuerzt = Object.entries(gewuenscht).some(([pid, menge]) => (korb[pid] ?? 0) < menge)
-    const status = d.status === 'pausiert' ? { status: 'aktiv', pausiertBis: null } : {}
 
     if (Object.keys(korb).length === 0 || (k.e.kapazitaet > 0 && k.bestellungenBisher >= k.e.kapazitaet)) {
-      tx.update(ref, { letzterTag: tagText, ...status })
+      // `letzterAusfall` zeigt die Verwaltung beim Abo an.
+      tx.update(ref, { letzterTag: tagText, letzterAusfall: tagText, ...status })
       verschicke(tx, db, aboMail(kundeAus(d), 'ausgefallen', { tag }))
+      if (!d.kunde?.email && k.melden) {
+        verschicke(tx, db, aboAusfallMail(k.melden.an, k.melden.sprache, {
+          name: String(d.kunde?.name ?? ''), telefon: String(d.kunde?.telefon ?? ''), adresse: d.adresse, tag,
+        }, verwaltungsLink(u, k.slug, tagText)))
+      }
       return 'ausgefallen'
     }
 

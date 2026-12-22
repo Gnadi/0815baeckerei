@@ -102,6 +102,12 @@ describe('Planung', () => {
   const abo = (id: string, mehr: Record<string, unknown> = {}) =>
     pruefeAbo(id, { wochentag: 6, status: 'aktiv', positionen: [{ id: 'semmel', name: 'Semmel', menge: 6 }], ...mehr })
 
+  it('ein Abo, das den Tag schon erledigt hat (ausgefallen), zählt nicht mehr', () => {
+    const plan = planung(new Date(2026, 10, 27), e, [], [abo('a1', { letzterTag: '2026-11-28', letzterAusfall: '2026-11-28' }), abo('a2')], 3)
+    expect(plan[0].ausAbos.sackerl).toBe(1)
+    expect(plan[2].ausAbos.sackerl).toBe(2)
+  })
+
   it('bestellt plus noch zu erwartende Abos; ein Abo mit Bestellung zählt nicht doppelt', () => {
     const plan = planung(new Date(2026, 10, 27), e, [b('2026-11-28', { abo: true, aboId: 'a1' }), b('2026-11-28')], [abo('a1'), abo('a2')], 3)
     expect(plan.map((p) => p.tag)).toEqual(['2026-11-28', '2026-11-29', '2026-12-05'])
