@@ -8,7 +8,7 @@
     "uid": "UID-Nummer",
     "firmenbuch": "Firmenbuch",
     "behoerde": "Aufsicht, Kammer",
-    "fehlt": "Die Angaben zur Betreiber:in sind noch nicht eingetragen (VITE_BETREIBER_* beim Build)."
+    "fehlt": "Die Angaben zur Betreiber:in sind noch nicht eingetragen (src/config/betreiber.ts)."
   },
   "datenschutz": {
     "titel": "Datenschutzerklärung",

@@ -8,7 +8,7 @@
     "uid": "VAT number",
     "firmenbuch": "Company register",
     "behoerde": "Supervisory authority, chamber",
-    "fehlt": "The operator details have not been set yet (VITE_BETREIBER_* at build time)."
+    "fehlt": "The operator details have not been set yet (src/config/betreiber.ts)."
   },
   "datenschutz": {
     "titel": "Privacy policy",

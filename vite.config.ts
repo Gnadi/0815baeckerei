@@ -30,8 +30,7 @@ function manifestApi(mode: string): Plugin {
 }
 
 /**
- * Auf Vercel (oder mit SEMMELPOST_PRODUKTION=1) bricht der Build ab, wenn die Firebase-Konfiguration oder die
- * Angaben zum Betreiber fehlen. Sonst setzt src/config/firebase.ts still die Platzhalter des Emulators ein,
+ * Auf Vercel (oder mit SEMMELPOST_PRODUKTION=1) bricht der Build ab, wenn die Firebase-Konfiguration fehlt. Sonst setzt src/config/firebase.ts still die Platzhalter des Emulators ein,
  * und die ausgelieferte Seite spricht mit einem Projekt, das es nicht gibt. Lokal und in der CI bleiben die
  * Platzhalter erlaubt.
  */
@@ -39,7 +38,7 @@ function pruefeProduktion(mode: string) {
   if (!process.env.VERCEL && process.env.SEMMELPOST_PRODUKTION !== '1') return
   const env = { ...loadEnv(mode, process.cwd(), 'VITE_'), ...process.env }
   const fehlt = ['VITE_FIREBASE_API_KEY', 'VITE_FIREBASE_PROJECT_ID', 'VITE_FIREBASE_APP_ID', 'VITE_FIREBASE_AUTH_DOMAIN',
-    'VITE_FIREBASE_STORAGE_BUCKET', 'VITE_BETREIBER_NAME', 'VITE_BETREIBER_ANSCHRIFT', 'VITE_BETREIBER_EMAIL']
+    'VITE_FIREBASE_STORAGE_BUCKET']
     .filter((n) => !env[n])
   if (fehlt.length) throw new Error(`Produktions-Build ohne ${fehlt.join(', ')} – in den Umgebungsvariablen von Vercel setzen.`)
   if (env.VITE_USE_EMULATOR === 'true') throw new Error('Produktions-Build mit VITE_USE_EMULATOR=true')

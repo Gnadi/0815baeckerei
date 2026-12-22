@@ -26,9 +26,8 @@
 
 ## Blocker – brauchen eure Entscheidung oder Angaben
 
-1. **Betreiberangaben** in Vercel setzen: `VITE_BETREIBER_NAME`, `_ANSCHRIFT`, `_EMAIL` (Pflicht), `_UID`,
-   `_FIRMENBUCH`, `_BEHOERDE` (falls vorhanden), `VITE_MAILDIENST`. Ohne sie zeigen Impressum und Datenschutz einen
-   Hinweis, und der Build warnt.
+1. **Betreiberangaben** in `src/config/betreiber.ts` eintragen: Name, Anschrift, E-Mail (Pflicht), UID, Firmenbuch,
+   Behörde (falls vorhanden); dazu `VITE_MAILDIENST` in Vercel. Ohne sie zeigen Impressum und Datenschutz einen Hinweis.
 2. **Datenschutzerklärung juristisch prüfen lassen** (`src/locales/*/recht.json`). Sie beschreibt, was der Code
    tatsächlich tut. Ob Formulierung, Rechtsgrundlagen und die Angaben zu Drittlandübermittlungen (Vercel, der
    SMTP-Dienst) so passen, kann nur eine Fachperson sagen.
