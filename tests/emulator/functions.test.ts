@@ -99,11 +99,20 @@ describe('spiegeleSeite', () => {
     expect(await spiegeleSeite(db, e.baeckereiId)).toBe('gespiegelt')
     await ref.collection('produkte').doc('a').update({ preis: 0.6 })
     expect(await spiegeleSeite(db, e.baeckereiId)).toBe('gespiegelt')
+    // Private Felder mit echten Werten: Die Seite ist eine Allowlist, kein Filter auf bekannte Geheimnisse.
+    await ref.update({
+      benachrichtigung: { email: 'intern@kornblume.test', bestellungen: true }, rechte: { u2: ['bestellungen'] },
+      einladungsEpoche: 3, adressWechsel: { anzahl: 1 }, zustimmung: { version: 1 }, kuenftig: 'geheim',
+    })
+    // Private Felder ändern die öffentliche Seite nicht – also wird auch nichts geschrieben.
+    expect(await spiegeleSeite(db, e.baeckereiId)).toBe('unveraendert')
     const seite = (await db.doc(`baeckereiSeiten/${e.baeckereiId}`).get()).data()!
     expect(seite.name).toBe('Backstube Kornblume')
-    expect(seite).not.toHaveProperty('mitglieder')
-    expect(seite).not.toHaveProperty('inhaberUid')
-    expect(seite).not.toHaveProperty('erstelltAm')
+    expect(Object.keys(seite).sort()).toEqual([
+      'einstellungen', 'farbe', 'gruss', 'kanaele', 'kontakt', 'logoUrl', 'name', 'ort', 'produkte', 'slug', 'sprache',
+      'symbolUrl', 'ueberUns', 'unterschrift',
+    ])
+    expect(JSON.stringify(seite)).not.toContain('intern@kornblume.test')
     expect(seite.produkte.map((p: { id: string }) => p.id)).toEqual(['a', 'b'])
     expect(seite.produkte[1]).not.toHaveProperty('intern')
   })

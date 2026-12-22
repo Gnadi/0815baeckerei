@@ -6,6 +6,7 @@ import { raeumeAuf } from '../../functions/src/aufraeumen'
 import { legeBaeckereiAn } from '../../functions/src/anlegen'
 import { bestelle } from '../../functions/src/bestellung'
 import { IMPRESSUM } from './impressum'
+import { MAX_ABO_SCHLUESSEL } from '../../src/shared/abo'
 
 // Abos gegen den Firestore-Emulator (npm run test:emulator). Die Bäckerei liefert täglich,
 // Bestellschluss am Vortag 18:00, vier Liefertage im Voraus. Zeitleiste (Wiener Zeit):
@@ -160,6 +161,21 @@ describe('Abo ausführen', () => {
     expect(await sieheAbo(db, abo.id, frisch, DI_1)).not.toBeNull()
     expect(await sieheAbo(db, abo.id, abo.token, DI_1)).not.toBeNull()
     expect(await sieheAbo(db, abo.id, 'falsch', DI_1)).toBeNull()
+  })
+
+  it('behält nur die letzten zehn Links: der elfte macht den ältesten ungültig', async () => {
+    const abo = await mitAbo()
+    // Anlegen und Bestätigen brachten zwei Links; jede Aktion bringt einen weiteren.
+    for (let i = 0; i < MAX_ABO_SCHLUESSEL - 1; i++) {
+      const art = i % 2 === 0 ? { art: 'pausieren' as const, bis: '2026-12-12' } : { art: 'fortsetzen' as const }
+      expect(await aendereAbo(db, abo.id, abo.token, art, am(DI_1)), `Aktion ${i + 1}`).toEqual({ ok: true })
+    }
+    const d = (await db.doc(`abos/${abo.id}`).get()).data()!
+    expect(d.zugangHashes).toHaveLength(MAX_ABO_SCHLUESSEL)
+    expect(await sieheAbo(db, abo.id, abo.token, DI_1)).toBeNull()
+    // Die übrigen Links aus den E-Mails gelten noch.
+    const gueltig = await Promise.all((await aboSchluesselAusMails()).filter((k) => k !== abo.token).map((k) => sieheAbo(db, abo.id, k, DI_1)))
+    expect(gueltig.filter((a) => a !== null)).toHaveLength(MAX_ABO_SCHLUESSEL)
   })
 
   it('kürzt, wenn zu wenig da ist, und fällt aus, wenn nichts mehr geht', async () => {

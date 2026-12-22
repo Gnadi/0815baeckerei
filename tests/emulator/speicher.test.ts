@@ -42,6 +42,9 @@ const hoch = (uid: string | null, pfad: string, typ = 'image/webp', daten: Uint8
 // „erlaubt“ wird zu „verboten“. Diese Fälle laufen deshalb nur ohne Proxy; die Fälle,
 // die abgelehnt werden müssen, laufen immer.
 const ohneProxy = !process.env.HTTPS_PROXY && !process.env.https_proxy
+// In der CI gibt es keinen Proxy. Hätte ein Runner doch einen, würden die Positivfälle still übersprungen –
+// dann lieber laut scheitern.
+if (process.env.CI && !ohneProxy) throw new Error('In der CI darf kein HTTPS_PROXY gesetzt sein: sonst prüft speicher.test.ts die erlaubten Fälle nicht.')
 
 describe('Logos in Storage', () => {
   it.runIf(ohneProxy)('Inhaber:innen und wer „auftritt“ darf, laden hoch', async () => {
@@ -49,6 +52,8 @@ describe('Logos in Storage', () => {
     await assertSucceeds(hoch('grafik', 'logos/b1/logo-b-symbol.png', 'image/png'))
     // Derselbe Platz darf überschrieben werden.
     await assertSucceeds(hoch('inhaber', 'logos/b1/logo-a.webp'))
+    // Grenzfälle, die gehen müssen: JPEG und ein Byte unter 1 MiB.
+    await assertSucceeds(hoch('grafik', 'logos/b1/logo-a.jpg', 'image/jpeg', new Uint8Array(1024 * 1024 - 1)))
   })
   it('andere nicht – auch nicht in fremde Ordner', async () => {
     await assertFails(hoch('helfer', 'logos/b1/logo-a.webp'))
@@ -74,6 +79,9 @@ describe('Logos in Storage', () => {
     await env.withSecurityRulesDisabled(async (ctx) => { await ctx.storage().ref('logos/b1/abc.webp').put(bild, { contentType: 'image/webp' }) })
     await assertFails(env.authenticatedContext('helfer').storage().ref('logos/b1/abc.webp').delete())
     await assertSucceeds(env.authenticatedContext('inhaber').storage().ref('logos/b1/abc.webp').delete())
+    // Mitarbeit mit „auftritt“ darf es auch.
+    await env.withSecurityRulesDisabled(async (ctx) => { await ctx.storage().ref('logos/b1/abc.webp').put(bild, { contentType: 'image/webp' }) })
+    await assertSucceeds(env.authenticatedContext('grafik').storage().ref('logos/b1/abc.webp').delete())
   })
 })
 

@@ -1,7 +1,12 @@
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing'
 import { collection, deleteDoc, doc, getDoc, getDocs, orderBy, query, setDoc, updateDoc, where } from 'firebase/firestore'
+import { deleteApp, initializeApp, type App } from 'firebase-admin/app'
+import { getFirestore as adminFirestore } from 'firebase-admin/firestore'
 import { readFileSync } from 'node:fs'
+import { legeBaeckereiAn } from '../../functions/src/anlegen'
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
+import { GRENZEN, GRENZEN_KONTAKT } from '../../src/shared/neueBaeckerei'
+import { GRENZEN_EINSTELLUNGEN, GRENZEN_PRODUKT } from '../../src/shared/pruefen'
 
 // Läuft nur gegen den Firestore-Emulator: npm run test:emulator
 let env: RulesTestEnvironment
@@ -33,7 +38,7 @@ beforeEach(async () => {
       inhaberUid: 'inhaber', mitglieder: { inhaber: 'inhaber', helfer: 'mitarbeit', leser: 'mitarbeit' },
       rechte: { helfer: ['bestellungen', 'sortiment'] }, einstellungen: EINSTELLUNGEN,
     })
-    await setDoc(doc(db, 'konten/inhaber'), { baeckereiId: 'b1', slug: 'kornblume', rolle: 'inhaber' })
+    await setDoc(doc(db, 'konten/inhaber'), { baeckereien: { b1: { slug: 'kornblume', rolle: 'inhaber' } } })
   })
 })
 
@@ -197,6 +202,77 @@ describe('baeckereien', () => {
   })
 })
 
+// „Grenzen gibt es zweimal“ (AGENTS.md): Für jede Grenze aus src/shared gilt in firestore.rules „Maximum geht,
+// eins mehr nicht“ (und beim Minimum umgekehrt). Laufen beide auseinander, schlägt das hier an statt in Produktion.
+describe('Grenzen in Regeln und Shared-Code gleich', () => {
+  const inhaber = () => env.authenticatedContext('inhaber', { email_verified: true }).firestore()
+  const baeckerei = () => doc(inhaber(), 'baeckereien/b1')
+  const randHalb = async (schreibe: (wert: unknown) => Promise<unknown>, gut: unknown[], schlecht: unknown[]) => {
+    for (const w of gut) await assertSucceeds(schreibe(w))
+    for (const w of schlecht) await assertFails(schreibe(w))
+  }
+
+  it('Stammdaten', async () => {
+    for (const [feld, [min, max]] of Object.entries(GRENZEN)) {
+      await randHalb((w) => updateDoc(baeckerei(), { [feld]: w }),
+        [...(min > 0 ? ['x'.repeat(min)] : []), 'x'.repeat(max)],
+        [...(min > 0 ? ['x'.repeat(min - 1)] : []), 'x'.repeat(max + 1)])
+    }
+  })
+  it('Impressum', async () => {
+    const k = { firma: '', strasse: '', plz: '', ort: '', telefon: '', email: '', uid: '', firmenbuch: '', behoerde: '' }
+    for (const [feld, max] of Object.entries(GRENZEN_KONTAKT)) {
+      const lang = (n: number) => feld === 'email' ? `${'a'.repeat(n - 7)}@b.test` : '1'.repeat(n)
+      await randHalb((w) => updateDoc(baeckerei(), { kontakt: { ...k, [feld]: w } }), [lang(max)], [lang(max + 1)])
+    }
+  })
+  it('Produkte', async () => {
+    const schreibe = (feld: string) => (w: unknown) => setDoc(doc(inhaber(), 'baeckereien/b1/produkte/p1'), { ...PRODUKT, [feld]: w })
+    const { name, notiz, preis, kontingent } = GRENZEN_PRODUKT
+    await randHalb(schreibe('name'), ['x'.repeat(name[0]), 'x'.repeat(name[1])], ['x'.repeat(name[0] - 1), 'x'.repeat(name[1] + 1)])
+    await randHalb(schreibe('notiz'), ['x'.repeat(notiz[1])], ['x'.repeat(notiz[1] + 1)])
+    await randHalb(schreibe('preis'), [preis[0], preis[1]], [preis[0] - 0.01, preis[1] + 0.01])
+    await randHalb(schreibe('kontingent'), [kontingent[0], kontingent[1]], [kontingent[0] - 1, kontingent[1] + 1])
+  })
+  it('Einstellungen', async () => {
+    const G = GRENZEN_EINSTELLUNGEN
+    const zahlFeld = (feld: 'fensterMinuten' | 'liefergebuehr' | 'gratisAb' | 'kapazitaet' | 'vorausTage', schritt = 1) =>
+      randHalb((w) => updateDoc(baeckerei(), { einstellungen: { ...EINSTELLUNGEN, [feld]: w } }), [G[feld][0], G[feld][1]], [G[feld][0] - schritt, G[feld][1] + schritt])
+    await zahlFeld('fensterMinuten')
+    await zahlFeld('liefergebuehr', 0.01)
+    await zahlFeld('gratisAb', 0.01)
+    await zahlFeld('kapazitaet')
+    await zahlFeld('vorausTage')
+    await randHalb((w) => updateDoc(baeckerei(), { einstellungen: { ...EINSTELLUNGEN, bestellschluss: { tageVorher: w, uhrzeit: '18:00' } } }),
+      [G.tageVorher[0], G.tageVorher[1]], [G.tageVorher[0] - 1, G.tageVorher[1] + 1])
+    const zeiten = (n: number) => Array.from({ length: n }, (_, i) => `${String(Math.floor(i / 2) + 5).padStart(2, '0')}:${i % 2 ? '30' : '00'}`)
+    await randHalb((w) => updateDoc(baeckerei(), { einstellungen: { ...EINSTELLUNGEN, zeitfenster: w } }), [zeiten(G.zeitfenster[0]), zeiten(G.zeitfenster[1])], [[], zeiten(G.zeitfenster[1] + 1)])
+    const plz = (n: number) => Array.from({ length: n }, (_, i) => String(1000 + i))
+    const strassen = (n: number) => Array.from({ length: n }, (_, i) => `Gasse ${i}`)
+    await randHalb((w) => updateDoc(baeckerei(), { einstellungen: { ...EINSTELLUNGEN, liefergebiet: { plz: w, strassen: [] } } }), [plz(G.plz[1])], [plz(G.plz[1] + 1)])
+    await randHalb((w) => updateDoc(baeckerei(), { einstellungen: { ...EINSTELLUNGEN, liefergebiet: { plz: [], strassen: w } } }), [strassen(G.strassen[1])], [strassen(G.strassen[1] + 1)])
+  })
+})
+
+// Die übrigen Fälle legen die Bäckerei von Hand an. Verlangten die Regeln einmal ein Feld, das legeBaeckereiAn nicht
+// schreibt, scheiterte jede Änderung aus dem Browser – das fiele hier auf.
+describe('eine Bäckerei, wie die Function sie anlegt', () => {
+  let admin: App
+  beforeAll(() => { admin = initializeApp({ projectId: 'demo-semmelpost' }, 'regeln-anlegen') })
+  afterAll(async () => { await deleteApp(admin) })
+
+  it('lässt sich als Inhaberin mit Regeln ändern', async () => {
+    const e = await legeBaeckereiAn(adminFirestore(admin), 'gruenderin', { name: 'Backstube Neu', ort: 'Wels', slug: 'neu', sprache: 'de' }, new Date(), 'g@beispiel.test')
+    if (!e.ok) throw new Error(e.grund)
+    const db = env.authenticatedContext('gruenderin', { email_verified: true }).firestore()
+    await assertSucceeds(getDoc(doc(db, `baeckereien/${e.baeckereiId}`)))
+    await assertSucceeds(getDoc(doc(db, 'konten/gruenderin')))
+    await assertSucceeds(updateDoc(doc(db, `baeckereien/${e.baeckereiId}`), { gruss: 'Frisch aus dem Ofen' }))
+    await assertSucceeds(updateDoc(doc(db, `baeckereien/${e.baeckereiId}`), { einstellungen: { ...EINSTELLUNGEN, kapazitaet: 12 } }))
+    await assertSucceeds(setDoc(doc(db, `baeckereien/${e.baeckereiId}/produkte/p1`), PRODUKT))
+  })
+})
+
 describe('Rechte der Mitarbeit', () => {
   const helfer = () => env.authenticatedContext('helfer').firestore()
   const leser = () => env.authenticatedContext('leser').firestore()
@@ -236,6 +312,14 @@ describe('Rechte der Mitarbeit', () => {
     await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), 'baeckereien/b1'), { rechte: { helfer: ['stammdaten', 'lieferung'] } }))
     await assertSucceeds(updateDoc(doc(helfer(), 'baeckereien/b1'), { gruss: 'Hallo' }))
     await assertSucceeds(updateDoc(doc(helfer(), 'baeckereien/b1'), { einstellungen: { ...EINSTELLUNGEN, kapazitaet: 10 } }))
+  })
+  it('mit „auftritt“ und „stammdaten“: Logo, Farbe, Kanäle und Impressum', async () => {
+    // Ein Tippfehler im Namen eines Rechts sperrte sonst Berechtigte aus, ohne dass ein Verbotsfall es bemerkt.
+    await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), 'baeckereien/b1'), { rechte: { helfer: ['auftritt', 'stammdaten'] } }))
+    await assertSucceeds(updateDoc(doc(helfer(), 'baeckereien/b1'), { auftritt: { logo: 'logos/b1/neu.webp', farbe: '#2f6b4f' } }))
+    await assertSucceeds(updateDoc(doc(helfer(), 'baeckereien/b1'), { kanaele: { instagram: 'https://www.instagram.com/kornblume', facebook: '', whatsapp: '', google: '' } }))
+    const k = { firma: 'Kornblume e.U.', strasse: 'Gasse 1', plz: '4020', ort: 'Linz', telefon: '', email: 'hallo@kornblume.test', uid: '', firmenbuch: '', behoerde: '' }
+    await assertSucceeds(updateDoc(doc(helfer(), 'baeckereien/b1'), { kontakt: k }))
   })
   it('die Benachrichtigung (Kundendaten per E-Mail) nur mit „stammdaten“ und „bestellungen“', async () => {
     const neu = { benachrichtigung: { email: 'a@b.at', bestellungen: true } }
@@ -295,6 +379,11 @@ describe('bestellungen', () => {
     await assertFails(updateDoc(doc(inhaber(), 'bestellungen/o1'), { status: 'storniert' }))
     await assertFails(updateDoc(doc(inhaber(), 'bestellungen/o1'), { gesamt: 0 }))
     await assertFails(updateDoc(doc(fremd(), 'bestellungen/o1'), { status: 'gepackt' }))
+  })
+  it('eine stornierte Bestellung bleibt storniert', async () => {
+    // Sonst zählte sie wieder als Lieferung, ohne dass die Belegung sie mitzählt.
+    await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), 'bestellungen/o1'), { status: 'storniert' }))
+    for (const status of ['neu', 'gepackt', 'geliefert']) await assertFails(updateDoc(doc(inhaber(), 'bestellungen/o1'), { status }))
   })
   it('anlegen und löschen nur über die Function', async () => {
     await assertFails(setDoc(doc(env.unauthenticatedContext().firestore(), 'bestellungen/o2'), { baeckereiId: 'b1', status: 'neu' }))

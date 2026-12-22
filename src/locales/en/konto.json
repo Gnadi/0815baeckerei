@@ -87,7 +87,8 @@
     "zustimmung-fehlt": "Please agree to the terms of use and the data processing agreement.",
     "noch-offen": "There are still open orders or a running repeat order. Please cancel them first.",
     "functions/unavailable": "No connection. Are you online?",
-    "functions/internal": "That didn't work. Please try again in a moment."
+    "functions/internal": "That didn't work. Please try again in a moment.",
+    "eingabe-ungueltig": "Please check your entries – something is missing or too long."
   },
   "einladung": {
     "titel": "Invitation to the team",

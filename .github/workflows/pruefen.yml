@@ -46,6 +46,11 @@ jobs:
       - run: npm ci --prefix functions
       - name: Unit-Tests
         run: npm test
+      # Die Functions rechnen in UTC, die Kundschaft im Browser in Wien: dieselbe Shared-Logik in beiden Zonen.
+      - name: Unit-Tests in der Zeitzone der Kundschaft
+        run: npm test
+        env:
+          TZ: Europe/Vienna
       - name: Typprüfung, Build, Vorrendern
         run: npm run build
       - name: Functions typprüfen und bündeln

@@ -87,7 +87,8 @@
     "zustimmung-fehlt": "Bitte stimm den Nutzungsbedingungen und dem Auftragsverarbeitungsvertrag zu.",
     "noch-offen": "Es gibt noch offene Bestellungen oder ein laufendes Abo. Bitte zuerst stornieren bzw. kündigen.",
     "functions/unavailable": "Keine Verbindung. Bist du online?",
-    "functions/internal": "Das hat nicht geklappt. Bitte versuch es gleich nochmal."
+    "functions/internal": "Das hat nicht geklappt. Bitte versuch es gleich nochmal.",
+    "eingabe-ungueltig": "Bitte prüf deine Eingaben – etwas fehlt oder ist zu lang."
   },
   "einladung": {
     "titel": "Einladung ins Team",

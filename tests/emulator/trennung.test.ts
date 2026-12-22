@@ -107,7 +107,7 @@ describe('Trennung der Bäckereien in den Functions', () => {
   it('fremde Bestellungen und Abos nicht stornieren, pausieren oder kündigen', async () => {
     const vorher = await stand()
     expect(await storniere(db, bestellung, { uid: 'nachbar' }, FREITAG_ABEND, am)).toEqual({ ok: false, grund: 'nicht-gefunden' })
-    for (const aktion of [{ art: 'kuendigen' }, { art: 'pausieren', bis: '2026-12-31' }, { art: 'aendern', korb: { semmel: 1 }, zeit: '7:00' }]) {
+    for (const aktion of [{ art: 'kuendigen' }, { art: 'pausieren', bis: '2026-12-31' }, { art: 'fortsetzen' }, { art: 'aendern', korb: { semmel: 1 }, zeit: '7:00' }]) {
       expect(await aendereAboAlsBaeckerei(db, 'nachbar', abo, aktion, am)).toEqual({ ok: false, grund: 'nicht-gefunden' })
     }
     expect(await stand()).toEqual(vorher)
@@ -120,6 +120,8 @@ describe('Trennung der Bäckereien in den Functions', () => {
     expect(await aendereMitglied(db, ich('nachbar'), { baeckereiId: kornblume, uid: 'inhaber', rolle: 'mitarbeit' })).toEqual({ ok: false, grund: 'nicht-erlaubt' })
     expect(await entferneMitglied(db, ich('nachbar'), { baeckereiId: kornblume, uid: 'inhaber' })).toEqual({ ok: false, grund: 'nicht-erlaubt' })
     expect(await zieheEinladungZurueck(db, ich('nachbar'), { baeckereiId: kornblume, id: einladung })).toEqual({ ok: false, grund: 'nicht-erlaubt' })
+    // „Selbst austreten“ umgeht die Rechte – aber nur, wer dort Mitglied ist.
+    expect(await entferneMitglied(db, ich('nachbar'), { baeckereiId: kornblume, uid: 'nachbar' })).toMatchObject({ ok: false })
     // Über die eigene Bäckerei: Mitglieder und Einladungen der anderen sind dort nicht zu finden.
     expect(await aendereMitglied(db, ich('nachbar'), { baeckereiId: nachbar, uid: 'inhaber', rolle: 'mitarbeit' })).toEqual({ ok: false, grund: 'nicht-gefunden' })
     expect(await entferneMitglied(db, ich('nachbar'), { baeckereiId: nachbar, uid: 'inhaber' })).toEqual({ ok: false, grund: 'nicht-gefunden' })
@@ -143,6 +145,9 @@ describe('Trennung der Bäckereien in den Functions', () => {
       expect(await trageEin(db, 'nachbar', eintrag(id), am)).toMatchObject({ ok: false })
       expect(await aendereAdresse(db, { uid: 'nachbar' }, { baeckereiId: id, slug: 'uebernommen' })).toEqual({ ok: false, grund: 'eingabe-ungueltig' })
       expect(await ladeEin(db, ich('nachbar'), { baeckereiId: id, email: 'x@beispiel.test', rolle: 'inhaber' }, { url: URL })).toEqual({ ok: false, grund: 'eingabe-ungueltig' })
+      expect(await aendereMitglied(db, ich('nachbar'), { baeckereiId: id, uid: 'inhaber', rolle: 'mitarbeit' })).toEqual({ ok: false, grund: 'eingabe-ungueltig' })
+      expect(await entferneMitglied(db, ich('nachbar'), { baeckereiId: id, uid: 'inhaber' })).toEqual({ ok: false, grund: 'eingabe-ungueltig' })
+      expect(await zieheEinladungZurueck(db, ich('nachbar'), { baeckereiId: id, id: einladung })).toEqual({ ok: false, grund: 'eingabe-ungueltig' })
     }
     expect(await stand()).toEqual(vorher)
   })

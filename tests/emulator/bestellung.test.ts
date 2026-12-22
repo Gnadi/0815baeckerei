@@ -76,7 +76,7 @@ describe('bestelle', () => {
     expect(mail.message.text).toContain(`https://kornblume.semmelpost.test/bestellung/${e.id}?k=${e.token}`)
     // „Wieder bestellen“: derselbe Schlüssel öffnet den Zettel vorausgefüllt.
     expect(mail.message.text).toContain(`https://kornblume.semmelpost.test/?wieder=${e.id}&k=${e.token}`)
-    expect(mail.message.html).not.toContain('<script')
+    // Maskierung im HTML: tests/emulator/mail.test.ts.
   })
 
   it('speichert keine Quelle aus dem Link, auch wenn der Browser eine schickt', async () => {
@@ -94,6 +94,13 @@ describe('bestelle', () => {
   it('nach dem Bestellschluss nicht mehr für den nächsten Tag', async () => {
     expect(await bestelle(db, eingabe({ semmel: 1 }), am(FREITAG_ABEND))).toEqual({ ok: false, grund: 'tag-nicht-bestellbar' })
     expect((await bestelle(db, eingabe({ semmel: 1 }, { liefertag: '2026-11-29' }), am(FREITAG_ABEND))).ok).toBe(true)
+  })
+
+  it('nicht für vergangene, zu ferne oder unmögliche Tage', async () => {
+    for (const liefertag of ['2026-11-21', '2027-03-06', '2026-02-30', '28.11.2026', '']) {
+      expect(await bestelle(db, eingabe({ semmel: 1 }, { liefertag }), am(FREITAG_VORMITTAG)), liefertag).toMatchObject({ ok: false })
+    }
+    expect((await db.collection('bestellungen').get()).empty).toBe(true)
   })
 
   it('nicht für Tage, an denen die Bäckerei geschlossen hat', async () => {

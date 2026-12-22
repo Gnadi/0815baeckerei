@@ -4,7 +4,7 @@ import { getStorage } from 'firebase-admin/storage'
 import { getAuth } from 'firebase-admin/auth'
 import { onDocumentCreated, onDocumentWritten } from 'firebase-functions/firestore'
 import { onSchedule } from 'firebase-functions/scheduler'
-import { HttpsError, onCall, type FunctionsErrorCode } from 'firebase-functions/https'
+import { HttpsError, onCall } from 'firebase-functions/https'
 import { setGlobalOptions } from 'firebase-functions/options'
 import { logger } from 'firebase-functions'
 import { defineBoolean, defineSecret, defineString } from 'firebase-functions/params'
@@ -20,8 +20,10 @@ import { trageEin } from './eintragen'
 import { aendere, bestelle, erinnere, sieheBestellung, storniere } from './bestellung'
 import { aendereMitglied, entferneMitglied, ladeEin, nimmAn, sieheEinladung, zieheEinladungZurueck, type Anrufer, type TeamErgebnis } from './team'
 import { spiegeleSeite } from './spiegel'
-import { drossle, GRENZEN, ipBereich } from './drossel'
-import { ladeBild, listeFotos, loescheFoto, speichereFoto, type Ablage, type BildFehler } from './fotos'
+import { drossle, GRENZEN } from './drossel'
+import { anruferAus as anruferAusToken, BESTELL_CODES, BILD_CODES, codeFuer, ipVon, TEAM_CODES } from './aufruf'
+import { ladeBild, listeFotos, loescheFoto, speichereFoto, type BildFehler } from './fotos'
+import { ablageIn } from './ablage'
 import { kundendatenAuskunft, loescheKundendaten } from './kundendaten'
 import { ohneAdressen, versende, wiederhole, type Postausgang } from './versand'
 
@@ -100,15 +102,6 @@ function pruefeAppCheck(anfrage: { app?: unknown }) {
   if (APP_CHECK_PFLICHT.value() && !anfrage.app) throw new HttpsError('failed-precondition', 'app-check')
 }
 
-/**
- * Die IP-Adresse für die Drossel. Cloud Functions laufen hinter dem Google-Load-Balancer, der
- * die Adresse des Gegenübers als letzten Eintrag an X-Forwarded-For anhängt; frühere Einträge
- * könnte der Aufrufer selbst schicken, deshalb zählt nur der letzte.
- */
-function ipVon(req: { ip?: string; headers: Record<string, string | string[] | undefined> }): string {
-  const kette = String(req.headers['x-forwarded-for'] ?? '').split(',').map((s) => s.trim()).filter(Boolean)
-  return ipBereich(kette.at(-1) ?? req.ip ?? 'unbekannt')
-}
 
 /**
  * Öffentliche URL eines Logos in Storage. Bucket aus der Projektkonfiguration; im Emulator
@@ -172,23 +165,6 @@ export const mailVersenden = onDocumentCreated({ document: 'mail/{id}', secrets:
   else if (ergebnis === 'spaeter') logger.warn('E-Mail später', { id: ereignis.params.id })
 })
 
-const BESTELL_CODES: Record<string, FunctionsErrorCode> = {
-  'eingabe-ungueltig': 'invalid-argument',
-  'korb-leer': 'invalid-argument',
-  'zahlung-ungueltig': 'invalid-argument',
-  'zeit-ungueltig': 'invalid-argument',
-  'baeckerei-fehlt': 'not-found',
-  'produkt-fehlt': 'failed-precondition',
-  'tag-nicht-bestellbar': 'failed-precondition',
-  'zu-spaet': 'failed-precondition',
-  'nicht-gefunden': 'not-found',
-  voll: 'resource-exhausted',
-  'abo-schon-da': 'already-exists',
-  'zu-wenig': 'resource-exhausted',
-  'zu-viele-bestellungen': 'resource-exhausted',
-  gedrosselt: 'resource-exhausted',
-  'nicht-erlaubt': 'permission-denied',
-}
 
 /**
  * Eine Bestellung vom Zettel, ohne Konto. Alles wird gegen die veröffentlichte Seite
@@ -199,7 +175,7 @@ export const bestellen = onCall(async (anfrage) => {
   pruefeAppCheck(anfrage)
   if (!(await drossle(db, GRENZEN.bestellenJeIp, ipVon(anfrage.rawRequest)))) throw new HttpsError('resource-exhausted', 'gedrosselt')
   const e = await bestelle(db, anfrage.data, { url: urlVon })
-  if (!e.ok) throw new HttpsError(BESTELL_CODES[e.grund] ?? 'invalid-argument', e.grund, { produkte: e.produkte ?? [] })
+  if (!e.ok) throw new HttpsError(codeFuer(BESTELL_CODES, e.grund), e.grund, { produkte: e.produkte ?? [] })
   // Den Schlüssel des Abos bekommt nur die E-Mail: Mit ihm wird das Abo bestätigt (Double-Opt-In), und
   // das soll nur können, wem die Adresse gehört – nicht, wer sie in den Zettel getippt hat.
   return { id: e.id, nummer: e.nummer, schluessel: e.token }
@@ -218,7 +194,7 @@ export const bestellungEintragen = onCall(async (anfrage) => {
     throw new HttpsError('resource-exhausted', 'gedrosselt')
   }
   const e = await trageEin(db, anfrage.auth.uid, anfrage.data, { url: urlVon })
-  if (!e.ok) throw new HttpsError(BESTELL_CODES[e.grund] ?? 'invalid-argument', e.grund, { produkte: e.produkte ?? [] })
+  if (!e.ok) throw new HttpsError(codeFuer(BESTELL_CODES, e.grund), e.grund, { produkte: e.produkte ?? [] })
   return { id: e.id, nummer: e.nummer }
 })
 
@@ -242,7 +218,7 @@ export const bestellungStornieren = onCall(async (anfrage) => {
 /** Korb, Lieferfenster, Notiz und Erinnerung ändern – mit dem Schlüssel aus der E-Mail, bis zum Bestellschluss. */
 export const bestellungAendern = onCall(async (anfrage) => {
   const e = await aendere(db, anfrage.data?.id, anfrage.data?.schluessel, anfrage.data?.aenderung, { url: urlVon })
-  if (!e.ok) throw new HttpsError(BESTELL_CODES[e.grund] ?? 'invalid-argument', e.grund, { produkte: e.produkte ?? [] })
+  if (!e.ok) throw new HttpsError(codeFuer(BESTELL_CODES, e.grund), e.grund, { produkte: e.produkte ?? [] })
   return { ok: true }
 })
 
@@ -304,35 +280,19 @@ export const aboVerwalten = onCall(async (anfrage) => {
   return { ok: true }
 })
 
-const TEAM_CODES: Record<string, FunctionsErrorCode> = {
-  'nicht-erlaubt': 'permission-denied',
-  'eingabe-ungueltig': 'invalid-argument',
-  'zu-viele-einladungen': 'resource-exhausted',
-  'schon-im-team': 'already-exists',
-  'einladung-ungueltig': 'failed-precondition',
-  'falsche-email': 'permission-denied',
-  'email-nicht-bestaetigt': 'failed-precondition',
-  'letzte-inhaberin': 'failed-precondition',
-  'bestaetigung-falsch': 'invalid-argument',
-  'nicht-gefunden': 'not-found',
-  'adresse-ungueltig': 'invalid-argument',
-  'adresse-reserviert': 'invalid-argument',
-  'adresse-vergeben': 'already-exists',
-  'gleiche-adresse': 'invalid-argument',
-  'zu-oft': 'resource-exhausted',
-  'noch-offen': 'failed-precondition',
-}
+
 
 /** Wer ruft auf, aus dem geprüften Token. Ohne Anmeldung gibt es für das Team nichts. */
-function anruferAus(auth: { uid: string; token: { email?: string; email_verified?: boolean } } | undefined): Anrufer {
-  if (!auth) throw new HttpsError('unauthenticated', 'nicht-angemeldet')
-  return { uid: auth.uid, email: String(auth.token.email ?? ''), bestaetigt: auth.token.email_verified === true }
+function anruferAus(auth: Parameters<typeof anruferAusToken>[0]): Anrufer {
+  const anrufer = anruferAusToken(auth)
+  if (!anrufer) throw new HttpsError('unauthenticated', 'nicht-angemeldet')
+  return anrufer
 }
 
 function teamAntwort<E extends TeamErgebnis | { ok: true } | { ok: false; grund: string }>(e: E) {
   if (!e.ok) {
     const grund = (e as { grund: string }).grund
-    throw new HttpsError(TEAM_CODES[grund] ?? 'invalid-argument', grund)
+    throw new HttpsError(codeFuer(TEAM_CODES, grund), grund)
   }
   return e
 }
@@ -362,43 +322,8 @@ export const einladungZurueckziehen = onCall(async (a) => teamAntwort(await zieh
 export const adresseAendern = onCall(async (a) => teamAntwort(await aendereAdresse(db, anruferAus(a.auth), a.data)))
 
 /** Storage für `fotos.ts`: der Standard-Bucket des Projekts (im Emulator der Storage-Emulator). */
-const ablage: Ablage = {
-  async lade(pfad) {
-    const datei = getStorage().bucket().file(pfad)
-    const [da] = await datei.exists()
-    if (!da) return null
-    const [[daten], [meta]] = await Promise.all([datei.download(), datei.getMetadata()])
-    return { daten, typ: String(meta.contentType ?? 'application/octet-stream') }
-  },
-  async liste(ordner) {
-    const [dateien] = await getStorage().bucket().getFiles({ prefix: `${ordner}/` })
-    return dateien.map((d) => ({
-      pfad: d.name,
-      id: String(d.metadata.metadata?.id ?? `${d.name}-${d.metadata.generation}`),
-      angelegt: Date.parse(String(d.metadata.timeCreated)),
-    }))
-  },
-  async speichere(pfad, daten, id) {
-    try {
-      // ifGenerationMatch 0: nur anlegen, nie ein Foto auf einem belegten Platz ersetzen.
-      await getStorage().bucket().file(pfad).save(daten, {
-        resumable: false, contentType: 'image/jpeg', metadata: { metadata: { id } }, preconditionOpts: { ifGenerationMatch: 0 },
-      })
-      return true
-    } catch (fehler) {
-      if ((fehler as { code?: unknown }).code === 412) return false
-      throw fehler
-    }
-  },
-  async loesche(pfad) {
-    await getStorage().bucket().file(pfad).delete({ ignoreNotFound: true })
-  },
-}
+const ablage = ablageIn(() => getStorage().bucket())
 
-const BILD_CODES: Record<BildFehler, FunctionsErrorCode> = {
-  ungueltig: 'invalid-argument', 'kein-mitglied': 'permission-denied', 'nicht-gefunden': 'not-found',
-  'kein-jpeg': 'invalid-argument', 'zu-gross': 'invalid-argument', voll: 'resource-exhausted',
-}
 function bildAntwort<T>(e: { ok: true } & T | { ok: false; grund: BildFehler }) {
   if (!e.ok) throw new HttpsError(BILD_CODES[e.grund], e.grund)
   return e
