@@ -84,7 +84,8 @@
     "auth/operation-not-allowed": "This sign-in method isn't available right now. Sign in with email and password.",
     "letzte-inhaberin": "You are the last owner of a bakery. Delete it first or make someone else owner.",
     "bestaetigung-falsch": "The address does not match.",
-    "zustimmung-fehlt": "Please agree to the terms of use and the data processing agreement."
+    "zustimmung-fehlt": "Please agree to the terms of use and the data processing agreement.",
+    "noch-offen": "There are still open orders or a running repeat order. Please cancel them first."
   },
   "einladung": {
     "titel": "Invitation to the team",

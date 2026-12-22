@@ -9,6 +9,7 @@ import { ABO_BESTAETIGEN_TAGE } from '../../src/shared/abo'
 import { kontaktVollstaendig } from '../../src/shared/neueBaeckerei'
 import { datumKurz, locale, uhr } from '../../src/shared/format'
 import { istSlug } from '../../src/shared/subdomain'
+import { LINK_PERSONENDATEN_TAGE } from '../../src/shared/fristen'
 import { bestellschluss, gleicherTag, naechsteLiefertage } from '../../src/shared/liefertage'
 import { bestellnummer, summen } from '../../src/shared/preise'
 import type { Einstellungen, Produkt, Warenkorb } from '../../src/shared/typen'
@@ -342,10 +343,15 @@ export async function sieheBestellung(db: Firestore, id: unknown, token: unknown
   if (!istDokId(id)) return null
   const d = (await db.collection(BESTELLUNGEN).doc(id).get()).data()
   if (!d || !mitSchluessel(d, token)) return null
+  const grenze = tagSchluessel(new Date(wandzeit(jetzt).getTime() - LINK_PERSONENDATEN_TAGE * 86_400_000))
+  const alt = String(d.liefertag) < grenze
   return {
     nummer: d.nummer, baeckereiName: d.baeckereiName, liefertag: d.liefertag, zeit: d.zeit, status: d.status,
     positionen: d.positionen, zwischensumme: d.zwischensumme, lieferung: d.lieferung, gesamt: d.gesamt,
-    zahlung: d.zahlung, name: d.kunde?.name ?? '', adresse: d.adresse, hinweis: d.hinweis ?? '',
+    zahlung: d.zahlung,
+    ...(alt
+      ? { name: '', adresse: { strasse: '', hausnummer: '', stock: '', plz: '' }, hinweis: '', ohnePersonendaten: true }
+      : { name: d.kunde?.name ?? '', adresse: d.adresse, hinweis: d.hinweis ?? '' }),
     bestellschluss: d.bestellschluss, stornierbar: stornierbar(d, jetzt), erinnern: d.erinnern !== false, abo: d.abo === true,
   }
 }

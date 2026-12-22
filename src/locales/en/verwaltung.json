@@ -861,6 +861,16 @@
       }
     }
   },
+  "kundendaten": {
+    "titel": "A customer's data",
+    "text": "If someone asks what you have stored about them or wants it deleted (GDPR Art. 15 and 17), search for their email address here. “Information” downloads everything as a file you can pass on. “Delete” clears name, email, phone, address and note; the orders stay without a name for your statistics. Cancel open orders and running repeat orders first.",
+    "email": "Email address",
+    "auskunft": "Download information",
+    "loeschen": "Delete data",
+    "loeschenFrage": "Delete all personal data for {{email}}? This cannot be undone.",
+    "gefunden": "Found {{bestellungen}} orders and {{abos}} repeat orders.",
+    "geloescht": "Deleted: personal data from {{bestellungen}} orders and {{abos}} repeat orders."
+  },
   "loeschen": {
     "titel": "Delete",
     "baeckereiText": "Deletes the bakery with its range, orders, subscriptions, team, logo and photos. Customers with open orders or subscriptions get an email. The address becomes free again. This cannot be undone.",

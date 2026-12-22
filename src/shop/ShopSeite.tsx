@@ -40,7 +40,9 @@ async function ladeWieder(): Promise<Wieder | undefined> {
     const a: BestellAnsicht = await (await import('../services/bestellungen')).bestellungAnsehen(id, k)
     return {
       korb: Object.fromEntries(a.positionen.map((p) => [p.id, p.menge])),
-      daten: {
+      // Ist die Bestellung schon länger her, kommen Name und Adresse nicht mehr mit (LINK_PERSONENDATEN_TAGE);
+      // dann bleibt, was der Browser selbst gemerkt hat, statt mit leeren Feldern überschrieben zu werden.
+      daten: a.ohnePersonendaten ? { zeit: a.zeit, zahlung: a.zahlung } : {
         name: a.name, strasse: a.adresse.strasse, hausnummer: a.adresse.hausnummer, stock: a.adresse.stock,
         plz: a.adresse.plz, hinweis: a.hinweis, zeit: a.zeit, zahlung: a.zahlung,
       },

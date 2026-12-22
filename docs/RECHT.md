@@ -1,6 +1,6 @@
 # Rechtliches: was Semmelpost umsetzt und warum
 
-Stand: 19. Dezember 2026. Diese Zusammenstellung ist eine Recherche, keine Rechtsberatung. Die Texte
+Stand: 22. Dezember 2026. Diese Zusammenstellung ist eine Recherche, keine Rechtsberatung. Die Texte
 (`src/locales/*/recht.json`) sind Entwürfe. Vor dem Start sollte eine Fachperson sie prüfen
 (siehe [ROLLOUT-REVIEW.md](ROLLOUT-REVIEW.md)).
 
@@ -28,6 +28,9 @@ Stand: 19. Dezember 2026. Diese Zusammenstellung ist eine Recherche, keine Recht
 | Kein Rücktrittsrecht | § 1 Abs. 2 Z 11 FAGG (Lebensmittel bei regelmäßigen Fahrten), § 18 Abs. 1 Z 4 FAGG (verderbliche Waren) | Hinweis in „Wie läuft das Bestellen ab?“; stornieren bis zum Bestellschluss bleibt |
 | Auftragsverarbeitungsvertrag, elektronisch | Art. 28 Abs. 3 und 9 DSGVO | `/auftragsverarbeitung`, Zustimmung beim Anlegen der Bäckerei |
 | Nachweis der Zustimmung | Art. 5 Abs. 2, Art. 28 Abs. 9 DSGVO | `baeckereien/{id}.zustimmung { version, am, uid }`, schreibt nur `baeckereiAnlegen` |
+| Auskunft und Löschung für die Kundschaft | Art. 15, 17, 28 Abs. 3 lit. e DSGVO | Verwaltung → „Daten einer Kundin oder eines Kunden“ (`functions/src/kundendaten.ts`): Export als JSON, Löschen leert die Personendaten |
+| Speichern auf dem Gerät nur mit Zustimmung | § 165 Abs. 3 TKG 2021 | „Adresse merken“ ist nicht vorausgewählt, verfällt nach einem Jahr, lässt sich auf dem Zettel löschen (`src/lib/lieferdaten.ts`) |
+| Datenminimierung bei E-Mails und Links | Art. 5 Abs. 1 lit. c und e DSGVO | Inhalt der E-Mail nach dem Versand gelöscht (`versand.ts`), Adressen in Fehlertexten maskiert, Bestell-Link ohne Adresse nach 30 Tagen, Schlüssel nicht in der Adresszeile |
 | AGB klar und verfügbar, Änderungen 15 Tage vorher | Art. 3 P2B-VO | `/nutzungsbedingungen` (Abschnitt 7), `RECHTSTEXTE_VERSION` |
 | Sperre begründen, Beendigung 30 Tage vorher mit Begründung | Art. 4 P2B-VO | Nutzungsbedingungen, Abschnitt 6 |
 | Gleichbehandlung, Ranking, Datenzugang offenlegen | Art. 5, 7, 9 P2B-VO | Nutzungsbedingungen, Abschnitte 2 und 8 (kein Ranking, alle gleich, alle Daten in der Verwaltung) |

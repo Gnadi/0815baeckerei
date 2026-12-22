@@ -54,9 +54,11 @@ export interface Mail {
  */
 export function verschicke(schreiber: Transaction | WriteBatch, db: Firestore, mail: Mail): void {
   if (!mail.to) return
+  // `erstelltAm`: Auch eine E-Mail, die nie verarbeitet wurde (Trigger lief nicht), verschwindet nach der Frist.
+  const dok = { ...mail, erstelltAm: new Date() }
   // Transaction und WriteBatch haben dieselbe set-Signatur, aber TypeScript vereint die Überladungen nicht.
-  if ('commit' in schreiber) schreiber.set(db.collection(MAIL).doc(), mail)
-  else schreiber.set(db.collection(MAIL).doc(), mail)
+  if ('commit' in schreiber) schreiber.set(db.collection(MAIL).doc(), dok)
+  else schreiber.set(db.collection(MAIL).doc(), dok)
 }
 
 /** „Fragen? +43 … · hallo@…“ – nur, wenn die Bäckerei etwas eingetragen hat. */

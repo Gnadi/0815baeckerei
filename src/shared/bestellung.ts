@@ -167,6 +167,8 @@ export interface BestellAnsicht {
   erinnern: boolean
   /** Gehört zu einem Abo (Phase 5) – dann gibt es dort auch einen Link. */
   abo: boolean
+  /** Länger als LINK_PERSONENDATEN_TAGE her: Name, Adresse und Hinweis sind leer. */
+  ohnePersonendaten?: boolean
 }
 
 /** Benachrichtigungen der Bäckerei (in `baeckereien/{id}`). */

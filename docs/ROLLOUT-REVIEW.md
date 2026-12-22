@@ -36,9 +36,8 @@
    `/auftragsverarbeitung`. Beim Anlegen einer Bäckerei muss man zustimmen; gespeichert wird die Fassung
    (`RECHTSTEXTE_VERSION`). Was umgesetzt ist und warum: [RECHT.md](RECHT.md). **Juristisch prüfen lassen**,
    zusammen mit der Datenschutzerklärung.
-4. **Löschfristen:** 13 Monate für Bestellungen bleiben vorerst (Entscheidung vom 19. Dezember 2026). Andere Werte über
-   `LOESCHFRIST_BESTELLUNGEN_MONATE` / `LOESCHFRIST_ABOS_MONATE` (Functions) **und** `src/shared/fristen.ts`
-   (Text der Datenschutzerklärung).
+4. **Löschfristen:** 13 Monate für Bestellungen bleiben vorerst (Entscheidung vom 19. Dezember 2026). Andere Werte nur in
+   `src/shared/fristen.ts` – von dort nehmen sie die Functions und der Text der Datenschutzerklärung.
 5. ~~Löschanfragen~~ – erledigt: Bäckereien und Konten lassen sich in der Verwaltung selbst löschen
    (`functions/src/loeschen.ts`).
 

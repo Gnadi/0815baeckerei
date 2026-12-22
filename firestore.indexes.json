@@ -9,5 +9,7 @@
       ]
     }
   ],
-  "fieldOverrides": []
+  "fieldOverrides": [
+    { "collectionGroup": "drossel", "fieldPath": "ablauf", "ttl": true, "indexes": [] }
+  ]
 }

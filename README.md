@@ -117,8 +117,9 @@ läuft sie nicht von selbst; ihre Logik (`fuehreAbosAus`, `erinnere`) ist in `te
 - **Drossel** (`functions/src/drossel.ts`): höchstens 20 Bestellungen je IP-Adresse und Stunde (bei IPv6 je
   /64-Netz, sonst hätte ein Anschluss Milliarden Adressen), 30 Einladungs-E-Mails je Konto und Tag, 60
   eingetragene Bestellungen mit E-Mail und 60 Stornos je Konto und Tag. Dazu höchstens drei offene Bestellungen
-  je E-Mail-Adresse, Bäckerei und Liefertag – so lässt sich keine fremde Adresse mit Bestätigungen fluten. Gespeichert wird nur ein Hash in `drossel/`; die Dokumente tragen
-  `ablauf` – dafür eine **TTL-Richtlinie** auf `drossel.ablauf` anlegen (Firestore → TTL), sonst bleiben sie liegen.
+  je E-Mail-Adresse, Bäckerei und Liefertag – so lässt sich keine fremde Adresse mit Bestätigungen fluten. Gespeichert
+  wird nur ein HMAC mit geheimem Salz (`intern/drossel`) in `drossel/`; die TTL-Richtlinie auf `drossel.ablauf` steht in
+  `firestore.indexes.json` und kommt mit `deploy:backend`. Firestore löscht abgelaufene Einträge innerhalb etwa eines Tages.
 - **App Check** gegen Bestell-Skripte: in der Firebase-Konsole reCAPTCHA Enterprise einrichten und
   `VITE_RECAPTCHA_ENTERPRISE_KEY` setzen. Die Functions verlangen App Check standardmäßig (`APP_CHECK_PFLICHT`
   ist `true`); nur die Emulatoren schalten es in `functions/.env.demo-semmelpost` ab. App Check nur für die

@@ -19,7 +19,7 @@ import { ZEITPUNKTE, Zeitmaschine } from '../components/Zeitmaschine'
 import { LEERE_BELEGUNG, type BestellEingabe, type Belegung } from '../shared/bestellung'
 import { useLocale } from '../i18n/useFormat'
 import { datumKurz, datumLang, euro, restzeit, tagMonat, uhr, wochentag, wochentagKurz } from '../shared/format'
-import { leereLieferdaten, liesGemerkt, merke, type Lieferdaten } from '../lib/lieferdaten'
+import { leereLieferdaten, liesGemerkt, merke, vergiss, type Lieferdaten } from '../lib/lieferdaten'
 import { liesEntwurf, merkeEntwurf } from '../lib/entwurf'
 import { kontaktVollstaendig } from '../shared/neueBaeckerei'
 import { adresseVon, plattformUrl } from '../lib/ziel'
@@ -123,7 +123,15 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
     }
   })
   const [wiederHinweis, setWiederHinweis] = useState(!!wieder)
-  const [merken, setMerken] = useState(true)
+  // Nicht vorausgewählt (§ 165 Abs. 3 TKG): Gemerkt wird nur, wer es einmal selbst angehakt hat.
+  const [merken, setMerken] = useState(!!gemerkt?.daten)
+  const [vergessen, setVergessen] = useState(false)
+  const adresseVergessen = () => {
+    vergiss(b.slug)
+    setMerken(false)
+    setVergessen(true)
+    setDaten(leereLieferdaten(e))
+  }
   const [stand, setStand] = useState<Stand>(() => {
     const a = entwurf?.abgegeben
     const tag = a && ausSchluessel(a.liefertag)
@@ -395,7 +403,7 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
                 <div className="abschnitt-kopf">
                   <h2><span className="nr">2</span> {t('wohin.titel')}</h2>
                 </div>
-                <Lieferung d={daten} setze={setze} e={e} wochentag={tagName} merken={merken} setzeMerken={setMerken} />
+                <Lieferung d={daten} setze={setze} e={e} wochentag={tagName} merken={merken} setzeMerken={setMerken} vergessen={gemerkt?.daten && !vergessen ? adresseVergessen : undefined} />
               </section>
 
               <section className="abschnitt-zettel rechnung">

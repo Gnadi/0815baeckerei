@@ -1,12 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { Bestellliste } from '../components/Bestellliste'
 import { Haken } from '../components/Kreis'
 import { Stempel } from '../components/Stempel'
 import { Lieferfenster, NichtAufDemZettel } from './AendernTeile'
 import { useLocale } from '../i18n/useFormat'
 import { Seitenblatt } from '../konto/Seitenblatt'
+import { linkSchluessel } from '../lib/linkSchluessel'
 import { istNichtGefunden, LadeFehler } from './LadeFehler'
 import { ladeBaeckereiSeite } from '../services/baeckereien'
 import { bestellungAendern, bestellungAnsehen, bestellungStornieren, ladeBelegung } from '../services/bestellungen'
@@ -15,6 +16,7 @@ import type { BestellAnsicht, Belegung } from '../shared/bestellung'
 import type { BaeckereiSeite, Warenkorb } from '../shared/typen'
 import { datumKurz, datumLang, euro, uhr } from '../shared/format'
 import { ausSchluessel } from '../shared/zeit'
+import { LINK_PERSONENDATEN_TAGE } from '../shared/fristen'
 
 /** "2026-11-27T18:00" (Wanduhr der Bäckerei) als lokales Datum für die Anzeige. */
 function ausWandText(s: string): Date | null {
@@ -33,8 +35,7 @@ export default function BestellungSeite({ slug }: { slug: string }) {
   const { t } = useTranslation('shop')
   const loc = useLocale()
   const { id = '' } = useParams()
-  const [suche] = useSearchParams()
-  const schluessel = suche.get('k') ?? ''
+  const [schluessel] = useState(() => linkSchluessel('bestellung', id))
   const [ansicht, setAnsicht] = useState<BestellAnsicht | null | undefined>(undefined)
   const [fehler, setFehler] = useState<string | null>(null)
   const [laeuft, setLaeuft] = useState(false)
@@ -109,7 +110,9 @@ export default function BestellungSeite({ slug }: { slug: string }) {
         <dl className="abriss-daten">
           <dt>{t('abriss.wann')}</dt><dd>{t('abriss.wannWert', { tag: tag ? datumLang(tag, loc) : ansicht.liefertag, uhr: ansicht.zeit })}</dd>
           <dt>{t('abriss.wohin')}</dt>
-          <dd>{ansicht.name}, {ansicht.adresse.strasse} {ansicht.adresse.hausnummer}{ansicht.adresse.stock && `/${ansicht.adresse.stock}`}, {ansicht.adresse.plz}</dd>
+          {ansicht.ohnePersonendaten
+            ? <dd>{t('bestellung.ohnePersonendaten', { tage: LINK_PERSONENDATEN_TAGE })}</dd>
+            : <dd>{ansicht.name}, {ansicht.adresse.strasse} {ansicht.adresse.hausnummer}{ansicht.adresse.stock && `/${ansicht.adresse.stock}`}, {ansicht.adresse.plz}</dd>}
           <dt>{t('abriss.was')}</dt>
           <dd>{ansicht.positionen.map((p) => `${p.menge}× ${p.name}`).join(', ')}</dd>
           <dt>{t('abriss.zahlen')}</dt>

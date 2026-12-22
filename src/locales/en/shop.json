@@ -97,6 +97,7 @@
     "abo": "The same every {{tag}} – until I cancel.",
     "aboHilfe": "Pause, change or cancel with the link in your email, no account needed.",
     "merken": "Remember my address on this device",
+    "vergessen": "Delete the saved address from this device",
     "erinnern": "Remind me by email the evening before"
   },
   "rechnung": {
@@ -232,7 +233,8 @@
     "entfernen": "Remove {{name}}",
     "zeitWeg": "Please choose",
     "zeitWegHilfe": "The delivery window from {{zeit}} no longer exists. Please pick another one.",
-    "ladeFehler": "The order can't be edited right now. Check your connection and try again."
+    "ladeFehler": "The order can't be edited right now. Check your connection and try again.",
+    "ohnePersonendaten": "We no longer show name and address after {{tage}} days."
   },
   "abo": {
     "titel": "Your repeat order",

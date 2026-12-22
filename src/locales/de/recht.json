@@ -29,23 +29,23 @@
       },
       "schutz": {
         "titel": "Schutz vor Missbrauch",
-        "text": "Damit niemand den Zettel einer Bäckerei mit Scheinbestellungen füllt, zählen wir Bestellungen je IP-Adresse für eine Stunde; gespeichert wird nur ein Hash der Adresse, nach einer Stunde verfällt er. Ist es eingeschaltet, prüft Google reCAPTCHA Enterprise (Firebase App Check) beim Bestellen, ob die Anfrage aus einem Browser kommt. Rechtsgrundlage ist unser berechtigtes Interesse an einem funktionierenden Dienst (Art. 6 Abs. 1 lit. f DSGVO)."
+        "text": "Damit niemand den Zettel einer Bäckerei mit Scheinbestellungen füllt, zählen wir Bestellungen je IP-Adresse für eine Stunde. Gespeichert wird dafür nur ein mit einem geheimen Schlüssel gebildeter Hash der Adresse, kein Klartext; er wird spätestens einen Tag später gelöscht. Ist es eingeschaltet, prüft Google reCAPTCHA Enterprise (Firebase App Check) beim Bestellen, ob die Anfrage aus einem Browser kommt. Dazu lädt die Seite ein Skript von Google, das im Browser eigene Daten ablegt und Angaben zum Gerät und zur Nutzung an Google schickt. Rechtsgrundlage ist unser berechtigtes Interesse an einem funktionierenden Dienst (Art. 6 Abs. 1 lit. f DSGVO)."
       },
       "empfaenger": {
         "titel": "Wer die Daten noch bekommt",
-        "text": "Die Bäckerei, bei der ihr bestellt. Als Auftragsverarbeiter: Google (Firebase: Datenbank, Anmeldung, Dateien und Functions in der Region Frankfurt), Vercel (Auslieferung der Seite) und {{maildienst}} für den Versand der E-Mails. Werden dabei Daten in Länder außerhalb der EU übermittelt, geschieht das auf Grundlage eines Angemessenheitsbeschlusses oder von Standardvertragsklauseln (Art. 45, 46 DSGVO)."
+        "text": "Die Bäckerei, bei der ihr bestellt. Als Auftragsverarbeiter: Google (Firebase: Datenbank, Anmeldung, Dateien und Functions in der Region Frankfurt), Vercel (Auslieferung der Seite) und {{maildienst}} für den Versand der E-Mails. Plant die Bäckerei ihre Tour mit den Kartenlinks der Verwaltung, geht eure Lieferadresse auf ihren Klick an Google Maps. Werden dabei Daten in Länder außerhalb der EU übermittelt, geschieht das auf Grundlage eines Angemessenheitsbeschlusses oder von Standardvertragsklauseln (Art. 45, 46 DSGVO)."
       },
       "dauer": {
         "titel": "Wie lange",
-        "text": "Bestellungen löschen wir {{bestellungen}} Monate nach dem Liefertag, gekündigte Abos {{abos}} Monate nach der Kündigung, unbestätigte Abos nach 7 Tagen, Einladungen ins Team 30 Tage nach ihrem Ablauf, verschickte E-Mails 30 Tage nach dem Versand. Konten und Bäckereien bleiben, bis ihr sie in der Verwaltung löscht; dabei gehen auch alle Bestellungen, Abos und Fotos der Bäckerei."
+        "text": "Bestellungen löschen wir {{bestellungen}} Monate nach dem Liefertag, gekündigte Abos {{abos}} Monate nach der Kündigung, unbestätigte Abos nach 7 Tagen, Einladungen ins Team 30 Tage nach ihrem Ablauf. Von einer E-Mail behalten wir nach dem Versand nur Zeitpunkt, Zustand und die Domain der Empfängeradresse, 30 Tage lang; den Inhalt löschen wir sofort. Der Link zu einer Bestellung zeigt Name und Adresse nur bis {{linkTage}} Tage nach dem Liefertag. Konten und Bäckereien bleiben, bis ihr sie in der Verwaltung löscht; dabei gehen auch alle Bestellungen, Abos und Fotos der Bäckerei."
       },
       "geraet": {
         "titel": "Auf eurem Gerät",
-        "text": "Keine Cookies, kein Tracking, keine Werbung – auch in den E-Mails zählen wir weder Öffnungen noch Klicks. Im Speicher eures Browsers merkt sich die Seite die gewählte Sprache, – nur auf diesem Gerät – eure letzte Bestellung und Adresse bei einer Bäckerei, damit „wie letztes Mal“ funktioniert, und bis der Tab geschlossen wird den halb ausgefüllten Zettel. Das könnt ihr jederzeit in den Browser-Einstellungen löschen. Angemeldete Bäckereien bleiben über Firebase Authentication angemeldet."
+        "text": "Keine Cookies von Semmelpost, kein Tracking, keine Werbung – auch in den E-Mails zählen wir weder Öffnungen noch Klicks (zu reCAPTCHA siehe „Schutz vor Missbrauch“). Im Speicher eures Browsers merkt sich die Seite die gewählte Sprache und, bis der Tab geschlossen wird, den halb ausgefüllten Zettel und den Schlüssel aus dem Link einer E-Mail. Eure letzte Bestellung merkt sie sich auf diesem Gerät, damit „wie letztes Mal“ funktioniert; Name und Adresse nur, wenn ihr „Adresse merken“ anhakt, und höchstens ein Jahr nach der letzten Bestellung. Auf dem Zettel könnt ihr die gemerkte Adresse löschen, sonst in den Browser-Einstellungen. Angemeldete Bäckereien bleiben über Firebase Authentication angemeldet."
       },
       "rechte": {
         "titel": "Eure Rechte",
-        "text": "Ihr habt das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Zu Bestellungen wendet euch am besten direkt an die Bäckerei; sonst an {{email}}. Beschwerden könnt ihr bei der Datenschutzbehörde einbringen (dsb.gv.at)."
+        "text": "Ihr habt das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Zu Bestellungen und Abos wendet euch an die Bäckerei: Sie kann in ihrer Verwaltung alles zu eurer E-Mail-Adresse heraussuchen und löschen. Sonst an {{email}}. Beschwerden könnt ihr bei der Datenschutzbehörde einbringen (dsb.gv.at)."
       }
     }
   },

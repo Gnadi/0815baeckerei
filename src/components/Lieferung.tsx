@@ -12,9 +12,11 @@ interface Props {
   wochentag: string
   merken: boolean
   setzeMerken: (an: boolean) => void
+  /** Gibt es eine gemerkte Adresse, lässt sie sich hier löschen. */
+  vergessen?: () => void
 }
 
-export function Lieferung({ d, setze, e, wochentag, merken, setzeMerken }: Props) {
+export function Lieferung({ d, setze, e, wochentag, merken, setzeMerken, vergessen }: Props) {
   const { t } = useTranslation('shop')
   const gebiet = e.liefergebiet
   const zahlarten: Zahlart[] = e.kartenzahlung ? ['bar', 'karte'] : ['bar']
@@ -119,6 +121,7 @@ export function Lieferung({ d, setze, e, wochentag, merken, setzeMerken }: Props
         <Haken an={merken} />
         <span>{t('wohin.merken')}</span>
       </label>
+      {vergessen && <button type="button" className="link-knopf" onClick={vergessen}>{t('wohin.vergessen')}</button>}
     </div>
   )
 }

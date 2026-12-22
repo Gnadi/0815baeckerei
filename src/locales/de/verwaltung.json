@@ -861,6 +861,16 @@
       }
     }
   },
+  "kundendaten": {
+    "titel": "Daten einer Kundin oder eines Kunden",
+    "text": "Fragt jemand, was ihr über sie oder ihn gespeichert habt, oder will gelöscht werden (DSGVO Art. 15 und 17), sucht ihr hier nach der E-Mail-Adresse. „Auskunft“ lädt alles als Datei herunter, die ihr weitergeben könnt. „Löschen“ leert Name, E-Mail, Telefon, Adresse und Hinweis; die Bestellungen bleiben ohne Namen für eure Auswertung. Offene Bestellungen und laufende Abos vorher stornieren bzw. kündigen.",
+    "email": "E-Mail-Adresse",
+    "auskunft": "Auskunft herunterladen",
+    "loeschen": "Daten löschen",
+    "loeschenFrage": "Alle Personendaten zu {{email}} löschen? Das lässt sich nicht rückgängig machen.",
+    "gefunden": "{{bestellungen}} Bestellungen und {{abos}} Abos gefunden.",
+    "geloescht": "Gelöscht: Personendaten aus {{bestellungen}} Bestellungen und {{abos}} Abos."
+  },
   "loeschen": {
     "titel": "Löschen",
     "baeckereiText": "Löscht die Bäckerei mit Sortiment, Bestellungen, Abos, Team, Logo und Fotos. Kundschaft mit offenen Bestellungen oder Abos bekommt eine E-Mail. Die Adresse ist danach frei. Das lässt sich nicht rückgängig machen.",

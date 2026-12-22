@@ -7,7 +7,7 @@ import { onSchedule } from 'firebase-functions/scheduler'
 import { HttpsError, onCall, type FunctionsErrorCode } from 'firebase-functions/https'
 import { setGlobalOptions } from 'firebase-functions/options'
 import { logger } from 'firebase-functions'
-import { defineBoolean, defineInt, defineSecret, defineString } from 'firebase-functions/params'
+import { defineBoolean, defineSecret, defineString } from 'firebase-functions/params'
 import { createTransport } from 'nodemailer'
 import { aendereAdresse, raeumeWeiterleitungenAuf } from './adresse'
 import { legeBaeckereiAn } from './anlegen'
@@ -22,7 +22,8 @@ import { aendereMitglied, entferneMitglied, ladeEin, nimmAn, sieheEinladung, zie
 import { spiegeleSeite } from './spiegel'
 import { drossle, GRENZEN, ipBereich } from './drossel'
 import { ladeBild, listeFotos, loescheFoto, speichereFoto, type Ablage, type BildFehler } from './fotos'
-import { versende, wiederhole, type Postausgang } from './versand'
+import { kundendatenAuskunft, loescheKundendaten } from './kundendaten'
+import { ohneAdressen, versende, wiederhole, type Postausgang } from './versand'
 
 // Alle Functions in Frankfurt, nahe bei den Bäckereien. Die Firestore-Trigger müssen in der
 // Region der Datenbank laufen: Liegt sie woanders (z. B. eur3), ist das hier anzupassen.
@@ -85,7 +86,7 @@ function postausgang(): Postausgang | null {
       } catch (fehler) {
         // Hilft bei „535 Authentication failed“, ohne das Geheimnis zu verraten: der Login ist
         // kein Geheimnis, vom Schlüssel nur Länge und ob es ein API- statt SMTP-Schlüssel ist.
-        logger.error('SMTP-Versand fehlgeschlagen', { login, schluesselLaenge: schluessel.length, istApiSchluessel: schluessel.startsWith('xkeysib-'), fehler: String((fehler as Error)?.message ?? fehler) })
+        logger.error('SMTP-Versand fehlgeschlagen', { login, schluesselLaenge: schluessel.length, istApiSchluessel: schluessel.startsWith('xkeysib-'), fehler: ohneAdressen(String((fehler as Error)?.message ?? fehler)) })
         throw fehler
       }
     },
@@ -228,13 +229,6 @@ export const bestellungAendern = onCall(async (anfrage) => {
 })
 
 /**
- * Löschfristen für Daten der Kundschaft (functions/src/aufraeumen.ts). Sie stehen auch in der
- * Datenschutzerklärung; die Standardwerte kommen aus src/shared/fristen.ts – wer hier andere setzt, ändert dort mit.
- */
-const LOESCHFRIST_BESTELLUNGEN_MONATE = defineInt('LOESCHFRIST_BESTELLUNGEN_MONATE', { default: LOESCHFRISTEN.bestellungenMonate })
-const LOESCHFRIST_ABOS_MONATE = defineInt('LOESCHFRIST_ABOS_MONATE', { default: LOESCHFRISTEN.abosMonate })
-
-/**
  * Ein Schritt der regelmäßigen Arbeit. Ein Fehler darin wird geloggt, hält die anderen Schritte
  * aber nicht auf: Sonst bliebe nach einem kaputten Abo auch der Mail-Versand und das Löschen
  * nach Frist (DSGVO) liegen – in jeder Runde wieder.
@@ -266,11 +260,9 @@ export const regelmaessig = onSchedule({ schedule: 'every 15 minutes', timeZone:
       if (mails.gesendet || mails.aufgegeben || mails.ungueltig) logger.warn('E-Mails, zweiter Anlauf', mails)
     })
   }
-  await schritt('Löschfristen', () => raeumeAuf(db, new Date(), {
-    bestellungenMonate: LOESCHFRIST_BESTELLUNGEN_MONATE.value(),
-    abosMonate: LOESCHFRIST_ABOS_MONATE.value(),
-    einladungenTage: LOESCHFRISTEN.einladungenTage,
-  }), (geloescht) => { if (Object.values(geloescht).some(Boolean)) logger.info('Löschfristen', geloescht) })
+  // Die Fristen stehen nur in src/shared/fristen.ts: Die Datenschutzerklärung nennt dieselben Zahlen, ein
+  // Parameter hier könnte unbemerkt davon abweichen.
+  await schritt('Löschfristen', () => raeumeAuf(db, new Date(), LOESCHFRISTEN), (geloescht) => { if (Object.values(geloescht).some(Boolean)) logger.info('Löschfristen', geloescht) })
 })
 
 export const aboAnsehen = onCall(async (anfrage) => {
@@ -310,6 +302,7 @@ const TEAM_CODES: Record<string, FunctionsErrorCode> = {
   'adresse-vergeben': 'already-exists',
   'gleiche-adresse': 'invalid-argument',
   'zu-oft': 'resource-exhausted',
+  'noch-offen': 'failed-precondition',
 }
 
 /** Wer ruft auf, aus dem geprüften Token. Ohne Anmeldung gibt es für das Team nichts. */
@@ -408,6 +401,12 @@ export const fotoLoeschen = onCall(async (a) => bildAntwort(await loescheFoto(db
  */
 export const baeckereiLoeschen = onCall({ timeoutSeconds: 540 }, async (a) =>
   teamAntwort(await loescheBaeckerei(db, ablage, anruferAus(a.auth), a.data)))
+
+/** Auskunft (Art. 15): alles zu einer E-Mail-Adresse in der eigenen Bäckerei, mit dem Recht „bestellungen“. */
+export const kundendatenAnsehen = onCall(async (a) => teamAntwort(await kundendatenAuskunft(db, anruferAus(a.auth), a.data)))
+
+/** Löschung (Art. 17): leert Name, E-Mail, Telefon, Adresse und Hinweis, sobald nichts mehr offen ist. */
+export const kundendatenLoeschen = onCall(async (a) => teamAntwort(await loescheKundendaten(db, anruferAus(a.auth), a.data)))
 
 /**
  * Das eigene Konto löschen: zuerst die Mitgliedschaften und den Eintrag in `konten/`, dann das Konto in

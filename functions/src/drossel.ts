@@ -1,10 +1,11 @@
-import { createHash } from 'node:crypto'
+import { createHmac, randomBytes } from 'node:crypto'
 import type { Firestore } from 'firebase-admin/firestore'
 
 // Eine einfache Drossel gegen Missbrauch der Aufrufe ohne Anmeldung (Bestellen) und gegen
 // Massen-E-Mails (Einladungen): höchstens `grenze` Vorgänge je `fenster` und Schlüssel.
-// Der Schlüssel (z. B. eine IP-Adresse) wird nur gehasht gespeichert. Die Dokumente tragen
-// `ablauf`; eine TTL-Richtlinie auf diesem Feld (siehe README) räumt sie in Firestore weg.
+// Der Schlüssel (z. B. eine IP-Adresse) wird nur als HMAC mit einem geheimen Salz gespeichert: Ein
+// einfacher SHA-256 über alle IPv4-Adressen ließe sich in Sekunden zurückrechnen. Die Dokumente tragen
+// `ablauf`; die TTL-Richtlinie aus firestore.indexes.json räumt sie in Firestore weg.
 // Wie die anderen Module: Firestore kommt als Parameter (tests/emulator/).
 
 export const DROSSEL = 'drossel'
@@ -51,9 +52,29 @@ export function ipBereich(ip: string): string {
   return `${gruppen.slice(0, 4).map((g) => (g.replace(/^0+(?=.)/, '') || '0')).join(':')}::/64`
 }
 
+/** Das Salz liegt in `intern/drossel` (für den Browser zu) und entsteht beim ersten Gebrauch. */
+const salze = new WeakMap<Firestore, Promise<string>>()
+function salz(db: Firestore): Promise<string> {
+  let s = salze.get(db)
+  if (!s) {
+    const ref = db.collection('intern').doc('drossel')
+    s = db.runTransaction(async (tx) => {
+      const d = (await tx.get(ref)).data()
+      if (typeof d?.salz === 'string' && d.salz.length >= 32) return d.salz as string
+      const neu = randomBytes(32).toString('hex')
+      tx.set(ref, { salz: neu })
+      return neu
+    })
+    // Schlägt das Lesen fehl, beim nächsten Aufruf neu versuchen, statt den Fehler zu behalten.
+    s.catch(() => salze.delete(db))
+    salze.set(db, s)
+  }
+  return s
+}
+
 /** Zählt einen Vorgang; false, wenn die Grenze im laufenden Fenster schon erreicht ist. */
 export async function drossle(db: Firestore, g: Grenze, schluessel: string, jetzt = new Date()): Promise<boolean> {
-  const id = createHash('sha256').update(`${g.art}:${schluessel}`).digest('hex')
+  const id = createHmac('sha256', await salz(db)).update(`${g.art}:${schluessel}`).digest('hex')
   const ref = db.collection(DROSSEL).doc(id)
   return db.runTransaction(async (tx) => {
     const d = (await tx.get(ref)).data()

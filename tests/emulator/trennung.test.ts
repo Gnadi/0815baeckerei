@@ -9,6 +9,7 @@ import { trageEin } from '../../functions/src/eintragen'
 import { spiegeleSeite } from '../../functions/src/spiegel'
 import { aendereMitglied, entferneMitglied, ladeEin, nimmAn, zieheEinladungZurueck } from '../../functions/src/team'
 import { loescheBaeckerei } from '../../functions/src/loeschen'
+import { kundendatenAuskunft, loescheKundendaten } from '../../functions/src/kundendaten'
 import type { Ablage } from '../../functions/src/fotos'
 import { IMPRESSUM } from './impressum'
 
@@ -143,6 +144,17 @@ describe('Trennung der Bäckereien in den Functions', () => {
       expect(await aendereAdresse(db, { uid: 'nachbar' }, { baeckereiId: id, slug: 'uebernommen' })).toEqual({ ok: false, grund: 'eingabe-ungueltig' })
       expect(await ladeEin(db, ich('nachbar'), { baeckereiId: id, email: 'x@beispiel.test', rolle: 'inhaber' }, { url: URL })).toEqual({ ok: false, grund: 'eingabe-ungueltig' })
     }
+    expect(await stand()).toEqual(vorher)
+  })
+
+  it('keine Auskunft über die Kundschaft der anderen und nichts davon löschen', async () => {
+    const vorher = await stand()
+    const frage = { baeckereiId: kornblume, email: 'huber@beispiel.test' }
+    expect(await kundendatenAuskunft(db, { uid: 'nachbar' }, frage)).toEqual({ ok: false, grund: 'nicht-erlaubt' })
+    expect(await loescheKundendaten(db, { uid: 'nachbar' }, frage, FREITAG_ABEND)).toEqual({ ok: false, grund: 'nicht-erlaubt' })
+    // In der eigenen Bäckerei findet sie die fremde Kundin nicht.
+    expect(await kundendatenAuskunft(db, { uid: 'nachbar' }, { ...frage, baeckereiId: nachbar })).toEqual({ ok: true, bestellungen: [], abos: [] })
+    expect(await kundendatenAuskunft(db, { uid: 'nachbar' }, { ...frage, baeckereiId: `${nachbar}/../${kornblume}` })).toEqual({ ok: false, grund: 'eingabe-ungueltig' })
     expect(await stand()).toEqual(vorher)
   })
 

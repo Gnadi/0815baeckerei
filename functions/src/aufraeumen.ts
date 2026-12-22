@@ -53,5 +53,8 @@ export async function raeumeAuf(db: Firestore, jetzt = new Date(), f: Fristen = 
     // Verschickte E-Mails: `versende` (versand.ts) trägt delivery.endTime ein, bei Erfolg und
     // nach dem letzten Fehlversuch. Was noch nicht verschickt ist, bleibt liegen, damit nichts verloren geht.
     mails: await loesche(db, db.collection(MAIL).where('delivery.endTime', '<=', grenzeMail)),
+    // Was nach der Frist noch immer nicht verschickt ist, wird es auch nicht mehr; ohne das blieben E-Mails,
+    // für die der Trigger nie lief, für immer liegen.
+    liegengeblieben: await loesche(db, db.collection(MAIL).where('erstelltAm', '<=', grenzeMail)),
   }
 }

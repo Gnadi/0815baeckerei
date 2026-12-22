@@ -29,23 +29,23 @@
       },
       "schutz": {
         "titel": "Protection against abuse",
-        "text": "So that nobody can fill a bakery's order sheet with fake orders, we count orders per IP address for one hour; only a hash of the address is stored, and it expires after one hour. When enabled, Google reCAPTCHA Enterprise (Firebase App Check) checks during ordering that the request comes from a browser. The legal basis is our legitimate interest in a working service (Art. 6(1)(f) GDPR)."
+        "text": "So that nobody fills a bakery's order sheet with fake orders, we count orders per IP address for one hour. For that we store only a hash of the address formed with a secret key, never the address itself; it is deleted within a day. If enabled, Google reCAPTCHA Enterprise (Firebase App Check) checks when you order whether the request comes from a browser. For this the page loads a script from Google that stores its own data in the browser and sends information about the device and its use to Google. The legal basis is our legitimate interest in a working service (Art. 6(1)(f) GDPR)."
       },
       "empfaenger": {
         "titel": "Who else receives the data",
-        "text": "The bakery you order from. As processors: Google (Firebase: database, sign-in, files and functions in the Frankfurt region), Vercel (serving the site) and {{maildienst}} for sending emails. Where data is transferred to countries outside the EU, this is based on an adequacy decision or standard contractual clauses (Art. 45, 46 GDPR)."
+        "text": "The bakery you order from. As processors: Google (Firebase: database, sign-in, files and Functions in the Frankfurt region), Vercel (delivery of the site) and {{maildienst}} for sending emails. If the bakery plans its route with the map links in its dashboard, your delivery address goes to Google Maps when the bakery clicks them. Where data is transferred to countries outside the EU, this is based on an adequacy decision or standard contractual clauses (Art. 45, 46 GDPR)."
       },
       "dauer": {
         "titel": "How long",
-        "text": "We delete orders {{bestellungen}} months after the delivery day, cancelled subscriptions {{abos}} months after cancellation, unconfirmed subscriptions after 7 days, team invitations 30 days after they expire, and sent emails 30 days after sending. Accounts and bakeries remain until you delete them in the admin area; this also removes all of the bakery's orders, subscriptions and photos."
+        "text": "We delete orders {{bestellungen}} months after the delivery day, cancelled repeat orders {{abos}} months after cancellation, unconfirmed repeat orders after 7 days, team invitations 30 days after they expire. Of an email we keep only the time, the status and the domain of the recipient's address after sending, for 30 days; the content is deleted right away. The link to an order shows name and address only until {{linkTage}} days after the delivery day. Accounts and bakeries remain until you delete them in the dashboard; this also deletes all of the bakery's orders, repeat orders and photos."
       },
       "geraet": {
         "titel": "On your device",
-        "text": "No cookies, no tracking, no ads – in emails we count neither opens nor clicks. Your browser's storage remembers your chosen language, – only on this device – your last order and address at a bakery so that “same as last time” works, and the half-filled order sheet until the tab is closed. You can delete this at any time in your browser settings. Bakeries that sign in stay signed in via Firebase Authentication."
+        "text": "No cookies from Semmelpost, no tracking, no advertising – we don't count opens or clicks in emails either (for reCAPTCHA see “Protection against abuse”). In your browser's storage the site remembers the chosen language and, until the tab is closed, the half-filled order sheet and the key from an email link. It remembers your last order on this device so that “same as last time” works; name and address only if you tick “remember address”, and for at most one year after the last order. You can delete the saved address on the order sheet, or in your browser settings. Signed-in bakeries stay signed in via Firebase Authentication."
       },
       "rechte": {
         "titel": "Your rights",
-        "text": "You have the right to access, rectification, erasure, restriction of processing, data portability and objection. For orders, it's best to contact the bakery directly; otherwise write to {{email}}. You can lodge a complaint with the Austrian Data Protection Authority (dsb.gv.at)."
+        "text": "You have the right of access, rectification, erasure, restriction of processing, data portability and objection. For orders and repeat orders, contact the bakery: it can look up and delete everything for your email address in its dashboard. Otherwise contact {{email}}. You can lodge complaints with the Austrian Data Protection Authority (dsb.gv.at)."
       }
     }
   },

@@ -97,6 +97,7 @@
     "abo": "Jeden {{tag}} wieder so – bis ich kündige.",
     "aboHilfe": "Pausieren, ändern und kündigen über den Link in der E-Mail, ganz ohne Konto.",
     "merken": "Adresse auf diesem Gerät merken",
+    "vergessen": "Gemerkte Adresse von diesem Gerät löschen",
     "erinnern": "Am Vorabend per E-Mail erinnern"
   },
   "rechnung": {
@@ -232,7 +233,8 @@
     "entfernen": "{{name}} entfernen",
     "zeitWeg": "Bitte wählen",
     "zeitWegHilfe": "Das Lieferfenster ab {{zeit}} Uhr gibt es nicht mehr. Bitte such dir ein anderes aus.",
-    "ladeFehler": "Die Bestellung lässt sich gerade nicht bearbeiten. Prüf deine Verbindung und versuch es noch einmal."
+    "ladeFehler": "Die Bestellung lässt sich gerade nicht bearbeiten. Prüf deine Verbindung und versuch es noch einmal.",
+    "ohnePersonendaten": "Name und Adresse zeigen wir nach {{tage}} Tagen nicht mehr an."
   },
   "abo": {
     "titel": "Dein Abo",

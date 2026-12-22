@@ -50,7 +50,19 @@ function lese(daten: Record<string, unknown>): Omit<Ausgehend, 'from'> | null {
   return { to, ...(replyTo ? { replyTo: replyTo as string } : {}), subject: m.subject, text: m.text, html: m.html }
 }
 
-const kurz = (fehler: unknown) => String((fehler as Error)?.message ?? fehler).slice(0, 300)
+/**
+ * E-Mail-Adressen unkenntlich machen: SMTP-Fehler enthalten oft den Empfänger („Recipient address
+ * rejected: <x@y>“), und Fehlertexte landen im Log und im Dokument.
+ */
+export const ohneAdressen = (text: string) => text.replace(/[^\s<>"'(),;:]+@([^\s<>"'(),;:]+)/g, '…@$1')
+const kurz = (fehler: unknown) => ohneAdressen(String((fehler as Error)?.message ?? fehler)).slice(0, 300)
+
+/**
+ * Was nach dem Versand stehen bleibt: Zustand und Zeit, die Domain des Empfängers – nicht der Inhalt.
+ * Die E-Mails enthalten Name, Adresse, Lieferhinweis und Links mit Klartext-Schlüsseln, die sonst nur
+ * als Hash gespeichert sind.
+ */
+const nurNachweis = (to: unknown) => ({ message: null, to: typeof to === 'string' ? ohneAdressen(to) : null, replyTo: null })
 
 /**
  * Verschickt eine E-Mail genau einmal, auch wenn der Trigger doppelt auslöst: Zuerst wird das
@@ -84,14 +96,14 @@ export async function versende(db: Firestore, id: string, post: Postausgang, von
   }
   try {
     await post.senden({ from: von, ...mail })
-    await ref.update({ 'delivery.state': 'SUCCESS', 'delivery.endTime': jetzt, 'delivery.error': null })
+    await ref.update({ 'delivery.state': 'SUCCESS', 'delivery.endTime': jetzt, 'delivery.error': null, ...nurNachweis(beansprucht.daten.to) })
     return 'gesendet'
   } catch (fehler) {
     const aufgeben = beansprucht.versuche >= MAX_VERSUCHE
     await ref.update({
       'delivery.state': aufgeben ? 'ERROR' : 'RETRY',
       'delivery.error': kurz(fehler),
-      ...(aufgeben ? { 'delivery.endTime': jetzt } : {}),
+      ...(aufgeben ? { 'delivery.endTime': jetzt, ...nurNachweis(beansprucht.daten.to) } : {}),
     })
     return aufgeben ? 'aufgegeben' : 'spaeter'
   }

@@ -15,6 +15,7 @@ import { AufEinenBlick } from './AufEinenBlick'
 import { Einrichtung } from './Einrichtung'
 import { bereitPunkte } from './bereit'
 import { Loeschen } from './Loeschen'
+import { Kundendaten } from './Kundendaten'
 import { ADRESS_WECHSEL } from '../shared/adresse'
 import { istReserviert, istSlug } from '../shared/subdomain'
 
@@ -60,6 +61,7 @@ export function Uebersicht({ b, aendere, uid }: Props) {
         </>
       )}
       {darf(b.mitgliedschaft, 'adresse') && <AdresseFormular b={b} />}
+      {darf(b.mitgliedschaft, 'bestellungen') && <Kundendaten b={b} />}
       <Loeschen b={b} />
     </>
   )

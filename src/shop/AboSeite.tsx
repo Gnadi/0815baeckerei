@@ -1,12 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { Bestellliste } from '../components/Bestellliste'
 import { Lieferfenster, NichtAufDemZettel } from './AendernTeile'
 import { Haken } from '../components/Kreis'
 import { Stempel } from '../components/Stempel'
 import { useLocale } from '../i18n/useFormat'
 import { Seitenblatt } from '../konto/Seitenblatt'
+import { linkSchluessel } from '../lib/linkSchluessel'
 import { istNichtGefunden, LadeFehler } from './LadeFehler'
 import { aboAendern, aboAnsehen } from '../services/abos'
 import { ladeBaeckereiSeite } from '../services/baeckereien'
@@ -27,8 +28,7 @@ export default function AboSeite({ slug }: { slug: string }) {
   const { t } = useTranslation('shop')
   const loc = useLocale()
   const { id = '' } = useParams()
-  const [suche] = useSearchParams()
-  const schluessel = suche.get('k') ?? ''
+  const [schluessel] = useState(() => linkSchluessel('abo', id))
   const [abo, setAbo] = useState<AboAnsicht | null | undefined>(undefined)
   const [modus, setModus] = useState<'ansicht' | 'pausieren' | 'aendern'>('ansicht')
   const [meldung, setMeldung] = useState<string | null>(null)

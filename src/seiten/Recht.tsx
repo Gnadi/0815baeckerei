@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BETREIBER, betreiberVollstaendig } from '../config/betreiber'
 import { Seitenblatt } from '../konto/Seitenblatt'
-import { LOESCHFRISTEN } from '../shared/fristen'
+import { LINK_PERSONENDATEN_TAGE, LOESCHFRISTEN } from '../shared/fristen'
 import { ausSchluessel } from '../shared/zeit'
 import { RECHTSTEXTE_VERSION } from '../shared/recht'
 
@@ -11,7 +11,7 @@ import { RECHTSTEXTE_VERSION } from '../shared/recht'
 // liegt deshalb auch unter jeder Bäckerei-Adresse (/datenschutz).
 
 /** Wann der Text zuletzt geändert wurde – bei jeder inhaltlichen Änderung anpassen. */
-const STAND = new Date(2026, 11, 19)
+const STAND = new Date(2026, 11, 22)
 
 function useTitel(titel: string) {
   useEffect(() => { document.title = `${titel} · Semmelpost` }, [titel])
@@ -53,6 +53,7 @@ export function Datenschutz({ zurueck = '/', zurueckText }: { zurueck?: string; 
     maildienst: BETREIBER.maildienst || '—',
     bestellungen: LOESCHFRISTEN.bestellungenMonate,
     abos: LOESCHFRISTEN.abosMonate,
+    linkTage: LINK_PERSONENDATEN_TAGE,
   }
   return (
     <Seitenblatt breit>
