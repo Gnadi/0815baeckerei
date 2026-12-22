@@ -69,7 +69,9 @@ export async function spiegeleSeite(db: Firestore, id: string, logoUrl?: LogoUrl
       tx.delete(ziel)
       return 'entfernt'
     }
-    const produkte = await tx.get(quelle.collection('produkte').orderBy('reihenfolge'))
+    // Höchstens so viele, wie die Verwaltung anlegen lässt: Die Regeln können die Anzahl der Dokumente
+    // nicht begrenzen, und ohne Limit läse jedes Schreiben alle – mit vielen Tausend wird das teuer.
+    const produkte = await tx.get(quelle.collection('produkte').orderBy('reihenfolge').limit(MAX_PRODUKTE))
     tx.set(ziel, seiteAus(baeckerei.data() ?? {}, produkte.docs.map((d) => ({ id: d.id, daten: d.data() })), nurEigenesLogo(id, logoUrl)))
     return 'gespiegelt'
   })

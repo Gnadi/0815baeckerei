@@ -28,8 +28,11 @@
         var h = location.hostname.toLowerCase(), d = '.%VITE_HAUPTDOMAIN%', sub = ''
         if (h.slice(-d.length) === d) sub = h.slice(0, -d.length)
         else if (/\.localhost$/.test(h)) sub = h.slice(0, -10)
-        var aufSub = sub && sub !== 'www' && sub.indexOf('.') < 0
-        var baeckerei = aufSub || /^\/b\//.test(location.pathname)
+        // Dasselbe Muster wie SLUG_MUSTER in src/shared/subdomain.ts (ein Test vergleicht beide).
+        var slug = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])$/
+        var pfad = location.pathname.match(/^\/b\/([^/]+)(?:\/|$)/)
+        var aufSub = sub && sub !== 'www' && slug.test(sub)
+        var baeckerei = aufSub || !!(pfad && slug.test(pfad[1]))
         if (baeckerei || /^\/demo(\/|$)/.test(location.pathname)) document.documentElement.setAttribute('data-ziel', 'baeckerei')
         // Andere Seiten der Plattform (Registrierung, Anmeldung) zeigen bis zum Start nur das Papier.
         else if (location.pathname !== '/') document.documentElement.setAttribute('data-ziel', 'seite')

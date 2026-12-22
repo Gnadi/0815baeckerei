@@ -176,8 +176,14 @@ export async function aendereMitglied(db: Firestore, anrufer: Anrufer, roh: unkn
     if (bisher.rolle === 'inhaber' && rolle !== 'inhaber' && anzahlInhaber(bd) <= 1) return { ok: false, grund: 'letzte-inhaberin' }
     const verliertBestellungen = rolle === 'mitarbeit' && !rechte.includes('bestellungen')
     const benachrichtigung = verliertBestellungen ? await benachrichtigungOhne(tx, bRef, bd, uid) : {}
+    // Verliert jemand die Rolle Inhaberin oder ein Recht, gelten offene Einladungen nicht mehr – auch die,
+    // die diese Person selbst verschickt hat. Sonst könnte sie sich mit einer zweiten eigenen Adresse
+    // als Inhaberin zurückholen und die anderen entfernen.
+    const verliert = (bisher.rolle === 'inhaber' && rolle !== 'inhaber')
+      || (bisher.rolle === 'mitarbeit' && rolle === 'mitarbeit' && bisher.rechte.some((r) => !rechte.includes(r)))
+    const epoche = verliert ? { einladungsEpoche: (typeof bd.einladungsEpoche === 'number' ? bd.einladungsEpoche : 0) + 1 } : {}
 
-    tx.update(bRef, { ...mitMitglied(bd, uid, rolle, rechte), ...benachrichtigung })
+    tx.update(bRef, { ...mitMitglied(bd, uid, rolle, rechte), ...benachrichtigung, ...epoche })
     tx.set(bRef.collection('team').doc(uid), { rolle, rechte }, { merge: true })
     const eintraege = kontoBaeckereien(konto.data())
     if (eintraege[bRef.id]) tx.set(kRef, { baeckereien: { ...eintraege, [bRef.id]: { ...eintraege[bRef.id], rolle } } })

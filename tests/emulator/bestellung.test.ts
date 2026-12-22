@@ -248,6 +248,29 @@ describe('Kontakt der Bäckerei in E-Mails', () => {
   })
 })
 
+describe('Wiederholen und Unsinn', () => {
+  it('dieselbe Anfrage zweimal ergibt eine Bestellung', async () => {
+    const anfrage = 'a'.repeat(32)
+    const a = await bestelle(db, eingabe({ semmel: 2 }, { anfrage }), am(FREITAG_VORMITTAG))
+    const b = await bestelle(db, eingabe({ semmel: 2 }, { anfrage }), am(FREITAG_VORMITTAG))
+    expect(a).toMatchObject({ ok: true, token: anfrage })
+    expect(b).toEqual(a.ok ? { ok: true, id: a.id, nummer: a.nummer, token: anfrage } : null)
+    expect((await db.collection('bestellungen').get()).size).toBe(1)
+    expect(await belegung()).toMatchObject({ bestellungen: 1, stueck: { semmel: 2 } })
+    expect(await mailsAn('anna@beispiel.at')).toHaveLength(1)
+    // Der Schlüssel der Anfrage öffnet die Bestellung wie sonst der vom Server.
+    expect(await sieheBestellung(db, a.ok ? a.id : '', anfrage, FREITAG_VORMITTAG)).not.toBeNull()
+  })
+
+  it('kaputte Anfrage-Schlüssel, Slugs und IDs ergeben saubere Gründe statt „internal“', async () => {
+    expect(await bestelle(db, eingabe({ semmel: 1 }, { anfrage: 'kurz' }), am(FREITAG_VORMITTAG))).toEqual({ ok: false, grund: 'eingabe-ungueltig' })
+    expect(await bestelle(db, eingabe({ semmel: 1 }, { slug: 'a/b' }), am(FREITAG_VORMITTAG))).toEqual({ ok: false, grund: 'baeckerei-fehlt' })
+    expect(await bestelle(db, eingabe({ semmel: 1 }, { slug: '' }), am(FREITAG_VORMITTAG))).toEqual({ ok: false, grund: 'baeckerei-fehlt' })
+    expect(await sieheBestellung(db, 'x/y', 'egal', FREITAG_VORMITTAG)).toBeNull()
+    expect(await storniere(db, 'x/y', { token: 'egal' }, FREITAG_VORMITTAG)).toEqual({ ok: false, grund: 'nicht-gefunden' })
+  })
+})
+
 describe('aendere', () => {
   it('tauscht Mengen, Fenster und Notiz und rechnet die Belegung um', async () => {
     const e = await bestelle(db, eingabe({ semmel: 4 }), am(FREITAG_VORMITTAG))

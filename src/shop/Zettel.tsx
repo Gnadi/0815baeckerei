@@ -1,5 +1,5 @@
 import { AnimatePresence, m } from 'motion/react'
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Abriss } from '../components/Abriss'
@@ -34,6 +34,12 @@ import { ausSchluessel, tagSchluessel, wandzeit } from '../shared/zeit'
  * wenn das Handy auf einer anderen Zeitzone steht (Urlaub, falsch eingestellt). Sonst böte der
  * Zettel Tage an, die der Server ablehnt.
  */
+
+/** 24 Zufallsbytes als base64url (32 Zeichen) – siehe `anfrage` in BestellEingabe. */
+function neuerAnfrageSchluessel(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(24))
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_')
+}
 function useJetzt(intervallMs = 30_000) {
   const [jetzt, setJetzt] = useState(() => wandzeit(new Date()))
   useEffect(() => {
@@ -167,6 +173,16 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
   const setze = <K extends keyof Lieferdaten>(k: K, v: Lieferdaten[K]) => setDaten((d) => ({ ...d, [k]: v }))
 
   const s = summen(korb, b.produkte, e)
+  // Schlüssel der letzten Anfrage samt ihrem Inhalt: Kommt die Antwort nicht an (Funkloch) und
+  // schickt jemand denselben Zettel noch einmal, erkennt der Server die erste Bestellung wieder,
+  // statt eine zweite anzulegen. Ändert sich etwas am Zettel, gibt es einen neuen Schlüssel.
+  const letzteAnfrage = useRef<{ inhalt: string; schluessel: string } | null>(null)
+  const anfrageFuer = (eingabe: Omit<BestellEingabe, 'anfrage'>) => {
+    const inhalt = JSON.stringify(eingabe)
+    if (letzteAnfrage.current?.inhalt !== inhalt) letzteAnfrage.current = { inhalt, schluessel: neuerAnfrageSchluessel() }
+    return letzteAnfrage.current.schluessel
+  }
+
   const abgeben = async (ev: FormEvent) => {
     ev.preventDefault()
     if (!liefertag || sendet) return
@@ -189,7 +205,9 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
     setSendet(true)
     try {
       const sprache = loc.startsWith('en') ? 'en' : 'de'
-      const ok = await bestellen({ slug: b.slug, liefertag: tagSchluessel(liefertag), korb, daten, sprache })
+      const eingabe = { slug: b.slug, liefertag: tagSchluessel(liefertag), korb, daten, sprache } as const
+      const ok = await bestellen({ ...eingabe, anfrage: anfrageFuer(eingabe) })
+      letzteAnfrage.current = null
       setTagWahl(null)
       setVerschoben(null)
       merke(b.slug, korb, merken ? daten : null)

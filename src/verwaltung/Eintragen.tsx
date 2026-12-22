@@ -39,7 +39,8 @@ export function Eintragen({ b, fertig, abbrechen }: Props) {
   useEffect(() => {
     ladeBaeckereiSeite(b.slug)
       .then((s) => {
-        setSeite(s)
+        // Ohne veröffentlichte Seite gibt es nichts einzutragen – nicht ewig „lädt“ zeigen.
+        setSeite(s ?? 'fehler')
         if (s) setDaten(leereLieferdaten(s.einstellungen))
       })
       .catch(() => setSeite('fehler'))

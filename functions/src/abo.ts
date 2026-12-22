@@ -7,7 +7,7 @@ import type { Einstellungen, Warenkorb, Wochentag } from '../../src/shared/typen
 import { ausSchluessel, tagSchluessel, wandzeit } from '../../src/shared/zeit'
 import { aboAusfallMail, aboMail, verschicke } from './mail'
 import {
-  ABOS, BESTELLUNGEN, gleich, hash, ladeKontext, neuerSchluessel, schreibeBestellung, storniere, verwaltungsLink, wandText,
+  ABOS, BESTELLUNGEN, gleich, hash, ladeKontext, neuerSchluessel, schreibeBestellung, storniere, verwaltungsLink, wandText, istDokId,
   type Umgebung,
 } from './bestellung'
 import { SEITEN } from './spiegel'
@@ -45,7 +45,7 @@ async function kommende(db: Firestore, id: string, heute: string) {
 }
 
 export async function sieheAbo(db: Firestore, id: unknown, token: unknown, jetzt = new Date()): Promise<AboAnsicht | null> {
-  if (typeof id !== 'string' || !id || id.length > 100) return null
+  if (!istDokId(id)) return null
   const d = (await db.collection(ABOS).doc(id).get()).data()
   if (!d || !mitAboSchluessel(d, token)) return null
   return {
@@ -95,7 +95,7 @@ export function aendereAboAlsBaeckerei(db: Firestore, uid: string, id: unknown, 
 }
 
 async function aboAktion(db: Firestore, id: unknown, wer: AboZugang, aktion: unknown, u: Umgebung): Promise<AboErgebnis> {
-  if (typeof id !== 'string' || !id || id.length > 100) return { ok: false, grund: 'nicht-gefunden' }
+  if (!istDokId(id)) return { ok: false, grund: 'nicht-gefunden' }
   const a = (typeof aktion === 'object' && aktion !== null ? aktion : {}) as AboAktion
   const jetzt = u.jetzt ?? new Date()
   const ref = db.collection(ABOS).doc(id)

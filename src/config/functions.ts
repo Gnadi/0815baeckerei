@@ -7,8 +7,8 @@ let functions: Functions | null = null
 
 /**
  * App Check (reCAPTCHA Enterprise) belegt bei jedem Aufruf, dass er aus dieser Seite kommt.
- * Nur mit Schlüssel und nicht im Emulator; die Functions verlangen es erst, wenn
- * APP_CHECK_PFLICHT gesetzt ist. Das Modul wird nur geladen, wenn es gebraucht wird.
+ * Nur mit Schlüssel und nicht im Emulator; die Functions verlangen es, außer APP_CHECK_PFLICHT
+ * ist ausdrücklich false (nur im Emulator). Das Modul wird nur geladen, wenn es gebraucht wird.
  */
 const RECAPTCHA = import.meta.env.VITE_RECAPTCHA_ENTERPRISE_KEY
 let appCheck: Promise<unknown> | null = null
@@ -17,6 +17,9 @@ export function mitAppCheck(): Promise<unknown> {
   if (!RECAPTCHA || MIT_EMULATOR) return Promise.resolve()
   appCheck ??= import('firebase/app-check').then(({ initializeAppCheck, ReCaptchaEnterpriseProvider }) =>
     initializeAppCheck(firebaseApp(), { provider: new ReCaptchaEnterpriseProvider(RECAPTCHA), isTokenAutoRefreshEnabled: true }))
+  // Lädt das Modul nicht (kurz offline, neues Deployment), soll der nächste Versuch es neu laden –
+  // sonst schlüge jeder weitere Aufruf sofort fehl, bis die Seite neu geladen wird.
+  appCheck.catch(() => { appCheck = null })
   return appCheck
 }
 

@@ -51,6 +51,12 @@ async function ladeWieder(): Promise<Wieder | undefined> {
   }
 }
 
+// Einmal je Seitenaufruf: ladeWieder nimmt die Parameter sofort aus der Adresszeile. Unter StrictMode
+// läuft der Effekt im Dev-Server zweimal, und der zweite Lauf fände sonst nichts mehr; dasselbe beim
+// „Nochmal versuchen“ nach einem Ladefehler.
+let wiederLauf: Promise<Wieder | undefined> | undefined
+const ladeWiederEinmal = () => (wiederLauf ??= ladeWieder())
+
 export function ShopSeite({ slug, demo }: { slug: string; demo: boolean }) {
   const { t } = useTranslation('shop')
   const [zustand, setZustand] = useState<Zustand>(() => (demo ? { art: 'da', b: DEMO_BAECKEREI } : { art: 'laden' }))
@@ -60,7 +66,7 @@ export function ShopSeite({ slug, demo }: { slug: string; demo: boolean }) {
     if (demo) return
     let aktiv = true
     setZustand({ art: 'laden' })
-    Promise.all([import('../services/baeckereien').then(({ ladeBaeckereiSeite }) => ladeBaeckereiSeite(slug)), ladeWieder()])
+    Promise.all([import('../services/baeckereien').then(({ ladeBaeckereiSeite }) => ladeBaeckereiSeite(slug)), ladeWiederEinmal()])
       .then(([b, wieder]) => { if (aktiv) setZustand(b ? { art: 'da', b, wieder } : { art: 'fehlt' }) })
       .catch((fehler: unknown) => {
         console.error('Bäckerei konnte nicht geladen werden', fehler)

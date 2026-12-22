@@ -121,14 +121,21 @@ läuft sie nicht von selbst; ihre Logik (`fuehreAbosAus`, `erinnere`) ist in `te
   `ablauf` – dafür eine **TTL-Richtlinie** auf `drossel.ablauf` anlegen (Firestore → TTL), sonst bleiben sie liegen.
 - **App Check** gegen Bestell-Skripte: in der Firebase-Konsole reCAPTCHA Enterprise einrichten und
   `VITE_RECAPTCHA_ENTERPRISE_KEY` setzen. Die Functions verlangen App Check standardmäßig (`APP_CHECK_PFLICHT`
-  ist `true`); nur die Emulatoren schalten es in `functions/.env.demo-semmelpost` ab.
+  ist `true`); nur die Emulatoren schalten es in `functions/.env.demo-semmelpost` ab. App Check nur für die
+  Functions erzwingen, nicht für Firestore: Das Manifest (`api/manifest.ts`) liest Firestore ohne App Check.
 - **Abos vom Zettel** starten erst, wenn jemand den Link in der E-Mail anklickt (Double-Opt-In). Den Schlüssel
   dafür bekommt nur die E-Mail, nicht der Browser. Unbestätigte Abos verfallen nach sieben Tagen.
 - **Brevo:** Öffnungs- und Klick-Tracking im Brevo-Konto ausschalten (*Transactional → Settings → Tracking*).
   Sonst schreibt Brevo Links in den E-Mails um und misst Öffnungen – das steht nicht in der Datenschutzerklärung,
   und umgeschriebene Links tragen die Schlüssel für Bestellung und Abo über einen fremden Server.
-  App Check nur für die Functions erzwingen, nicht für Firestore: Das Manifest (`api/manifest.ts`) liest
-  Firestore ohne App Check.
+- **Bestellen ist wiederholbar:** Der Zettel schickt einen zufälligen Schlüssel je Absenden mit (`anfrage`). Kommt
+  dieselbe Anfrage nach einem Funkloch noch einmal, meldet der Server die erste Bestellung statt eine zweite anzulegen.
+- **Logos** liegen auf zwei festen Plätzen je Bäckerei (`logos/<id>/logo-a…`, `logo-b…`, siehe `storage.rules`).
+  Beliebige Namen würden beliebig viele öffentliche Dateien erlauben. Der Spiegel liest höchstens 60 Produkte.
+- **Bewusst offen: Belegung ist öffentlich lesbar** (`belegung/`), auch wenn eine Bäckerei „Plätze zeigen“
+  ausgeschaltet hat. Der Zettel braucht die Restmengen, und weil das Kontingent auf dem Zettel steht, ließe sich
+  die verkaufte Stückzahl ohnehin daraus ablesen. Verborgen bliebe nur die Zahl der Bestellungen je Tag; dafür
+  bräuchte es ein eigenes, von einer Function gespiegeltes Dokument.
 - **Content-Security-Policy:** `scripts/prerender.mjs` schreibt sie als `<meta>` in `dist/index.html`
   (mit dem Hash des Inline-Skripts, `scripts/csp.mjs`); `frame-ancestors` und HSTS kommen aus `vercel.json`.
   Wer neue externe Dienste einbindet, muss sie in `scripts/csp.mjs` eintragen.

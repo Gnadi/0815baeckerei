@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import html from '../../index.html?raw'
+import { SLUG_MUSTER } from '../shared/subdomain'
 import { baeckereiUrl, plattformUrl, slugAusHost, zielAus } from './ziel'
 
 const HD = 'semmelpost.at'
@@ -48,5 +50,14 @@ describe('baeckereiUrl', () => {
   })
   it('sonst über den Pfad', () => {
     expect(baeckereiUrl('kornblume', '/verwaltung', { hostname: 'semmelpost-git-x.vercel.app', protocol: 'https:', port: '' }, HD)).toBe('/b/kornblume/verwaltung')
+  })
+})
+
+describe('Inline-Skript in index.html', () => {
+  // AGENTS.md: Die Adress-Erkennung gibt es zweimal. Weicht das Muster ab, blendet index.html die
+  // vorgerenderte Startseite aus, obwohl ziel.ts die Plattform zeigt – zu sehen wäre nur leeres Papier.
+  it('prüft Slugs mit demselben Muster wie ziel.ts', () => {
+    const muster = html.match(/var slug = \/(.+)\/\n/)?.[1]
+    expect(muster).toBe(SLUG_MUSTER.source)
   })
 })

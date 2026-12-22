@@ -45,20 +45,25 @@ const ohneProxy = !process.env.HTTPS_PROXY && !process.env.https_proxy
 
 describe('Logos in Storage', () => {
   it.runIf(ohneProxy)('Inhaber:innen und wer „auftritt“ darf, laden hoch', async () => {
-    await assertSucceeds(hoch('inhaber', 'logos/b1/abc.webp'))
-    await assertSucceeds(hoch('grafik', 'logos/b1/def.png', 'image/png'))
+    await assertSucceeds(hoch('inhaber', 'logos/b1/logo-a.webp'))
+    await assertSucceeds(hoch('grafik', 'logos/b1/logo-b-symbol.png', 'image/png'))
+    // Derselbe Platz darf überschrieben werden.
+    await assertSucceeds(hoch('inhaber', 'logos/b1/logo-a.webp'))
   })
   it('andere nicht – auch nicht in fremde Ordner', async () => {
-    await assertFails(hoch('helfer', 'logos/b1/abc.webp'))
-    await assertFails(hoch('fremd', 'logos/b1/abc.webp'))
-    await assertFails(hoch(null, 'logos/b1/abc.webp'))
-    await assertFails(hoch('inhaber', 'logos/b2/abc.webp'))
+    await assertFails(hoch('helfer', 'logos/b1/logo-a.webp'))
+    await assertFails(hoch('fremd', 'logos/b1/logo-a.webp'))
+    await assertFails(hoch(null, 'logos/b1/logo-a.webp'))
+    await assertFails(hoch('inhaber', 'logos/b2/logo-a.webp'))
   })
-  it('nur Bilder, kein SVG, nicht zu groß, saubere Dateinamen', async () => {
-    await assertFails(hoch('inhaber', 'logos/b1/abc.svg', 'image/svg+xml'))
-    await assertFails(hoch('inhaber', 'logos/b1/abc.webp', 'text/html'))
+  it('nur Bilder, kein SVG, nicht zu groß, nur die festen Plätze', async () => {
+    await assertFails(hoch('inhaber', 'logos/b1/logo-a.svg', 'image/svg+xml'))
+    await assertFails(hoch('inhaber', 'logos/b1/logo-a.webp', 'text/html'))
     await assertFails(hoch('inhaber', 'logos/b1/../x.webp'))
-    await assertFails(hoch('inhaber', 'logos/b1/abc.webp', 'image/webp', new Uint8Array(1024 * 1024 + 1)))
+    await assertFails(hoch('inhaber', 'logos/b1/logo-a.webp', 'image/webp', new Uint8Array(1024 * 1024 + 1)))
+    // Beliebige Namen gehen nicht – sonst ließen sich beliebig viele öffentliche Dateien ablegen.
+    await assertFails(hoch('inhaber', 'logos/b1/abc.webp'))
+    await assertFails(hoch('inhaber', 'logos/b1/logo-c.webp'))
   })
   it('lesen darf jede:r, sonst ist Storage zu', async () => {
     await env.withSecurityRulesDisabled(async (ctx) => { await ctx.storage().ref('logos/b1/abc.webp').put(bild, { contentType: 'image/webp' }) })

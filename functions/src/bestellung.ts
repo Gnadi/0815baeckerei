@@ -8,6 +8,7 @@ import { bereinigeEinstellungen, bereinigeKontakt, bereinigeProdukt } from '../.
 import { ABO_BESTAETIGEN_TAGE } from '../../src/shared/abo'
 import { kontaktVollstaendig } from '../../src/shared/neueBaeckerei'
 import { datumKurz, locale, uhr } from '../../src/shared/format'
+import { istSlug } from '../../src/shared/subdomain'
 import { bestellschluss, gleicherTag, naechsteLiefertage } from '../../src/shared/liefertage'
 import { bestellnummer, summen } from '../../src/shared/preise'
 import type { Einstellungen, Produkt, Warenkorb } from '../../src/shared/typen'
@@ -44,6 +45,8 @@ export function gleich(a: string, b: string): boolean {
 }
 
 /** "2026-11-28T18:00" – Wanduhr als Text, damit Vergleiche nicht von der Zeitzone abhängen. */
+/** Dokument-IDs aus Anfragen: sonst wirft `doc('a/b')` und die Antwort wäre „internal“ statt „nicht gefunden“. */
+export const istDokId = (v: unknown): v is string => typeof v === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(v)
 export const wandText = (d: Date) => `${tagSchluessel(d)}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 
 export interface Umgebung {
@@ -169,6 +172,8 @@ export function schreibeBestellung(
     abo?: { id: string; token: string; neu: boolean; gekuerzt?: boolean; unbestaetigt?: boolean }
     /** Von einem Mitglied der Bäckerei eingetragen (uid) – dann bekommt die Bäckerei keine Nachricht darüber. */
     eingetragenVon?: string
+    /** Feste Dokument-ID (aus dem Schlüssel der Anfrage), sonst eine zufällige. */
+    id?: string
   },
 ): { id: string; nummer: string } {
   const tagText = tagSchluessel(b.tag)
@@ -176,7 +181,7 @@ export function schreibeBestellung(
   const stueck = { ...k.stueck }
   for (const [id, n] of Object.entries(b.korb)) stueck[id] = (stueck[id] ?? 0) + n
   const schluss = bestellschluss(b.tag, k.e)
-  const ref = db.collection(BESTELLUNGEN).doc()
+  const ref = b.id ? db.collection(BESTELLUNGEN).doc(b.id) : db.collection(BESTELLUNGEN).doc()
   const nummer = bestellnummer()
   const d = b.daten
   const bestellung = {
@@ -273,14 +278,24 @@ export async function bestelle(db: Firestore, roh: unknown, u: Umgebung): Promis
   const geprueft = pruefeBestellEingabe(roh)
   if (!geprueft.ok) return geprueft
   const { slug, korb, daten, sprache } = geprueft.wert
+  // Der Slug wird zum Dokumentpfad (`subdomains/<slug>`): Was kein Slug ist, gibt es auch nicht.
+  if (!istSlug(slug)) return { ok: false, grund: 'baeckerei-fehlt' }
   const tag = ausSchluessel(geprueft.wert.liefertag)
   if (!tag) return { ok: false, grund: 'tag-nicht-bestellbar' }
   const tagText = tagSchluessel(tag)
   const jetzt = wandzeit(u.jetzt ?? new Date())
-  const token = (u.token ?? neuerSchluessel)()
+  // Mit Schlüssel der Anfrage ist die Bestellung wiederholbar: Ihre ID hängt am Schlüssel, und der
+  // Schlüssel selbst öffnet sie (wie sonst der vom Server erzeugte).
+  const anfrage = geprueft.wert.anfrage
+  const token = anfrage ?? (u.token ?? neuerSchluessel)()
+  const feste = anfrage ? hash(`bestellung:${anfrage}`).slice(0, 20) : undefined
   const email = daten.email.toLowerCase()
 
   return db.runTransaction(async (tx): Promise<BestellErgebnis> => {
+    if (feste) {
+      const schon = (await tx.get(db.collection(BESTELLUNGEN).doc(feste))).data()
+      if (schon) return mitSchluessel(schon, token) ? { ok: true, id: feste, nummer: String(schon.nummer), token } : { ok: false, grund: 'eingabe-ungueltig' }
+    }
     const adresse = await tx.get(db.collection(SUBDOMAINS).doc(slug))
     const baeckereiId = adresse.exists ? adresse.data()?.baeckereiId : null
     if (typeof baeckereiId !== 'string') return { ok: false, grund: 'baeckerei-fehlt' }
@@ -309,7 +324,7 @@ export async function bestelle(db: Firestore, roh: unknown, u: Umgebung): Promis
     if (gleichesAbo?.docs.some((d) => aboZaehlt(d.data().status))) return { ok: false, grund: 'abo-schon-da' }
 
     const abo = daten.abo ? { id: db.collection(ABOS).doc().id, token: (u.token ?? neuerSchluessel)(), neu: true, unbestaetigt: true } : undefined
-    const { id, nummer } = schreibeBestellung(tx, db, k, u, { tag, korb, daten, sprache, token, abo })
+    const { id, nummer } = schreibeBestellung(tx, db, k, u, { tag, korb, daten, sprache, token, abo, id: feste })
     if (abo) legeAboAn(tx, db, k, u, { id: abo.id, token: abo.token, tag, korb, daten, sprache, bestaetigt: false })
     return { ok: true, id, nummer, token, abo: abo ? { id: abo.id, token: abo.token } : undefined }
   })
@@ -324,7 +339,7 @@ function mitSchluessel(d: DocumentData | undefined, token: unknown): boolean {
 }
 
 export async function sieheBestellung(db: Firestore, id: unknown, token: unknown, jetzt = new Date()): Promise<BestellAnsicht | null> {
-  if (typeof id !== 'string' || !id || id.length > 100) return null
+  if (!istDokId(id)) return null
   const d = (await db.collection(BESTELLUNGEN).doc(id).get()).data()
   if (!d || !mitSchluessel(d, token)) return null
   return {
@@ -343,7 +358,7 @@ export type AenderErgebnis = { ok: true } | { ok: false; grund: BestellAblehnung
  * in einer Transaktion; Adresse und Name bleiben (dafür: stornieren und neu bestellen).
  */
 export async function aendere(db: Firestore, id: unknown, token: unknown, roh: unknown, u: Umgebung): Promise<AenderErgebnis> {
-  if (typeof id !== 'string' || !id || id.length > 100) return { ok: false, grund: 'nicht-gefunden' }
+  if (!istDokId(id)) return { ok: false, grund: 'nicht-gefunden' }
   const a = (typeof roh === 'object' && roh !== null ? roh : {}) as Record<string, unknown>
   const korb = pruefeKorb(a.korb)
   const hinweis = typeof a.hinweis === 'string' ? a.hinweis.trim() : ''
@@ -409,7 +424,7 @@ export type StornoErgebnis = { ok: true } | { ok: false; grund: 'nicht-gefunden'
 export async function storniere(
   db: Firestore, id: unknown, wer: { token?: unknown; uid?: string; imAuftragDesAbos?: boolean; wegenAbo?: boolean }, jetzt = new Date(), u?: Umgebung,
 ): Promise<StornoErgebnis> {
-  if (typeof id !== 'string' || !id || id.length > 100) return { ok: false, grund: 'nicht-gefunden' }
+  if (!istDokId(id)) return { ok: false, grund: 'nicht-gefunden' }
   const ref = db.collection(BESTELLUNGEN).doc(id)
   return db.runTransaction(async (tx): Promise<StornoErgebnis> => {
     const d = (await tx.get(ref)).data()

@@ -110,6 +110,23 @@ describe('Rollen ändern und entfernen', () => {
     expect(await aendereMitglied(db, HELFER, { baeckereiId, uid: 'helfer', rolle: 'mitarbeit', rechte: [] })).toEqual({ ok: false, grund: 'letzte-inhaberin' })
   })
 
+  it('wer herabgestuft wird, kann sich nicht über eine offene Einladung zurückholen', async () => {
+    expect(await aendereMitglied(db, INHABERIN, { baeckereiId, uid: 'helfer', rolle: 'inhaber', rechte: [] })).toEqual({ ok: true })
+    // Die neue Inhaberin lädt eine zweite eigene Adresse als Inhaberin ein …
+    const zweite = await ladeEin(db, HELFER, { baeckereiId, email: 'zweite@kornblume.test', rolle: 'inhaber', rechte: [] }, { url: URL, token: () => 'zweite-adresse' })
+    expect(zweite.ok).toBe(true)
+    // … wird herabgestuft, und die Einladung gilt nicht mehr.
+    expect(await aendereMitglied(db, INHABERIN, { baeckereiId, uid: 'helfer', rolle: 'mitarbeit', rechte: ['bestellungen'] })).toEqual({ ok: true })
+    expect(await sieheEinladung(db, 'zweite-adresse')).toBeNull()
+  })
+
+  it('ein Recht dazubekommen lässt offene Einladungen stehen', async () => {
+    const offen = await ladeEin(db, INHABERIN, { baeckereiId, email: 'neu@kornblume.test', rolle: 'mitarbeit', rechte: [] }, { url: URL, token: () => 'bleibt-offen' })
+    expect(offen.ok).toBe(true)
+    expect(await aendereMitglied(db, INHABERIN, { baeckereiId, uid: 'helfer', rolle: 'mitarbeit', rechte: ['bestellungen', 'lieferung'] })).toEqual({ ok: true })
+    expect(await sieheEinladung(db, 'bleibt-offen')).not.toBeNull()
+  })
+
   it('Mitarbeit ändert keine Rollen', async () => {
     expect(await aendereMitglied(db, HELFER, { baeckereiId, uid: 'helfer', rolle: 'inhaber', rechte: [] })).toEqual({ ok: false, grund: 'nicht-erlaubt' })
   })

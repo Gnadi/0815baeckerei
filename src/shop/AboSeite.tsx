@@ -7,6 +7,7 @@ import { Haken } from '../components/Kreis'
 import { Stempel } from '../components/Stempel'
 import { useLocale } from '../i18n/useFormat'
 import { Seitenblatt } from '../konto/Seitenblatt'
+import { istNichtGefunden, LadeFehler } from './LadeFehler'
 import { aboAendern, aboAnsehen } from '../services/abos'
 import { ladeBaeckereiSeite } from '../services/baeckereien'
 import { fehlerCode } from '../services/konto'
@@ -34,7 +35,15 @@ export default function AboSeite({ slug }: { slug: string }) {
   const [fehler, setFehler] = useState<string | null>(null)
   const [laeuft, setLaeuft] = useState(false)
 
-  const laden = () => aboAnsehen(id, schluessel).then(setAbo).catch(() => setAbo(null))
+  const [ladeFehler, setLadeFehler] = useState(false)
+  // Nur „nicht gefunden“ heißt, dass es das Abo nicht gibt; ein Netzfehler bekommt „Nochmal versuchen“.
+  const laden = () => {
+    setLadeFehler(false)
+    return aboAnsehen(id, schluessel).then(setAbo).catch((f) => {
+      if (istNichtGefunden(f)) setAbo(null)
+      else setLadeFehler(true)
+    })
+  }
   // laden hängt nur an id und schluessel.
   useEffect(() => { laden() }, [id, schluessel])
   useEffect(() => { document.title = t('abo.titel') }, [t])
@@ -55,6 +64,7 @@ export default function AboSeite({ slug }: { slug: string }) {
     }
   }
 
+  if (ladeFehler) return <LadeFehler nochmal={laden} />
   if (abo === undefined) return <Seitenblatt><p className="hand kuli">{t('abo.laden')}</p></Seitenblatt>
   if (abo === null) {
     return (

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 import { useLocale } from '../i18n/useFormat'
@@ -82,10 +82,21 @@ export function Bestellungen({ b }: { b: VerwalteteBaeckerei }) {
   const [eintragen, setEintragen] = useState(false)
   const [eingetragen, setEingetragen] = useState(false)
 
+  // Nur die Antwort der letzten Anfrage zählt: Klickt jemand schnell Freitag und dann Samstag an und kommt
+  // Freitag zuletzt zurück, stünden sonst Freitags Bestellungen unter Samstag – auf Backliste und Packzettel.
+  const anfrage = useRef(0)
   const laden = async (d: Date) => {
+    const nr = ++anfrage.current
     setListe(null)
     setFehler(null)
-    try { setListe((await ladeBestellungen(b.id, tagSchluessel(d))).sort(nachTour)) } catch (f) { setFehler(fehlerCode(f)); setListe([]) }
+    try {
+      const geladen = (await ladeBestellungen(b.id, tagSchluessel(d))).sort(nachTour)
+      if (nr === anfrage.current) setListe(geladen)
+    } catch (f) {
+      if (nr !== anfrage.current) return
+      setFehler(fehlerCode(f))
+      setListe([])
+    }
   }
 
   // Neu laden, wenn ein anderer Tag gewählt wird; `laden` selbst ändert sich dabei nicht.
@@ -124,7 +135,8 @@ export function Bestellungen({ b }: { b: VerwalteteBaeckerei }) {
     a.href = url
     a.download = `bestellungen-${b.slug}-${tagText}.csv`
     a.click()
-    URL.revokeObjectURL(url)
+    // Erst später freigeben: Firefox und Safari brechen den Download sonst ab.
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
   const nachEintrag = (tagText: string) => {

@@ -26,7 +26,16 @@ export interface BestellEingabe {
   korb: Warenkorb
   daten: Lieferdaten
   sprache: 'de' | 'en'
+  /**
+   * Zufälliger Schlüssel dieses Absendens (32–64 Zeichen, im Browser erzeugt). Wird dieselbe Bestellung
+   * nach einem Funkloch noch einmal geschickt, legt der Server keine zweite an, sondern meldet die erste.
+   * Er wird zugleich der Schlüssel im Link der Bestellung – der Browser kennt ihn also auch dann, wenn
+   * die erste Antwort nie ankam.
+   */
+  anfrage?: string
 }
+
+export const ANFRAGE_MUSTER = /^[A-Za-z0-9_-]{32,64}$/
 
 export type BestellStatus = 'neu' | 'gepackt' | 'geliefert' | 'storniert'
 /** Was die Bäckerei selbst setzen darf; Stornieren geht über die Function (gibt Plätze frei). */
@@ -93,6 +102,7 @@ export function pruefeBestellEingabe(roh: unknown, { emailPflicht = true } = {})
   }
   if ((emailPflicht || daten.email) && !EMAIL.test(daten.email)) return { ok: false, grund: 'eingabe-ungueltig' }
   if (typeof d.slug !== 'string' || typeof d.liefertag !== 'string' || typeof l.zeit !== 'string') return { ok: false, grund: 'eingabe-ungueltig' }
+  if (d.anfrage !== undefined && (typeof d.anfrage !== 'string' || !ANFRAGE_MUSTER.test(d.anfrage))) return { ok: false, grund: 'eingabe-ungueltig' }
   if (l.zahlung !== 'bar' && l.zahlung !== 'karte') return { ok: false, grund: 'zahlung-ungueltig' }
 
   const korb = pruefeKorb(korbRoh)
@@ -109,6 +119,7 @@ export function pruefeBestellEingabe(roh: unknown, { emailPflicht = true } = {})
       korb,
       daten: { ...daten, zeit: l.zeit, zahlung: l.zahlung, abo: l.abo === true, erinnern: l.erinnern !== false },
       sprache: d.sprache === 'en' ? 'en' : 'de',
+      ...(typeof d.anfrage === 'string' ? { anfrage: d.anfrage } : {}),
     },
   }
 }

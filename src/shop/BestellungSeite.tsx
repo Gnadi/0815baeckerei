@@ -7,6 +7,7 @@ import { Stempel } from '../components/Stempel'
 import { Lieferfenster, NichtAufDemZettel } from './AendernTeile'
 import { useLocale } from '../i18n/useFormat'
 import { Seitenblatt } from '../konto/Seitenblatt'
+import { istNichtGefunden, LadeFehler } from './LadeFehler'
 import { ladeBaeckereiSeite } from '../services/baeckereien'
 import { bestellungAendern, bestellungAnsehen, bestellungStornieren, ladeBelegung } from '../services/bestellungen'
 import { fehlerCode } from '../services/konto'
@@ -40,8 +41,16 @@ export default function BestellungSeite({ slug }: { slug: string }) {
   const [bearbeiten, setBearbeiten] = useState(false)
   const [geaendert, setGeaendert] = useState(false)
 
-  const laden = () =>
-    bestellungAnsehen(id, schluessel).then(setAnsicht).catch(() => setAnsicht(null))
+  const [ladeFehler, setLadeFehler] = useState(false)
+  // Nur „nicht gefunden“ heißt, dass es die Bestellung nicht gibt. Ein Netzfehler soll nicht so aussehen,
+  // als wäre die Bestellung weg.
+  const laden = () => {
+    setLadeFehler(false)
+    return bestellungAnsehen(id, schluessel).then(setAnsicht).catch((f) => {
+      if (istNichtGefunden(f)) setAnsicht(null)
+      else setLadeFehler(true)
+    })
+  }
 
   useEffect(() => {
     laden()
@@ -50,6 +59,7 @@ export default function BestellungSeite({ slug }: { slug: string }) {
 
   useEffect(() => { document.title = t('bestellung.titel') }, [t])
 
+  if (ladeFehler) return <LadeFehler nochmal={laden} />
   if (ansicht === undefined) return <Seitenblatt><p className="hand kuli">{t('bestellung.laden')}</p></Seitenblatt>
   if (ansicht === null) {
     return (
