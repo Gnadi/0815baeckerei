@@ -60,8 +60,8 @@ Firestore-Abfragen oder an `functions/` zusätzlich `npm run test:emulator` und 
   `document` oder Speicher. Auf Deutsch übernimmt der Browser das HTML (`hydrateRoot` in `src/main.tsx`):
   `src/entry-server.tsx` muss denselben Baum rendern wie der Browser, sonst baut React die Seite neu auf
   und der LCP kommt erst nach dem JavaScript.
-- **Die Adress-Erkennung gibt es zweimal**: `src/lib/ziel.ts` und das Inline-Skript in `index.html`.
-  Ändert sich eine, muss die andere mit.
+- **Die Adress- und die Spracherkennung gibt es zweimal**: `src/lib/ziel.ts` bzw. `browserSprache` (`src/i18n/index.ts`)
+  und das Inline-Skript in `index.html`. Ändert sich eine, muss die andere mit (Tests vergleichen die Muster).
 - **Kein Kundenkonto.** Kund:innen bestellen und verwalten Abos ohne Anmeldung; nur Bäckereien haben Konten.
 - **Bezahlt wird nur an der Tür** (bar, Karte wenn die Bäckerei es eingestellt hat). Keine Online-Zahlung einbauen.
 - **Grenzen gibt es zweimal:** Stammdaten in `GRENZEN` (`src/shared/neueBaeckerei.ts`), Produkte und Einstellungen

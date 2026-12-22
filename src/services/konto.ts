@@ -3,7 +3,7 @@ import {
   sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut,
 } from 'firebase/auth'
 import { firebaseAuth } from '../config/auth'
-import { grundAusNachricht } from './fehlergrund'
+import { fehlerCode } from './fehlergrund'
 
 // Konten gibt es nur für Bäckereien. Die Kundschaft bestellt ohne Anmeldung.
 
@@ -93,10 +93,3 @@ export async function passwortVergessen(email: string, weiter: string): Promise<
 }
 
 /** Der Code eines Firebase-Fehlers („auth/wrong-password“) oder der Grund einer Function. */
-export function fehlerCode(fehler: unknown): string {
-  if (typeof fehler !== 'object' || fehler === null) return 'unbekannt'
-  const f = fehler as { code?: unknown; message?: unknown }
-  // Functions melden ihren Grund als Nachricht (siehe functions/src/index.ts).
-  if (typeof f.code === 'string' && f.code.startsWith('functions/') && typeof f.message === 'string') return grundAusNachricht(f.message)
-  return typeof f.code === 'string' ? f.code : 'unbekannt'
-}

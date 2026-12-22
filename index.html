@@ -25,6 +25,17 @@
       // Dieselbe Unterscheidung wie src/lib/ziel.ts, nur früher: auf der Adresse einer
       // Bäckerei soll die vorgerenderte Startseite der Plattform nicht aufblitzen.
       (function () {
+        // Wie browserSprache in src/i18n/index.ts: Wird die Startseite nicht deutsch, zeigt sie bis zum Start nur
+        // das Papier – sonst springt das vorgerenderte Deutsch nach dem JavaScript sichtbar auf Englisch um.
+        function deutsch() {
+          var q = /[?&]lang=(de|en)\b/.exec(location.search)
+          if (q) return q[1] === 'de'
+          if (/bot\b|bot\/|crawler|spider|slurp|facebookexternalhit|embedly/i.test(navigator.userAgent)) return true
+          try { var g = localStorage.getItem('semmelpost:sprache'); if (g === 'de' || g === 'en') return g === 'de' } catch (e) {}
+          var l = navigator.languages || [navigator.language]
+          for (var i = 0; i < l.length; i++) { var k = String(l[i]).slice(0, 2).toLowerCase(); if (k === 'de' || k === 'en') return k === 'de' }
+          return true
+        }
         var h = location.hostname.toLowerCase(), d = '.%VITE_HAUPTDOMAIN%', sub = ''
         if (h.slice(-d.length) === d) sub = h.slice(0, -d.length)
         else if (/\.localhost$/.test(h)) sub = h.slice(0, -10)
@@ -35,7 +46,7 @@
         var baeckerei = aufSub || !!(pfad && slug.test(pfad[1]))
         if (baeckerei || /^\/demo(\/|$)/.test(location.pathname)) document.documentElement.setAttribute('data-ziel', 'baeckerei')
         // Andere Seiten der Plattform (Registrierung, Anmeldung) zeigen bis zum Start nur das Papier.
-        else if (location.pathname !== '/') document.documentElement.setAttribute('data-ziel', 'seite')
+        else if (location.pathname !== '/' || !deutsch()) document.documentElement.setAttribute('data-ziel', 'seite')
         // Der Zettel fragt als Erstes Firestore: die Verbindung schon jetzt aufbauen.
         if (baeckerei) {
           var l = document.createElement('link')

@@ -15,14 +15,26 @@ export const RESSOURCEN = {
   en: { common: enCommon, landing: enLanding, shop: enShop },
 }
 
+// Je Bereich und Sprache eine eigene Datei: Geladen wird nur die gerade gewählte Sprache, die andere erst beim
+// Umschalten (wechsleSprache). Die Texte der Verwaltung allein sind je Sprache knapp 40 KB.
 const NACHGELADEN = {
-  konto: () => Promise.all([import('../locales/de/konto.json'), import('../locales/en/konto.json')]),
-  verwaltung: () => Promise.all([import('../locales/de/verwaltung.json'), import('../locales/en/verwaltung.json')]),
-  recht: () => Promise.all([import('../locales/de/recht.json'), import('../locales/en/recht.json')]),
+  konto: { de: () => import('../locales/de/konto.json'), en: () => import('../locales/en/konto.json') },
+  verwaltung: { de: () => import('../locales/de/verwaltung.json'), en: () => import('../locales/en/verwaltung.json') },
+  recht: { de: () => import('../locales/de/recht.json'), en: () => import('../locales/en/recht.json') },
 }
 export type NachgeladenerBereich = keyof typeof NACHGELADEN
 
 let instanz: i18n | null = null
+/** Welche Bereiche eine Seite schon gebraucht hat – die kommen beim Umschalten der Sprache mit. */
+const gebraucht = new Set<NachgeladenerBereich>()
+
+async function ladeBereich(ns: NachgeladenerBereich, sprache: Sprache) {
+  if (!instanz || instanz.hasResourceBundle(sprache, ns)) return
+  const texte = await NACHGELADEN[ns][sprache]()
+  instanz.addResourceBundle(sprache, ns, texte.default, true, true)
+}
+
+const aktiveSprache = (): Sprache => (istSprache(instanz?.resolvedLanguage) ? instanz.resolvedLanguage : 'de')
 
 /**
  * Lädt eine Seite zusammen mit ihren Texten, für React.lazy:
@@ -30,18 +42,22 @@ let instanz: i18n | null = null
  * Erst wenn beides da ist, wird die Seite gezeigt – also nie mit fehlenden Texten.
  */
 export async function mitTexten<T>(bereiche: NachgeladenerBereich[], seite: () => Promise<T>): Promise<T> {
-  const [modul] = await Promise.all([seite(), ...bereiche.map(async (ns) => {
-    const [de, en] = await NACHGELADEN[ns]()
-    instanz?.addResourceBundle('de', ns, de.default, true, true)
-    instanz?.addResourceBundle('en', ns, en.default, true, true)
-  })])
+  bereiche.forEach((b) => gebraucht.add(b))
+  const [modul] = await Promise.all([seite(), ...bereiche.map((ns) => ladeBereich(ns, aktiveSprache()))])
   return modul
+}
+
+/** Sprache umschalten, erst nachdem die Texte der schon offenen Bereiche in der neuen Sprache da sind. */
+export async function wechsleSprache(sprache: Sprache) {
+  await Promise.all([...gebraucht].map((ns) => ladeBereich(ns, sprache)))
+  await instanz?.changeLanguage(sprache)
+  merkeSprache(sprache)
 }
 
 export const SPRACHEN = ['de', 'en'] as const
 export type Sprache = (typeof SPRACHEN)[number]
 
-const SPEICHER = 'semmelpost:sprache'
+export const SPEICHER = 'semmelpost:sprache'
 
 const istSprache = (s: string | null | undefined): s is Sprache => !!s && (SPRACHEN as readonly string[]).includes(s)
 
@@ -66,7 +82,9 @@ export function erstelleI18n(sprache: Sprache = 'de'): i18n {
  * Ausnahme stünde die Startseite auf Englisch im Index, obwohl unter derselben Adresse für
  * österreichische Leser:innen Deutsch kommt und die vorgerenderte Fassung Deutsch ist.
  */
-export const istCrawler = (userAgent: string) => /bot\b|bot\/|crawler|spider|slurp|facebookexternalhit|embedly/i.test(userAgent)
+/** Steht auch im Inline-Skript von index.html (ein Test vergleicht beide). */
+export const CRAWLER_MUSTER = /bot\b|bot\/|crawler|spider|slurp|facebookexternalhit|embedly/i
+export const istCrawler = (userAgent: string) => CRAWLER_MUSTER.test(userAgent)
 
 /** ?lang=en, dann die zuletzt gewählte Sprache, dann die des Browsers. Nur im Browser aufrufen. */
 export function browserSprache(): Sprache {

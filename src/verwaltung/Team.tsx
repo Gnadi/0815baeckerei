@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Haken } from '../components/Kreis'
 import { useLocale } from '../i18n/useFormat'
 import { Fehler } from '../konto/Fehler'
-import { fehlerCode } from '../services/konto'
+import { fehlerCode } from '../services/fehlergrund'
 import type { VerwalteteBaeckerei } from '../services/pruefeBaeckerei'
 import {
   einladen, einladungZurueckziehen, ladeEinladungen, ladeTeam, mitgliedAendern, mitgliedEntfernen,

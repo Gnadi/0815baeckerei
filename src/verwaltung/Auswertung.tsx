@@ -9,7 +9,7 @@ import {
 } from '../lib/auswertung'
 import { ladeBaeckereiSeite } from '../services/baeckereien'
 import { ladeBestellungenZeitraum } from '../services/bestellungen'
-import { fehlerCode } from '../services/konto'
+import { fehlerCode } from '../services/fehlergrund'
 import type { VerwalteteBaeckerei } from '../services/pruefeBaeckerei'
 import type { VerwalteteBestellung } from '../services/pruefeBestellung'
 import { euro, tagMonat, wochentag, wochentagKurz } from '../shared/format'

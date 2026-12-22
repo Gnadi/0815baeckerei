@@ -270,6 +270,8 @@ export function legeAboAn(
     verfaelltAm: a.bestaetigt ? null : new Date(jetzt.getTime() + ABO_BESTAETIGEN_TAGE * 86_400_000),
     // Der zuletzt erledigte Liefertag: bis hierher gibt es nichts mehr anzulegen.
     letzterTag: tagSchluessel(a.tag),
+    // Leer: Der nächste Lauf von fuehreAbosAus sieht nach und trägt ein, wann das Abo wieder dran ist.
+    pruefenAb: '',
     zugangHashes: [hash(a.token)],
     erstelltAm: jetzt,
     eingetragenVon: a.eingetragenVon ?? null,

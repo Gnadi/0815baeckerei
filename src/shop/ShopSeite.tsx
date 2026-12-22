@@ -6,7 +6,7 @@ import { DEMO_BAECKEREI, DEMO_LETZTES_MAL, demoBelegung } from '../demo/demoBaec
 import type { Belegung, BestellAnsicht, BestellEingabe, Lieferdaten } from '../shared/bestellung'
 import { tagSchluessel } from '../shared/zeit'
 import { plattformUrl } from '../lib/ziel'
-import { grundAusNachricht } from '../services/fehlergrund'
+import { fehlerCode } from '../services/fehlergrund'
 import type { BaeckereiSeite, Warenkorb } from '../shared/typen'
 import { Zettel } from './Zettel'
 
@@ -16,12 +16,6 @@ type Zustand = { art: 'laden' } | { art: 'fehlt' } | { art: 'fehler' } | { art: 
 // Bestellen, Belegung und Fehlercodes brauchen Firebase; sie werden erst geladen, wenn sie
 // gebraucht werden, damit der Zettel schnell da ist.
 const bestellen = async (eingabe: BestellEingabe) => (await import('../services/bestellungen')).bestellen(eingabe)
-const fehlerCode = (f: unknown) => {
-  const c = (f as { code?: string; message?: string })
-  // Functions melden den Grund als Nachricht (functions/src/index.ts), Netzfehler als Code.
-  if (c.code === 'functions/unavailable' || c.code === 'functions/internal') return c.code
-  return grundAusNachricht(c.message)
-}
 
 /**
  * „Wieder bestellen“ (?wieder=<id>&k=<schlüssel> aus der Bestätigungs-E-Mail): die frühere

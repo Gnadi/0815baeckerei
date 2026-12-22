@@ -407,7 +407,9 @@ function bildAntwort<T>(e: { ok: true } & T | { ok: false; grund: BildFehler }) 
 /** Die Fotos des Teams für die Beiträge (ohne Inhalt). Nur für Mitglieder der Bäckerei. */
 export const fotosAuflisten = onCall(async (a) => bildAntwort(await listeFotos(db, ablage, anruferAus(a.auth), a.data)))
 /** Ein Foto oder das Logo als Daten fürs Canvas – ohne CORS-Freigabe am Bucket. Nur für Mitglieder. */
-export const bildLaden = onCall(async (a) => bildAntwort(await ladeBild(db, ablage, anruferAus(a.auth), a.data)))
+// Ein Foto bis 2 MB liegt als Puffer, Base64 und JSON drei- bis viermal im Speicher: mehr Speicher und weniger
+// gleichzeitige Anfragen je Instanz als der Rest.
+export const bildLaden = onCall({ memory: '512MiB', concurrency: 8 }, async (a) => bildAntwort(await ladeBild(db, ablage, anruferAus(a.auth), a.data)))
 /** Ein Foto hochladen (JPEG, schon im Browser verkleinert). Nur für Mitglieder; der Platz wird hier gewählt. */
 export const fotoHochladen = onCall(async (a) => bildAntwort(await speichereFoto(db, ablage, anruferAus(a.auth), a.data)))
 /** Ein Foto der eigenen Bäckerei löschen. */

@@ -59,7 +59,15 @@ export function nurEigenesLogo(id: string, logoUrl?: LogoUrl): LogoUrl | undefin
  * alles in der Transaktion frisch gelesen. Ein veraltetes Ereignis schreibt so nie einen
  * alten Stand, und eine gelöschte Bäckerei verliert auch ihre Seite.
  */
-export async function spiegeleSeite(db: Firestore, id: string, logoUrl?: LogoUrl): Promise<'gespiegelt' | 'entfernt'> {
+/** Vergleicht zwei Dokumente unabhängig von der Reihenfolge der Felder (Firestore liefert sie sortiert). */
+function gleicheDaten(a: unknown, b: unknown): boolean {
+  const ordne = (x: unknown): unknown => (Array.isArray(x) ? x.map(ordne)
+    : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).filter(([, v]) => v !== undefined).sort(([p], [q]) => p.localeCompare(q)).map(([k, v]) => [k, ordne(v)]))
+    : x)
+  return JSON.stringify(ordne(a)) === JSON.stringify(ordne(b))
+}
+
+export async function spiegeleSeite(db: Firestore, id: string, logoUrl?: LogoUrl): Promise<'gespiegelt' | 'entfernt' | 'unveraendert'> {
   const quelle = db.collection(BAECKEREIEN).doc(id)
   const ziel = db.collection(SEITEN).doc(id)
   return db.runTransaction(async (tx) => {
@@ -71,8 +79,15 @@ export async function spiegeleSeite(db: Firestore, id: string, logoUrl?: LogoUrl
     }
     // Höchstens so viele, wie die Verwaltung anlegen lässt: Die Regeln können die Anzahl der Dokumente
     // nicht begrenzen, und ohne Limit läse jedes Schreiben alle – mit vielen Tausend wird das teuer.
-    const produkte = await tx.get(quelle.collection('produkte').orderBy('reihenfolge').limit(MAX_PRODUKTE))
-    tx.set(ziel, seiteAus(baeckerei.data() ?? {}, produkte.docs.map((d) => ({ id: d.id, daten: d.data() })), nurEigenesLogo(id, logoUrl)))
+    const [produkte, alt] = await Promise.all([
+      tx.get(quelle.collection('produkte').orderBy('reihenfolge').limit(MAX_PRODUKTE)),
+      tx.get(ziel),
+    ])
+    const seite = seiteAus(baeckerei.data() ?? {}, produkte.docs.map((d) => ({ id: d.id, daten: d.data() })), nurEigenesLogo(id, logoUrl))
+    // Sammelaktionen (60 Produkte auf einmal) lösen 60 Trigger aus, die fast alle dieselbe Seite bauen. Nur
+    // schreiben, wenn sich etwas ändert: Das spart Schreibvorgänge und Konflikte auf demselben Dokument.
+    if (alt.exists && gleicheDaten(alt.data(), seite)) return 'unveraendert'
+    tx.set(ziel, seite)
     return 'gespiegelt'
   })
 }

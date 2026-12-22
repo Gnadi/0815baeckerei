@@ -48,7 +48,7 @@
 - [ ] `scripts/projekt-einrichten.sh`: Point-in-Time-Recovery, tägliche Sicherung, Log-Metriken, Alarm, Budget (die TTL auf `drossel.ablauf` kommt mit dem Deploy).
 - [ ] Authentication: E-Mail/Passwort und Google als Anmeldemethoden, Schutz vor E-Mail-Aufzählung, Passwort-Richtlinie, autorisierte Domain `semmelpost.at`, deutsche Vorlagen.
 - [ ] API-Schlüssel im Browser auf `semmelpost.at` und `*.semmelpost.at` beschränken (`api/manifest` liest ohne Schlüssel und ist davon nicht betroffen).
-- [ ] **E-Mail-Versand** (Function `mailVersenden`, Secret `BREVO_SMTP_KEY`, `BREVO_SMTP_LOGIN` in `functions/.env.<projekt-id>`); SPF, DKIM und DMARC für die Absenderdomain; **Öffnungs- und Klick-Tracking bei Brevo ausschalten**.
+- [ ] **E-Mail-Versand** (Function `mailVersenden`, Secret `BREVO_SMTP_KEY`, `BREVO_SMTP_LOGIN` in `functions/.env.<projekt-id>`); SPF, DKIM und DMARC für die Absenderdomain; **Öffnungs- und Klick-Tracking bei Brevo ausschalten**. Tarif nach Tageslimit wählen (siehe [BETRIEB.md](BETRIEB.md), E-Mail-Kontingent).
 - [ ] **App Check** mit reCAPTCHA Enterprise; `VITE_RECAPTCHA_ENTERPRISE_KEY` setzen. Die Functions verlangen App Check standardmäßig – nur für Functions erzwingen, nicht für Firestore.
 - [ ] Cloud Scheduler aktiv (für `regelmaessig`). In Vercel die CI-Prüfung als erforderlich eintragen und einen Alarm auf `quelle: browser` (Abstürze, `api/fehler`).
 - [ ] Vercel: Domain `semmelpost.at` plus Wildcard `*.semmelpost.at` (Vercel-Nameserver), alle `VITE_*`-Variablen (auch für `api/manifest`).

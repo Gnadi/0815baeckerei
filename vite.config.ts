@@ -64,7 +64,7 @@ export default defineConfig(({ command, isSsrBuild, mode }) => {
           // Verwaltung, Konto und Anmeldung braucht die Kundschaft nie: Sie kämen sonst beim ersten Besuch eines
           // Zettels mit (gut 700 KB gzip über mobile Daten). Wer sie öffnet, holt sie einmal und dann aus dem Cache.
           globIgnores: ['**/screenshots/**', '**/beispielfotos/**', '**/heic-to-*.js', '**/Verwaltung-*.js', '**/verwaltung-*.js',
-            '**/Registrieren-*.js', '**/AnmeldenPlattform-*.js', '**/EinladungSeite-*.js', '**/konto-*.js', '**/team-*.js', '**/useKonto-*.js'],
+            '**/Auswertung-*.js', '**/Werbung-*.js', '**/Registrieren-*.js', '**/AnmeldenPlattform-*.js', '**/EinladungSeite-*.js', '**/konto-*.js', '**/auth-*.js', '**/team-*.js', '**/useKonto-*.js'],
           runtimeCaching: [{
             // Dateien unter /assets/ tragen ihren Hash im Namen und ändern sich nie.
             urlPattern: ({ url }) => url.pathname.startsWith('/assets/'),

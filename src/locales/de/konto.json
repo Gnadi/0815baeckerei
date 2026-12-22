@@ -85,7 +85,9 @@
     "letzte-inhaberin": "Du bist die letzte Inhaberin bzw. der letzte Inhaber einer Bäckerei. Lösch sie zuerst oder mach jemanden zur Inhaberin.",
     "bestaetigung-falsch": "Die Adresse stimmt nicht.",
     "zustimmung-fehlt": "Bitte stimm den Nutzungsbedingungen und dem Auftragsverarbeitungsvertrag zu.",
-    "noch-offen": "Es gibt noch offene Bestellungen oder ein laufendes Abo. Bitte zuerst stornieren bzw. kündigen."
+    "noch-offen": "Es gibt noch offene Bestellungen oder ein laufendes Abo. Bitte zuerst stornieren bzw. kündigen.",
+    "functions/unavailable": "Keine Verbindung. Bist du online?",
+    "functions/internal": "Das hat nicht geklappt. Bitte versuch es gleich nochmal."
   },
   "einladung": {
     "titel": "Einladung ins Team",

@@ -93,6 +93,12 @@ describe('spiegeleSeite', () => {
     await ref.collection('produkte').doc('c').set({ name: 'Alt', preis: 1, reihenfolge: 3, aktiv: false })
 
     expect(await spiegeleSeite(db, e.baeckereiId)).toBe('gespiegelt')
+    // Ein zweiter Trigger ohne Änderung schreibt nichts; eine Änderung schon.
+    expect(await spiegeleSeite(db, e.baeckereiId)).toBe('unveraendert')
+    await ref.collection('produkte').doc('a').update({ preis: 0.65 })
+    expect(await spiegeleSeite(db, e.baeckereiId)).toBe('gespiegelt')
+    await ref.collection('produkte').doc('a').update({ preis: 0.6 })
+    expect(await spiegeleSeite(db, e.baeckereiId)).toBe('gespiegelt')
     const seite = (await db.doc(`baeckereiSeiten/${e.baeckereiId}`).get()).data()!
     expect(seite.name).toBe('Backstube Kornblume')
     expect(seite).not.toHaveProperty('mitglieder')

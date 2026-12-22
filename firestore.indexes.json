@@ -15,6 +15,14 @@
         { "fieldPath": "aboId", "order": "ASCENDING" },
         { "fieldPath": "liefertag", "order": "ASCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "abos",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "pruefenAb", "order": "ASCENDING" }
+      ]
     }
   ],
   "fieldOverrides": [

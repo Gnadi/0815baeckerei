@@ -31,6 +31,14 @@ sie ignoriert (siehe Migrationen).
 - Abstürze im Browser fängt `src/components/Fehlergrenze.tsx` und meldet sie an `/api/fehler`; sie stehen im Log
   von Vercel (`quelle: browser`). Dort unter *Observability* einen Alarm oder einen Log-Drain einrichten.
 - Nach dem ersten Deploy in Cloud Run nachsehen, ob `cpu: 1` und `concurrency: 40` (`setGlobalOptions`) greifen.
+- **Belegung als Engpass:** Jede Bestellung, Änderung und Abo-Ausführung schreibt `belegung/{bäckerei}_{tag}` in
+  ihrer Transaktion; Firestore verträgt dauerhaft etwa einen Schreibvorgang je Sekunde und Dokument. Für eine
+  Bäckerei reicht das weit. In Cloud Monitoring die Latenz von `bestellen` und ABORTED-Fehler beobachten; erst wenn
+  sie bei Ansturm (etwa nach einem Instagram-Beitrag) steigen, den Zähler aufteilen.
+- **E-Mail-Kontingent:** Pro Bestellung entstehen zwei bis drei E-Mails (Bestätigung, Nachricht an die Bäckerei,
+  Erinnerung), dazu Abo-Mails. Der kostenlose Brevo-Tarif hat ein Tageslimit (Stand 2026: 300). Vor dem Start
+  einen Tarif wählen, der zur erwarteten Zahl der Bestellungen passt; der Alarm `semmelpost_mail_verloren` meldet,
+  wenn E-Mails endgültig liegen bleiben.
 
 ## Sicherung und Wiederherstellung
 

@@ -67,7 +67,7 @@ interface Props {
   belegung: (liefertag: Date, jetzt: Date) => Belegung | Promise<Belegung>
   /** Schickt die Bestellung ab. Fehlt sie, ist es die Demo: nichts verlässt den Browser. */
   bestellen?: (eingabe: BestellEingabe) => Promise<Bestaetigt>
-  /** Fehlercode einer abgelehnten Bestellung (siehe services/konto.ts fehlerCode). */
+  /** Fehlercode einer abgelehnten Bestellung (siehe services/fehlergrund.ts). */
   fehlerCode?: (fehler: unknown) => string
   /** Demo: Zeitmaschine zeigen, „wie letztes Mal“ vorbelegen. */
   demo: boolean

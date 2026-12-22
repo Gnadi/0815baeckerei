@@ -31,17 +31,34 @@ export async function ladeBild(pfad: string): Promise<Blob> {
   return new Blob([Uint8Array.from(atob(daten), (z) => z.charCodeAt(0))], { type: typ })
 }
 
+/**
+ * Schon geladene Fotos dieser Sitzung, nach Pfad und Kennung (ein Platz kann später ein anderes Foto tragen).
+ * Jedes Foto kommt sonst bei jedem Öffnen von „Social Media“ wieder als Base64 durch eine Function.
+ */
+const geladeneFotos = new Map<string, Promise<Blob>>()
+/** Höchstens so viele Fotos gleichzeitig: 24 auf einmal brachten die Function an die Grenze ihres Speichers. */
+const GLEICHZEITIG = 4
+
 /** Alle Fotos der Bäckerei, die neuesten zuerst. Ein Foto, das sich nicht laden lässt, fehlt einfach. */
 export async function ladeTeamFotos(baeckereiId: string): Promise<TeamFoto[]> {
   const { fotos } = await auflisten({ baeckereiId })
-  const geladen = await Promise.all(fotos.map(async (f) => {
-    try {
-      return { ...f, daten: await ladeBild(f.pfad) }
-    } catch (fehler) {
-      console.warn('Foto nicht geladen', f.pfad, fehler)
-      return null
+  const geladen: (TeamFoto | null)[] = new Array(fotos.length).fill(null)
+  let naechstes = 0
+  const arbeite = async () => {
+    while (naechstes < fotos.length) {
+      const i = naechstes++
+      const f = fotos[i]
+      const schluessel = `${f.pfad}#${f.id}`
+      try {
+        if (!geladeneFotos.has(schluessel)) geladeneFotos.set(schluessel, ladeBild(f.pfad))
+        geladen[i] = { ...f, daten: await geladeneFotos.get(schluessel)! }
+      } catch (fehler) {
+        geladeneFotos.delete(schluessel)
+        console.warn('Foto nicht geladen', f.pfad, fehler)
+      }
     }
-  }))
+  }
+  await Promise.all(Array.from({ length: Math.min(GLEICHZEITIG, fotos.length) }, arbeite))
   return geladen.filter((f): f is TeamFoto => f !== null)
 }
 

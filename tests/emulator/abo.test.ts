@@ -1,5 +1,5 @@
 import { deleteApp, initializeApp, type App } from 'firebase-admin/app'
-import { getFirestore, type Firestore } from 'firebase-admin/firestore'
+import { FieldValue, getFirestore, type Firestore } from 'firebase-admin/firestore'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { aendereAbo, aendereAboAlsBaeckerei, fuehreAboAus, fuehreAbosAus, sieheAbo } from '../../functions/src/abo'
 import { raeumeAuf } from '../../functions/src/aufraeumen'
@@ -211,8 +211,30 @@ describe('Abo ausführen', () => {
     await mitAbo()
     expect(await fuehreAbosAus(db, am(DI_1))).toMatchObject({ angelegt: 1 })
     // Gleich danach ist nichts mehr fällig: kein zweiter Durchlauf legt etwas an.
-    expect(await fuehreAbosAus(db, am(DI_1))).toMatchObject({ angelegt: 0, nichts: 1 })
+    expect(await fuehreAbosAus(db, am(DI_1))).toMatchObject({ angelegt: 0 })
     expect((await db.collection('bestellungen').where('ausAbo', '==', true).get()).size).toBe(1)
+  })
+
+  it('liest ein Abo erst wieder, wenn sein nächster Tag bestellbar wird', async () => {
+    const abo = await mitAbo()
+    await fuehreAbosAus(db, am(DI_1))
+    // Nächster Samstag 12.12.; vier Liefertage davor ist der 8.12., Bestellschluss Montag 18:00 in Wien.
+    expect((await db.doc(`abos/${abo.id}`).get()).data()?.pruefenAb).toBe('2026-12-07T18:00')
+    expect(await fuehreAbosAus(db, am(new Date(Date.UTC(2026, 11, 7, 16, 59))))).toEqual(expect.objectContaining({ angelegt: 0, nichts: 0 }))
+    expect(await fuehreAbosAus(db, am(new Date(Date.UTC(2026, 11, 7, 17, 0))))).toMatchObject({ angelegt: 1 })
+    expect((await db.doc(`abos/${abo.id}`).get()).data()).toMatchObject({ letzterTag: '2026-12-12', pruefenAb: '2026-12-14T18:00' })
+  })
+
+  it('Abos ohne pruefenAb nimmt die nächtliche Vollprüfung mit und trägt es ein', async () => {
+    const abo = await mitAbo()
+    await fuehreAbosAus(db, am(DI_1))
+    await db.doc(`abos/${abo.id}`).update({ pruefenAb: FieldValue.delete() })
+    expect(await fuehreAbosAus(db, am(DI_8))).toMatchObject({ angelegt: 0 })
+    expect(await fuehreAbosAus(db, am(DI_8), true)).toMatchObject({ angelegt: 1 })
+    // Um 3 Uhr Wiener Zeit läuft die Vollprüfung von selbst.
+    await db.doc(`abos/${abo.id}`).update({ pruefenAb: FieldValue.delete() })
+    expect(await fuehreAbosAus(db, am(new Date(Date.UTC(2026, 11, 9, 2, 5))))).toMatchObject({ nichts: 1 })
+    expect((await db.doc(`abos/${abo.id}`).get()).data()?.pruefenAb).toBe('2026-12-14T18:00')
   })
 })
 

@@ -31,7 +31,9 @@ export async function bestellen(eingabe: BestellEingabe): Promise<Bestaetigung> 
 /** Die Bäckerei trägt eine Bestellung für Kundschaft ein, die anruft oder im Geschäft bestellt. */
 export async function bestellungEintragen(eingabe: EintragEingabe): Promise<{ id: string; nummer: string }> {
   const aufruf = httpsCallable<EintragEingabe, { id: string; nummer: string }>(firebaseFunctions(), 'bestellungEintragen')
-  return (await aufruf(eingabe)).data
+  const ergebnis = (await aufruf(eingabe)).data
+  zwischenspeicher = []
+  return ergebnis
 }
 
 export async function bestellungAnsehen(id: string, schluessel: string): Promise<BestellAnsicht> {
@@ -48,6 +50,7 @@ export async function bestellungAendern(id: string, schluessel: string, aenderun
 export async function bestellungStornieren(id: string, schluessel?: string): Promise<void> {
   const aufruf = httpsCallable<{ id: string; schluessel?: string }, { ok: true }>(firebaseFunctions(), 'bestellungStornieren')
   await aufruf({ id, schluessel })
+  zwischenspeicher = []
 }
 
 export async function ladeBestellungen(baeckereiId: string, tag: string): Promise<VerwalteteBestellung[]> {
@@ -60,13 +63,31 @@ export async function ladeBestellungen(baeckereiId: string, tag: string): Promis
  * – für Übersicht und Auswertung. Braucht den Index baeckereiId + liefertag (firestore.indexes.json).
  */
 export async function ladeBestellungenZeitraum(baeckereiId: string, von: string, bis: string): Promise<VerwalteteBestellung[]> {
+  const jetzt = Date.now()
+  const treffer = zwischenspeicher.find((e) => e.baeckereiId === baeckereiId && e.von <= von && e.bis >= bis && jetzt - e.zeit < FRISCH_MS)
+  if (treffer) return (await treffer.liste).filter((x) => x.liefertag >= von && x.liefertag <= bis)
   const q = query(
     collection(firestore(), 'bestellungen'),
     where('baeckereiId', '==', baeckereiId), where('liefertag', '>=', von), where('liefertag', '<=', bis), orderBy('liefertag'),
   )
-  return (await getDocs(q)).docs.map((d) => pruefeBestellung(d.id, d.data()))
+  const liste = getDocs(q).then((r) => r.docs.map((d) => pruefeBestellung(d.id, d.data())))
+  const eintrag = { baeckereiId, von, bis, zeit: jetzt, liste }
+  zwischenspeicher = [...zwischenspeicher.filter((e) => jetzt - e.zeit < FRISCH_MS).slice(-3), eintrag]
+  liste.catch(() => { zwischenspeicher = zwischenspeicher.filter((e) => e !== eintrag) })
+  return liste
 }
+
+/**
+ * Übersicht und Auswertung lesen dieselben Bestellungen über Wochen und Monate – bei einer mittleren Bäckerei
+ * Tausende Dokumente. Fünf Minuten lang bedient ein schon geladener, größerer Zeitraum jede Anfrage, die
+ * hineinpasst: Reiter- und Zeitraumwechsel kosten dann keinen Lesezugriff. Die Bestellliste eines Tages
+ * (ladeBestellungen) geht immer frisch an Firestore.
+ */
+const FRISCH_MS = 5 * 60_000
+let zwischenspeicher: { baeckereiId: string; von: string; bis: string; zeit: number; liste: Promise<VerwalteteBestellung[]> }[] = []
 
 export async function setzeStatus(id: string, status: Exclude<BestellStatus, 'storniert'>): Promise<void> {
   await updateDoc(doc(firestore(), 'bestellungen', id), { status })
+  // Der Status zählt in der Auswertung (geliefert, Stornos): nach einer Änderung neu laden.
+  zwischenspeicher = []
 }
