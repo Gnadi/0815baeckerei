@@ -5,7 +5,7 @@
 - Keine Grundgebühr, keine Provision pro Bestellung
 - Für Bäckereien: Sortiment, Liefertage, Bestellschluss, Liefergebiet; Back-, Pack- und Tourliste je Liefertag
 - Für Kundschaft: kein Konto, Abos mit Pausieren per Link, als App aufs Handy
-- Quellcode unter MIT-Lizenz: https://github.com/Gnadi/0815baeckerei
+- Quellcode unter der AGPL-3.0: https://github.com/Gnadi/0815baeckerei
 
 ## Seiten
 
