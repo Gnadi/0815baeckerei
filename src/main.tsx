@@ -1,3 +1,4 @@
+import { Analytics } from '@vercel/analytics/react'
 import { LazyMotion, MotionConfig } from 'motion/react'
 import { StrictMode, type ReactNode } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
@@ -45,6 +46,7 @@ const app = (
         </MotionConfig>
       </LazyMotion>
     </I18nextProvider>
+    <Analytics />
   </StrictMode>
 )
 
