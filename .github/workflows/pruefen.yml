@@ -43,7 +43,6 @@ jobs:
           path: ~/.cache/firebase/emulators
           key: emulatoren-${{ hashFiles('package-lock.json') }}
       - run: npm ci
-      - run: npm ci --prefix functions
       - name: Unit-Tests
         run: npm test
       # Die Functions rechnen in UTC, die Kundschaft im Browser in Wien: dieselbe Shared-Logik in beiden Zonen.
@@ -53,6 +52,9 @@ jobs:
           TZ: Europe/Vienna
       - name: Typprüfung, Build, Vorrendern
         run: npm run build
+      # Erst nach dem Build: Vercel installiert functions/ nicht, also muss der Build ohne functions/node_modules gehen.
+      # Sonst fällt ein Typ-Import aus firebase-functions in Code, den auch die Tests prüfen, erst auf Vercel auf.
+      - run: npm ci --prefix functions
       - name: Functions typprüfen und bündeln
         run: npm --prefix functions run build
       # Ohne Proxy laufen hier auch die beiden Storage-Tests, die in der Cloud-Sandbox übersprungen werden.

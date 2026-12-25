@@ -1,7 +1,16 @@
-import type { FunctionsErrorCode } from 'firebase-functions/https'
 import { ipBereich } from './drossel'
 import type { BildFehler } from './fotos'
 import type { Anrufer } from './team'
+
+/**
+ * Die Fehlercodes der Callables, wie `FunctionsErrorCode` in firebase-functions. Hier ausgeschrieben, weil die Tests
+ * (und mit ihnen `tsc -b` beim Build auf Vercel) dieses Modul ohne functions/node_modules prüfen; index.ts übergibt
+ * die Codes an `HttpsError`, dort prüft der Compiler, dass beide Listen zusammenpassen.
+ */
+export type FunctionsErrorCode =
+  | 'ok' | 'cancelled' | 'unknown' | 'invalid-argument' | 'deadline-exceeded' | 'not-found' | 'already-exists'
+  | 'permission-denied' | 'resource-exhausted' | 'failed-precondition' | 'aborted' | 'out-of-range'
+  | 'unimplemented' | 'internal' | 'unavailable' | 'data-loss' | 'unauthenticated'
 
 // Der Kleber zwischen den Callables in index.ts und der Logik der Module: wer anruft, von welcher Adresse, und
 // welcher Code zu welchem Grund gehört. Hier statt in index.ts, damit Tests ihn ohne firebase-admin prüfen können
