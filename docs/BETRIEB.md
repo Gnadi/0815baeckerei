@@ -13,8 +13,8 @@ es niemand von Hand anstößt.
 2. Danach das Frontend auf Vercel aus demselben Commit. Ein Frontend, das eine neue Callable oder ein neues Feld
    nutzt, darf nicht vor dem Backend live gehen. In Vercel unter *Settings → Git* die Prüfung „pruefen“ der CI als
    erforderlich eintragen, damit kein roter Stand ausgeliefert wird.
-3. Auf Vercel bricht der Build ab, wenn eine `VITE_FIREBASE_*`-Variable fehlt
-   (`vite.config.ts`, `pruefeProduktion`).
+3. Beim Produktions-Deployment auf Vercel bricht der Build ab, wenn eine `VITE_FIREBASE_*`-Variable fehlt
+   (`vite.config.ts`, `pruefeProduktion`). Vorschauen bauen auch ohne sie, dort gehen dann nur Bestellen und Verwaltung nicht.
 
 **Zurückrollen:** Frontend in Vercel per *Instant Rollback* auf den vorigen Deploy. Backend: den vorigen Commit
 auschecken und `npm run deploy:backend` – Regeln und Functions sind dann wieder auf dem alten Stand. Daten, die
