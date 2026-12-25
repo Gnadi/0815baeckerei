@@ -7,7 +7,7 @@ import { Stempel } from '../components/Stempel'
 import { HAUPTDOMAIN } from '../lib/ziel'
 import { AdressPruefer } from './AdressPruefer'
 
-/** Wo der Quellcode liegt – öffentlich, unter MIT-Lizenz. */
+/** Wo der Quellcode liegt – öffentlich, unter der AGPL-3.0. */
 const QUELLCODE = 'https://github.com/Gnadi/0815baeckerei'
 
 /** Das GitHub-Zeichen (Octocat), damit man den Link auf einen Blick erkennt. Nimmt die Textfarbe an. */

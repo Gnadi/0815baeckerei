@@ -156,3 +156,13 @@ scripts/       dev:local, Seed für den Emulator, Vorrendern, Schriften zuschnei
 - **Texte:** Konto und Verwaltung (gut die Hälfte aller Texte) kommen erst mit ihren Seiten (`mitTexten` in
   `src/i18n/index.ts`); Kund:innen laden sie nie.
 - **PWA:** installierbar, offline nutzbar, mit Install- und Offline-Hinweis.
+
+## Lizenz
+
+Copyright (C) 2026 Johannes Gnadlinger
+
+Semmelpost ist freie Software unter der GNU Affero General Public License, Version 3
+oder (nach Wahl) jeder späteren Version (`AGPL-3.0-or-later`), siehe
+[LICENSE](LICENSE). Jede:r darf sie nutzen, untersuchen, ändern und weitergeben,
+auch geschäftlich. Wer eine geänderte Version weitergibt oder andere sie über ein
+Netzwerk nutzen lässt, muss ihnen deren Quellcode unter derselben Lizenz anbieten.
