@@ -1,19 +1,21 @@
-import type { DocumentData, Firestore } from 'firebase-admin/firestore'
+import { EMAIL_MUSTER } from '../../src/shared/email'
+import type { DocumentData, DocumentReference, Firestore, Transaction } from 'firebase-admin/firestore'
 import { bereinigeRechte, darf, kontoBaeckereien, mitgliedschaftAus, type Recht, type Rolle } from '../../src/shared/rechte'
 import { BAECKEREIEN, istBaeckereiId, KONTEN } from './anlegen'
-import { hash, neuerSchluessel, type Umgebung } from './bestellung'
+import type { Umgebung } from './bestellung'
+import { hash, neuerSchluessel } from './schluessel'
 import { einladungsMail, MAIL } from './mail'
 
 // Das Team einer Bäckerei: einladen, annehmen, Rolle und Rechte ändern, entfernen.
-// Wie in 0815memories (functions/membership.js) ist jede dieser Aktionen eine Transaktion
-// in einer Function: Sie liest die Bäckerei, entscheidet und schreibt alles oder nichts.
+// Jede dieser Aktionen ist eine Transaktion in einer Function: Sie liest die Bäckerei, entscheidet und schreibt
+// alles oder nichts – zwei Inhaberinnen, die sich gleichzeitig gegenseitig entfernen, lassen so nie eine Bäckerei
+// ohne Inhaberin zurück.
 // Der Browser ändert `mitglieder` und `rechte` nie selbst (firestore.rules).
 
 export const EINLADUNGEN = 'einladungen'
-export const EINLADUNG_TAGE = 7
-export const MAX_OFFENE_EINLADUNGEN = 20
+const EINLADUNG_TAGE = 7
+const MAX_OFFENE_EINLADUNGEN = 20
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const ID = /^[A-Za-z0-9_-]{1,128}$/
 
 /** Wer ruft auf – aus dem geprüften ID-Token, nie aus der Anfrage. */
@@ -32,6 +34,25 @@ export type TeamErgebnis<T = unknown> = ({ ok: true } & T) | { ok: false; grund:
 const objekt = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {})
 const rolleAus = (v: unknown): Rolle | null => (v === 'inhaber' || v === 'mitarbeit' ? v : null)
 const anzahlInhaber = (b: DocumentData) => Object.values(objekt(b.mitglieder)).filter((r) => r === 'inhaber').length
+
+/**
+ * Geht die Benachrichtigung über neue Bestellungen (mit Name und Adresse der Kundschaft) an ein Mitglied,
+ * das gerade entfernt wird oder das Recht „bestellungen“ verliert, kommt sie sonst weiter bei ihm an.
+ * Dann geht sie an eine andere Inhaberin; gibt es keine mit E-Mail, wird sie abgeschaltet.
+ * Nur lesen – das Ergebnis kommt in das Update der Bäckerei (Transaktionen lesen vor dem Schreiben).
+ */
+async function benachrichtigungOhne(tx: Transaction, bRef: DocumentReference, bd: DocumentData, uid: string): Promise<Record<string, unknown>> {
+  const b = objekt(bd.benachrichtigung)
+  const an = typeof b.email === 'string' ? b.email.trim().toLowerCase() : ''
+  if (!an) return {}
+  const eigene = (await tx.get(bRef.collection('team').doc(uid))).data()?.email
+  if (typeof eigene !== 'string' || eigene.toLowerCase() !== an) return {}
+  const andere = Object.entries(objekt(bd.mitglieder)).find(([u, r]) => r === 'inhaber' && u !== uid)?.[0]
+  const ersatz = andere ? (await tx.get(bRef.collection('team').doc(andere))).data()?.email : undefined
+  return typeof ersatz === 'string' && ersatz
+    ? { benachrichtigung: { email: ersatz.toLowerCase(), bestellungen: b.bestellungen === true } }
+    : { benachrichtigung: { email: '', bestellungen: false } }
+}
 
 /** Neue Karten für `mitglieder` und `rechte` – ganz geschrieben, damit nichts aus firebase-admin nötig ist. */
 function mitMitglied(b: DocumentData, uid: string, rolle: Rolle | null, rechte: Recht[]) {
@@ -52,7 +73,7 @@ export async function ladeEin(db: Firestore, anrufer: Anrufer, roh: unknown, u: 
   const d = objekt(roh)
   const email = typeof d.email === 'string' ? d.email.trim().toLowerCase() : ''
   const rolle = rolleAus(d.rolle)
-  if (!istBaeckereiId(d.baeckereiId) || !EMAIL.test(email) || email.length > 120 || !rolle) {
+  if (!istBaeckereiId(d.baeckereiId) || !EMAIL_MUSTER.test(email) || email.length > 120 || !rolle) {
     return { ok: false, grund: 'eingabe-ungueltig' }
   }
   const rechte = rolle === 'mitarbeit' ? bereinigeRechte(d.rechte) : []
@@ -155,8 +176,16 @@ export async function aendereMitglied(db: Firestore, anrufer: Anrufer, roh: unkn
     const bisher = mitgliedschaftAus(bd, uid)
     if (!bisher) return { ok: false, grund: 'nicht-gefunden' }
     if (bisher.rolle === 'inhaber' && rolle !== 'inhaber' && anzahlInhaber(bd) <= 1) return { ok: false, grund: 'letzte-inhaberin' }
+    const verliertBestellungen = rolle === 'mitarbeit' && !rechte.includes('bestellungen')
+    const benachrichtigung = verliertBestellungen ? await benachrichtigungOhne(tx, bRef, bd, uid) : {}
+    // Verliert jemand die Rolle Inhaberin oder ein Recht, gelten offene Einladungen nicht mehr – auch die,
+    // die diese Person selbst verschickt hat. Sonst könnte sie sich mit einer zweiten eigenen Adresse
+    // als Inhaberin zurückholen und die anderen entfernen.
+    const verliert = (bisher.rolle === 'inhaber' && rolle !== 'inhaber')
+      || (bisher.rolle === 'mitarbeit' && rolle === 'mitarbeit' && bisher.rechte.some((r) => !rechte.includes(r)))
+    const epoche = verliert ? { einladungsEpoche: (typeof bd.einladungsEpoche === 'number' ? bd.einladungsEpoche : 0) + 1 } : {}
 
-    tx.update(bRef, mitMitglied(bd, uid, rolle, rechte))
+    tx.update(bRef, { ...mitMitglied(bd, uid, rolle, rechte), ...benachrichtigung, ...epoche })
     tx.set(bRef.collection('team').doc(uid), { rolle, rechte }, { merge: true })
     const eintraege = kontoBaeckereien(konto.data())
     if (eintraege[bRef.id]) tx.set(kRef, { baeckereien: { ...eintraege, [bRef.id]: { ...eintraege[bRef.id], rolle } } })
@@ -189,7 +218,8 @@ export async function entferneMitglied(db: Firestore, anrufer: Anrufer, roh: unk
     if (bisher.rolle === 'inhaber' && anzahlInhaber(bd) <= 1) return { ok: false, grund: 'letzte-inhaberin' }
 
     const epoche = (typeof bd.einladungsEpoche === 'number' ? bd.einladungsEpoche : 0) + 1
-    tx.update(bRef, { ...mitMitglied(bd, uid, null, []), einladungsEpoche: epoche })
+    const benachrichtigung = await benachrichtigungOhne(tx, bRef, bd, uid)
+    tx.update(bRef, { ...mitMitglied(bd, uid, null, []), einladungsEpoche: epoche, ...benachrichtigung })
     tx.delete(bRef.collection('team').doc(uid))
     const eintraege = kontoBaeckereien(konto.data())
     delete eintraege[bRef.id]

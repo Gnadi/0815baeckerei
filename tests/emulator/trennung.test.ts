@@ -8,6 +8,10 @@ import { storniere } from '../../functions/src/bestellung'
 import { trageEin } from '../../functions/src/eintragen'
 import { spiegeleSeite } from '../../functions/src/spiegel'
 import { aendereMitglied, entferneMitglied, ladeEin, nimmAn, zieheEinladungZurueck } from '../../functions/src/team'
+import { loescheBaeckerei } from '../../functions/src/loeschen'
+import { kundendatenAuskunft, loescheKundendaten } from '../../functions/src/kundendaten'
+import type { Ablage } from '../../functions/src/fotos'
+import { IMPRESSUM } from './impressum'
 
 // Die wichtigste Grenze der Functions: Eine Bäckerei liest und ändert nichts von einer anderen. „nachbar“ ist
 // Inhaberin ihrer eigenen Bäckerei und hat dort alle Rechte; jede Function muss trotzdem an der Bäckerei
@@ -32,7 +36,7 @@ const EINSTELLUNGEN = {
   kartenzahlung: false, liefergebiet: { plz: ['4020'], strassen: [] }, vorausTage: 4,
 }
 const seite = (name: string, slug: string) => ({
-  name, slug, einstellungen: EINSTELLUNGEN,
+  name, slug, einstellungen: EINSTELLUNGEN, kontakt: IMPRESSUM,
   produkte: [{ id: 'semmel', name: 'Kaisersemmel', notiz: '', preis: 0.6, form: 'semmel', kontingent: 50, allergene: ['A'] }],
 })
 const eintrag = (baeckereiId: string, mehr: Record<string, unknown> = {}) => ({
@@ -103,7 +107,7 @@ describe('Trennung der Bäckereien in den Functions', () => {
   it('fremde Bestellungen und Abos nicht stornieren, pausieren oder kündigen', async () => {
     const vorher = await stand()
     expect(await storniere(db, bestellung, { uid: 'nachbar' }, FREITAG_ABEND, am)).toEqual({ ok: false, grund: 'nicht-gefunden' })
-    for (const aktion of [{ art: 'kuendigen' }, { art: 'pausieren', bis: '2026-12-31' }, { art: 'aendern', korb: { semmel: 1 }, zeit: '7:00' }]) {
+    for (const aktion of [{ art: 'kuendigen' }, { art: 'pausieren', bis: '2026-12-31' }, { art: 'fortsetzen' }, { art: 'aendern', korb: { semmel: 1 }, zeit: '7:00' }]) {
       expect(await aendereAboAlsBaeckerei(db, 'nachbar', abo, aktion, am)).toEqual({ ok: false, grund: 'nicht-gefunden' })
     }
     expect(await stand()).toEqual(vorher)
@@ -116,6 +120,8 @@ describe('Trennung der Bäckereien in den Functions', () => {
     expect(await aendereMitglied(db, ich('nachbar'), { baeckereiId: kornblume, uid: 'inhaber', rolle: 'mitarbeit' })).toEqual({ ok: false, grund: 'nicht-erlaubt' })
     expect(await entferneMitglied(db, ich('nachbar'), { baeckereiId: kornblume, uid: 'inhaber' })).toEqual({ ok: false, grund: 'nicht-erlaubt' })
     expect(await zieheEinladungZurueck(db, ich('nachbar'), { baeckereiId: kornblume, id: einladung })).toEqual({ ok: false, grund: 'nicht-erlaubt' })
+    // „Selbst austreten“ umgeht die Rechte – aber nur, wer dort Mitglied ist.
+    expect(await entferneMitglied(db, ich('nachbar'), { baeckereiId: kornblume, uid: 'nachbar' })).toMatchObject({ ok: false })
     // Über die eigene Bäckerei: Mitglieder und Einladungen der anderen sind dort nicht zu finden.
     expect(await aendereMitglied(db, ich('nachbar'), { baeckereiId: nachbar, uid: 'inhaber', rolle: 'mitarbeit' })).toEqual({ ok: false, grund: 'nicht-gefunden' })
     expect(await entferneMitglied(db, ich('nachbar'), { baeckereiId: nachbar, uid: 'inhaber' })).toEqual({ ok: false, grund: 'nicht-gefunden' })
@@ -139,8 +145,41 @@ describe('Trennung der Bäckereien in den Functions', () => {
       expect(await trageEin(db, 'nachbar', eintrag(id), am)).toMatchObject({ ok: false })
       expect(await aendereAdresse(db, { uid: 'nachbar' }, { baeckereiId: id, slug: 'uebernommen' })).toEqual({ ok: false, grund: 'eingabe-ungueltig' })
       expect(await ladeEin(db, ich('nachbar'), { baeckereiId: id, email: 'x@beispiel.test', rolle: 'inhaber' }, { url: URL })).toEqual({ ok: false, grund: 'eingabe-ungueltig' })
+      expect(await aendereMitglied(db, ich('nachbar'), { baeckereiId: id, uid: 'inhaber', rolle: 'mitarbeit' })).toEqual({ ok: false, grund: 'eingabe-ungueltig' })
+      expect(await entferneMitglied(db, ich('nachbar'), { baeckereiId: id, uid: 'inhaber' })).toEqual({ ok: false, grund: 'eingabe-ungueltig' })
+      expect(await zieheEinladungZurueck(db, ich('nachbar'), { baeckereiId: id, id: einladung })).toEqual({ ok: false, grund: 'eingabe-ungueltig' })
     }
     expect(await stand()).toEqual(vorher)
+  })
+
+  it('keine Auskunft über die Kundschaft der anderen und nichts davon löschen', async () => {
+    const vorher = await stand()
+    const frage = { baeckereiId: kornblume, email: 'huber@beispiel.test' }
+    expect(await kundendatenAuskunft(db, { uid: 'nachbar' }, frage)).toEqual({ ok: false, grund: 'nicht-erlaubt' })
+    expect(await loescheKundendaten(db, { uid: 'nachbar' }, frage, FREITAG_ABEND)).toEqual({ ok: false, grund: 'nicht-erlaubt' })
+    // In der eigenen Bäckerei findet sie die fremde Kundin nicht.
+    expect(await kundendatenAuskunft(db, { uid: 'nachbar' }, { ...frage, baeckereiId: nachbar })).toEqual({ ok: true, bestellungen: [], abos: [] })
+    expect(await kundendatenAuskunft(db, { uid: 'nachbar' }, { ...frage, baeckereiId: `${nachbar}/../${kornblume}` })).toEqual({ ok: false, grund: 'eingabe-ungueltig' })
+    expect(await stand()).toEqual(vorher)
+  })
+
+  it('die andere Bäckerei nicht löschen – auch nicht mit ihrer Adresse als Bestätigung', async () => {
+    const geloescht: string[] = []
+    const ablage: Ablage = {
+      lade: async () => null, speichere: async () => false,
+      liste: async (ordner) => [{ pfad: `${ordner}/0.jpg`, id: 'x', angelegt: 0 }],
+      loesche: async (pfad) => { geloescht.push(pfad) },
+    }
+    const vorher = await stand()
+    expect(await loescheBaeckerei(db, ablage, { uid: 'nachbar' }, { baeckereiId: kornblume, slug: 'kornblume' }, FREITAG_ABEND)).toEqual({ ok: false, grund: 'nicht-erlaubt' })
+    expect(await loescheBaeckerei(db, ablage, { uid: 'nachbar' }, { baeckereiId: `${nachbar}/../${kornblume}`, slug: 'kornblume' }, FREITAG_ABEND)).toEqual({ ok: false, grund: 'eingabe-ungueltig' })
+    expect(await stand()).toEqual(vorher)
+    expect((await db.doc(`baeckereiSeiten/${kornblume}`).get()).exists).toBe(true)
+    expect(geloescht).toEqual([])
+    // Gegenprobe: Die eigene löscht sie, und dabei bleibt von „kornblume“ alles stehen.
+    expect(await loescheBaeckerei(db, ablage, { uid: 'nachbar' }, { baeckereiId: nachbar, slug: 'nachbar' }, FREITAG_ABEND)).toEqual({ ok: true })
+    expect(await stand()).toEqual(vorher)
+    expect(geloescht.every((p) => p.includes(`/${nachbar}/`))).toBe(true)
   })
 
   it('der öffentliche Zettel zeigt nie das Logo der anderen', async () => {

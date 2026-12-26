@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { imGebiet } from './lieferdaten'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { GEMERKT_TAGE, imGebiet, liesGemerkt, merke, vergiss } from './lieferdaten'
 
 describe('imGebiet', () => {
   const nurPlz = { plz: ['4020', '4040'], strassen: [] }
@@ -16,5 +16,29 @@ describe('imGebiet', () => {
   })
   it('andere Straßen liegen außerhalb', () => {
     expect(imGebiet({ strasse: 'Landstraße 5', plz: '4020' }, mitStrassen)).toBe(false)
+  })
+})
+
+describe('gemerkte Adresse', () => {
+  const speicher = new Map<string, string>()
+  beforeEach(() => {
+    speicher.clear()
+    Object.assign(globalThis, {
+      window: { localStorage: { getItem: (k: string) => speicher.get(k) ?? null, setItem: (k: string, v: string) => speicher.set(k, v), removeItem: (k: string) => speicher.delete(k) } },
+    })
+  })
+
+  it('verfällt nach einem Jahr ohne Bestellung', () => {
+    merke('kornblume', { semmel: 2 }, null)
+    const am = liesGemerkt('kornblume')!.am!
+    expect(liesGemerkt('kornblume', am + (GEMERKT_TAGE - 1) * 86_400_000)).not.toBeNull()
+    expect(liesGemerkt('kornblume', am + (GEMERKT_TAGE + 1) * 86_400_000)).toBeNull()
+    expect(speicher.size).toBe(0)
+  })
+
+  it('lässt sich löschen', () => {
+    merke('kornblume', { semmel: 2 }, null)
+    vergiss('kornblume')
+    expect(liesGemerkt('kornblume')).toBeNull()
   })
 })

@@ -1,15 +1,19 @@
+import { type AdressGrund, useAdressStand } from '../lib/useAdressStand'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { baeckereiUrl, HAUPTDOMAIN, plattformUrl } from '../lib/ziel'
 import { adresseFrei, baeckereiAnlegen, eigeneBaeckerei } from '../services/baeckereien'
-import { abmelden, bestaetigungSenden, fehlerCode, registrieren, setzeMailSprache } from '../services/konto'
+import { abmelden, bestaetigungSenden, registrieren, setzeMailSprache } from '../services/konto'
+import { fehlerCode } from '../services/fehlergrund'
 import { pruefeNeueBaeckerei } from '../shared/neueBaeckerei'
-import { istReserviert, istSlug, slugAus } from '../shared/subdomain'
+import { RECHTSTEXTE_VERSION } from '../shared/recht'
+import { Haken } from '../components/Kreis'
+import { slugAus } from '../shared/subdomain'
 import { leseWunsch, vergissWunsch } from '../lib/wunsch'
 import { AnmeldeFormular } from './AnmeldeFormular'
-import { Fehler } from './Fehler'
+import { Fehler } from '../components/Fehler'
 import { GoogleKnopf } from './GoogleKnopf'
-import { Seitenblatt } from './Seitenblatt'
+import { Seitenblatt } from '../components/Seitenblatt'
 import { plattformSeite, useKonto } from './useKonto'
 
 // Drei Schritte: Konto anlegen → E-Mail bestätigen → Bäckerei mit Adresse anlegen. Mit Google
@@ -128,10 +132,31 @@ export function BestaetigenSchritt({ email, pruefen }: { email: string; pruefen:
   const [hinweis, setHinweis] = useState<'nochNicht' | 'gesendet' | null>(null)
   const [fehler, setFehler] = useState<string | null>(null)
 
-  // Wer im anderen Tab bestätigt, soll hier nicht klicken müssen.
+  // Wer im anderen Tab bestätigt, soll hier nicht klicken müssen. Nachgefragt wird nur, solange dieser Tab zu
+  // sehen ist, und höchstens 15 Minuten am Stück; kommt er wieder nach vorn, gleich einmal und dann weiter.
+  // Ein vergessener Tab fragte sonst rund 900-mal in der Stunde bei Firebase Authentication nach.
   useEffect(() => {
-    const t = setInterval(() => { pruefen().catch(() => {}) }, 4000)
-    return () => clearInterval(t)
+    let uhr: ReturnType<typeof setInterval> | undefined
+    let start = 0
+    const halt = () => { clearInterval(uhr); uhr = undefined }
+    const los = () => {
+      halt()
+      if (document.hidden) return
+      start = Date.now()
+      pruefen().catch(() => {})
+      uhr = setInterval(() => {
+        if (document.hidden || Date.now() - start > 15 * 60_000) halt()
+        else pruefen().catch(() => {})
+      }, 4000)
+    }
+    los()
+    document.addEventListener('visibilitychange', los)
+    window.addEventListener('focus', los)
+    return () => {
+      halt()
+      document.removeEventListener('visibilitychange', los)
+      window.removeEventListener('focus', los)
+    }
   }, [pruefen])
 
   return (
@@ -161,7 +186,7 @@ export function BestaetigenSchritt({ email, pruefen }: { email: string; pruefen:
   )
 }
 
-type AdressStand = 'leer' | 'pruefen' | 'frei' | 'vergeben' | 'ungueltig' | 'reserviert'
+type AdressStand = AdressGrund | 'frei' | 'vergeben'
 
 function BaeckereiSchritt({ fertig }: { fertig: (slug: string) => void }) {
   const { t, i18n } = useTranslation('konto')
@@ -172,33 +197,23 @@ function BaeckereiSchritt({ fertig }: { fertig: (slug: string) => void }) {
   const [slug, setSlug] = useState(wunsch?.slug ?? '')
   const [slugSelbst, setSlugSelbst] = useState(!!wunsch && wunsch.slug !== slugAus(wunsch.name))
   const [sprache, setSprache] = useState<'de' | 'en'>(i18n.language === 'en' ? 'en' : 'de')
-  const [adresse, setAdresse] = useState<AdressStand>('leer')
   const [fehler, setFehler] = useState<string | null>(null)
   const [laeuft, setLaeuft] = useState(false)
+  const [zugestimmt, setZugestimmt] = useState(false)
 
   const adresseWirklich = slugSelbst ? slug : slugAus(name)
+  const adresse: AdressStand = useAdressStand(adresseWirklich, async (s) => ((await adresseFrei(s)) ? 'frei' : 'vergeben'))
 
-  useEffect(() => {
-    const s = adresseWirklich
-    if (!s) return setAdresse('leer')
-    if (!istSlug(s)) return setAdresse('ungueltig')
-    if (istReserviert(s)) return setAdresse('reserviert')
-    setAdresse('pruefen')
-    let aktiv = true
-    const t = setTimeout(() => {
-      adresseFrei(s).then((frei) => { if (aktiv) setAdresse(frei ? 'frei' : 'vergeben') }).catch(() => { if (aktiv) setAdresse('leer') })
-    }, 400)
-    return () => { aktiv = false; clearTimeout(t) }
-  }, [adresseWirklich])
 
   const absenden = async (e: FormEvent) => {
     e.preventDefault()
     setFehler(null)
     const geprueft = pruefeNeueBaeckerei({ name, ort, slug: adresseWirklich, sprache })
     if (!geprueft.ok) return setFehler(geprueft.grund)
+    if (!zugestimmt) return setFehler('zustimmung-fehlt')
     setLaeuft(true)
     try {
-      const { slug: vergeben } = await baeckereiAnlegen(geprueft.wert)
+      const { slug: vergeben } = await baeckereiAnlegen(geprueft.wert, RECHTSTEXTE_VERSION)
       vergissWunsch()
       fertig(vergeben)
     } catch (f) {
@@ -252,6 +267,21 @@ function BaeckereiSchritt({ fertig }: { fertig: (slug: string) => void }) {
           <option value="en">English</option>
         </select>
         <small className="feld-hilfe">{t('registrieren.sprachHilfe')}</small>
+      </label>
+      {/* Neuer Tab, damit das halb ausgefüllte Formular stehen bleibt. */}
+      <label className="ankreuzen zustimmung">
+        <input type="checkbox" required checked={zugestimmt} onChange={(e) => setZugestimmt(e.target.checked)} />
+        <Haken an={zugestimmt} />
+        <span>
+          <Trans
+            t={t}
+            i18nKey="registrieren.zustimmung"
+            components={{
+              nutzung: <a href="/nutzungsbedingungen" target="_blank" rel="noopener" />,
+              avv: <a href="/auftragsverarbeitung" target="_blank" rel="noopener" />,
+            }}
+          />
+        </span>
       </label>
       <Fehler code={fehler} />
       <div className="aktionen">

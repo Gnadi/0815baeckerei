@@ -13,7 +13,7 @@
   "keineTage": "Gerade sind keine Liefertage eingetragen. Schau bald wieder vorbei!",
   "kopf": {
     "zettel": "Frühstückszettel",
-    "fuer": "für"
+    "schrift": "Aa Schrift größer"
   },
   "titel": {
     "offen": "{{tag}} früh an deiner Tür.",
@@ -58,13 +58,14 @@
   },
   "liste": {
     "aus": "ausverkauft",
-    "nurNoch": "nur noch {{n}}",
-    "noch": "noch {{n}}",
+    "nurNoch": "nur noch {{count}}",
+    "noch": "noch {{count}}",
     "stempel": "aus!",
     "anzahl": "Anzahl {{name}}",
     "weniger": "{{name}} weniger",
     "mehr": "{{name}} mehr",
-    "allergene": "Allergene: {{liste}}"
+    "allergene": "Allergene: {{liste}}",
+    "imKorb": "{{name}}: {{count}} im Korb"
   },
   "plaetze": {
     "titel": "Platz in der Backstube",
@@ -84,6 +85,7 @@
     "strasseBeispiel": "z. B. Hauptstraße",
     "nr": "Nr.",
     "stock": "Stock/Tür",
+    "stockBeispiel": "z. B. 2/7",
     "plz": "PLZ",
     "plzWaehlen": "wählen",
     "ausserhalb": "Die liegt nicht in unserem Liefergebiet – bestell trotzdem, wir melden uns, ob wir's schaffen.",
@@ -97,6 +99,7 @@
     "abo": "Jeden {{tag}} wieder so – bis ich kündige.",
     "aboHilfe": "Pausieren, ändern und kündigen über den Link in der E-Mail, ganz ohne Konto.",
     "merken": "Adresse auf diesem Gerät merken",
+    "vergessen": "Gemerkte Adresse von diesem Gerät löschen",
     "erinnern": "Am Vorabend per E-Mail erinnern"
   },
   "rechnung": {
@@ -105,10 +108,11 @@
     "gratisAb": "(ab {{betrag}} gratis)",
     "gratis": "gratis",
     "gesamt": "Zusammen",
-    "abgeben": "Zettel abgeben",
+    "abgeben": "Zahlungspflichtig bestellen",
     "fuer": "für {{tag}}",
     "demo": "Demo – es wird nichts bestellt und nichts verschickt.",
-    "sendet": "wird abgegeben …"
+    "sendet": "wird abgegeben …",
+    "hinweis": "Mit dem Klick bestellst du verbindlich bei {{baeckerei}}; bezahlt wird bei der Lieferung. Alle Preise sind Endpreise."
   },
   "leiste": {
     "stueck_one": "{{count}} Stück",
@@ -136,7 +140,7 @@
     "kalenderTitel": "Frühstück von {{name}}",
     "neu": "Neuen Zettel ausfüllen",
     "ansehen": "Bestellung ansehen",
-    "aboVerwalten": "Abo verwalten"
+    "aboBestaetigen": "Das Abo startet, sobald du es über den Link in der E-Mail bestätigst."
   },
   "gebiet": {
     "titel": "Hierhin liefern wir",
@@ -159,13 +163,17 @@
     "aboAntwort": "Jederzeit bis zum Bestellschluss – über den Link in deiner Bestätigung. Ein Konto brauchst du nicht.",
     "zahlen": "Wie bezahle ich?",
     "zahlenBar": "Bezahlt wird an der Tür, bar.",
-    "zahlenKarte": "Bezahlt wird an der Tür, bar oder mit Karte."
+    "zahlenKarte": "Bezahlt wird an der Tür, bar oder mit Karte.",
+    "ablauf": "Wie läuft das Bestellen ab?",
+    "ablaufAntwort": "Du suchst Gebäck aus, trägst Lieferzeit und Adresse ein und klickst auf „Zahlungspflichtig bestellen“. Bis dahin kannst du alles auf dem Zettel ändern. Der Vertrag kommt mit {{baeckerei}} zustande (Angaben im Impressum), auf Deutsch oder Englisch – je nach eingestellter Sprache. Die Bestätigung mit allen Angaben kommt per E-Mail; über den Link darin änderst oder stornierst du bis zum Bestellschluss. Ein Rücktrittsrecht wie im Versandhandel gibt es für frische Backwaren nicht."
   },
   "fuss": {
     "plattform": "Bestellseite von <a>Semmelpost</a>",
     "verwaltung": "Für die Bäckerei: Anmelden",
     "datenschutz": "Datenschutz",
-    "folgen": "Folgt uns:"
+    "folgen": "Folgt uns:",
+    "melden": "Inhalt melden",
+    "meldenBetreff": "Meldung zu {{adresse}}"
   },
   "zeitmaschine": {
     "label": "Demo · Ablauf vorführen:",
@@ -193,7 +201,8 @@
     "functions/internal": "Das hat nicht geklappt. Bitte versuch es gleich nochmal.",
     "abo-schon-da": "Für diesen Wochentag hast du bei dieser Bäckerei schon ein Abo. Ändern kannst du es über den Link in der E-Mail.",
     "gedrosselt": "Von hier kamen gerade sehr viele Bestellungen. Bitte versuch es in einer Stunde nochmal.",
-    "app-check": "Die Seite konnte nicht bestätigen, dass hier ein Browser bestellt. Bitte lad sie neu und versuch es nochmal."
+    "app-check": "Die Seite konnte nicht bestätigen, dass hier ein Browser bestellt. Bitte lad sie neu und versuch es nochmal.",
+    "nicht-bereit": "Diese Bäckerei nimmt noch keine Bestellungen an – ihr Impressum ist noch nicht vollständig."
   },
   "bestellung": {
     "titel": "Deine Bestellung",
@@ -221,7 +230,13 @@
     "geaendert": "Geändert – die Bestätigung ist per E-Mail unterwegs.",
     "zeit": "Lieferfenster",
     "hinweis": "Notiz für die Zustellung",
-    "ausAbo": "Diese Bestellung kommt aus deinem Abo. Ändern oder stornieren betrifft nur diesen Tag."
+    "ausAbo": "Diese Bestellung kommt aus deinem Abo. Ändern oder stornieren betrifft nur diesen Tag.",
+    "nichtAufZettel": "Gerade nicht auf dem Zettel – bleibt drin, solange du die Menge nicht erhöhst:",
+    "entfernen": "{{name}} entfernen",
+    "zeitWeg": "Bitte wählen",
+    "zeitWegHilfe": "Das Lieferfenster ab {{zeit}} Uhr gibt es nicht mehr. Bitte such dir ein anderes aus.",
+    "ladeFehler": "Die Bestellung lässt sich gerade nicht bearbeiten. Prüf deine Verbindung und versuch es noch einmal.",
+    "ohnePersonendaten": "Name und Adresse zeigen wir nach {{tage}} Tagen nicht mehr an."
   },
   "abo": {
     "titel": "Dein Abo",
@@ -233,7 +248,8 @@
       "aktiv": "läuft",
       "pausiert": "pausiert",
       "pausiertBis": "pausiert bis {{bis}}",
-      "gekuendigt": "gekündigt"
+      "gekuendigt": "gekündigt",
+      "unbestaetigt": "noch nicht bestätigt"
     },
     "kommende": "Angelegt",
     "nochKeine": "noch keine – die nächste Bestellung wird angelegt, sobald der Tag bestellbar ist.",
@@ -253,8 +269,12 @@
     "fehler": {
       "gekuendigt": "Dieses Abo ist schon gekündigt.",
       "eingabe-ungueltig": "Das Datum passt nicht – höchstens ein Jahr im Voraus.",
-      "nicht-gefunden": "Dieses Abo gibt es nicht."
-    }
+      "nicht-gefunden": "Dieses Abo gibt es nicht.",
+      "unbestaetigt": "Bitte bestätige das Abo zuerst."
+    },
+    "bestaetigen": "Abo bestätigen",
+    "bestaetigenHilfe": "Das Abo startet erst mit deiner Bestätigung. Ohne sie verfällt es nach 7 Tagen – die erste Bestellung kommt trotzdem.",
+    "bestaetigt": "Bestätigt – ab jetzt kommt jede Woche dieselbe Bestellung."
   },
   "impressum": {
     "titel": "Impressum",
@@ -271,5 +291,6 @@
   "wieder": {
     "hinweis": "Deine letzte Bestellung ist eingetragen – such dir den Liefertag aus und prüf die Mengen.",
     "ok": "Passt"
-  }
+  },
+  "tagWeg": "Für {{alt}} ist der Bestellschluss inzwischen vorbei. Der Zettel gilt jetzt für {{neu}} – bitte prüf ihn, bevor du abgibst."
 }

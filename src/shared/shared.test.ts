@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { DEMO_BAECKEREI } from '../demo/demoBaeckerei'
 import { pruefeNeueBaeckerei } from './neueBaeckerei'
-import { bestellschluss, naechsteLiefertage, tagesStand } from './liefertage'
+import { bestellschluss, eintragbareTage, naechsteLiefertage, tagesStand } from './liefertage'
+import { ausWandText, tagSchluessel, wandText, wandzeit } from './zeit'
 import { bestellnummer, summen } from './preise'
 import { istReserviert, istSlug, slugAus } from './subdomain'
 import type { Einstellungen } from './typen'
@@ -111,5 +112,44 @@ describe('pruefeNeueBaeckerei', () => {
     expect(pruefeNeueBaeckerei({ ...gut, slug: 'login' })).toEqual({ ok: false, grund: 'adresse-reserviert' })
     expect(pruefeNeueBaeckerei({ ...gut, sprache: 'fr' })).toEqual({ ok: false, grund: 'sprache-ungueltig' })
     expect(pruefeNeueBaeckerei(null)).toEqual({ ok: false, grund: 'name-ungueltig' })
+  })
+})
+
+// Zeitumstellung in Wien: 25.10.2026 (3:00 → 2:00) und 28.3.2027 (2:00 → 3:00). Gerechnet wird mit der Wanduhr
+// (wandzeit), wie in den Functions; jetzt ist ein echter Zeitpunkt in UTC. Die CI läuft das zusätzlich mit
+// TZ=Europe/Vienna, wie im Browser der Kundschaft.
+describe('Zeitumstellung', () => {
+  const wand = (iso: string) => wandzeit(new Date(iso))
+  it('Bestellschluss Samstag 18:00 vor dem Sonntag der Umstellung im Herbst', () => {
+    // Samstag, 24.10., gilt noch Sommerzeit: 18:00 in Wien ist 16:00 UTC.
+    expect(tagSchluessel(naechsteLiefertage(wand('2026-10-24T15:59:00Z'), WOCHENENDE)[0])).toBe('2026-10-25')
+    expect(tagSchluessel(naechsteLiefertage(wand('2026-10-24T16:00:00Z'), WOCHENENDE)[0])).toBe('2026-10-31')
+  })
+  it('Bestellschluss Samstag 18:00 vor dem Sonntag der Umstellung im Frühjahr', () => {
+    // Samstag, 27.3., gilt noch Winterzeit: 18:00 in Wien ist 17:00 UTC.
+    expect(tagSchluessel(naechsteLiefertage(wand('2027-03-27T16:59:00Z'), WOCHENENDE)[0])).toBe('2027-03-28')
+    expect(tagSchluessel(naechsteLiefertage(wand('2027-03-27T17:00:00Z'), WOCHENENDE)[0])).toBe('2027-04-03')
+  })
+  it('Eintragen bis zum Backbeginn, auch in der Nacht, in der es 2:30 nicht gibt', () => {
+    const e = { ...WOCHENENDE, backbeginn: '2:30' }
+    // 1:59 Winterzeit: die Backstube hat noch nicht begonnen.
+    expect(tagSchluessel(eintragbareTage(wand('2027-03-28T00:59:00Z'), e)[0])).toBe('2027-03-28')
+    // 3:31 Sommerzeit: vorbei, egal ob 2:30 als 2:30 oder (im Browser in Wien) als 3:30 gelesen wird.
+    expect(tagSchluessel(eintragbareTage(wand('2027-03-28T01:31:00Z'), e)[0])).toBe('2027-04-03')
+  })
+  it('die Herbstnacht hat eine Stunde mehr, der Liefertag bleibt derselbe', () => {
+    expect(tagSchluessel(wand('2026-10-25T00:30:00Z'))).toBe('2026-10-25')
+    expect(tagSchluessel(wand('2026-10-25T01:30:00Z'))).toBe('2026-10-25')
+    expect(wand('2026-10-25T00:30:00Z').getHours()).toBe(2)
+    expect(wand('2026-10-25T01:30:00Z').getHours()).toBe(2)
+  })
+})
+
+describe('wandText', () => {
+  it('schreibt und liest denselben Zeitpunkt der Wanduhr', () => {
+    const d = new Date(2026, 10, 28, 6, 5)
+    expect(wandText(d)).toBe('2026-11-28T06:05')
+    expect(ausWandText(wandText(d))?.getTime()).toBe(d.getTime())
+    for (const s of ['', '2026-11-28', '2026-02-30T06:00', '2026-11-28 06:00', 42]) expect(ausWandText(s)).toBeNull()
   })
 })

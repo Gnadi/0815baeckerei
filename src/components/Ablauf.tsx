@@ -1,6 +1,6 @@
 import { m } from 'motion/react'
 import { useTranslation } from 'react-i18next'
-import { useLocale } from '../i18n/useFormat'
+import { useLocale } from '../i18n/useLocale'
 import { uhr, wochentagKurz } from '../shared/format'
 import { backbeginn, bestellschluss, lieferzeit, type Phase, type TagesStand } from '../shared/liefertage'
 import type { Einstellungen } from '../shared/typen'
@@ -30,7 +30,7 @@ export function Ablauf({ stand, e }: { stand: TagesStand; e: Einstellungen }) {
   }
 
   return (
-    <div className="wochenuhr" aria-label={t('ablauf.label')}>
+    <div className="wochenuhr" role="group" aria-label={t('ablauf.label')}>
       <div className="wochenuhr-spur">
         {REIHE.map((p) => (
           <div key={p} className={`abschnitt ${p === stand.phase ? 'jetzt' : ''}`} style={{ width: `${BREITE[p]}%` }}>

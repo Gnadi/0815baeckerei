@@ -6,7 +6,7 @@ import { DEMO_BAECKEREI, DEMO_LETZTES_MAL, demoBelegung } from '../demo/demoBaec
 import type { Belegung, BestellAnsicht, BestellEingabe, Lieferdaten } from '../shared/bestellung'
 import { tagSchluessel } from '../shared/zeit'
 import { plattformUrl } from '../lib/ziel'
-import { grundAusNachricht } from '../services/fehlergrund'
+import { fehlerCode } from '../services/fehlergrund'
 import type { BaeckereiSeite, Warenkorb } from '../shared/typen'
 import { Zettel } from './Zettel'
 
@@ -16,12 +16,6 @@ type Zustand = { art: 'laden' } | { art: 'fehlt' } | { art: 'fehler' } | { art: 
 // Bestellen, Belegung und Fehlercodes brauchen Firebase; sie werden erst geladen, wenn sie
 // gebraucht werden, damit der Zettel schnell da ist.
 const bestellen = async (eingabe: BestellEingabe) => (await import('../services/bestellungen')).bestellen(eingabe)
-const fehlerCode = (f: unknown) => {
-  const c = (f as { code?: string; message?: string })
-  // Functions melden den Grund als Nachricht (functions/src/index.ts), Netzfehler als Code.
-  if (c.code === 'functions/unavailable' || c.code === 'functions/internal') return c.code
-  return grundAusNachricht(c.message)
-}
 
 /**
  * „Wieder bestellen“ (?wieder=<id>&k=<schlüssel> aus der Bestätigungs-E-Mail): die frühere
@@ -40,7 +34,9 @@ async function ladeWieder(): Promise<Wieder | undefined> {
     const a: BestellAnsicht = await (await import('../services/bestellungen')).bestellungAnsehen(id, k)
     return {
       korb: Object.fromEntries(a.positionen.map((p) => [p.id, p.menge])),
-      daten: {
+      // Ist die Bestellung schon länger her, kommen Name und Adresse nicht mehr mit (LINK_PERSONENDATEN_TAGE);
+      // dann bleibt, was der Browser selbst gemerkt hat, statt mit leeren Feldern überschrieben zu werden.
+      daten: a.ohnePersonendaten ? { zeit: a.zeit, zahlung: a.zahlung } : {
         name: a.name, strasse: a.adresse.strasse, hausnummer: a.adresse.hausnummer, stock: a.adresse.stock,
         plz: a.adresse.plz, hinweis: a.hinweis, zeit: a.zeit, zahlung: a.zahlung,
       },
@@ -51,6 +47,12 @@ async function ladeWieder(): Promise<Wieder | undefined> {
   }
 }
 
+// Einmal je Seitenaufruf: ladeWieder nimmt die Parameter sofort aus der Adresszeile. Unter StrictMode
+// läuft der Effekt im Dev-Server zweimal, und der zweite Lauf fände sonst nichts mehr; dasselbe beim
+// „Nochmal versuchen“ nach einem Ladefehler.
+let wiederLauf: Promise<Wieder | undefined> | undefined
+const ladeWiederEinmal = () => (wiederLauf ??= ladeWieder())
+
 export function ShopSeite({ slug, demo }: { slug: string; demo: boolean }) {
   const { t } = useTranslation('shop')
   const [zustand, setZustand] = useState<Zustand>(() => (demo ? { art: 'da', b: DEMO_BAECKEREI } : { art: 'laden' }))
@@ -60,7 +62,7 @@ export function ShopSeite({ slug, demo }: { slug: string; demo: boolean }) {
     if (demo) return
     let aktiv = true
     setZustand({ art: 'laden' })
-    Promise.all([import('../services/baeckereien').then(({ ladeBaeckereiSeite }) => ladeBaeckereiSeite(slug)), ladeWieder()])
+    Promise.all([import('../services/baeckereien').then(({ ladeBaeckereiSeite }) => ladeBaeckereiSeite(slug)), ladeWiederEinmal()])
       .then(([b, wieder]) => { if (aktiv) setZustand(b ? { art: 'da', b, wieder } : { art: 'fehlt' }) })
       .catch((fehler: unknown) => {
         console.error('Bäckerei konnte nicht geladen werden', fehler)

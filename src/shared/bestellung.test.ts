@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pruefeBestellEingabe } from './bestellung'
+import { pruefeBestellEingabe, trenneHausnummer } from './bestellung'
 import { ausSchluessel, tagSchluessel, wandzeit } from './zeit'
 
 describe('wandzeit', () => {
@@ -39,7 +39,22 @@ describe('pruefeBestellEingabe', () => {
   })
   it('übernimmt keine unbekannten Felder wie eine Link-Quelle', () => {
     const e = pruefeBestellEingabe({ ...gut, quelle: 'flyer' })
-    expect(e.ok && 'quelle' in e.wert).toBe(false)
+    expect(e.ok).toBe(true)
+    if (e.ok) expect(e.wert).not.toHaveProperty('quelle')
+  })
+  it('nimmt eine Anfrage-ID für Wiederholungen nur in gültiger Form', () => {
+    const mit = pruefeBestellEingabe({ ...gut, anfrage: 'a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6' })
+    expect(mit.ok && mit.wert.anfrage).toBe('a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6')
+    for (const anfrage of ['', 'zu kurz', 'x'.repeat(200), 42, '../bestellungen/x']) {
+      expect(pruefeBestellEingabe({ ...gut, anfrage }), String(anfrage)).toEqual({ ok: false, grund: 'eingabe-ungueltig' })
+    }
+    const ohne = pruefeBestellEingabe(gut)
+    expect(ohne.ok && 'anfrage' in ohne.wert).toBe(false)
+  })
+  it('lehnt negative Mengen und Liefertage ohne Text ab', () => {
+    // Ob ein Text ein gültiger, bestellbarer Tag ist, prüft bestelle gegen die Seite (tests/emulator/bestellung.test.ts).
+    expect(pruefeBestellEingabe({ ...gut, korb: { semmel: -1 } })).toEqual({ ok: false, grund: 'eingabe-ungueltig' })
+    expect(pruefeBestellEingabe({ ...gut, liefertag: 20261129 })).toEqual({ ok: false, grund: 'eingabe-ungueltig' })
   })
   it('lehnt Kaputtes ab', () => {
     expect(pruefeBestellEingabe({ ...gut, korb: {} })).toEqual({ ok: false, grund: 'korb-leer' })
@@ -49,5 +64,17 @@ describe('pruefeBestellEingabe', () => {
     expect(pruefeBestellEingabe({ ...gut, daten: { ...gut.daten, name: '' } })).toEqual({ ok: false, grund: 'eingabe-ungueltig' })
     expect(pruefeBestellEingabe({ ...gut, daten: { ...gut.daten, zahlung: 'online' } })).toEqual({ ok: false, grund: 'zahlung-ungueltig' })
     expect(pruefeBestellEingabe(null).ok).toBe(false)
+  })
+})
+
+describe('trenneHausnummer', () => {
+  it('verschiebt eine Nummer am Ende der Straße ins leere Nummernfeld', () => {
+    expect(trenneHausnummer('Hauptstraße 5', '')).toEqual({ strasse: 'Hauptstraße', hausnummer: '5' })
+    expect(trenneHausnummer('Am Anger 12a / 3', '')).toEqual({ strasse: 'Am Anger', hausnummer: '12a/3' })
+  })
+  it('lässt alles stehen, wenn schon eine Nummer da ist oder keine am Ende steht', () => {
+    expect(trenneHausnummer('Hauptstraße 5', '7')).toEqual({ strasse: 'Hauptstraße 5', hausnummer: '7' })
+    expect(trenneHausnummer('Straße des 17. Juni', '')).toEqual({ strasse: 'Straße des 17. Juni', hausnummer: '' })
+    expect(trenneHausnummer('12', '')).toEqual({ strasse: '12', hausnummer: '' })
   })
 })

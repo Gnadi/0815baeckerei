@@ -47,6 +47,17 @@ describe('Versand', () => {
     expect(await versende(db, 'a', post, VON, JETZT)).toBe('gesendet')
     expect(gesendet).toEqual([{ from: VON, to: 'kundin@example.at', replyTo: 'info@kornblume.at', subject: 'Deine Bestellung', text: 'Danke', html: '<p>Danke</p>' }])
     expect((await lies('a')).delivery).toMatchObject({ state: 'SUCCESS', attempts: 1 })
+    // Nach dem Versand bleibt nur der Nachweis: kein Inhalt, keine volle Adresse.
+    expect(await lies('a')).toMatchObject({ message: null, to: '…@example.at', replyTo: null })
+  })
+
+  it('schreibt keine E-Mail-Adressen aus SMTP-Fehlern ins Dokument', async () => {
+    await db.doc('mail/a').set(mail())
+    const { post } = attrappe('550 5.1.1 <kundin@example.at>: Recipient address rejected')
+    expect(await versende(db, 'a', post, VON, JETZT)).toBe('spaeter')
+    const fehler = (await lies('a')).delivery.error as string
+    expect(fehler).not.toContain('kundin@')
+    expect(fehler).toContain('…@example.at')
   })
 
   it('verschickt nichts doppelt, auch wenn der Trigger zweimal auslöst', async () => {

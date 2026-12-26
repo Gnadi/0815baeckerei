@@ -60,3 +60,21 @@ export async function leseBild(datei: Blob): Promise<Gelesen> {
     throw new Error('unlesbar')
   }
 }
+
+/**
+ * Zeichnet das Bild auf eine Leinwand, deren lange Seite höchstens `langeSeite` Pixel misst (nie größer als das
+ * Original), und gibt Bitmaps danach frei. Ohne 2D-Kontext (zu wenig Speicher, sehr alte Browser) „unlesbar“.
+ */
+export function zeichneVerkleinert(bild: Gelesen, langeSeite: number): HTMLCanvasElement {
+  const { breite, hoehe } = groesse(bild)
+  const k = Math.min(1, langeSeite / Math.max(breite, hoehe))
+  const leinwand = document.createElement('canvas')
+  leinwand.width = Math.max(1, Math.round(breite * k))
+  leinwand.height = Math.max(1, Math.round(hoehe * k))
+  const g = leinwand.getContext('2d')
+  if (!g) throw new Error('unlesbar')
+  g.imageSmoothingQuality = 'high'
+  g.drawImage(bild, 0, 0, leinwand.width, leinwand.height)
+  if ('close' in bild) bild.close()
+  return leinwand
+}

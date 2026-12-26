@@ -9,7 +9,10 @@
     "noEmit": true,
     "allowImportingTsExtensions": true,
     "resolveJsonModule": true,
-    "types": ["node"]
+    "types": ["node", "vite/client"],
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true
   },
-  "include": ["api", "tests/manifest.test.ts", "vite.config.ts", "vitest.emulator.config.ts", "tests/emulator", "scripts/seed-emulator.ts"]
+  "include": ["api", "tests", "vite.config.ts", "vitest.emulator.config.ts", "scripts/seed-emulator.ts"]
 }

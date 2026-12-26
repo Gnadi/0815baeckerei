@@ -3,6 +3,7 @@ import { getFirestore, type Firestore } from 'firebase-admin/firestore'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { legeBaeckereiAn } from '../../functions/src/anlegen'
 import { seiteAus, spiegeleSeite } from '../../functions/src/spiegel'
+import { RECHTSTEXTE_VERSION } from '../../src/shared/recht'
 
 // Die Logik der Cloud Functions gegen den Firestore-Emulator (npm run test:emulator).
 const PROJEKT = 'demo-semmelpost'
@@ -33,6 +34,18 @@ describe('legeBaeckereiAn', () => {
     expect((await db.doc('subdomains/kornblume').get()).data()?.baeckereiId).toBe(e.baeckereiId)
     expect((await db.doc('konten/u1').get()).data()).toEqual({ baeckereien: { [e.baeckereiId]: { slug: 'kornblume', rolle: 'inhaber' } } })
     expect((await db.doc(`baeckereien/${e.baeckereiId}/team/u1`).get()).data()).toMatchObject({ rolle: 'inhaber' })
+  })
+
+  it('hält fest, welcher Fassung der Rechtstexte zugestimmt wurde', async () => {
+    const jetzt = new Date('2026-12-19T09:00:00Z')
+    const e = await legeBaeckereiAn(db, 'u1', { ...EINGABE, zustimmung: RECHTSTEXTE_VERSION }, jetzt)
+    if (!e.ok) throw new Error(e.grund)
+    const b = (await db.doc(`baeckereien/${e.baeckereiId}`).get()).data()!
+    expect(b.zustimmung.version).toBe(RECHTSTEXTE_VERSION)
+    expect(b.zustimmung.am.toDate()).toEqual(jetzt)
+    expect(b.zustimmung.uid).toBe('u1')
+    // Die Zustimmung ist intern: Auf die öffentliche Seite kommt sie nicht.
+    expect(seiteAus(b, [])).not.toHaveProperty('zustimmung')
   })
 
   it('vergibt eine Adresse nur einmal', async () => {
@@ -80,11 +93,26 @@ describe('spiegeleSeite', () => {
     await ref.collection('produkte').doc('c').set({ name: 'Alt', preis: 1, reihenfolge: 3, aktiv: false })
 
     expect(await spiegeleSeite(db, e.baeckereiId)).toBe('gespiegelt')
+    // Ein zweiter Trigger ohne Änderung schreibt nichts; eine Änderung schon.
+    expect(await spiegeleSeite(db, e.baeckereiId)).toBe('unveraendert')
+    await ref.collection('produkte').doc('a').update({ preis: 0.65 })
+    expect(await spiegeleSeite(db, e.baeckereiId)).toBe('gespiegelt')
+    await ref.collection('produkte').doc('a').update({ preis: 0.6 })
+    expect(await spiegeleSeite(db, e.baeckereiId)).toBe('gespiegelt')
+    // Private Felder mit echten Werten: Die Seite ist eine Allowlist, kein Filter auf bekannte Geheimnisse.
+    await ref.update({
+      benachrichtigung: { email: 'intern@kornblume.test', bestellungen: true }, rechte: { u2: ['bestellungen'] },
+      einladungsEpoche: 3, adressWechsel: { anzahl: 1 }, zustimmung: { version: 1 }, kuenftig: 'geheim',
+    })
+    // Private Felder ändern die öffentliche Seite nicht – also wird auch nichts geschrieben.
+    expect(await spiegeleSeite(db, e.baeckereiId)).toBe('unveraendert')
     const seite = (await db.doc(`baeckereiSeiten/${e.baeckereiId}`).get()).data()!
     expect(seite.name).toBe('Backstube Kornblume')
-    expect(seite).not.toHaveProperty('mitglieder')
-    expect(seite).not.toHaveProperty('inhaberUid')
-    expect(seite).not.toHaveProperty('erstelltAm')
+    expect(Object.keys(seite).sort()).toEqual([
+      'einstellungen', 'farbe', 'gruss', 'kanaele', 'kontakt', 'logoUrl', 'name', 'ort', 'produkte', 'slug', 'sprache',
+      'symbolUrl', 'ueberUns', 'unterschrift',
+    ])
+    expect(JSON.stringify(seite)).not.toContain('intern@kornblume.test')
     expect(seite.produkte.map((p: { id: string }) => p.id)).toEqual(['a', 'b'])
     expect(seite.produkte[1]).not.toHaveProperty('intern')
   })

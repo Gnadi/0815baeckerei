@@ -1,7 +1,6 @@
 import { AnimatePresence, m } from 'motion/react'
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
 import { Abriss } from '../components/Abriss'
 import { Ablauf } from '../components/Ablauf'
 import { AppHinweis, OfflineHinweis } from '../components/AppHinweis'
@@ -9,22 +8,30 @@ import { Bestellliste } from '../components/Bestellliste'
 import { KrakelFilter } from '../components/Gebaeck'
 import { LiefertagReiter } from '../components/LiefertagReiter'
 import { Lieferung } from '../components/Lieferung'
-import { Kanaele } from '../components/Kanaele'
 import { Briefmarke } from '../components/Marke'
 import { Plaetze } from '../components/Plaetze'
 import { Anzeigeleiste } from '../components/Anzeigeleiste'
+import { sanft, springeZu } from '../lib/bewegung'
 import { Stempel } from '../components/Stempel'
 import { Zahl } from '../components/Zahl'
 import { ZEITPUNKTE, Zeitmaschine } from '../components/Zeitmaschine'
+import { ZettelFuss } from './ZettelFuss'
 import { LEERE_BELEGUNG, type BestellEingabe, type Belegung } from '../shared/bestellung'
-import { useLocale } from '../i18n/useFormat'
+import { useLocale } from '../i18n/useLocale'
 import { datumKurz, datumLang, euro, restzeit, tagMonat, uhr, wochentag, wochentagKurz } from '../shared/format'
-import { leereLieferdaten, liesGemerkt, merke, type Lieferdaten } from '../lib/lieferdaten'
-import { plattformUrl } from '../lib/ziel'
+import { leereLieferdaten, liesGemerkt, merke, vergiss, type Lieferdaten } from '../lib/lieferdaten'
+import { liesEntwurf, merkeEntwurf } from '../lib/entwurf'
+import { kontaktVollstaendig } from '../shared/neueBaeckerei'
 import { backbeginn, bestellschluss, kommendeSchliesszeiten, lieferzeit, naechsteLiefertage, tagesStand, type Phase } from '../shared/liefertage'
 import { bestellnummer, summen } from '../shared/preise'
 import type { BaeckereiSeite, Warenkorb } from '../shared/typen'
 import { ausSchluessel, tagSchluessel, wandzeit } from '../shared/zeit'
+
+/** 24 Zufallsbytes als base64url (32 Zeichen) – siehe `anfrage` in BestellEingabe. */
+function neuerAnfrageSchluessel(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(24))
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_')
+}
 
 /**
  * Die Wiener Wanduhr, wie in den Functions: Liefertage und Bestellschluss gelten in Wien, auch
@@ -42,7 +49,7 @@ function useJetzt(intervallMs = 30_000) {
 
 type Stand =
   | { art: 'zettel' }
-  | { art: 'abgegeben'; nummer: string; korb: Warenkorb; daten: Lieferdaten; liefertag: Date; link?: string; aboLink?: string }
+  | { art: 'abgegeben'; nummer: string; korb: Warenkorb; daten: Lieferdaten; liefertag: Date; link?: string }
 
 /** Was die Function `bestellen` zurückgibt; ohne sie (Demo) bleibt alles im Browser. */
 export interface Bestaetigt {
@@ -58,7 +65,7 @@ interface Props {
   belegung: (liefertag: Date, jetzt: Date) => Belegung | Promise<Belegung>
   /** Schickt die Bestellung ab. Fehlt sie, ist es die Demo: nichts verlässt den Browser. */
   bestellen?: (eingabe: BestellEingabe) => Promise<Bestaetigt>
-  /** Fehlercode einer abgelehnten Bestellung (siehe services/konto.ts fehlerCode). */
+  /** Fehlercode einer abgelehnten Bestellung (siehe services/fehlergrund.ts). */
   fehlerCode?: (fehler: unknown) => string
   /** Demo: Zeitmaschine zeigen, „wie letztes Mal“ vorbelegen. */
   demo: boolean
@@ -77,10 +84,24 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
   const [zeitId, setZeitId] = useState('jetzt')
   const jetzt = (demo && ZEITPUNKTE.find((z) => z.id === zeitId)?.zeit(echt, e)) || echt
 
+  // Ein Entwurf aus diesem Tab (Impressum geöffnet und zurück). Nicht in der Demo und nicht, wenn
+  // „Wieder bestellen“ einen Korb mitbringt – der ist dann gewollt.
+  const [entwurf] = useState(() => (demo || wieder ? null : liesEntwurf(b.slug)))
+
   const tage = useMemo(() => naechsteLiefertage(jetzt, e), [jetzt, e])
   const stand0 = tagesStand(jetzt, e)
-  const [tagIndex, setTagIndex] = useState(0)
+  // Der gewählte Tag als Datum, nicht als Platz in der Liste: Läuft während des Ausfüllens ein
+  // Bestellschluss ab, rutschen die Reiter nach – mit einem Index wäre dann still ein anderer Tag gewählt.
+  const [tagWahl, setTagWahl] = useState<string | null>(() => entwurf?.tag ?? null)
+  const gefunden = tagWahl ? tage.findIndex((d) => tagSchluessel(d) === tagWahl) : 0
+  const tagIndex = Math.max(0, gefunden)
+  /** Der gewählte Tag ist nicht mehr bestellbar; der Zettel gilt jetzt für den nächsten. */
+  const tagWeg = tagWahl !== null && gefunden === -1 && tage.length > 0
   const liefertag = tage[Math.min(tagIndex, tage.length - 1)] as Date | undefined
+  // Wurde schon einmal abgegeben, während der Tag weg war, steht hier der alte Tag – der Hinweis bleibt,
+  // und erst der nächste Klick gibt für den neuen Tag ab.
+  const [verschoben, setVerschoben] = useState<string | null>(null)
+  const alterTag = tagWeg ? tagWahl : verschoben
   // Die Phase gilt für den ersten Reiter; spätere Liefertage sind einfach offen.
   const phase: Phase = tagIndex === 0 && stand0 ? stand0.phase : 'offen'
   const vorbestellt = tagIndex > 0
@@ -90,9 +111,9 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
   // Aus „Wieder bestellen“ nur, was noch auf dem Zettel steht; Lieferfenster und Kartenzahlung
   // nur, wenn es sie noch gibt. Mengen prüft wie immer der Server.
   const [korb, setKorb] = useState<Warenkorb>(() =>
-    Object.fromEntries(Object.entries(wieder?.korb ?? {}).filter(([id]) => b.produkte.some((p) => p.id === id))))
+    Object.fromEntries(Object.entries(wieder?.korb ?? entwurf?.korb ?? {}).filter(([id]) => b.produkte.some((p) => p.id === id))))
   const [daten, setDaten] = useState<Lieferdaten>(() => {
-    const w = wieder?.daten ?? {}
+    const w = wieder?.daten ?? entwurf?.daten ?? {}
     return {
       ...leereLieferdaten(e), ...gemerkt?.daten, ...w,
       zeit: w.zeit && e.zeitfenster.includes(w.zeit) ? w.zeit : (gemerkt?.daten?.zeit ?? leereLieferdaten(e).zeit),
@@ -100,8 +121,33 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
     }
   })
   const [wiederHinweis, setWiederHinweis] = useState(!!wieder)
-  const [merken, setMerken] = useState(true)
-  const [stand, setStand] = useState<Stand>({ art: 'zettel' })
+  // Nicht vorausgewählt (§ 165 Abs. 3 TKG): Gemerkt wird nur, wer es einmal selbst angehakt hat.
+  const [merken, setMerken] = useState(!!gemerkt?.daten)
+  const [vergessen, setVergessen] = useState(false)
+  const adresseVergessen = () => {
+    vergiss(b.slug)
+    setMerken(false)
+    setVergessen(true)
+    setDaten(leereLieferdaten(e))
+  }
+  const [stand, setStand] = useState<Stand>(() => {
+    const a = entwurf?.abgegeben
+    const tag = a && ausSchluessel(a.liefertag)
+    return a && tag
+      ? { art: 'abgegeben', nummer: a.nummer, korb: a.korb, daten: { ...leereLieferdaten(e), ...a.daten }, liefertag: tag, link: a.link }
+      : { art: 'zettel' }
+  })
+
+  // Den Entwurf bei jeder Änderung merken, auch den Abriss (siehe lib/entwurf.ts).
+  useEffect(() => {
+    if (demo) return
+    merkeEntwurf(b.slug, {
+      korb, daten, tag: tagWahl,
+      abgegeben: stand.art === 'abgegeben'
+        ? { nummer: stand.nummer, korb: stand.korb, daten: stand.daten, liefertag: tagSchluessel(stand.liefertag), link: stand.link }
+        : undefined,
+    })
+  }, [demo, b.slug, korb, daten, tagWahl, stand])
   const [hinweis, setHinweis] = useState(false)
   const [sendet, setSendet] = useState(false)
   const [abgelehnt, setAbgelehnt] = useState<string | null>(null)
@@ -133,26 +179,50 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
   const setze = <K extends keyof Lieferdaten>(k: K, v: Lieferdaten[K]) => setDaten((d) => ({ ...d, [k]: v }))
 
   const s = summen(korb, b.produkte, e)
+  // Schlüssel der letzten Anfrage samt ihrem Inhalt: Kommt die Antwort nicht an (Funkloch) und
+  // schickt jemand denselben Zettel noch einmal, erkennt der Server die erste Bestellung wieder,
+  // statt eine zweite anzulegen. Ändert sich etwas am Zettel, gibt es einen neuen Schlüssel.
+  const letzteAnfrage = useRef<{ inhalt: string; schluessel: string } | null>(null)
+  const anfrageFuer = (eingabe: Omit<BestellEingabe, 'anfrage'>) => {
+    const inhalt = JSON.stringify(eingabe)
+    if (letzteAnfrage.current?.inhalt !== inhalt) letzteAnfrage.current = { inhalt, schluessel: neuerAnfrageSchluessel() }
+    return letzteAnfrage.current.schluessel
+  }
+
+  /** Leerer Korb: Hinweis zeigen (wird angesagt) und den Fokus auf „Was darf's sein?“ setzen. */
+  const zeigeLeerHinweis = () => {
+    setHinweis(true)
+    springeZu(document.getElementById('was-titel'))
+  }
+
   const abgeben = async (ev: FormEvent) => {
     ev.preventDefault()
     if (!liefertag || sendet) return
+    if (tagWeg && tagWahl) {
+      setVerschoben(tagWahl)
+      setTagWahl(tagSchluessel(liefertag))
+      return
+    }
     if (s.stueck === 0) {
-      setHinweis(true)
-      document.getElementById('was')?.scrollIntoView({ behavior: 'smooth' })
+      zeigeLeerHinweis()
       return
     }
     setAbgelehnt(null)
     if (!bestellen) {
       setStand({ art: 'abgegeben', nummer: bestellnummer(), korb, daten, liefertag })
-      window.scrollTo({ top: 0, behavior: 'smooth' })
+      window.scrollTo({ top: 0, behavior: sanft() })
       return
     }
     setSendet(true)
     try {
       const sprache = loc.startsWith('en') ? 'en' : 'de'
-      const ok = await bestellen({ slug: b.slug, liefertag: tagSchluessel(liefertag), korb, daten, sprache })
+      const eingabe = { slug: b.slug, liefertag: tagSchluessel(liefertag), korb, daten, sprache } as const
+      const ok = await bestellen({ ...eingabe, anfrage: anfrageFuer(eingabe) })
+      letzteAnfrage.current = null
+      setTagWahl(null)
+      setVerschoben(null)
       merke(b.slug, korb, merken ? daten : null)
-      setStand({ art: 'abgegeben', nummer: ok.nummer, korb, daten, liefertag, link: `/bestellung/${ok.id}?k=${encodeURIComponent(ok.schluessel)}`, aboLink: ok.abo ? `/abo/${ok.abo.id}?k=${encodeURIComponent(ok.abo.schluessel)}` : undefined })
+      setStand({ art: 'abgegeben', nummer: ok.nummer, korb, daten, liefertag, link: `/bestellung/${ok.id}?k=${encodeURIComponent(ok.schluessel)}` })
       setNeuLaden((n) => n + 1)
       window.scrollTo({ top: 0, behavior: 'smooth' })
     } catch (f) {
@@ -164,34 +234,30 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
   }
 
   const neu = () => {
+    setTagWahl(null)
+    setVerschoben(null)
     setKorb({})
     setDaten((d) => ({ ...d, abo: false, hinweis: '' }))
     setStand({ art: 'zettel' })
   }
 
   const fuss = (
-    <footer className="fuss">
-      <p><strong>{b.name}</strong> · {b.ort}</p>
-      <Kanaele kanaele={b.kanaele} />
-      <p className="kleingedruckt">
-        <Trans t={t} i18nKey="fuss.plattform" components={{ a: <a href={typeof window === 'undefined' ? '/' : plattformUrl(window.location)} /> }} />
-      </p>
-      <p className="kleingedruckt">
-        <Link to="/impressum">{t('impressum.link')}</Link> · <Link to="/datenschutz">{t('fuss.datenschutz')}</Link>
-        {!demo && <> · <Link to="/verwaltung">{t('fuss.verwaltung')}</Link></>}
-      </p>
-      {demo && <Zeitmaschine aktiv={zeitId} waehle={(id) => { setZeitId(id); setTagIndex(0) }} />}
-    </footer>
+    <ZettelFuss b={b} demo={demo}>
+      {demo && <Zeitmaschine aktiv={zeitId} waehle={(id) => { setZeitId(id); setTagWahl(null) }} />}
+    </ZettelFuss>
   )
 
-  if (!liefertag || b.produkte.length === 0) {
+  // Ohne vollständiges Impressum nimmt der Server keine Bestellung an (functions/src/bestellung.ts):
+  // Die Kundschaft muss wissen, bei wem sie kauft. Der Zettel bleibt dann zu wie beim Einrichten.
+  const impressumFehlt = !demo && !kontaktVollstaendig(b.kontakt)
+  if (!liefertag || b.produkte.length === 0 || impressumFehlt) {
     return (
       <>
         <main className="tisch">
           <section className="zettel zettel-leer">
             <Briefmarke className="leer-marke" />
             <h1>{b.name}</h1>
-            <p className="unterzeile">{b.produkte.length === 0 ? t('einrichten') : t('keineTage')}</p>
+            <p className="unterzeile">{b.produkte.length === 0 || impressumFehlt ? t('einrichten') : t('keineTage')}</p>
           </section>
         </main>
         <Anzeigeleiste />
@@ -238,7 +304,7 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
 
       <main className="tisch">
         {stand.art === 'zettel' && tage.length > 1 && (
-          <LiefertagReiter tage={tage} gewaehlt={tagIndex} waehle={(i) => { setTagIndex(i); setHinweis(false) }} />
+          <LiefertagReiter tage={tage} gewaehlt={tagIndex} waehle={(i) => { setTagWahl(tagSchluessel(tage[i])); setVerschoben(null); setHinweis(false) }} />
         )}
         <AnimatePresence mode="wait" initial={false}>
           {stand.art === 'zettel' ? (
@@ -258,12 +324,15 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
                 <div className="kopf-zeile">
                   <div className="marke">
                     <Briefmarke className="marke-zeichen" />
-                    <span>{b.name}</span>
+                    <span lang={b.sprache}>{b.name}</span>
                   </div>
                   <div className="ausgabe">
                     <span>{t('kopf.zettel')}</span>
                     <strong>{datumKurz(liefertag, loc)}</strong>
                   </div>
+                  <a href="#anzeige" className="schrift-link nicht-drucken" onClick={(ev) => { ev.preventDefault(); springeZu(document.getElementById('anzeige'), 'center') }}>
+                    {t('kopf.schrift')}
+                  </a>
                 </div>
 
                 <h1>{vorbestellt || phase === 'offen' ? t('titel.offen', { tag: tagName }) : t(`titel.${phase}`)}</h1>
@@ -275,7 +344,7 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
                   <Stempel className="phasen-stempel" drehung={-7}>{t('stempelZu', { tag: datumKurz(stand0.liefertag, loc) })}</Stempel>
                 )}
 
-                <m.p key={`${phase}-${tagIndex}`} className="notiz hand" initial={{ opacity: 0, clipPath: 'inset(0 100% 0 0)' }} animate={{ opacity: 1, clipPath: 'inset(0 0% 0 0)' }} transition={{ duration: 1.2, ease: 'easeOut', delay: 0.3 }}>
+                <m.p key={`${phase}-${tagIndex}`} lang={b.sprache} className="notiz hand" initial={{ opacity: 0, clipPath: 'inset(0 100% 0 0)' }} animate={{ opacity: 1, clipPath: 'inset(0 0% 0 0)' }} transition={{ duration: 1.2, ease: 'easeOut', delay: 0.3 }}>
                   {notiz}
                   <span className="unterschrift">– {b.unterschrift}</span>
                 </m.p>
@@ -289,7 +358,7 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
 
               <section id="was" className="abschnitt-zettel">
                 <div className="abschnitt-kopf">
-                  <h2><span className="nr">1</span> {t('was.titel')}</h2>
+                  <h2 id="was-titel" tabIndex={-1}><span className="nr">1</span> {t('was.titel')}</h2>
                   {letztesMal && Object.keys(letztesMal).length > 0 && (
                     <button type="button" className="letzte-woche" onClick={() => { setKorb(letztesMal); setHinweis(false) }}>
                       <span className="hand">{t('was.letztesMal')}</span>
@@ -304,12 +373,12 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
                 )}
                 <AnimatePresence>
                   {hinweis && s.stueck === 0 && (
-                    <m.p className="hand kuli hinweis" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
+                    <m.p className="hand kuli hinweis" role="alert" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
                       {t('was.leer')}
                     </m.p>
                   )}
                 </AnimatePresence>
-                <Bestellliste produkte={b.produkte} korb={korb} vergeben={beleg.stueck} setzeMenge={(id, n) => { setzeMenge(id, n); setHinweis(false) }} />
+                <Bestellliste sprache={b.sprache} produkte={b.produkte} korb={korb} vergeben={beleg.stueck} setzeMenge={(id, n) => { setzeMenge(id, n); setHinweis(false) }} />
               </section>
 
               {/* Ohne Begrenzung (kapazitaet 0) oder wenn die Bäckerei sie nicht zeigen will, gibt es keine Plätze. */}
@@ -327,7 +396,7 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
                 <div className="abschnitt-kopf">
                   <h2><span className="nr">2</span> {t('wohin.titel')}</h2>
                 </div>
-                <Lieferung d={daten} setze={setze} e={e} wochentag={tagName} merken={merken} setzeMerken={setMerken} />
+                <Lieferung d={daten} setze={setze} e={e} wochentag={tagName} merken={merken} setzeMerken={setMerken} vergessen={gemerkt?.daten && !vergessen ? adresseVergessen : undefined} />
               </section>
 
               <section className="abschnitt-zettel rechnung">
@@ -337,7 +406,17 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
                   <dd>{s.stueck > 0 && s.lieferung === 0 ? t('rechnung.gratis') : <Zahl wert={s.lieferung} />}</dd>
                   <dt className="gesamt">{t('rechnung.gesamt')}</dt><dd className="gesamt hand kuli"><Zahl wert={s.gesamt} /></dd>
                 </dl>
-                <m.button type="submit" className="abgeben" whileTap={{ scale: 0.97 }} disabled={sendet} aria-busy={sendet}>
+                {alterTag && ausSchluessel(alterTag) && (
+                  <p className="fehlermeldung" role="alert">
+                    {t('tagWeg', { alt: datumKurz(ausSchluessel(alterTag)!, loc), neu: datumKurz(liefertag, loc) })}
+                  </p>
+                )}
+                {/* Bestellknopf nach § 8 Abs. 2 FAGG / § 312j BGB: eindeutig „zahlungspflichtig“ (docs/RECHT.md). */}
+                <p className="kleingedruckt">{t('rechnung.hinweis', { baeckerei: b.name })}</p>
+                {/* Der leere Korb wird vor der Prüfung der Pflichtfelder abgefangen: Sonst erfährt man erst nach dem
+                    Ausfüllen der ganzen Adresse, dass noch gar nichts ausgesucht ist. */}
+                <m.button type="submit" id="abgeben-ziel" className="abgeben" whileTap={{ scale: 0.97 }} disabled={sendet} aria-busy={sendet}
+                  onClick={(ev) => { if (s.stueck === 0 && !(tagWeg && tagWahl)) { ev.preventDefault(); zeigeLeerHinweis() } }}>
                   {sendet ? t('rechnung.sendet') : t('rechnung.abgeben')}
                   <small>{t('rechnung.fuer', { tag: datumKurz(liefertag, loc) })}</small>
                 </m.button>
@@ -349,7 +428,7 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
               <div className="perforation" aria-hidden />
             </m.form>
           ) : (
-            <Abriss key="abriss" b={b} nummer={stand.nummer} korb={stand.korb} daten={stand.daten} liefertag={stand.liefertag} demo={demo} link={stand.link} aboLink={stand.aboLink} neu={neu} />
+            <Abriss key="abriss" b={b} nummer={stand.nummer} korb={stand.korb} daten={stand.daten} liefertag={stand.liefertag} demo={demo} link={stand.link} neu={neu} />
           )}
         </AnimatePresence>
 
@@ -367,7 +446,7 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
           </section>
 
           {b.ueberUns && (
-            <section className="blatt wer">
+            <section className="blatt wer" lang={b.sprache}>
               <Briefmarke className="wer-marke" />
               <div>
                 <h2>{t('wer.titel')}</h2>
@@ -384,7 +463,7 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
               <p>{t('fragen.nichtDaAntwort')}</p>
             </details>
             {benutzteAllergene.length > 0 && (
-              <details>
+              <details id="allergene">
                 <summary>{t('fragen.allergene')}</summary>
                 <p>{t('fragen.allergeneAntwort')}</p>
                 <ul className="allergen-liste">
@@ -395,6 +474,10 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
             <details>
               <summary>{t('fragen.abo')}</summary>
               <p>{t('fragen.aboAntwort')}</p>
+            </details>
+            <details>
+              <summary>{t('fragen.ablauf')}</summary>
+              <p>{t('fragen.ablaufAntwort', { baeckerei: b.name })}</p>
             </details>
             <details>
               <summary>{t('fragen.zahlen')}</summary>
@@ -412,7 +495,7 @@ export function Zettel({ b, belegung, bestellen, fehlerCode, demo, letztesMalDem
           <m.a
             href="#abgeben-ziel"
             className="leiste"
-            onClick={(ev) => { ev.preventDefault(); document.querySelector('.rechnung')?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }}
+            onClick={(ev) => { ev.preventDefault(); springeZu(document.getElementById('abgeben-ziel'), 'center') }}
             initial={{ y: 100 }}
             animate={{ y: 0 }}
             exit={{ y: 100 }}

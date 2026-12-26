@@ -4,15 +4,18 @@ import type { Kontakt } from './neueBaeckerei'
 // Gemeinde- und Vereinsblätter gibt. Semmelpost sendet sie nicht und speichert keine Empfänger:
 // Werbe-E-Mail braucht eine Einwilligung, und die Pflichten dazu tragen die, die sie versenden.
 
-/** Die Zeilen für den Fuß einer Nachricht: wer schreibt, wo, wie erreichbar. Ohne Angaben nur der Name. */
-export function impressumZeilen(kontakt: Kontakt | null, name: string): string[] {
+/**
+ * Die Zeilen für den Fuß einer Nachricht: wer schreibt, wo, wie erreichbar. Ohne Angaben nur der Name.
+ * Die Bezeichnungen kommen in der Sprache der Nachricht (Vorgabe: Deutsch).
+ */
+export function impressumZeilen(kontakt: Kontakt | null, name: string, bezeichnung = { tel: 'Tel.', uid: 'UID' }): string[] {
   const k = kontakt
   const ort = [k?.plz, k?.ort].map((s) => s?.trim()).filter(Boolean).join(' ')
   const zeilen = [
     k?.firma.trim() || name,
     [k?.strasse.trim(), ort].filter(Boolean).join(', '),
-    [k?.telefon.trim() && `Tel. ${k.telefon.trim()}`, k?.email.trim()].filter(Boolean).join(' · '),
-    k?.uid.trim() && `UID ${k.uid.trim()}`,
+    [k?.telefon.trim() && `${bezeichnung.tel} ${k.telefon.trim()}`, k?.email.trim()].filter(Boolean).join(' · '),
+    k?.uid.trim() && `${bezeichnung.uid} ${k.uid.trim()}`,
   ]
   return zeilen.filter((z): z is string => typeof z === 'string' && z !== '')
 }

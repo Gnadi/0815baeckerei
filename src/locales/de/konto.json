@@ -38,7 +38,8 @@
     "zurVerwaltung": "Zur Verwaltung",
     "zumZettel": "Zum Zettel",
     "schonBaeckerei": "Zu diesem Konto gehört schon eine Bäckerei:",
-    "wunsch": "Ihr sichert euch {{adresse}}."
+    "wunsch": "Ihr sichert euch {{adresse}}.",
+    "zustimmung": "Ich stimme für meine Bäckerei den <nutzung>Nutzungsbedingungen</nutzung> und dem <avv>Auftragsverarbeitungsvertrag</avv> zu."
   },
   "anmelden": {
     "titel": "Anmelden",
@@ -80,7 +81,14 @@
     "auth/popup-blocked": "Der Browser hat das Fenster von Google blockiert. Erlaube Popups für diese Seite und versuch es nochmal.",
     "auth/account-exists-with-different-credential": "Für diese E-Mail gibt es schon ein Konto mit Passwort. Melde dich mit E-Mail und Passwort an.",
     "auth/unauthorized-domain": "Die Anmeldung mit Google ist unter dieser Adresse nicht freigeschaltet. Melde dich mit E-Mail und Passwort an.",
-    "auth/operation-not-allowed": "Diese Art der Anmeldung ist gerade nicht möglich. Melde dich mit E-Mail und Passwort an."
+    "auth/operation-not-allowed": "Diese Art der Anmeldung ist gerade nicht möglich. Melde dich mit E-Mail und Passwort an.",
+    "letzte-inhaberin": "Du bist die letzte Inhaberin bzw. der letzte Inhaber einer Bäckerei. Lösch sie zuerst oder mach jemanden zur Inhaberin.",
+    "bestaetigung-falsch": "Die Adresse stimmt nicht.",
+    "zustimmung-fehlt": "Bitte stimm den Nutzungsbedingungen und dem Auftragsverarbeitungsvertrag zu.",
+    "noch-offen": "Es gibt noch offene Bestellungen oder ein laufendes Abo. Bitte zuerst stornieren bzw. kündigen.",
+    "functions/unavailable": "Keine Verbindung. Bist du online?",
+    "functions/internal": "Das hat nicht geklappt. Bitte versuch es gleich nochmal.",
+    "eingabe-ungueltig": "Bitte prüf deine Eingaben – etwas fehlt oder ist zu lang."
   },
   "einladung": {
     "titel": "Einladung ins Team",

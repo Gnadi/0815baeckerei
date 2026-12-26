@@ -13,7 +13,7 @@
   "keineTage": "No delivery days are set up right now. Check back soon!",
   "kopf": {
     "zettel": "Breakfast slip",
-    "fuer": "for"
+    "schrift": "Aa Larger text"
   },
   "titel": {
     "offen": "At your door on {{tag}} morning.",
@@ -58,13 +58,14 @@
   },
   "liste": {
     "aus": "sold out",
-    "nurNoch": "only {{n}} left",
-    "noch": "{{n}} left",
+    "nurNoch": "only {{count}} left",
+    "noch": "{{count}} left",
     "stempel": "gone!",
     "anzahl": "Number of {{name}}",
     "weniger": "One {{name}} less",
     "mehr": "One {{name}} more",
-    "allergene": "Allergens: {{liste}}"
+    "allergene": "Allergens: {{liste}}",
+    "imKorb": "{{name}}: {{count}} in the basket"
   },
   "plaetze": {
     "titel": "Room in the bakery",
@@ -84,6 +85,7 @@
     "strasseBeispiel": "e.g. Main Street",
     "nr": "No.",
     "stock": "Flat",
+    "stockBeispiel": "e.g. 2/7",
     "plz": "Postcode",
     "plzWaehlen": "choose",
     "ausserhalb": "That's outside our delivery area – order anyway and we'll let you know if we can make it.",
@@ -97,6 +99,7 @@
     "abo": "The same every {{tag}} – until I cancel.",
     "aboHilfe": "Pause, change or cancel with the link in your email, no account needed.",
     "merken": "Remember my address on this device",
+    "vergessen": "Delete the saved address from this device",
     "erinnern": "Remind me by email the evening before"
   },
   "rechnung": {
@@ -105,10 +108,11 @@
     "gratisAb": "(free from {{betrag}})",
     "gratis": "free",
     "gesamt": "Total",
-    "abgeben": "Hand in slip",
+    "abgeben": "Order with obligation to pay",
     "fuer": "for {{tag}}",
     "demo": "Demo – nothing is ordered and nothing is sent.",
-    "sendet": "handing in …"
+    "sendet": "handing in …",
+    "hinweis": "With this click you place a binding order with {{baeckerei}}; payment is due on delivery. All prices are final prices."
   },
   "leiste": {
     "stueck_one": "{{count}} item",
@@ -136,7 +140,7 @@
     "kalenderTitel": "Breakfast from {{name}}",
     "neu": "Fill in a new slip",
     "ansehen": "View order",
-    "aboVerwalten": "Manage repeat order"
+    "aboBestaetigen": "The subscription starts once you confirm it with the link in the email."
   },
   "gebiet": {
     "titel": "Where we deliver",
@@ -159,13 +163,17 @@
     "aboAntwort": "Any time until the order deadline – with the link in your confirmation. You don't need an account.",
     "zahlen": "How do I pay?",
     "zahlenBar": "You pay at the door, in cash.",
-    "zahlenKarte": "You pay at the door, in cash or by card."
+    "zahlenKarte": "You pay at the door, in cash or by card.",
+    "ablauf": "How does ordering work?",
+    "ablaufAntwort": "You choose your baked goods, enter delivery time and address and click “Order with obligation to pay”. Until then you can change everything on the slip. The contract is concluded with {{baeckerei}} (details in the legal notice), in German or English depending on the selected language. The confirmation with all details arrives by email; with the link in it you can change or cancel until the order deadline. There is no right of withdrawal as in distance selling for fresh baked goods."
   },
   "fuss": {
     "plattform": "Order page by <a>Semmelpost</a>",
     "verwaltung": "For the bakery: sign in",
     "datenschutz": "Privacy",
-    "folgen": "Follow us:"
+    "folgen": "Follow us:",
+    "melden": "Report content",
+    "meldenBetreff": "Report about {{adresse}}"
   },
   "zeitmaschine": {
     "label": "Demo · show the timeline:",
@@ -193,7 +201,8 @@
     "functions/internal": "That didn't work. Please try again in a moment.",
     "abo-schon-da": "You already have a repeat order with this bakery for this weekday. Change it with the link in your email.",
     "gedrosselt": "We just received a lot of orders from here. Please try again in an hour.",
-    "app-check": "The page couldn't confirm this order comes from a browser. Please reload and try again."
+    "app-check": "The page couldn't confirm this order comes from a browser. Please reload and try again.",
+    "nicht-bereit": "This bakery is not taking orders yet – its legal notice is not complete."
   },
   "bestellung": {
     "titel": "Your order",
@@ -221,7 +230,13 @@
     "geaendert": "Changed – the confirmation is on its way by email.",
     "zeit": "Delivery slot",
     "hinweis": "Note for delivery",
-    "ausAbo": "This order comes from your repeat order. Changing or cancelling only affects this day."
+    "ausAbo": "This order comes from your repeat order. Changing or cancelling only affects this day.",
+    "nichtAufZettel": "Not on the menu right now – stays in, as long as you don't increase the amount:",
+    "entfernen": "Remove {{name}}",
+    "zeitWeg": "Please choose",
+    "zeitWegHilfe": "The delivery window from {{zeit}} no longer exists. Please pick another one.",
+    "ladeFehler": "The order can't be edited right now. Check your connection and try again.",
+    "ohnePersonendaten": "We no longer show name and address after {{tage}} days."
   },
   "abo": {
     "titel": "Your repeat order",
@@ -233,7 +248,8 @@
       "aktiv": "running",
       "pausiert": "paused",
       "pausiertBis": "paused until {{bis}}",
-      "gekuendigt": "cancelled"
+      "gekuendigt": "cancelled",
+      "unbestaetigt": "not confirmed yet"
     },
     "kommende": "Placed",
     "nochKeine": "none yet – the next order is placed as soon as the day can be ordered.",
@@ -253,8 +269,12 @@
     "fehler": {
       "gekuendigt": "This repeat order is already cancelled.",
       "eingabe-ungueltig": "The date doesn't work – at most one year ahead.",
-      "nicht-gefunden": "This repeat order doesn't exist."
-    }
+      "nicht-gefunden": "This repeat order doesn't exist.",
+      "unbestaetigt": "Please confirm the subscription first."
+    },
+    "bestaetigen": "Confirm subscription",
+    "bestaetigenHilfe": "The subscription only starts once you confirm it. Without confirmation it expires after 7 days – the first order still arrives.",
+    "bestaetigt": "Confirmed – from now on the same order arrives every week."
   },
   "impressum": {
     "titel": "Legal notice",
@@ -271,5 +291,6 @@
   "wieder": {
     "hinweis": "Your last order is filled in – pick the delivery day and check the quantities.",
     "ok": "Got it"
-  }
+  },
+  "tagWeg": "Ordering for {{alt}} has closed in the meantime. The slip now applies to {{neu}} – please check it before you hand it in."
 }

@@ -3,8 +3,7 @@ import { tagSchluessel } from './zeit'
 
 // Alle Daten hier sind Uhrzeit „an der Wand“ in der Zeitzone der Bäckerei. Der Browser
 // rechnet in seiner eigenen Zeitzone, und die Kund:innen wohnen neben der Bäckerei.
-// Die Cloud Functions laufen in UTC: bevor sie diese Funktionen nutzen (Phase 3),
-// müssen sie `jetzt` in die Zeitzone der Bäckerei umrechnen.
+// Die Cloud Functions laufen in UTC und rechnen `jetzt` deshalb zuerst mit wandzeit (zeit.ts) um.
 
 const MINUTE = 60_000
 const STUNDE = 60 * MINUTE

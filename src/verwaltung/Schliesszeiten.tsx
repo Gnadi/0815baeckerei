@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useLocale } from '../i18n/useFormat'
+import { useLocale } from '../i18n/useLocale'
 import { MAX_SCHLIESSZEITEN } from '../shared/bereinigen'
 import { feiertagAm, kommendeFeiertage } from '../shared/feiertage'
 import { datumKurz } from '../shared/format'

@@ -20,7 +20,6 @@ export interface Fristen {
   einladungenTage: number
 }
 
-export const STANDARD_FRISTEN: Fristen = LOESCHFRISTEN
 const STAPEL = 400
 /** Verschickte E-Mails: 30 Tage, genug um Zustellprobleme nachzusehen. */
 export const MAIL_TAGE = 30
@@ -34,7 +33,7 @@ async function loesche(db: Firestore, q: Query): Promise<number> {
   return treffer.size
 }
 
-export async function raeumeAuf(db: Firestore, jetzt = new Date(), f: Fristen = STANDARD_FRISTEN) {
+export async function raeumeAuf(db: Firestore, jetzt = new Date(), f: Fristen = LOESCHFRISTEN) {
   // Liefertage sind Wiener Kalendertage ("2026-11-29"); verglichen wird als Text.
   const grenzeTag = wandzeit(jetzt)
   grenzeTag.setMonth(grenzeTag.getMonth() - f.bestellungenMonate)
@@ -46,9 +45,15 @@ export async function raeumeAuf(db: Firestore, jetzt = new Date(), f: Fristen = 
   return {
     bestellungen: await loesche(db, db.collection(BESTELLUNGEN).where('liefertag', '<', tagSchluessel(grenzeTag))),
     abos: await loesche(db, db.collection(ABOS).where('gekuendigtAm', '<=', grenzeAbo)),
+    // Nie bestätigte Abos vom Zettel (Double-Opt-In): Nach ABO_BESTAETIGEN_TAGE hat niemand mehr darauf
+    // reagiert, die Adresse gehört womöglich gar nicht der Person, die bestellt hat.
+    unbestaetigt: await loesche(db, db.collection(ABOS).where('verfaelltAm', '<=', jetzt)),
     einladungen: await loesche(db, db.collection(EINLADUNGEN).where('ablauf', '<=', grenzeEinladung)),
     // Verschickte E-Mails: `versende` (versand.ts) trägt delivery.endTime ein, bei Erfolg und
     // nach dem letzten Fehlversuch. Was noch nicht verschickt ist, bleibt liegen, damit nichts verloren geht.
     mails: await loesche(db, db.collection(MAIL).where('delivery.endTime', '<=', grenzeMail)),
+    // Was nach der Frist noch immer nicht verschickt ist, wird es auch nicht mehr; ohne das blieben E-Mails,
+    // für die der Trigger nie lief, für immer liegen.
+    liegengeblieben: await loesche(db, db.collection(MAIL).where('erstelltAm', '<=', grenzeMail)),
   }
 }

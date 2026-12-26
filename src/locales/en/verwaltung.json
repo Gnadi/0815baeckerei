@@ -204,7 +204,9 @@
       "mariaEmpfaengnis": "Immaculate Conception",
       "christtag": "Christmas Day",
       "stefanitag": "St. Stephen’s Day"
-    }
+    },
+    "abosEnden_one": "There is a subscription on {{tage}}. It ends shortly after you save, and the customer gets an email. Orders already created stay.",
+    "abosEnden_other": "There are {{count}} subscriptions on {{tage}}. They end shortly after you save, and the customers get an email. Orders already created stay."
   },
   "bestellungen": {
     "titel": "Orders",
@@ -245,7 +247,8 @@
     "halt": "Stop {{n}}",
     "spalten": "Number;Status;Time slot;Name;Email;Phone;Street;No.;Flat;Postcode;Note;Order;Total;Payment;Outside area;Repeat",
     "geschlossen": "closed",
-    "eingetragen": "added by you"
+    "eingetragen": "added by you",
+    "statusVon": "Status of {{nummer}} ({{name}})"
   },
   "benachrichtigung": {
     "titel": "Notifications",
@@ -263,6 +266,7 @@
     "pausiert": "paused",
     "pausiertBis": "paused until {{bis}}",
     "ohneEmail": "no email",
+    "ausgefallen": "skipped on {{tag}}",
     "pausierenBis": "pause until and including",
     "pausieren": "Pause",
     "fortsetzen": "Resume",
@@ -363,7 +367,8 @@
       },
       "ungueltig": "That is not a matching link. It has to start with https:// and belong to {{kanal}}."
     },
-    "laedtHoch": "Uploading logo …"
+    "laedtHoch": "Uploading logo …",
+    "entfernenFrage": "Really remove the logo? It will be deleted and has to be uploaded again."
   },
   "adresse": {
     "titel": "Change address",
@@ -384,7 +389,8 @@
     "nachSchluss": "The cut-off for this day has passed – you can still add the order, but the customer can no longer change it.",
     "gebaeck": "Baked goods",
     "rest": "{{n}} left",
-    "summe": "{{stueck}} items · {{betrag}} incl. delivery",
+    "summe_one": "{{count}} item · {{betrag}} incl. delivery",
+    "summe_other": "{{count}} items · {{betrag}} incl. delivery",
     "name": "Name",
     "telefon": "Phone",
     "email": "Email (optional)",
@@ -415,6 +421,8 @@
       "zu-wenig": "There is not enough of an item left – the remaining quantities are updated.",
       "voll": "All slots for this day are taken. You can allow more under “Delivery”.",
       "abo-schon-da": "There is already a repeat order for this weekday with this email.",
+      "zu-viele-bestellungen": "There are already three orders with this email for this day.",
+      "gedrosselt": "This account has already entered a lot of orders with email today. It works again tomorrow; without email at any time.",
       "nicht-erlaubt": "You need the “Orders” permission for this.",
       "functions/unavailable": "No connection. Are you online?"
     }
@@ -501,8 +509,10 @@
     "ausAbos": "still to come from repeat orders",
     "geschlossen": "closed",
     "meter": "{{sackerl}} ordered, {{abos}} expected from repeat orders, room for {{kapazitaet}}",
-    "zahlen": "{{sackerl}} of {{kapazitaet}} bags · {{stueck}} items",
-    "zahlenOhneGrenze": "{{sackerl}} bags · {{stueck}} pieces",
+    "zahlen_one": "{{sackerl}} of {{kapazitaet}} bags · {{stueck}} item",
+    "zahlen_other": "{{sackerl}} of {{kapazitaet}} bags · {{stueck}} items",
+    "zahlenOhneGrenze_one": "{{sackerl}} bags · {{stueck}} piece",
+    "zahlenOhneGrenze_other": "{{sackerl}} bags · {{stueck}} pieces",
     "plusAbos": "+ {{sackerl}} from repeat orders ({{stueck}} items)",
     "nochNichts": "Nothing ordered yet.",
     "planHinweis": "Repeat-order deliveries are created once the day can be ordered – until then they show here as “still to come”. If something runs short then, quantities are reduced.",
@@ -642,7 +652,8 @@
       "beispielHinweis": "Sample photo – not your own bakes.",
       "eigenes": "Your photo {{nr}}",
       "vorbereiten": "Preparing photo {{nr}} of {{von}} …",
-      "hochladen": "Uploading photo {{nr}} of {{von}} … {{prozent}} %"
+      "hochladen": "Uploading photo {{nr}} of {{von}} … {{prozent}} %",
+      "entfernenFrage": "Really delete this photo? This cannot be undone."
     },
     "welcherTag": "Which delivery day is new?",
     "herunterladen": "Download",
@@ -762,7 +773,6 @@
       "titel": "Holidays and seasons",
       "text": "Posts for the next holidays – the date is always the coming one.",
       "andere": "Another holiday",
-      "name": "Season",
       "schonOben": "Already shown above"
     }
   },
@@ -791,7 +801,9 @@
       "anrede": "Dear customers,",
       "bestellen": "Order here: {{link}}",
       "gruss": "Kind regards",
-      "abmelden": "Do not want to hear from us any more? Just reply briefly to this email and we will remove you straight away."
+      "abmelden": "Do not want to hear from us any more? Just reply briefly to this email and we will remove you straight away.",
+      "tel": "Tel.",
+      "uid": "VAT no."
     }
   },
   "kalender": {
@@ -855,5 +867,25 @@
         "tipp": "Announce it two weeks ahead and remind people shortly before. The period comes from “Delivery”."
       }
     }
+  },
+  "kundendaten": {
+    "titel": "A customer's data",
+    "text": "If someone asks what you have stored about them or wants it deleted (GDPR Art. 15 and 17), search for their email address here. “Information” downloads everything as a file you can pass on. “Delete” clears name, email, phone, address and note; the orders stay without a name for your statistics. Cancel open orders and running repeat orders first.",
+    "email": "Email address",
+    "auskunft": "Download information",
+    "loeschen": "Delete data",
+    "loeschenFrage": "Delete all personal data for {{email}}? This cannot be undone.",
+    "gefunden": "Found {{bestellungen}} orders and {{abos}} repeat orders.",
+    "geloescht": "Deleted: personal data from {{bestellungen}} orders and {{abos}} repeat orders."
+  },
+  "loeschen": {
+    "titel": "Delete",
+    "baeckereiText": "Deletes the bakery with its range, orders, subscriptions, team, logo and photos. Customers with open orders or subscriptions get an email. The address becomes free again. This cannot be undone.",
+    "bestaetigen": "Type the address to confirm: {{slug}}",
+    "baeckerei": "Delete bakery for good",
+    "kontoText": "Delete your account: you leave every bakery, and your login is gone.",
+    "kontoTextInhaber": "Delete your account: you leave every bakery, and your login is gone. If you are the last owner of a bakery, delete it first or make someone else owner.",
+    "konto": "Delete my account",
+    "kontoFrage": "Really delete your account? This cannot be undone."
   }
 }

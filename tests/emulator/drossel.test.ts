@@ -1,7 +1,7 @@
 import { deleteApp, initializeApp, type App } from 'firebase-admin/app'
 import { getFirestore, type Firestore } from 'firebase-admin/firestore'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { drossle, DROSSEL } from '../../functions/src/drossel'
+import { drossle, DROSSEL, ipBereich } from '../../functions/src/drossel'
 
 // Die Drossel gegen Missbrauch gegen den Firestore-Emulator (npm run test:emulator).
 const PROJEKT = 'demo-semmelpost'
@@ -41,5 +41,20 @@ describe('Drossel', () => {
   it('auch gleichzeitig nicht mehr als die Grenze', async () => {
     const e = await Promise.all(Array.from({ length: 6 }, () => drossle(db, G, 'gleichzeitig')))
     expect(e.filter(Boolean)).toHaveLength(3)
+  })
+})
+
+describe('ipBereich', () => {
+  it('zählt IPv6 je /64 – ein Anschluss hat Milliarden Adressen darin', () => {
+    expect(ipBereich('2001:db8:1:2:aaaa::1')).toBe('2001:db8:1:2::/64')
+    expect(ipBereich('2001:db8:1:2:ffff:ffff:ffff:ffff')).toBe('2001:db8:1:2::/64')
+    expect(ipBereich('2001:db8::1')).toBe('2001:db8:0:0::/64')
+    expect(ipBereich('[2001:db8:1:2::1]')).toBe('2001:db8:1:2::/64')
+    expect(ipBereich('fe80::1%eth0')).toBe('fe80:0:0:0::/64')
+  })
+  it('lässt IPv4 und IPv4 in IPv6 als einzelne Adresse', () => {
+    expect(ipBereich('203.0.113.7')).toBe('203.0.113.7')
+    expect(ipBereich('::ffff:203.0.113.7')).toBe('203.0.113.7')
+    expect(ipBereich('')).toBe('')
   })
 })

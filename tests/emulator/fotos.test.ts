@@ -1,7 +1,8 @@
+import { FOTO_MAX_BYTES } from '../../src/shared/bilder'
 import { deleteApp, initializeApp, type App } from 'firebase-admin/app'
 import { getFirestore, type Firestore } from 'firebase-admin/firestore'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { FOTO_HOECHSTENS, ladeBild, listeFotos, loescheFoto, speichereFoto, type Ablage } from '../../functions/src/fotos'
+import { ladeBild, listeFotos, loescheFoto, speichereFoto, type Ablage } from '../../functions/src/fotos'
 
 // Fotos und Logo für die Beiträge, gelesen über die Function (npm run test:emulator). Storage ist hier eine
 // Attrappe; geprüft wird, wer was lesen darf – das entscheidet allein das Modul, keine Storage-Regel.
@@ -91,7 +92,7 @@ describe('speichereFoto', () => {
   })
   it('höchstens 24, nur JPEG, nicht zu groß', async () => {
     expect(await speichereFoto(db, ablage, anrufer('helfer'), { baeckereiId: 'b1', daten: Buffer.from('<svg/>').toString('base64') })).toEqual({ ok: false, grund: 'kein-jpeg' })
-    expect(await speichereFoto(db, ablage, anrufer('helfer'), { baeckereiId: 'b1', daten: jpeg(FOTO_HOECHSTENS) })).toEqual({ ok: false, grund: 'zu-gross' })
+    expect(await speichereFoto(db, ablage, anrufer('helfer'), { baeckereiId: 'b1', daten: jpeg(FOTO_MAX_BYTES) })).toEqual({ ok: false, grund: 'zu-gross' })
     expect(await speichereFoto(db, ablage, anrufer('helfer'), { baeckereiId: 'b1', daten: 'x'.repeat(3_000_000) })).toEqual({ ok: false, grund: 'zu-gross' })
     for (let i = 0; i < 24; i++) dateien.set(`fotos/b1/${i}.jpg`, { daten: Buffer.from('x'), typ: 'image/jpeg', angelegt: 1 })
     expect(await speichereFoto(db, ablage, anrufer('helfer'), { baeckereiId: 'b1', daten: jpeg() })).toEqual({ ok: false, grund: 'voll' })

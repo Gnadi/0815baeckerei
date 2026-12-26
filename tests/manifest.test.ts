@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { antwort, basisFuer, manifestFuer, SLUG_MUSTER, type Umgebung } from '../api/manifest'
+import { antwort, basisFuer, ladeOeffentlich, manifestFuer, SLUG_MUSTER, umgebungAus, type Umgebung } from '../api/manifest'
 import { SLUG_MUSTER as ORIGINAL } from '../src/shared/subdomain'
 
 const U: Umgebung = { projekt: 'demo-semmelpost', firestore: 'http://firestore.test', hauptdomain: 'semmelpost.at' }
@@ -9,14 +9,19 @@ function holen(seite: Record<string, unknown> | null) {
   const aufrufe: string[] = []
   const f = async (url: string) => {
     aufrufe.push(url)
-    if (url.includes('/subdomains/kornblume?')) return { ok: true, json: async () => ({ fields: { baeckereiId: { stringValue: 'b1' } } }) }
-    if (url.includes('/baeckereiSeiten/b1?') && seite) return { ok: true, json: async () => ({ fields: seite }) }
-    return { ok: false, json: async () => ({}) }
+    if (url.includes('/subdomains/kornblume?')) return { ok: true, status: 200, json: async () => ({ fields: { baeckereiId: { stringValue: 'b1' } } }) }
+    if (url.includes('/baeckereiSeiten/b1?') && seite) return { ok: true, status: 200, json: async () => ({ fields: seite }) }
+    return { ok: false, status: 404, json: async () => ({}) }
   }
   return Object.assign(f, { aufrufe })
 }
 
 describe('Manifest pro Bäckerei', () => {
+  it('schickt keinen API-Schlüssel mit: der ist auf die Referrer der Seite beschränkt', async () => {
+    const h = holen(null)
+    await ladeOeffentlich('kornblume', umgebungAus({ VITE_FIREBASE_API_KEY: 'AIza-geheim' }), h)
+    expect(h.aufrufe.join()).not.toContain('key=')
+  })
   it('nimmt das Adressmuster aus src/shared/subdomain.ts', () => {
     expect(SLUG_MUSTER.source).toBe(ORIGINAL.source)
   })

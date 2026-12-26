@@ -1,14 +1,18 @@
+import { useFokusNachWechsel } from '../lib/fokus'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { Bestellliste } from '../components/Bestellliste'
+import { Lieferfenster, NichtAufDemZettel } from './AendernTeile'
 import { Haken } from '../components/Kreis'
 import { Stempel } from '../components/Stempel'
-import { useLocale } from '../i18n/useFormat'
-import { Seitenblatt } from '../konto/Seitenblatt'
+import { useLocale } from '../i18n/useLocale'
+import { Seitenblatt } from '../components/Seitenblatt'
+import { linkSchluessel } from '../lib/linkSchluessel'
+import { istNichtGefunden, LadeFehler } from './LadeFehler'
 import { aboAendern, aboAnsehen } from '../services/abos'
 import { ladeBaeckereiSeite } from '../services/baeckereien'
-import { fehlerCode } from '../services/konto'
+import { fehlerCode } from '../services/fehlergrund'
 import type { AboAktion, AboAnsicht } from '../shared/abo'
 import { datumKurz, wochentag } from '../shared/format'
 import type { BaeckereiSeite, Warenkorb } from '../shared/typen'
@@ -25,15 +29,23 @@ export default function AboSeite({ slug }: { slug: string }) {
   const { t } = useTranslation('shop')
   const loc = useLocale()
   const { id = '' } = useParams()
-  const [suche] = useSearchParams()
-  const schluessel = suche.get('k') ?? ''
+  const [schluessel] = useState(() => linkSchluessel('abo', id))
   const [abo, setAbo] = useState<AboAnsicht | null | undefined>(undefined)
   const [modus, setModus] = useState<'ansicht' | 'pausieren' | 'aendern'>('ansicht')
+  useFokusNachWechsel(modus, '.formular-inhalt h1')
   const [meldung, setMeldung] = useState<string | null>(null)
   const [fehler, setFehler] = useState<string | null>(null)
   const [laeuft, setLaeuft] = useState(false)
 
-  const laden = () => aboAnsehen(id, schluessel).then(setAbo).catch(() => setAbo(null))
+  const [ladeFehler, setLadeFehler] = useState(false)
+  // Nur „nicht gefunden“ heißt, dass es das Abo nicht gibt; ein Netzfehler bekommt „Nochmal versuchen“.
+  const laden = () => {
+    setLadeFehler(false)
+    return aboAnsehen(id, schluessel).then(setAbo).catch((f) => {
+      if (istNichtGefunden(f)) setAbo(null)
+      else setLadeFehler(true)
+    })
+  }
   // laden hängt nur an id und schluessel.
   useEffect(() => { laden() }, [id, schluessel])
   useEffect(() => { document.title = t('abo.titel') }, [t])
@@ -54,6 +66,7 @@ export default function AboSeite({ slug }: { slug: string }) {
     }
   }
 
+  if (ladeFehler) return <LadeFehler nochmal={laden} />
   if (abo === undefined) return <Seitenblatt><p className="hand kuli">{t('abo.laden')}</p></Seitenblatt>
   if (abo === null) {
     return (
@@ -98,7 +111,23 @@ export default function AboSeite({ slug }: { slug: string }) {
             <p className="feld-hilfe">{t('abo.hinweisBestellungen')}</p>
             {meldung && <p className="erfolg" role="status">{meldung}</p>}
             {fehlerText && <p className="fehlermeldung" role="alert">{fehlerText}</p>}
-            {abo.status !== 'gekuendigt' && (
+            {abo.status === 'unbestaetigt' && (
+              <>
+                <p className="feld-hilfe">{t('abo.bestaetigenHilfe')}</p>
+                <div className="knopf-reihe">
+                  <button type="button" className="knopf" disabled={laeuft} onClick={() => ausfuehren({ art: 'bestaetigen' }, t('abo.bestaetigt'))}>{t('abo.bestaetigen')}</button>
+                  <button
+                    type="button"
+                    className="link-knopf gefahr"
+                    disabled={laeuft}
+                    onClick={() => { if (window.confirm(t('abo.kuendigenFrage'))) ausfuehren({ art: 'kuendigen' }, t('abo.gekuendigt')) }}
+                  >
+                    {t('abo.kuendigen')}
+                  </button>
+                </div>
+              </>
+            )}
+            {(abo.status === 'aktiv' || abo.status === 'pausiert') && (
               <div className="knopf-reihe">
                 {abo.status === 'pausiert'
                   ? <button type="button" className="knopf" disabled={laeuft} onClick={() => ausfuehren({ art: 'fortsetzen' }, t('abo.fortgesetzt'))}>{t('abo.fortsetzen')}</button>
@@ -145,7 +174,7 @@ export default function AboSeite({ slug }: { slug: string }) {
 function Pausieren({ laeuft, fehler, pausieren, abbrechen }: { laeuft: boolean; fehler: string | null; pausieren: (bis: string) => void; abbrechen: () => void }) {
   const { t } = useTranslation('shop')
   const heute = tagSchluessel(wandzeit(new Date()))
-  const [bis, setBis] = useState(() => tagSchluessel(new Date(Date.now() + 7 * 86_400_000)))
+  const [bis, setBis] = useState(() => tagSchluessel(new Date(wandzeit(new Date()).getTime() + 7 * 86_400_000)))
   return (
     <form className="formular-inhalt" onSubmit={(e) => { e.preventDefault(); pausieren(bis) }}>
       <label className="feld">
@@ -185,10 +214,9 @@ function Aendern({ slug, abo, laeuft, fehler, speichern, abbrechen }: {
 
   const absenden = (e: FormEvent) => {
     e.preventDefault()
-    const nurBekannte = Object.fromEntries(Object.entries(korb).filter(([pid]) => seite.produkte.some((p) => p.id === pid)))
-    if (Object.keys(nurBekannte).length === 0) return setEigenerFehler(t('abgelehnt.korb-leer'))
+    if (Object.keys(korb).length === 0) return setEigenerFehler(t('abgelehnt.korb-leer'))
     setEigenerFehler(null)
-    speichern({ art: 'aendern', korb: nurBekannte, zeit, hinweis, erinnern })
+    speichern({ art: 'aendern', korb, zeit, hinweis, erinnern })
   }
 
   return (
@@ -196,12 +224,8 @@ function Aendern({ slug, abo, laeuft, fehler, speichern, abbrechen }: {
       <p className="feld-hilfe">{t('abo.aendernHilfe')}</p>
       {/* Für ein Abo zählen keine Restmengen: Es gilt für kommende Tage, nicht für heute. */}
       <Bestellliste produkte={seite.produkte} korb={korb} vergeben={{}} setzeMenge={setzeMenge} />
-      <label className="feld">
-        <span>{t('bestellung.zeit')}</span>
-        <select value={zeit} onChange={(e) => setZeit(e.target.value)}>
-          {seite.einstellungen.zeitfenster.map((z) => <option key={z} value={z}>{z}</option>)}
-        </select>
-      </label>
+      <NichtAufDemZettel seite={seite} korb={korb} namen={new Map(abo.positionen.map((p) => [p.id, p.name]))} entfernen={(pid) => setzeMenge(pid, 0)} />
+      <Lieferfenster fenster={seite.einstellungen.zeitfenster} zeit={zeit} setZeit={setZeit} bisher={abo.zeit} />
       <label className="feld">
         <span>{t('bestellung.hinweis')}</span>
         <input maxLength={200} value={hinweis} onChange={(e) => setHinweis(e.target.value)} />

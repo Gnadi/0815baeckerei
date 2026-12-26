@@ -60,7 +60,13 @@ export function Werbung({ b }: { b: VerwalteteBaeckerei }) {
   // Aus dem Kalender: welcher Beitrag unter „Social Media“ gemeint ist (ein Fest oder der Urlaub).
   const [ziel, setZiel] = useState<string | null>(null)
 
-  useEffect(() => { ladeBaeckereiSeite(b.slug).then(setSeite).catch(() => setSeite('fehler')) }, [b.slug])
+  useEffect(() => {
+    let aktiv = true
+    ladeBaeckereiSeite(b.slug)
+      .then((s) => { if (aktiv) setSeite(s) })
+      .catch((f: unknown) => { console.warn('Öffentliche Seite nicht geladen', f); if (aktiv) setSeite('fehler') })
+    return () => { aktiv = false }
+  }, [b.slug])
 
   if (seite === null) return <section className="verwaltung-abschnitt erster"><p className="hand kuli">…</p></section>
   if (seite === 'fehler') return <section className="verwaltung-abschnitt erster"><p className="fehlermeldung">{t('flyer.fehler')}</p></section>

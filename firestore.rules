@@ -171,8 +171,9 @@ service cloud.firestore {
     // ändert der Browser nie. Stammdaten und Einstellungen dürfen Mitglieder ändern.
     match /baeckereien/{baeckereiId} {
       allow get: if istMitglied(resource.data);
-      // Jede Feldgruppe braucht ihr Recht: Stammdaten und Benachrichtigung „stammdaten“,
-      // Einstellungen „lieferung“.
+      // Jede Feldgruppe braucht ihr Recht: Stammdaten „stammdaten“, Einstellungen „lieferung“.
+      // Die Benachrichtigung schickt Name und Adresse jeder neuen Bestellung an eine Adresse – wer sie
+      // ändert, braucht deshalb auch das Recht, Bestellungen zu sehen.
       allow update: if istMitglied(resource.data)
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['name', 'ort', 'sprache', 'gruss', 'unterschrift', 'ueberUns', 'einstellungen', 'benachrichtigung', 'kontakt', 'auftritt', 'kanaele'])
@@ -184,7 +185,9 @@ service cloud.firestore {
             || (hatRecht(resource.data, 'auftritt') && gueltigerAuftritt(request.resource.data.auftritt, baeckereiId)))
         && (!geaendert(['kanaele'])
             || (hatRecht(resource.data, 'auftritt') && gueltigeKanaele(request.resource.data.kanaele)))
-        && (!geaendert(['benachrichtigung']) || gueltigeBenachrichtigung(request.resource.data.benachrichtigung))
+        && (!geaendert(['benachrichtigung'])
+            || (hatRecht(resource.data, 'stammdaten') && hatRecht(resource.data, 'bestellungen')
+                && gueltigeBenachrichtigung(request.resource.data.benachrichtigung)))
         && (!geaendert(['einstellungen'])
             || (hatRecht(resource.data, 'lieferung') && gueltigeEinstellungen(request.resource.data.einstellungen)));
       allow list, create, delete: if false;

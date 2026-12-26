@@ -65,7 +65,8 @@ function MitAuftritt({ slug, basis, demo, children }: { slug: string; basis: str
         setzeKopf('meta[name="apple-mobile-web-app-title"]', 'content', b.name)
         if (b.symbolUrl) setzeKopf('link[rel="apple-touch-icon"]', 'href', b.symbolUrl)
       })
-      .catch(() => {})
+      // Ohne Logo und Farbe sieht der Kopf nur schlichter aus; die Seite selbst lädt ihre Daten ohnehin noch einmal.
+      .catch((f: unknown) => console.warn('Auftritt für den Kopf nicht geladen', f))
     return () => { aktiv = false }
   }, [slug, basis, demo])
   return (

@@ -1,7 +1,8 @@
 import { m } from 'motion/react'
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { useLocale } from '../i18n/useFormat'
+import { useLocale } from '../i18n/useLocale'
 import { datumKurz, datumLang, euro, uhr, wochentag } from '../shared/format'
 import type { Lieferdaten } from '../lib/lieferdaten'
 import { backbeginn, bestellschluss, uhrzeit } from '../shared/liefertage'
@@ -19,8 +20,6 @@ interface Props {
   demo: boolean
   /** Seite zum Ansehen und Stornieren (mit Schlüssel); nur bei echten Bestellungen. */
   link?: string
-  /** Seite zum Verwalten des Abos, wenn eines angelegt wurde. */
-  aboLink?: string
   neu: () => void
 }
 
@@ -42,7 +41,7 @@ function kalender(tag: Date, zeit: string, minuten: number, nummer: string, tite
 }
 
 /** Der abgerissene Abschnitt, den man nach dem Abgeben behält. */
-export function Abriss({ b, nummer, korb, daten, liefertag, demo, link, aboLink, neu }: Props) {
+export function Abriss({ b, nummer, korb, daten, liefertag, demo, link, neu }: Props) {
   const { t } = useTranslation('shop')
   const loc = useLocale()
   const e = b.einstellungen
@@ -51,20 +50,24 @@ export function Abriss({ b, nummer, korb, daten, liefertag, demo, link, aboLink,
   const vorname = daten.name.trim().split(/\s+/)[0]
   const tag = wochentag(liefertag, loc)
   const schluss = bestellschluss(liefertag, e)
+  // Der Zettel verschwindet beim Abgeben samt dem Knopf, der den Fokus hatte. Ohne Fokus hier landen
+  // Tastatur und Screenreader am Seitenanfang und erfahren nicht, dass die Bestellung angenommen ist.
+  // Eine Live-Region hilft dabei nicht verlässlich, weil sie mit dem Inhalt zusammen eingefügt wird.
+  const ueberschrift = useRef<HTMLHeadingElement>(null)
+  useEffect(() => { ueberschrift.current?.focus({ preventScroll: true }) }, [])
   return (
     <m.section
       className="abriss"
       initial={{ y: 80, opacity: 0, rotate: 3 }}
       animate={{ y: 0, opacity: 1, rotate: -1 }}
       transition={{ type: 'spring', stiffness: 90, damping: 14, delay: 0.2 }}
-      aria-live="polite"
     >
       <div className="abriss-kopf">
         <span className="abriss-label">{t('abriss.label')}</span>
         <span className="abriss-nr">{nummer}</span>
       </div>
       <Stempel drehung={-8} verzoegerung={0.9}>{t('abriss.angenommen')}</Stempel>
-      <p className="hand gross-hand">{vorname ? t('abriss.danke', { name: vorname, tag }) : t('abriss.dankeOhneName', { tag })}</p>
+      <h2 ref={ueberschrift} tabIndex={-1} className="hand gross-hand">{vorname ? t('abriss.danke', { name: vorname, tag }) : t('abriss.dankeOhneName', { tag })}</h2>
       <dl className="abriss-daten">
         <dt>{t('abriss.wann')}</dt><dd>{t('abriss.wannWert', { tag: datumLang(liefertag, loc), uhr: daten.zeit })}</dd>
         <dt>{t('abriss.wohin')}</dt><dd>{daten.strasse} {daten.hausnummer}{daten.stock && `/${daten.stock}`}, {daten.plz}</dd>
@@ -79,10 +82,11 @@ export function Abriss({ b, nummer, korb, daten, liefertag, demo, link, aboLink,
         <li><strong>{daten.zeit}</strong> {t('abriss.ablaufLieferung')}</li>
       </ol>
       {daten.email && <p className="abriss-mail">{t('abriss.bestaetigung', { email: daten.email })}</p>}
+      {/* Den Link zum Abo gibt es nur in der E-Mail – über ihn wird das Abo bestätigt (Double-Opt-In). */}
+      {daten.abo && !demo && <p className="abriss-mail">{t('abriss.aboBestaetigen')}</p>}
       <div className="abriss-aktionen">
         <a className="knopf" href={kalender(liefertag, daten.zeit, e.fensterMinuten, nummer, t('abriss.kalenderTitel', { name: b.name }))} download="semmelpost.ics">{t('abriss.kalender')}</a>
         {link && <Link className="knopf leise" to={link}>{t('abriss.ansehen')}</Link>}
-        {aboLink && <Link className="knopf leise" to={aboLink}>{t('abriss.aboVerwalten')}</Link>}
         <button type="button" className="knopf leise" onClick={neu}>{t('abriss.neu')}</button>
       </div>
       <Briefmarke className="abriss-marke" />

@@ -5,9 +5,10 @@ import { darf, mitgliedschaftAus } from '../../src/shared/rechte'
 import { ausSchluessel, tagSchluessel, wandzeit } from '../../src/shared/zeit'
 import { BAECKEREIEN, istBaeckereiId } from './anlegen'
 import {
-  ABOS, ladeKontext, legeAboAn, neuerSchluessel, pruefeVerfuegbar, schreibeBestellung,
+  aboZaehlt, ABOS, BESTELLUNGEN, ladeKontext, legeAboAn, MAX_BESTELLUNGEN_PRO_EMAIL, pruefeVerfuegbar, schreibeBestellung,
   type BestellErgebnis, type Umgebung,
 } from './bestellung'
+import { neuerSchluessel } from './schluessel'
 
 // Bestellungen, die die Bäckerei selbst einträgt: Stammkundschaft, die anruft oder einen
 // Zettel im Geschäft abgibt. Sonst müsste die Bäckerei zwei Listen führen. Es gelten dieselben
@@ -32,9 +33,12 @@ export async function trageEin(db: Firestore, uid: string, roh: unknown, u: Umge
   const token = (u.token ?? neuerSchluessel)()
 
   return db.runTransaction(async (tx): Promise<BestellErgebnis> => {
-    const [baeckerei, k, gleichesAbo] = await Promise.all([
+    const [baeckerei, k, gleicheEmail, gleichesAbo] = await Promise.all([
       tx.get(db.collection(BAECKEREIEN).doc(baeckereiId)),
       ladeKontext(tx, db, baeckereiId, tagSchluessel(tag)),
+      email
+        ? tx.get(db.collection(BESTELLUNGEN).where('baeckereiId', '==', baeckereiId).where('liefertag', '==', tagSchluessel(tag)).where('kunde.email', '==', email))
+        : Promise.resolve(null),
       daten.abo && email
         ? tx.get(db.collection(ABOS).where('baeckereiId', '==', baeckereiId).where('kunde.email', '==', email).where('wochentag', '==', tag.getDay()))
         : Promise.resolve(null),
@@ -49,11 +53,15 @@ export async function trageEin(db: Firestore, uid: string, roh: unknown, u: Umge
     if (fehlt?.grund === 'produkt-fehlt') return { ok: false, ...fehlt }
     if (k.e.kapazitaet > 0 && k.bestellungenBisher >= k.e.kapazitaet) return { ok: false, grund: 'voll' }
     if (fehlt) return { ok: false, ...fehlt }
-    if (gleichesAbo?.docs.some((x) => x.data().status !== 'gekuendigt')) return { ok: false, grund: 'abo-schon-da' }
+    // Dieselbe Grenze wie auf dem Zettel: Jede Bestellung mit E-Mail verschickt eine Bestätigung.
+    if (gleicheEmail && gleicheEmail.docs.filter((x) => x.data().status !== 'storniert').length >= MAX_BESTELLUNGEN_PRO_EMAIL) {
+      return { ok: false, grund: 'zu-viele-bestellungen' }
+    }
+    if (gleichesAbo?.docs.some((x) => aboZaehlt(x.data().status))) return { ok: false, grund: 'abo-schon-da' }
 
     const abo = daten.abo ? { id: db.collection(ABOS).doc().id, token: (u.token ?? neuerSchluessel)(), neu: true } : undefined
     const { id, nummer } = schreibeBestellung(tx, db, k, u, { tag, korb, daten, sprache, token, abo, eingetragenVon: uid })
-    if (abo) legeAboAn(tx, db, k, u, { id: abo.id, token: abo.token, tag, korb, daten, sprache, eingetragenVon: uid })
+    if (abo) legeAboAn(tx, db, k, u, { id: abo.id, token: abo.token, tag, korb, daten, sprache, eingetragenVon: uid, bestaetigt: true })
     return { ok: true, id, nummer, token, abo: abo ? { id: abo.id, token: abo.token } : undefined }
   })
 }

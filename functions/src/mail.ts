@@ -54,9 +54,11 @@ export interface Mail {
  */
 export function verschicke(schreiber: Transaction | WriteBatch, db: Firestore, mail: Mail): void {
   if (!mail.to) return
+  // `erstelltAm`: Auch eine E-Mail, die nie verarbeitet wurde (Trigger lief nicht), verschwindet nach der Frist.
+  const dok = { ...mail, erstelltAm: new Date() }
   // Transaction und WriteBatch haben dieselbe set-Signatur, aber TypeScript vereint die Überladungen nicht.
-  if ('commit' in schreiber) schreiber.set(db.collection(MAIL).doc(), mail)
-  else schreiber.set(db.collection(MAIL).doc(), mail)
+  if ('commit' in schreiber) schreiber.set(db.collection(MAIL).doc(), dok)
+  else schreiber.set(db.collection(MAIL).doc(), dok)
 }
 
 /** „Fragen? +43 … · hallo@…“ – nur, wenn die Bäckerei etwas eingetragen hat. */
@@ -99,7 +101,7 @@ const adresseText = (a: MailBestellung['adresse']) => `${a.strasse} ${a.hausnumm
  */
 export function bestaetigungsMail(
   b: MailBestellung, link: string, schluss: string, art: 'neu' | 'geaendert' | 'abo' = 'neu',
-  abo?: { link: string; gekuerzt?: boolean },
+  abo?: { link: string; gekuerzt?: boolean; unbestaetigt?: boolean },
   /** Öffnet den Zettel mit dieser Bestellung vorausgefüllt. Nicht bei Abos – die kommen ohnehin wieder. */
   wieder?: string,
 ): Mail {
@@ -117,7 +119,7 @@ export function bestaetigungsMail(
   const betreff = { neu: t.bestaetigung.betreff, geaendert: t.aenderung.betreff, abo: t.abo.bestellungBetreff }[art]
   const danke = { neu: t.bestaetigung.danke, geaendert: t.aenderung.danke, abo: t.abo.bestellungDanke }[art]
   const aboTeil = abo
-    ? [...(abo.gekuerzt ? [t.abo.gekuerzt] : []), art === 'neu' ? ersetze(t.abo.bestaetigung, { ...w, wochentag: wochentag(b.liefertag, loc) }) : t.abo.verwalten, { link: abo.link }]
+    ? [...(abo.gekuerzt ? [t.abo.gekuerzt] : []), art === 'neu' ? ersetze(abo.unbestaetigt ? t.abo.bitteBestaetigen : t.abo.bestaetigung, { ...w, wochentag: wochentag(b.liefertag, loc) }) : t.abo.verwalten, { link: abo.link }]
     : []
   return mitAntwort(zusammensetzen(b.kunde.email, ersetze(betreff, w), [
     ersetze(t.bestaetigung.hallo, w),
@@ -136,7 +138,7 @@ export function bestaetigungsMail(
   ], b.marke), b.kontakt)
 }
 
-type AboMailArt = 'pausiert' | 'fortgesetzt' | 'geaendert' | 'gekuendigt' | 'ausgefallen' | 'geschlossen'
+type AboMailArt = 'pausiert' | 'fortgesetzt' | 'geaendert' | 'gekuendigt' | 'ausgefallen' | 'geschlossen' | 'eingestellt' | 'bestaetigt' | 'beendet'
 
 /** Nachrichten rund ums Abo: Bestätigung einer Aktion oder „diesmal ausverkauft“. */
 export function aboMail(
@@ -208,6 +210,27 @@ export function baeckereiMail(
     b.positionen.map((p) => `${p.menge}× ${p.name}`).join('\n'),
     ...(b.ausserhalbGebiet ? [t.baeckerei.ausserhalb] : []),
     ...(b.abo ? [t.baeckerei.abo] : []),
+    t.baeckerei.link,
+    { link },
+    t.baeckerei.fuss,
+  ])
+}
+
+/**
+ * Ein Abo ohne E-Mail-Adresse ist ausgefallen (ausverkauft, Tag voll). Die Kundschaft erfährt das
+ * sonst von niemandem – also bekommt die Bäckerei Bescheid, mit Telefonnummer, falls vorhanden.
+ */
+export function aboAusfallMail(
+  an: string,
+  sprache: 'de' | 'en',
+  a: { name: string; telefon: string; adresse: MailBestellung['adresse']; tag: Date },
+  link: string,
+): Mail {
+  const t = TEXTE[sprache]
+  const w = { name: a.name, tag: datumLang(a.tag, locale(sprache)), adresse: adresseText(a.adresse), telefon: a.telefon }
+  return zusammensetzen(an, ersetze(t.baeckerei.aboAusgefallen, w), [
+    ersetze(t.baeckerei.aboAusgefallenText, w),
+    ...(a.telefon ? [ersetze(t.baeckerei.aboTelefon, w)] : []),
     t.baeckerei.link,
     { link },
     t.baeckerei.fuss,

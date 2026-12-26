@@ -26,30 +26,30 @@
 
 ## Blocker – brauchen eure Entscheidung oder Angaben
 
-1. **Betreiberangaben** in Vercel setzen: `VITE_BETREIBER_NAME`, `_ANSCHRIFT`, `_EMAIL` (Pflicht), `_UID`,
-   `_FIRMENBUCH`, `_BEHOERDE` (falls vorhanden), `VITE_MAILDIENST`. Ohne sie zeigen Impressum und Datenschutz einen
-   Hinweis, und der Build warnt.
+1. **Betreiberangaben** in `src/config/betreiber.ts` eintragen: Name, Anschrift, E-Mail (Pflicht), UID, Firmenbuch,
+   Behörde (falls vorhanden); dazu `VITE_MAILDIENST` in Vercel. Ohne sie zeigen Impressum und Datenschutz einen Hinweis.
 2. **Datenschutzerklärung juristisch prüfen lassen** (`src/locales/*/recht.json`). Sie beschreibt, was der Code
    tatsächlich tut. Ob Formulierung, Rechtsgrundlagen und die Angaben zu Drittlandübermittlungen (Vercel, der
    SMTP-Dienst) so passen, kann nur eine Fachperson sagen.
-3. **Nutzungsbedingungen und Auftragsverarbeitungsvertrag** für Bäckereien: Texte fehlen. Danach eine
-   Zustimmung bei der Registrierung (Schritt 3) einbauen – ein kleiner Schritt, sobald die Texte da sind.
-4. **Löschfristen bestätigen:** 13 Monate für Bestellungen ist ein Vorschlag. Andere Werte über
-   `LOESCHFRIST_BESTELLUNGEN_MONATE` / `LOESCHFRIST_ABOS_MONATE` (Functions) **und** `src/shared/fristen.ts`
-   (Text der Datenschutzerklärung).
-5. **Löschanfragen:** Konten und Bäckereien lassen sich nicht selbst löschen; die Datenschutzerklärung sagt
-   „bis ihr sie löschen lasst“. Es braucht einen Ablauf, wer das in der Firebase-Konsole erledigt.
+3. **Nutzungsbedingungen und Auftragsverarbeitungsvertrag** stehen als Entwurf unter `/nutzungsbedingungen` und
+   `/auftragsverarbeitung`. Beim Anlegen einer Bäckerei muss man zustimmen; gespeichert wird die Fassung
+   (`RECHTSTEXTE_VERSION`). Was umgesetzt ist und warum: [RECHT.md](RECHT.md). **Juristisch prüfen lassen**,
+   zusammen mit der Datenschutzerklärung.
+4. **Löschfristen:** 13 Monate für Bestellungen bleiben vorerst (Entscheidung vom 19. Dezember 2026). Andere Werte nur in
+   `src/shared/fristen.ts` – von dort nehmen sie die Functions und der Text der Datenschutzerklärung.
+5. ~~Löschanfragen~~ – erledigt: Bäckereien und Konten lassen sich in der Verwaltung selbst löschen
+   (`functions/src/loeschen.ts`).
 
 ## Einrichtung des echten Projekts (Checkliste)
 
-- [ ] Firebase-Projekt in `europe-west3`; `.firebaserc` um das echte Projekt ergänzen (Standard bleibt `demo-semmelpost`).
-- [ ] `npm --prefix functions run build && firebase deploy --only firestore,storage,functions --project produktion`; beim ersten Deploy der Storage-Regeln den Zugriff auf Firestore erlauben.
-- [ ] Firestore: **TTL-Richtlinie** auf `drossel.ablauf`; Point-in-Time-Recovery oder tägliche Sicherung.
+- [ ] Firebase-Projekt in `europe-west3` (in `.firebaserc` schon als `produktion` eingetragen; Standard bleibt `demo-semmelpost`).
+- [ ] `npm run deploy:backend` (prüft die Konfiguration, verlangt einen committeten Stand und die Projekt-ID als Bestätigung, lässt die Tests laufen und deployt Regeln, Indexe samt TTL, Storage und Functions); beim ersten Deploy der Storage-Regeln den Zugriff auf Firestore erlauben. Ablauf und Zurückrollen: [BETRIEB.md](BETRIEB.md).
+- [ ] `scripts/projekt-einrichten.sh`: Point-in-Time-Recovery, tägliche Sicherung, Log-Metriken, Alarm, Budget (die TTL auf `drossel.ablauf` kommt mit dem Deploy).
 - [ ] Authentication: E-Mail/Passwort und Google als Anmeldemethoden, Schutz vor E-Mail-Aufzählung, Passwort-Richtlinie, autorisierte Domain `semmelpost.at`, deutsche Vorlagen.
-- [ ] API-Schlüssel im Browser auf `semmelpost.at` und `*.semmelpost.at` beschränken.
-- [ ] **E-Mail-Versand** (Function `mailVersenden`, Secret `BREVO_SMTP_KEY`, Brevo-SMTP); SPF, DKIM und DMARC für die Absenderdomain.
-- [ ] **App Check** mit reCAPTCHA Enterprise; `VITE_RECAPTCHA_ENTERPRISE_KEY` setzen, danach `APP_CHECK_PFLICHT=true` – nur für Functions erzwingen.
-- [ ] Cloud Scheduler aktiv (für `regelmaessig`), Budget mit Warnung, Alarm auf Fehler in den Functions-Logs.
+- [ ] API-Schlüssel im Browser auf `semmelpost.at` und `*.semmelpost.at` beschränken (`api/manifest` liest ohne Schlüssel und ist davon nicht betroffen).
+- [ ] **E-Mail-Versand** (Function `mailVersenden`, Secret `BREVO_SMTP_KEY`, `BREVO_SMTP_LOGIN` in `functions/.env.<projekt-id>`); SPF, DKIM und DMARC für die Absenderdomain; **Öffnungs- und Klick-Tracking bei Brevo ausschalten**. Tarif nach Tageslimit wählen (siehe [BETRIEB.md](BETRIEB.md), E-Mail-Kontingent).
+- [ ] **App Check** mit reCAPTCHA Enterprise; `VITE_RECAPTCHA_ENTERPRISE_KEY` setzen. Die Functions verlangen App Check standardmäßig – nur für Functions erzwingen, nicht für Firestore.
+- [ ] Cloud Scheduler aktiv (für `regelmaessig`). In Vercel die CI-Prüfung als erforderlich eintragen und einen Alarm auf `quelle: browser` (Abstürze, `api/fehler`).
 - [ ] Vercel: Domain `semmelpost.at` plus Wildcard `*.semmelpost.at` (Vercel-Nameserver), alle `VITE_*`-Variablen (auch für `api/manifest`).
 - [ ] **Ein echter Probelauf im Testprojekt**: Logo über die Oberfläche hochladen, Trigger `seiteSpiegeln`, eine Erinnerungs-E-Mail am Vorabend, App-Symbol beim Installieren auf Android und iOS. Diese Teile ließen sich in der Sandbox nur ersatzweise prüfen.
 - [ ] Eine Pilot-Bäckerei vor dem breiten Rollout.

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { merkeSprache, SPRACHEN } from '../i18n'
+import { SPRACHEN, wechsleSprache } from '../i18n'
 
 export function Sprachwahl() {
   const { t, i18n } = useTranslation()
@@ -12,7 +12,7 @@ export function Sprachwahl() {
           lang={s}
           aria-pressed={i18n.language === s}
           className={i18n.language === s ? 'aktiv' : ''}
-          onClick={() => { i18n.changeLanguage(s); merkeSprache(s) }}
+          onClick={() => { wechsleSprache(s).catch(() => {}) }}
         >
           {t(`sprache.${s}`)}
         </button>

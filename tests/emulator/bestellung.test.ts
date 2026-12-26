@@ -3,6 +3,7 @@ import { getFirestore, type Firestore } from 'firebase-admin/firestore'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { legeBaeckereiAn } from '../../functions/src/anlegen'
 import { aendere, bestelle, erinnere, sieheBestellung, storniere } from '../../functions/src/bestellung'
+import { IMPRESSUM } from './impressum'
 
 // Bestellungen gegen den Firestore-Emulator (npm run test:emulator). Die Zeit ist fest:
 // Freitag, 27. November 2026, 11:00 in Wien – Samstag ist noch bestellbar (Schluss Fr 18:00).
@@ -44,7 +45,7 @@ beforeEach(async () => {
   if (!e.ok) throw new Error(e.grund)
   baeckereiId = e.baeckereiId
   await db.doc(`baeckereiSeiten/${baeckereiId}`).set({
-    name: 'Backstube Kornblume', slug: 'kornblume', einstellungen: EINSTELLUNGEN,
+    name: 'Backstube Kornblume', slug: 'kornblume', einstellungen: EINSTELLUNGEN, kontakt: IMPRESSUM,
     produkte: [
       { id: 'semmel', name: 'Kaisersemmel', notiz: '', preis: 0.6, form: 'semmel', kontingent: 5, allergene: ['A'] },
       { id: 'brot', name: 'Bauernbrot', notiz: '', preis: 4.9, form: 'laib', kontingent: 10, allergene: ['A'] },
@@ -75,7 +76,7 @@ describe('bestelle', () => {
     expect(mail.message.text).toContain(`https://kornblume.semmelpost.test/bestellung/${e.id}?k=${e.token}`)
     // „Wieder bestellen“: derselbe Schlüssel öffnet den Zettel vorausgefüllt.
     expect(mail.message.text).toContain(`https://kornblume.semmelpost.test/?wieder=${e.id}&k=${e.token}`)
-    expect(mail.message.html).not.toContain('<script')
+    // Maskierung im HTML: tests/emulator/mail.test.ts.
   })
 
   it('speichert keine Quelle aus dem Link, auch wenn der Browser eine schickt', async () => {
@@ -93,6 +94,13 @@ describe('bestelle', () => {
   it('nach dem Bestellschluss nicht mehr für den nächsten Tag', async () => {
     expect(await bestelle(db, eingabe({ semmel: 1 }), am(FREITAG_ABEND))).toEqual({ ok: false, grund: 'tag-nicht-bestellbar' })
     expect((await bestelle(db, eingabe({ semmel: 1 }, { liefertag: '2026-11-29' }), am(FREITAG_ABEND))).ok).toBe(true)
+  })
+
+  it('nicht für vergangene, zu ferne oder unmögliche Tage', async () => {
+    for (const liefertag of ['2026-11-21', '2027-03-06', '2026-02-30', '28.11.2026', '']) {
+      expect(await bestelle(db, eingabe({ semmel: 1 }, { liefertag }), am(FREITAG_VORMITTAG)), liefertag).toMatchObject({ ok: false })
+    }
+    expect((await db.collection('bestellungen').get()).empty).toBe(true)
   })
 
   it('nicht für Tage, an denen die Bäckerei geschlossen hat', async () => {
@@ -228,7 +236,7 @@ describe('Benachrichtigung der Bäckerei', () => {
 
 describe('Kontakt der Bäckerei in E-Mails', () => {
   it('Antworten gehen an die Bäckerei, und die E-Mail nennt Telefon und Adresse', async () => {
-    await db.doc(`baeckereiSeiten/${baeckereiId}`).update({ kontakt: { firma: 'Kornblume e.U.', telefon: '+43 732 000', email: 'hallo@kornblume.test' } })
+    await db.doc(`baeckereiSeiten/${baeckereiId}`).update({ kontakt: { ...IMPRESSUM, telefon: '+43 732 000' } })
     const e = await bestelle(db, eingabe({ semmel: 1 }), am(FREITAG_VORMITTAG))
     if (!e.ok) throw new Error(e.grund)
     const mail = (await db.collection('mail').where('to', '==', 'anna@beispiel.at').get()).docs[0].data()
@@ -238,10 +246,35 @@ describe('Kontakt der Bäckerei in E-Mails', () => {
     const storno = (await db.collection('mail').where('to', '==', 'anna@beispiel.at').get()).docs.map((d) => d.data()).find((m) => m.message.subject.startsWith('Storniert'))
     expect(storno?.replyTo).toBe('hallo@kornblume.test')
   })
-  it('ohne Kontakt kein replyTo', async () => {
-    await bestelle(db, eingabe({ semmel: 1 }), am(FREITAG_VORMITTAG))
-    const mail = (await db.collection('mail').where('to', '==', 'anna@beispiel.at').get()).docs[0].data()
-    expect(mail).not.toHaveProperty('replyTo')
+  it('ohne vollständiges Impressum nimmt die Bäckerei keine Bestellungen an', async () => {
+    await db.doc(`baeckereiSeiten/${baeckereiId}`).update({ kontakt: { ...IMPRESSUM, strasse: '' } })
+    expect(await bestelle(db, eingabe({ semmel: 1 }), am(FREITAG_VORMITTAG))).toEqual({ ok: false, grund: 'nicht-bereit' })
+    await db.doc(`baeckereiSeiten/${baeckereiId}`).update({ kontakt: null })
+    expect(await bestelle(db, eingabe({ semmel: 1 }), am(FREITAG_VORMITTAG))).toEqual({ ok: false, grund: 'nicht-bereit' })
+    expect((await db.collection('mail').get()).size).toBe(0)
+  })
+})
+
+describe('Wiederholen und Unsinn', () => {
+  it('dieselbe Anfrage zweimal ergibt eine Bestellung', async () => {
+    const anfrage = 'a'.repeat(32)
+    const a = await bestelle(db, eingabe({ semmel: 2 }, { anfrage }), am(FREITAG_VORMITTAG))
+    const b = await bestelle(db, eingabe({ semmel: 2 }, { anfrage }), am(FREITAG_VORMITTAG))
+    expect(a).toMatchObject({ ok: true, token: anfrage })
+    expect(b).toEqual(a.ok ? { ok: true, id: a.id, nummer: a.nummer, token: anfrage } : null)
+    expect((await db.collection('bestellungen').get()).size).toBe(1)
+    expect(await belegung()).toMatchObject({ bestellungen: 1, stueck: { semmel: 2 } })
+    expect(await mailsAn('anna@beispiel.at')).toHaveLength(1)
+    // Der Schlüssel der Anfrage öffnet die Bestellung wie sonst der vom Server.
+    expect(await sieheBestellung(db, a.ok ? a.id : '', anfrage, FREITAG_VORMITTAG)).not.toBeNull()
+  })
+
+  it('kaputte Anfrage-Schlüssel, Slugs und IDs ergeben saubere Gründe statt „internal“', async () => {
+    expect(await bestelle(db, eingabe({ semmel: 1 }, { anfrage: 'kurz' }), am(FREITAG_VORMITTAG))).toEqual({ ok: false, grund: 'eingabe-ungueltig' })
+    expect(await bestelle(db, eingabe({ semmel: 1 }, { slug: 'a/b' }), am(FREITAG_VORMITTAG))).toEqual({ ok: false, grund: 'baeckerei-fehlt' })
+    expect(await bestelle(db, eingabe({ semmel: 1 }, { slug: '' }), am(FREITAG_VORMITTAG))).toEqual({ ok: false, grund: 'baeckerei-fehlt' })
+    expect(await sieheBestellung(db, 'x/y', 'egal', FREITAG_VORMITTAG)).toBeNull()
+    expect(await storniere(db, 'x/y', { token: 'egal' }, FREITAG_VORMITTAG)).toEqual({ ok: false, grund: 'nicht-gefunden' })
   })
 })
 
@@ -255,6 +288,24 @@ describe('aendere', () => {
     expect(await belegung()).toMatchObject({ bestellungen: 1, stueck: { semmel: 1, brot: 2 } })
     expect((await mailsAn('anna@beispiel.at')).some((x) => x.startsWith('Geändert'))).toBe(true)
     expect((await mailsAn('backstube@kornblume.test')).some((x) => x.startsWith('Geändert'))).toBe(true)
+  })
+  it('behält Preis und pausierte Produkte, wenn nur das Fenster geändert wird', async () => {
+    const e = await bestelle(db, eingabe({ semmel: 4, brot: 1 }), am(FREITAG_VORMITTAG))
+    if (!e.ok) throw new Error(e.grund)
+    // Die Bäckerei pausiert das Brot, erhöht den Semmelpreis und senkt das Kontingent unter die vergebene Menge.
+    await db.doc(`baeckereiSeiten/${baeckereiId}`).update({
+      produkte: [{ id: 'semmel', name: 'Kaisersemmel', notiz: '', preis: 0.7, form: 'semmel', kontingent: 2, allergene: ['A'] }],
+    })
+    expect(await aendere(db, e.id, e.token, { korb: { semmel: 4, brot: 1 }, zeit: '6:30', hinweis: '' }, am(FREITAG_VORMITTAG))).toEqual({ ok: true })
+    const b = (await db.doc(`bestellungen/${e.id}`).get()).data()!
+    expect(b.positionen).toEqual([
+      { id: 'semmel', name: 'Kaisersemmel', preis: 0.6, menge: 4 },
+      { id: 'brot', name: 'Bauernbrot', preis: 4.9, menge: 1 },
+    ])
+    expect(b.zwischensumme).toBe(7.3)
+    // Mehr vom pausierten Brot oder mehr Semmeln als das Kontingent geht nicht.
+    expect(await aendere(db, e.id, e.token, { korb: { semmel: 4, brot: 2 }, zeit: '6:30', hinweis: '' }, am(FREITAG_VORMITTAG))).toMatchObject({ ok: false, grund: 'produkt-fehlt' })
+    expect(await aendere(db, e.id, e.token, { korb: { semmel: 5 }, zeit: '6:30', hinweis: '' }, am(FREITAG_VORMITTAG))).toMatchObject({ ok: false, grund: 'zu-wenig' })
   })
   it('die eigenen Mengen zählen beim Prüfen nicht doppelt', async () => {
     const e = await bestelle(db, eingabe({ semmel: 5 }), am(FREITAG_VORMITTAG))
@@ -290,5 +341,14 @@ describe('erinnere', () => {
     const betreffe = await mailsAn('anna@beispiel.at')
     expect(betreffe.filter((x) => x.startsWith('Morgen früh'))).toHaveLength(1)
     expect(await mailsAn('b@x.at')).toEqual(expect.not.arrayContaining([expect.stringMatching(/^Morgen/)]))
+  })
+
+  it('auch wenn der Bestellschluss erst am Liefertag liegt (tageVorher: 0)', async () => {
+    await db.doc(`baeckereiSeiten/${baeckereiId}`).update({ 'einstellungen.bestellschluss': { tageVorher: 0, uhrzeit: '0:30' } })
+    const a = await bestelle(db, eingabe({ semmel: 1 }), am(FREITAG_VORMITTAG))
+    if (!a.ok) throw new Error('Bestellung fehlgeschlagen')
+    expect((await db.doc(`bestellungen/${a.id}`).get()).data()!.bestellschluss).toBe('2026-11-28T00:30')
+    expect(await erinnere(db, FREITAG_16)).toBe(0)
+    expect(await erinnere(db, FREITAG_1830)).toBe(1)
   })
 })

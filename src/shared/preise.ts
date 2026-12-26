@@ -4,7 +4,7 @@ const cent = (n: number) => Math.round(n * 100) / 100
 
 /**
  * Summen eines Warenkorbs. Unbekannte Produkte und Mengen unter 1 zählen nicht –
- * der Korb kommt aus dem Browser und wird ab Phase 3 auf dem Server nachgerechnet.
+ * der Korb kommt aus dem Browser; die Function bestellen rechnet mit den Preisen der veröffentlichten Seite nach.
  */
 export function summen(korb: Warenkorb, produkte: Produkt[], e: Pick<Einstellungen, 'liefergebuehr' | 'gratisAb'>) {
   const nachId = new Map(produkte.map((p) => [p.id, p]))

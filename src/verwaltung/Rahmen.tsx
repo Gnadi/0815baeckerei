@@ -1,12 +1,11 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router'
-import { Seitenblatt } from '../konto/Seitenblatt'
+import { Seitenblatt } from '../components/Seitenblatt'
 import { abmelden } from '../services/konto'
 import type { VerwalteteBaeckerei } from '../services/pruefeBaeckerei'
 import { darf, type Recht } from '../shared/rechte'
 import { Abos } from './Abos'
-import { Auswertung } from './Auswertung'
 import { Bestellungen } from './Bestellungen'
 import { LieferEinstellungen } from './LieferEinstellungen'
 import { Auftritt } from './Auftritt'
@@ -14,7 +13,12 @@ import { Sortiment } from './Sortiment'
 import { Team } from './Team'
 import { Uebersicht } from './Uebersicht'
 import { bereitPunkte } from './bereit'
-import { Werbung } from './Werbung'
+
+// Auswertung (Diagramme) und Werbung (Leinwand, QR-Code, Social Media) sind die größten Teile der Verwaltung
+// und werden seltener geöffnet als Bestellungen: eigene Chunks, erst beim ersten Aufruf geladen.
+const Auswertung = lazy(() => import('./Auswertung').then((m) => ({ default: m.Auswertung })))
+const Werbung = lazy(() => import('./Werbung').then((m) => ({ default: m.Werbung })))
+const laedt = <p className="hand kuli">…</p>
 
 // Welche Bereiche es gibt und welches Recht sie brauchen (src/shared/rechte.ts). Die Regeln
 // schützen die Daten; hier wird nur ausgeblendet, was die Person ohnehin nicht darf.
@@ -94,9 +98,9 @@ export function Rahmen({ start, email, uid }: { start: VerwalteteBaeckerei; emai
         <Route path="auftritt" element={nur('auftritt', <Auftritt b={b} aendere={aendere} />)} />
         <Route path="bestellungen" element={nur('bestellungen', <Bestellungen b={b} />)} />
         <Route path="abos" element={nur('bestellungen', <Abos b={b} />)} />
-        <Route path="auswertung" element={nur('bestellungen', <Auswertung b={b} />)} />
+        <Route path="auswertung" element={nur('bestellungen', <Suspense fallback={laedt}><Auswertung b={b} /></Suspense>)} />
         <Route path="sortiment" element={nur('sortiment', <Sortiment b={b} aendere={aendere} />)} />
-        <Route path="werbung" element={<Werbung b={b} />} />
+        <Route path="werbung" element={<Suspense fallback={laedt}><Werbung b={b} /></Suspense>} />
         {/* Der Reiter hieß früher „Flyer“; Lesezeichen und Anleitungen führen weiter hierher. */}
         <Route path="flyer" element={<Navigate to="/verwaltung/werbung" replace />} />
         <Route path="lieferung" element={nur('lieferung', <LieferEinstellungen b={b} aendere={aendere} />)} />

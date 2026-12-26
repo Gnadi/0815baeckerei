@@ -16,6 +16,14 @@
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
     },
     {
+      "source": "/(beispielfotos|screenshots)/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }]
+    },
+    {
+      "source": "/(semmelpost-icon.*|semmelpost-vorschau\\.jpg)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }]
+    },
+    {
       "source": "/sw.js",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }]
     },
@@ -56,6 +64,16 @@
       "source": "/datenschutz",
       "has": [{ "type": "host", "value": "semmelpost.at" }],
       "headers": [{ "key": "Link", "value": "<https://semmelpost.at/datenschutz>; rel=\"canonical\"" }]
+    },
+    {
+      "source": "/nutzungsbedingungen",
+      "has": [{ "type": "host", "value": "semmelpost.at" }],
+      "headers": [{ "key": "Link", "value": "<https://semmelpost.at/nutzungsbedingungen>; rel=\"canonical\"" }]
+    },
+    {
+      "source": "/auftragsverarbeitung",
+      "has": [{ "type": "host", "value": "semmelpost.at" }],
+      "headers": [{ "key": "Link", "value": "<https://semmelpost.at/auftragsverarbeitung>; rel=\"canonical\"" }]
     },
     {
       "source": "/(.*)",

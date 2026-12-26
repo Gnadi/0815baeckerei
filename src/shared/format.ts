@@ -5,6 +5,12 @@ export const locale = (sprache: string) => LOCALE[sprache.slice(0, 2)] ?? LOCALE
 
 export const euro = (n: number, loc: string) => n.toLocaleString(loc, { style: 'currency', currency: 'EUR' })
 
+/** Ein Betrag zum Bearbeiten in einem Eingabefeld: „0,60“ auf Deutsch, „0.60“ auf Englisch, ohne Tausenderpunkt. */
+export const betragFeld = (n: number, loc: string) => n.toLocaleString(loc, { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false })
+
+/** Eine Dezimalzahl mit einer Stelle: „4,2“ bzw. „4.2“. */
+export const zahl1 = (n: number, loc: string) => n.toLocaleString(loc, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+
 /** „Samstag, 29. November“ */
 export const datumLang = (d: Date, loc: string) => d.toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' })
 

@@ -4,6 +4,7 @@ import { createRoot, hydrateRoot } from 'react-dom/client'
 import { I18nextProvider } from 'react-i18next'
 import { BrowserRouter } from 'react-router'
 import { registerSW } from 'virtual:pwa-register'
+import { Fehlergrenze } from './components/Fehlergrenze'
 import './fonts/schriften.css'
 import { browserSprache, erstelleI18n, merkeSprache } from './i18n'
 import { wendeGroesseAn } from './lib/anzeigeGroesse'
@@ -41,7 +42,9 @@ const app = (
     <I18nextProvider i18n={i18n}>
       <LazyMotion features={ladeFeatures} strict>
         <MotionConfig reducedMotion="user">
-          <BrowserRouter basename={basis || undefined}>{seite}</BrowserRouter>
+          <Fehlergrenze>
+            <BrowserRouter basename={basis || undefined}>{seite}</BrowserRouter>
+          </Fehlergrenze>
         </MotionConfig>
       </LazyMotion>
     </I18nextProvider>

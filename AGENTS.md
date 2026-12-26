@@ -42,8 +42,8 @@ Firestore-Abfragen oder an `functions/` zusätzlich `npm run test:emulator` und 
 - **Die Adresse einer Bäckerei kann sich ändern** (`functions/src/adresse.ts`). Links in E-Mails nehmen den
   `slug` der öffentlichen Seite, nicht den in einer Bestellung oder einem Abo gespeicherten. Alte Adressen
   leiten zwölf Monate weiter (`subdomains/{alt}.weiterleitung`, der Browser folgt in `BaeckereiApp.tsx`).
-- **Schlüssel in Links** (Bestellung, Abo) werden nur als SHA-256-Hash gespeichert und mit `gleich()` (zeitkonstant)
-  verglichen. Ein Abo behält die Hashes der letzten zehn Links; jede Abo-E-Mail bringt einen neuen mit.
+- **Schlüssel in Links** (Bestellung, Abo, Einladung) werden nur als SHA-256-Hash gespeichert und mit `gleich()` (zeitkonstant)
+  verglichen; beides steht in `functions/src/schluessel.ts`. Ein Abo behält die Hashes der letzten zehn Links; jede Abo-E-Mail bringt einen neuen mit.
 - **Abo-Aktionen betreffen nur Bestellungen mit `ausAbo: true`** – die Bestellung, mit der ein Abo entstand,
   hat ihren eigenen Link und bleibt beim Pausieren und Kündigen stehen.
 - **E-Mail-Texte** stehen in `src/locales/*/mail.json` (gleiche Schlüssel, ein Test prüft das) und werden in
@@ -60,8 +60,8 @@ Firestore-Abfragen oder an `functions/` zusätzlich `npm run test:emulator` und 
   `document` oder Speicher. Auf Deutsch übernimmt der Browser das HTML (`hydrateRoot` in `src/main.tsx`):
   `src/entry-server.tsx` muss denselben Baum rendern wie der Browser, sonst baut React die Seite neu auf
   und der LCP kommt erst nach dem JavaScript.
-- **Die Adress-Erkennung gibt es zweimal**: `src/lib/ziel.ts` und das Inline-Skript in `index.html`.
-  Ändert sich eine, muss die andere mit.
+- **Die Adress- und die Spracherkennung gibt es zweimal**: `src/lib/ziel.ts` bzw. `browserSprache` (`src/i18n/index.ts`)
+  und das Inline-Skript in `index.html`. Ändert sich eine, muss die andere mit (Tests vergleichen die Muster).
 - **Kein Kundenkonto.** Kund:innen bestellen und verwalten Abos ohne Anmeldung; nur Bäckereien haben Konten.
 - **Bezahlt wird nur an der Tür** (bar, Karte wenn die Bäckerei es eingestellt hat). Keine Online-Zahlung einbauen.
 - **Grenzen gibt es zweimal:** Stammdaten in `GRENZEN` (`src/shared/neueBaeckerei.ts`), Produkte und Einstellungen
@@ -71,12 +71,24 @@ Firestore-Abfragen oder an `functions/` zusätzlich `npm run test:emulator` und 
   auf dessen Adressen beschränkt, mit https und ohne Weiterleitung. Die Muster stehen zweimal: `KANAL_MUSTER` in
   `src/shared/kanaele.ts` und `gueltigeKanaele` in `firestore.rules`; der Spiegel prüft sie ein drittes Mal. Neue Anbieter
   an allen drei Stellen und in `tests/emulator/regeln.test.ts` ergänzen.
+- **Grenzen für Bilder** (Plätze und Größe der Fotos, Größe der Logos) stehen in `src/shared/bilder.ts` und gelten für Browser
+  und Functions; die Logo-Grenze steht zusätzlich in `storage.rules` (`tests/bilder.test.ts` vergleicht).
+- **Laden in einem Effekt:** mit `let aktiv` gegen späte Antworten nach einem Wechsel; Fehler zeigen (`fehlerCode`) oder,
+  wo die Seite bewusst ohne auskommt, mindestens `console.warn` mit Grund – nie still verschlucken.
+- **Neue Firestore-Abfragen** mit Gleichheit und Bereich auf verschiedenen Feldern brauchen einen Index in
+  `firestore.indexes.json` und einen Eintrag in `tests/indizes.test.ts`; der Emulator merkt einen fehlenden Index nicht.
 - **Produkte immer vollständig schreiben** (`services/sortiment.ts`): Die Regeln prüfen das ganze Dokument, ein
   Teil-Update eines alten Produkts ohne alle Felder würde abgelehnt.
-- **Beispielfotos der Social-Media-Beiträge** liegen in `public/beispielfotos/<motiv>.webp`, eines je Eintrag in `MOTIVE`
+- **Beispielfotos der Social-Media-Beiträge** liegen in `public/beispielfotos/<motiv>.webp`, eines je Eintrag in `MOTIVE`, dazu eine 240-px-Vorschau in `public/beispielfotos/klein/`
   (`src/shared/beitraege.ts`, ein Test prüft das). Nur frei lizenzierte Fotos; Quelle und Fotograf:in in
   `docs/BEISPIELFOTOS.md`. Eigene Fotos des Teams liegen in Storage (`fotos/`, höchstens 24 Plätze); der Browser greift darauf
   nie direkt zu – auflisten, lesen, hochladen und löschen nur über die Functions in `functions/src/fotos.ts`.
+- **Löschen nimmt alles mit:** `loescheBaeckerei` (`functions/src/loeschen.ts`) löscht jede Collection und jeden
+  Storage-Ordner einer Bäckerei. Neue Daten mit `baeckereiId` oder unter `baeckereien/{id}/` dort ergänzen, mit Fall in
+  `tests/emulator/loeschen.test.ts`.
+- **Rechtstexte** (`recht.json`: Nutzungsbedingungen, AVV) inhaltlich geändert → `RECHTSTEXTE_VERSION`
+  (`src/shared/recht.ts`) erhöhen und `docs/RECHT.md` nachziehen. Der Bestellknopf heißt „Zahlungspflichtig bestellen“
+  (§ 8 FAGG) – nicht umbenennen.
 - **Nie echte Daten oder echte Projekte.** Nur Emulatoren (`demo-semmelpost`) und die erfundene Demo-Bäckerei.
 
 ## Bekannte Stolperstelle

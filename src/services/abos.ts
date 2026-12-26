@@ -35,6 +35,10 @@ export interface VerwaltetesAbo {
   email: string
   adresse: { strasse: string; hausnummer: string; stock: string; plz: string }
   eingetragen: boolean
+  /** Der zuletzt erledigte Liefertag (angelegt, ausgefallen, geschlossen oder pausiert), Tagesschlüssel oder ''. */
+  letzterTag: string
+  /** Der letzte Tag, an dem das Abo ausgefallen ist (ausverkauft, Tag voll), oder ''. */
+  letzterAusfall: string
 }
 
 const text = (v: unknown) => (typeof v === 'string' ? v : '')
@@ -47,7 +51,7 @@ export function pruefeAbo(id: string, roh: unknown): VerwaltetesAbo {
   return {
     id,
     wochentag: (Number.isInteger(w) && w >= 0 && w <= 6 ? w : 0) as Wochentag,
-    status: d.status === 'pausiert' || d.status === 'gekuendigt' ? d.status : 'aktiv',
+    status: d.status === 'pausiert' || d.status === 'gekuendigt' || d.status === 'unbestaetigt' ? d.status : 'aktiv',
     pausiertBis: typeof d.pausiertBis === 'string' ? d.pausiertBis : null,
     positionen: (Array.isArray(d.positionen) ? d.positionen : []).map((p) => {
       const o = objekt(p)
@@ -59,11 +63,18 @@ export function pruefeAbo(id: string, roh: unknown): VerwaltetesAbo {
     email: text(objekt(d.kunde).email),
     adresse: { strasse: text(a.strasse), hausnummer: text(a.hausnummer), stock: text(a.stock), plz: text(a.plz) },
     eingetragen: typeof d.eingetragenVon === 'string' && d.eingetragenVon !== '',
+    letzterTag: text(d.letzterTag),
+    letzterAusfall: text(d.letzterAusfall),
   }
 }
 
-/** Laufende und pausierte Abos einer Bäckerei; gekündigte interessieren beim Planen nicht. */
+/**
+ * Laufende und pausierte Abos einer Bäckerei; gekündigte interessieren beim Planen nicht, unbestätigte
+ * (Double-Opt-In) liefern noch nichts aus.
+ */
 export async function ladeAbos(baeckereiId: string): Promise<VerwaltetesAbo[]> {
-  const q = query(collection(firestore(), 'abos'), where('baeckereiId', '==', baeckereiId))
-  return (await getDocs(q)).docs.map((d) => pruefeAbo(d.id, d.data())).filter((a) => a.status !== 'gekuendigt')
+  // In der Abfrage gefiltert, nicht erst hier: Gekündigte bleiben drei Monate liegen und kosteten sonst bei
+  // jedem Aufruf der Übersicht einen Lesezugriff.
+  const q = query(collection(firestore(), 'abos'), where('baeckereiId', '==', baeckereiId), where('status', 'in', ['aktiv', 'pausiert']))
+  return (await getDocs(q)).docs.map((d) => pruefeAbo(d.id, d.data())).filter((a) => a.status === 'aktiv' || a.status === 'pausiert')
 }

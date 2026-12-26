@@ -1,11 +1,13 @@
 # Plan: Aus „Flyer“ wird „Werbung“
 
-Stand: 2026-12-14. Recherche und Plan, noch keine Umsetzung.
+Stand: 2026-12-22. Phase A und B sind umgesetzt (siehe dort), Phase C ist zurückgestellt. Der Plan vom 14.12.
+steht darunter; was sich seitdem geändert hat, ist als „überholt“ markiert.
 
 **Entscheidungen (14.12.):** Kampagnen-Versand durch Semmelpost (Phase C) ist **zurückgestellt**, bis Recht und Risiko
 geklärt sind. Versand, falls er je kommt, nur für Inhaber:innen. Das Mail-Kontingent beträgt 300 Mails pro Tag für alle
-Bäckereien zusammen. Anlasstexte gibt es auf Deutsch und Englisch. **Keine hochgeladenen Fotos** in Vorlagen, wegen
-Missbrauchsgefahr. Erste Umsetzung: Phase A und B.
+Bäckereien zusammen. Anlasstexte gibt es auf Deutsch und Englisch. ~~**Keine hochgeladenen Fotos** in Vorlagen, wegen
+Missbrauchsgefahr.~~ *Überholt am 16.12.:* Das Team lädt eigene Fotos hoch (höchstens 24, privat, nur über Functions,
+siehe unten und README). Erste Umsetzung: Phase A und B.
 
 ## Ausgangslage
 
@@ -121,7 +123,7 @@ Ursprünglicher Entwurf:
 ### Phase B – Social Media (nur Browser) ✅ größtenteils umgesetzt (14.12.)
 
 Stand: Der Reiter „Werbung“ hat zwei Bereiche, „Drucken“ und „Social Media“; Anlass, Überschrift und Satz gelten für
-beide. Bilder (Story/Reel 9:16, Feed 4:5, Quadrat 1:1) zeichnet `src/lib/bild.ts` im Browser auf ein Canvas, ohne Fotos,
+beide. Bilder (Story/Reel 9:16, Feed 4:5; das ursprünglich geplante Quadrat 1:1 gibt es nicht – `BILDFORMATE` in `src/lib/bild.ts`) zeichnet `src/lib/bild.ts` im Browser auf ein Canvas, ohne Fotos,
 Logo und Upload; Download als PNG, am Handy „Teilen…“ über die Web-Share-API.
 
 **Umbau (16.12.): fertige Beiträge statt Texte.** Die Beitragstexte je Kanal, der Link für die Bio und die Links mit

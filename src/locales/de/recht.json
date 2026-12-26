@@ -8,7 +8,7 @@
     "uid": "UID-Nummer",
     "firmenbuch": "Firmenbuch",
     "behoerde": "Aufsicht, Kammer",
-    "fehlt": "Die Angaben zur Betreiber:in sind noch nicht eingetragen (VITE_BETREIBER_* beim Build)."
+    "fehlt": "Die Angaben zur Betreiber:in sind noch nicht eingetragen (src/config/betreiber.ts)."
   },
   "datenschutz": {
     "titel": "Datenschutzerklärung",
@@ -21,33 +21,126 @@
       },
       "bestellen": {
         "titel": "Wenn ihr bestellt",
-        "text": "Wir speichern, was ihr auf dem Zettel angebt: Name, E-Mail, Telefon (freiwillig), Lieferadresse, Hinweis für die Lieferung, Lieferfenster, Zahlart und die Bestellung selbst; bei einem Abo außerdem den Wochentag. Damit liefert die Bäckerei, und ihr bekommt Bestätigung, Erinnerung am Vorabend (abwählbar) und den Link zum Ändern oder Stornieren. Rechtsgrundlage ist die Erfüllung des Vertrags mit der Bäckerei (Art. 6 Abs. 1 lit. b DSGVO). Ein Kundenkonto gibt es nicht."
+        "text": "Wir speichern, was ihr auf dem Zettel angebt: Name, E-Mail, Telefon (freiwillig), Lieferadresse, Hinweis für die Lieferung, Lieferfenster, Zahlart und die Bestellung selbst; bei einem Abo außerdem den Wochentag. Damit liefert die Bäckerei, und ihr bekommt Bestätigung, Erinnerung am Vorabend (abwählbar) und den Link zum Ändern oder Stornieren. Ein Abo startet erst, wenn ihr es über den Link in der E-Mail bestätigt; unbestätigte Abos löschen wir nach 7 Tagen. Rechtsgrundlage ist die Erfüllung des Vertrags mit der Bäckerei (Art. 6 Abs. 1 lit. b DSGVO). Ein Kundenkonto gibt es nicht."
       },
       "konto": {
         "titel": "Wenn ihr eine Bäckerei anlegt",
-        "text": "Für das Konto speichern wir E-Mail-Adresse und Passwort (nur als Hash, bei Firebase Authentication) sowie die Angaben zur Bäckerei, die ihr in der Verwaltung eintragt. Wer ins Team eingeladen wird, bekommt eine E-Mail; gespeichert wird dafür die eingeladene Adresse. Rechtsgrundlage ist der Nutzungsvertrag (Art. 6 Abs. 1 lit. b DSGVO)."
+        "text": "Für das Konto speichern wir E-Mail-Adresse und Passwort (nur als Hash, bei Firebase Authentication) sowie die Angaben zur Bäckerei, die ihr in der Verwaltung eintragt, und wann ihr welcher Fassung der Nutzungsbedingungen und des Auftragsverarbeitungsvertrags zugestimmt habt. Wer ins Team eingeladen wird, bekommt eine E-Mail; gespeichert wird dafür die eingeladene Adresse. Rechtsgrundlage ist der Nutzungsvertrag (Art. 6 Abs. 1 lit. b DSGVO)."
       },
       "schutz": {
         "titel": "Schutz vor Missbrauch",
-        "text": "Damit niemand den Zettel einer Bäckerei mit Scheinbestellungen füllt, zählen wir Bestellungen je IP-Adresse für eine Stunde; gespeichert wird nur ein Hash der Adresse, nach einer Stunde verfällt er. Ist es eingeschaltet, prüft Google reCAPTCHA Enterprise (Firebase App Check) beim Bestellen, ob die Anfrage aus einem Browser kommt. Rechtsgrundlage ist unser berechtigtes Interesse an einem funktionierenden Dienst (Art. 6 Abs. 1 lit. f DSGVO)."
+        "text": "Damit niemand den Zettel einer Bäckerei mit Scheinbestellungen füllt, zählen wir Bestellungen je IP-Adresse für eine Stunde. Gespeichert wird dafür nur ein mit einem geheimen Schlüssel gebildeter Hash der Adresse, kein Klartext; er wird spätestens einen Tag später gelöscht. Ist es eingeschaltet, prüft Google reCAPTCHA Enterprise (Firebase App Check) beim Bestellen, ob die Anfrage aus einem Browser kommt. Dazu lädt die Seite ein Skript von Google, das im Browser eigene Daten ablegt und Angaben zum Gerät und zur Nutzung an Google schickt. Rechtsgrundlage ist unser berechtigtes Interesse an einem funktionierenden Dienst (Art. 6 Abs. 1 lit. f DSGVO)."
       },
       "empfaenger": {
         "titel": "Wer die Daten noch bekommt",
-        "text": "Die Bäckerei, bei der ihr bestellt. Als Auftragsverarbeiter: Google (Firebase: Datenbank, Anmeldung, Dateien und Functions in der Region Frankfurt), Vercel (Auslieferung der Seite) und {{maildienst}} für den Versand der E-Mails. Werden dabei Daten in Länder außerhalb der EU übermittelt, geschieht das auf Grundlage eines Angemessenheitsbeschlusses oder von Standardvertragsklauseln (Art. 45, 46 DSGVO)."
+        "text": "Die Bäckerei, bei der ihr bestellt. Als Auftragsverarbeiter: Google (Firebase: Datenbank, Anmeldung, Dateien und Functions in der Region Frankfurt), Vercel (Auslieferung der Seite) und {{maildienst}} für den Versand der E-Mails. Plant die Bäckerei ihre Tour mit den Kartenlinks der Verwaltung, geht eure Lieferadresse auf ihren Klick an Google Maps. Werden dabei Daten in Länder außerhalb der EU übermittelt, geschieht das auf Grundlage eines Angemessenheitsbeschlusses oder von Standardvertragsklauseln (Art. 45, 46 DSGVO)."
       },
       "dauer": {
         "titel": "Wie lange",
-        "text": "Bestellungen löschen wir {{bestellungen}} Monate nach dem Liefertag, gekündigte Abos {{abos}} Monate nach der Kündigung, Einladungen ins Team 30 Tage nach ihrem Ablauf, verschickte E-Mails 30 Tage nach dem Versand. Konten und Bäckereien bleiben, bis ihr sie löschen lasst."
+        "text": "Bestellungen löschen wir {{bestellungen}} Monate nach dem Liefertag, gekündigte Abos {{abos}} Monate nach der Kündigung, unbestätigte Abos nach 7 Tagen, Einladungen ins Team 30 Tage nach ihrem Ablauf. Von einer E-Mail behalten wir nach dem Versand nur Zeitpunkt, Zustand und die Domain der Empfängeradresse, 30 Tage lang; den Inhalt löschen wir sofort. Der Link zu einer Bestellung zeigt Name und Adresse nur bis {{linkTage}} Tage nach dem Liefertag. Konten und Bäckereien bleiben, bis ihr sie in der Verwaltung löscht; dabei gehen auch alle Bestellungen, Abos und Fotos der Bäckerei."
       },
       "geraet": {
         "titel": "Auf eurem Gerät",
-        "text": "Keine Cookies, kein Tracking, keine Werbung. Im Speicher eures Browsers merkt sich die Seite die gewählte Sprache und – nur auf diesem Gerät – eure letzte Bestellung und Adresse bei einer Bäckerei, damit „wie letztes Mal“ funktioniert. Das könnt ihr jederzeit in den Browser-Einstellungen löschen. Angemeldete Bäckereien bleiben über Firebase Authentication angemeldet."
+        "text": "Keine Cookies von Semmelpost, kein Tracking, keine Werbung – auch in den E-Mails zählen wir weder Öffnungen noch Klicks (zu reCAPTCHA siehe „Schutz vor Missbrauch“). Im Speicher eures Browsers merkt sich die Seite die gewählte Sprache und, bis der Tab geschlossen wird, den halb ausgefüllten Zettel und den Schlüssel aus dem Link einer E-Mail. Eure letzte Bestellung merkt sie sich auf diesem Gerät, damit „wie letztes Mal“ funktioniert; Name und Adresse nur, wenn ihr „Adresse merken“ anhakt, und höchstens ein Jahr nach der letzten Bestellung. Auf dem Zettel könnt ihr die gemerkte Adresse löschen, sonst in den Browser-Einstellungen. Angemeldete Bäckereien bleiben über Firebase Authentication angemeldet."
       },
       "rechte": {
         "titel": "Eure Rechte",
-        "text": "Ihr habt das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Zu Bestellungen wendet euch am besten direkt an die Bäckerei; sonst an {{email}}. Beschwerden könnt ihr bei der Datenschutzbehörde einbringen (dsb.gv.at)."
+        "text": "Ihr habt das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Zu Bestellungen und Abos wendet euch an die Bäckerei: Sie kann in ihrer Verwaltung alles zu eurer E-Mail-Adresse heraussuchen und löschen. Sonst an {{email}}. Beschwerden könnt ihr bei der Datenschutzbehörde einbringen (dsb.gv.at)."
       }
     }
   },
-  "zurueck": "Zur Startseite"
+  "zurueck": "Zur Startseite",
+  "nutzung": {
+    "titel": "Nutzungsbedingungen",
+    "unterzeile": "Für Bäckereien, die Semmelpost nutzen. Für die Kundschaft gilt der Vertrag mit ihrer Bäckerei – Semmelpost ist dabei nicht Vertragspartner.",
+    "abschnitte": {
+      "geltung": {
+        "titel": "1. Wer, was, für wen",
+        "text": "Semmelpost wird von {{betreiber}} betrieben (siehe Impressum). Diese Bedingungen gelten für Bäckereien und ihre Teammitglieder, die Semmelpost als Unternehmen nutzen. Mit dem Anlegen einer Bäckerei stimmt ihr ihnen und dem Auftragsverarbeitungsvertrag zu. Die Nutzung ist kostenlos."
+      },
+      "leistung": {
+        "titel": "2. Was Semmelpost leistet",
+        "text": "Semmelpost stellt euch eine Bestellseite unter eurer Adresse, eine Verwaltung für Sortiment, Liefertage, Bestellungen und Abos sowie den Versand der dazugehörigen E-Mails bereit. Kaufverträge kommen ausschließlich zwischen euch und eurer Kundschaft zustande; bezahlt wird an der Tür. Wir bemühen uns um einen störungsfreien Betrieb, können ihn aber nicht zusichern – Wartung und Ausfälle sind möglich. Es gibt keine Suche und keine Reihung zwischen Bäckereien; alle werden gleich behandelt."
+      },
+      "pflichten": {
+        "titel": "3. Eure Pflichten",
+        "text": "Ihr macht wahre Angaben und haltet das Impressum eures Zettels vollständig (ohne nimmt er keine Bestellungen an). Ihr seid gegenüber eurer Kundschaft für Preise (inklusive Umsatzsteuer), Allergenkennzeichnung, Lieferung und die übrigen gesetzlichen Pflichten eines Händlers verantwortlich. Ihr ladet nur Texte, Logos und Fotos hoch, an denen ihr die Rechte habt. Zugangsdaten haltet ihr geheim, und ihr vergebt Rechte im Team mit Bedacht."
+      },
+      "inhalte": {
+        "titel": "4. Unzulässige Inhalte und wie wir damit umgehen",
+        "text": "Nicht erlaubt sind rechtswidrige Inhalte, Inhalte, die Rechte Dritter verletzen, irreführende Angaben und Angebote, die nichts mit eurer Bäckerei zu tun haben. Wir prüfen Inhalte nicht vorab und setzen keine automatischen Filter ein. Erfahren wir von einem Verstoß, prüft ein Mensch die Meldung. Je nach Schwere entfernen wir einen Inhalt, schließen den Zettel vorübergehend oder beenden die Nutzung. Jede solche Entscheidung begründen wir euch per E-Mail: was wir getan haben, warum, auf welcher Grundlage und wie ihr dagegen vorgehen könnt."
+      },
+      "melden": {
+        "titel": "5. Inhalte melden, Kontaktstelle",
+        "text": "Rechtswidrige Inhalte könnt ihr und jede andere Person an {{email}} melden; auf jedem Zettel führt „Inhalt melden“ dorthin. Bitte gebt an, worum es geht und warum es rechtswidrig ist, die genaue Adresse, euren Namen und eure E-Mail-Adresse sowie, dass ihr die Angaben nach bestem Wissen macht. Wir bestätigen den Eingang und teilen euch unsere Entscheidung mit. Dieselbe Adresse ist die Kontaktstelle für Behörden und für Nutzer:innen (Art. 11 und 12 DSA); wir antworten auf Deutsch und Englisch."
+      },
+      "sperre": {
+        "titel": "6. Einschränken, sperren, beenden",
+        "text": "Wir schränken die Nutzung nur aus sachlichen Gründen ein: bei Verstößen gegen diese Bedingungen oder gegen Gesetze, bei Missbrauch (etwa dem Versand unerwünschter E-Mails über Semmelpost) oder wenn es eine Behörde verlangt. Eine Einschränkung oder Sperre begründen wir spätestens mit ihrem Wirksamwerden. Beenden wir die Nutzung insgesamt, kündigen wir das mindestens 30 Tage vorher mit Begründung an – außer bei einer gesetzlichen Pflicht oder wiederholten schweren Verstößen. Ihr könnt jederzeit Stellung nehmen. Ihr selbst könnt jederzeit aufhören: In der Verwaltung löscht ihr eure Bäckerei und euer Konto."
+      },
+      "aenderungen": {
+        "titel": "7. Änderungen dieser Bedingungen",
+        "text": "Änderungen teilen wir euch mindestens 15 Tage vor ihrem Wirksamwerden per E-Mail mit. Seid ihr nicht einverstanden, könnt ihr eure Bäckerei vorher löschen. Kürzere Fristen gibt es nur, wo ein Gesetz sie verlangt."
+      },
+      "daten": {
+        "titel": "8. Daten",
+        "text": "Die Daten eurer Kundschaft verarbeiten wir nur in eurem Auftrag und nach dem Auftragsverarbeitungsvertrag; wir nutzen sie nicht für eigene Zwecke und geben sie an niemanden weiter, außer an die dort genannten Unterauftragsverarbeiter. Ihr seht alle Bestellungen und Abos in eurer Verwaltung. Für eure eigenen Konten gilt die Datenschutzerklärung."
+      },
+      "haftung": {
+        "titel": "9. Haftung",
+        "text": "Weil Semmelpost kostenlos ist, haften wir nur für Vorsatz und grobe Fahrlässigkeit; für Personenschäden und nach zwingendem Recht unbeschränkt. Für entgangene Bestellungen während eines Ausfalls haften wir nicht. Für eure Inhalte und eure Verträge mit der Kundschaft seid ihr verantwortlich und haltet uns schad- und klaglos, wenn Dritte deswegen gegen uns vorgehen."
+      },
+      "recht": {
+        "titel": "10. Recht und Gerichtsstand",
+        "text": "Es gilt österreichisches Recht unter Ausschluss der Verweisungsnormen und des UN-Kaufrechts. Gerichtsstand ist das für den Sitz von {{betreiber}} sachlich zuständige Gericht. Beschwerden schickt ihr an {{email}}."
+      }
+    }
+  },
+  "avv": {
+    "titel": "Auftragsverarbeitungsvertrag",
+    "unterzeile": "Nach Art. 28 DSGVO, zwischen eurer Bäckerei als Verantwortlicher und {{betreiber}} als Auftragsverarbeiter. Er wird beim Anlegen der Bäckerei elektronisch geschlossen (Art. 28 Abs. 9 DSGVO).",
+    "abschnitte": {
+      "gegenstand": {
+        "titel": "1. Gegenstand und Dauer",
+        "text": "Wir verarbeiten personenbezogene Daten in eurem Auftrag, damit eure Kundschaft über Semmelpost bei euch bestellen kann. Der Vertrag gilt, solange eure Bäckerei auf Semmelpost besteht."
+      },
+      "art": {
+        "titel": "2. Art, Zweck, Daten, Betroffene",
+        "text": "Zweck: Bestellungen und Abos annehmen, speichern und in eurer Verwaltung zeigen; Bestätigungen, Erinnerungen und Nachrichten per E-Mail verschicken; Missbrauch abwehren. Daten: Name, E-Mail-Adresse, Telefonnummer (freiwillig), Lieferadresse, Hinweis für die Zustellung, bestellte Waren, Liefertag und -fenster, Zahlart, bei Abos der Wochentag; zur Abwehr von Missbrauch ein Hash der IP-Adresse. Betroffen sind eure Kundschaft und die Mitglieder eures Teams."
+      },
+      "weisung": {
+        "titel": "3. Weisungen",
+        "text": "Wir verarbeiten die Daten nur nach euren Weisungen. Eure Weisungen sind die Funktionen von Semmelpost, wie ihr sie in der Verwaltung einstellt und nutzt; weitere Weisungen gebt ihr per E-Mail. Halten wir eine Weisung für rechtswidrig, sagen wir es euch. Müssen wir Daten aufgrund eines Gesetzes anders verarbeiten, teilen wir euch das vorher mit, sofern das Gesetz es nicht verbietet."
+      },
+      "vertraulichkeit": {
+        "titel": "4. Vertraulichkeit",
+        "text": "Wer bei uns Zugang zu den Daten hat, ist zur Vertraulichkeit verpflichtet."
+      },
+      "sicherheit": {
+        "titel": "5. Technische und organisatorische Maßnahmen",
+        "text": "Übertragung nur verschlüsselt (HTTPS mit HSTS), Speicherung verschlüsselt in Rechenzentren in Frankfurt; jede Bäckerei ist streng getrennt, Zugriff haben nur Mitglieder mit dem passenden Recht, geprüft auf dem Server; Links zu Bestellungen und Abos enthalten zufällige Schlüssel, gespeichert wird nur ihr Hash; Begrenzung von Anfragen und App Check gegen automatisierten Missbrauch; feste Löschfristen; Sicherungskopien; Protokolle der Server."
+      },
+      "unterauftrag": {
+        "titel": "6. Unterauftragsverarbeiter",
+        "text": "Ihr genehmigt: Google Ireland Limited (Firebase: Datenbank, Anmeldung, Dateien und Functions, Region Frankfurt), Vercel Inc. (Auslieferung der Seite; Übermittlung in die USA auf Grundlage des EU-US Data Privacy Framework bzw. von Standardvertragsklauseln) und {{maildienst}} (Versand der E-Mails). Einen neuen oder anderen Unterauftragsverarbeiter kündigen wir mindestens 15 Tage vorher per E-Mail an; ihr könnt widersprechen und, wenn wir uns nicht einigen, eure Bäckerei löschen. Wir verpflichten Unterauftragsverarbeiter vertraglich auf dieselben Pflichten."
+      },
+      "unterstuetzung": {
+        "titel": "7. Unterstützung",
+        "text": "Wir helfen euch, Anfragen von Betroffenen zu beantworten – die meisten Daten seht und löscht ihr ohnehin selbst in der Verwaltung – und bei euren Pflichten nach Art. 32 bis 36 DSGVO. Eine Verletzung des Schutzes personenbezogener Daten melden wir euch unverzüglich, möglichst binnen 48 Stunden, mit allem, was ihr für eure eigene Meldung braucht."
+      },
+      "loeschung": {
+        "titel": "8. Löschen und Rückgabe",
+        "text": "Während der Laufzeit löschen wir Daten nach den Fristen in der Datenschutzerklärung. Löscht ihr eure Bäckerei, löschen wir alle Daten sofort; was noch in Sicherungskopien steckt, verschwindet mit deren regulärem Ablauf. Eine Kopie könnt ihr vorher aus der Verwaltung ziehen (etwa die Tour als CSV)."
+      },
+      "nachweis": {
+        "titel": "9. Nachweise und Kontrollen",
+        "text": "Wir stellen euch alle Informationen zur Verfügung, die ihr braucht, um die Einhaltung dieser Pflichten nachzuweisen, und ermöglichen Überprüfungen nach angemessener Vorankündigung."
+      },
+      "schluss": {
+        "titel": "10. Schluss",
+        "text": "Ergänzend gelten die Nutzungsbedingungen. Bei Widersprüchen geht dieser Vertrag in Fragen des Datenschutzes vor."
+      }
+    }
+  },
+  "version": "Fassung vom {{datum}}"
 }

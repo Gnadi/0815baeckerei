@@ -1,27 +1,23 @@
+import { useFokusNachWechsel } from '../lib/fokus'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { Bestellliste } from '../components/Bestellliste'
 import { Haken } from '../components/Kreis'
 import { Stempel } from '../components/Stempel'
-import { useLocale } from '../i18n/useFormat'
-import { Seitenblatt } from '../konto/Seitenblatt'
+import { Lieferfenster, NichtAufDemZettel } from './AendernTeile'
+import { useLocale } from '../i18n/useLocale'
+import { Seitenblatt } from '../components/Seitenblatt'
+import { linkSchluessel } from '../lib/linkSchluessel'
+import { istNichtGefunden, LadeFehler } from './LadeFehler'
 import { ladeBaeckereiSeite } from '../services/baeckereien'
 import { bestellungAendern, bestellungAnsehen, bestellungStornieren, ladeBelegung } from '../services/bestellungen'
-import { fehlerCode } from '../services/konto'
+import { fehlerCode } from '../services/fehlergrund'
 import type { BestellAnsicht, Belegung } from '../shared/bestellung'
 import type { BaeckereiSeite, Warenkorb } from '../shared/typen'
 import { datumKurz, datumLang, euro, uhr } from '../shared/format'
-import { ausSchluessel } from '../shared/zeit'
-
-/** "2026-11-27T18:00" (Wanduhr der Bäckerei) als lokales Datum für die Anzeige. */
-function ausWandText(s: string): Date | null {
-  const tag = ausSchluessel(s.slice(0, 10))
-  const [h, m] = s.slice(11).split(':').map(Number)
-  if (!tag || !Number.isFinite(h) || !Number.isFinite(m)) return null
-  tag.setHours(h, m)
-  return tag
-}
+import { ausSchluessel, ausWandText } from '../shared/zeit'
+import { LINK_PERSONENDATEN_TAGE } from '../shared/fristen'
 
 /**
  * Die Seite hinter dem Link in der Bestätigungs-E-Mail: ansehen und bis zum Bestellschluss
@@ -31,16 +27,24 @@ export default function BestellungSeite({ slug }: { slug: string }) {
   const { t } = useTranslation('shop')
   const loc = useLocale()
   const { id = '' } = useParams()
-  const [suche] = useSearchParams()
-  const schluessel = suche.get('k') ?? ''
+  const [schluessel] = useState(() => linkSchluessel('bestellung', id))
   const [ansicht, setAnsicht] = useState<BestellAnsicht | null | undefined>(undefined)
   const [fehler, setFehler] = useState<string | null>(null)
   const [laeuft, setLaeuft] = useState(false)
   const [bearbeiten, setBearbeiten] = useState(false)
+  useFokusNachWechsel(bearbeiten, '.formular-inhalt h1')
   const [geaendert, setGeaendert] = useState(false)
 
-  const laden = () =>
-    bestellungAnsehen(id, schluessel).then(setAnsicht).catch(() => setAnsicht(null))
+  const [ladeFehler, setLadeFehler] = useState(false)
+  // Nur „nicht gefunden“ heißt, dass es die Bestellung nicht gibt. Ein Netzfehler soll nicht so aussehen,
+  // als wäre die Bestellung weg.
+  const laden = () => {
+    setLadeFehler(false)
+    return bestellungAnsehen(id, schluessel).then(setAnsicht).catch((f) => {
+      if (istNichtGefunden(f)) setAnsicht(null)
+      else setLadeFehler(true)
+    })
+  }
 
   useEffect(() => {
     laden()
@@ -49,6 +53,7 @@ export default function BestellungSeite({ slug }: { slug: string }) {
 
   useEffect(() => { document.title = t('bestellung.titel') }, [t])
 
+  if (ladeFehler) return <LadeFehler nochmal={laden} />
   if (ansicht === undefined) return <Seitenblatt><p className="hand kuli">{t('bestellung.laden')}</p></Seitenblatt>
   if (ansicht === null) {
     return (
@@ -98,7 +103,9 @@ export default function BestellungSeite({ slug }: { slug: string }) {
         <dl className="abriss-daten">
           <dt>{t('abriss.wann')}</dt><dd>{t('abriss.wannWert', { tag: tag ? datumLang(tag, loc) : ansicht.liefertag, uhr: ansicht.zeit })}</dd>
           <dt>{t('abriss.wohin')}</dt>
-          <dd>{ansicht.name}, {ansicht.adresse.strasse} {ansicht.adresse.hausnummer}{ansicht.adresse.stock && `/${ansicht.adresse.stock}`}, {ansicht.adresse.plz}</dd>
+          {ansicht.ohnePersonendaten
+            ? <dd>{t('bestellung.ohnePersonendaten', { tage: LINK_PERSONENDATEN_TAGE })}</dd>
+            : <dd>{ansicht.name}, {ansicht.adresse.strasse} {ansicht.adresse.hausnummer}{ansicht.adresse.stock && `/${ansicht.adresse.stock}`}, {ansicht.adresse.plz}</dd>}
           <dt>{t('abriss.was')}</dt>
           <dd>{ansicht.positionen.map((p) => `${p.menge}× ${p.name}`).join(', ')}</dd>
           <dt>{t('abriss.zahlen')}</dt>
@@ -143,6 +150,7 @@ function Bearbeiten({ slug, id, schluessel, ansicht, fertig }: {
   const [hinweis, setHinweis] = useState(ansicht.hinweis)
   const [erinnern, setErinnern] = useState(ansicht.erinnern)
   const [fehler, setFehler] = useState<string | null>(null)
+  const [ladeFehler, setLadeFehler] = useState(false)
   const [laeuft, setLaeuft] = useState(false)
 
   useEffect(() => {
@@ -154,10 +162,19 @@ function Bearbeiten({ slug, id, schluessel, ansicht, fertig }: {
         const b = await ladeBelegung(s.id, ansicht.liefertag)
         if (aktiv) setBeleg(b)
       })
-      .catch(() => setFehler('unbekannt'))
+      .catch(() => { if (aktiv) setLadeFehler(true) })
     return () => { aktiv = false }
   }, [slug, ansicht.liefertag])
 
+  // Ohne Seite und Belegung lässt sich nichts bearbeiten; bei einem Fehler nicht ewig „lädt“ zeigen.
+  if (ladeFehler) {
+    return (
+      <div className="formular-inhalt">
+        <p className="fehlermeldung" role="alert">{t('bestellung.ladeFehler')}</p>
+        <button type="button" className="link-knopf" onClick={() => fertig(false)}>{t('bestellung.abbrechen')}</button>
+      </div>
+    )
+  }
   if (!seite || !beleg) return <div className="formular-inhalt"><p className="hand kuli">{t('bestellung.laden')}</p></div>
 
   const eigene = korbAus(ansicht)
@@ -172,11 +189,10 @@ function Bearbeiten({ slug, id, schluessel, ansicht, fertig }: {
   const speichern = async (e: FormEvent) => {
     e.preventDefault()
     setFehler(null)
-    const nurBekannte = Object.fromEntries(Object.entries(korb).filter(([pid]) => seite.produkte.some((p) => p.id === pid)))
-    if (Object.keys(nurBekannte).length === 0) return setFehler('korb-leer')
+    if (Object.keys(korb).length === 0) return setFehler('korb-leer')
     setLaeuft(true)
     try {
-      await bestellungAendern(id, schluessel, { korb: nurBekannte, zeit, hinweis, erinnern })
+      await bestellungAendern(id, schluessel, { korb, zeit, hinweis, erinnern })
       fertig(true)
     } catch (f) {
       setFehler(fehlerCode(f))
@@ -188,12 +204,8 @@ function Bearbeiten({ slug, id, schluessel, ansicht, fertig }: {
     <form className="formular-inhalt" onSubmit={speichern}>
       <h1>{t('bestellung.aendern')}</h1>
       <Bestellliste produkte={seite.produkte} korb={korb} vergeben={vergeben} setzeMenge={setzeMenge} />
-      <label className="feld">
-        <span>{t('bestellung.zeit')}</span>
-        <select value={zeit} onChange={(e) => setZeit(e.target.value)}>
-          {seite.einstellungen.zeitfenster.map((z) => <option key={z} value={z}>{z}</option>)}
-        </select>
-      </label>
+      <NichtAufDemZettel seite={seite} korb={korb} namen={new Map(ansicht.positionen.map((p) => [p.id, p.name]))} entfernen={(pid) => setzeMenge(pid, 0)} />
+      <Lieferfenster fenster={seite.einstellungen.zeitfenster} zeit={zeit} setZeit={setZeit} bisher={ansicht.zeit} />
       <label className="feld">
         <span>{t('bestellung.hinweis')}</span>
         <input maxLength={200} value={hinweis} onChange={(e) => setHinweis(e.target.value)} />

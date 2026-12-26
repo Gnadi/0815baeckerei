@@ -1,43 +1,69 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
-import { useLocale } from '../i18n/useFormat'
-import { Fehler } from '../konto/Fehler'
-import { bestellungStornieren, ladeBestellungen, setzeStatus } from '../services/bestellungen'
-import { fehlerCode } from '../services/konto'
+import { useLocale } from '../i18n/useLocale'
+import { Fehler } from '../components/Fehler'
+import { bestellungStornieren, ladeBelegung, ladeBestellungen, setzeStatus } from '../services/bestellungen'
+import { fehlerCode } from '../services/fehlergrund'
 import type { VerwalteteBaeckerei } from '../services/pruefeBaeckerei'
 import { backliste, nachTour, type VerwalteteBestellung } from '../services/pruefeBestellung'
 import { datumKurz, datumLang, euro } from '../shared/format'
-import type { BestellStatus } from '../shared/bestellung'
+import { STATUS_DER_BAECKEREI, type BestellStatus } from '../shared/bestellung'
 import { istGeschlossen } from '../shared/liefertage'
 import { tagSchluessel, wandzeit } from '../shared/zeit'
 import { Eintragen } from './Eintragen'
 import { alsCsv, kartenAdresse, kartenLink, routenLinks } from '../lib/tour'
 
 type Ansicht = 'liste' | 'tour' | 'backliste' | 'packzettel'
-const STATUS: Exclude<BestellStatus, 'storniert'>[] = ['neu', 'gepackt', 'geliefert']
+const STATUS = STATUS_DER_BAECKEREI
 
 /**
  * Liefertage von gestern bis in zwei Wochen – gestern, falls noch etwas nachzutragen ist.
  * Geschlossene Tage bleiben in der Auswahl: Bestellungen von vor dem Eintragen der Schließzeit
  * müssen sich finden und stornieren lassen.
  */
-function tageZurAuswahl(liefertage: number[]): Date[] {
+/** Die Tage von gestern bis in zwei Wochen; `liefer` sagt, ob der Wochentag gerade beliefert wird. */
+function fenster(liefertage: number[]): { d: Date; liefer: boolean }[] {
   const heute = wandzeit(new Date())
   heute.setHours(0, 0, 0, 0)
-  const tage: Date[] = []
+  const tage: { d: Date; liefer: boolean }[] = []
   for (let i = -1; i <= 14; i++) {
     const d = new Date(heute)
     d.setDate(d.getDate() + i)
-    if (liefertage.includes(d.getDay())) tage.push(d)
+    tage.push({ d, liefer: liefertage.includes(d.getDay()) })
   }
   return tage
 }
 
+const tageZurAuswahl = (liefertage: number[]) => fenster(liefertage).filter((x) => x.liefer).map((x) => x.d)
+
+/**
+ * Tage, die kein Liefertag mehr sind, für die aber noch Bestellungen offen sind – etwa weil der Wochentag
+ * gerade abgewählt wurde. Ohne sie würde die Bäckerei diese Bestellungen nirgends mehr sehen und
+ * nicht ausliefern. Gelesen wird die Belegung (eine Zahl je Tag), nicht die Bestellungen selbst.
+ */
+function useTageMitResten(baeckereiId: string, liefertage: number[]): Date[] {
+  const [reste, setReste] = useState<Date[]>([])
+  useEffect(() => {
+    let aktiv = true
+    const kandidaten = fenster(liefertage).filter((x) => !x.liefer).map((x) => x.d)
+    Promise.all(kandidaten.map(async (d) => ((await ladeBelegung(baeckereiId, tagSchluessel(d))).bestellungen > 0 ? d : null)))
+      .then((liste) => { if (aktiv) setReste(liste.filter((d): d is Date => d !== null)) })
+      .catch(() => { if (aktiv) setReste([]) })
+    return () => { aktiv = false }
+  }, [baeckereiId, liefertage.join(',')])
+  return reste
+}
+
 export function Bestellungen({ b }: { b: VerwalteteBaeckerei }) {
   const { t } = useTranslation('verwaltung')
+  const { t: tc } = useTranslation('common')
   const loc = useLocale()
-  const tage = useMemo(() => tageZurAuswahl(b.einstellungen.liefertage), [b.einstellungen.liefertage])
+  const reste = useTageMitResten(b.id, b.einstellungen.liefertage)
+  const tage = useMemo(
+    () => [...tageZurAuswahl(b.einstellungen.liefertage), ...reste].sort((x, y) => x.getTime() - y.getTime()),
+    [b.einstellungen.liefertage, reste],
+  )
   const heute = tagSchluessel(wandzeit(new Date()))
   // Die E-Mail an die Bäckerei („neue Bestellung“) führt mit ?tag=2026-12-15 hierher: Dann ist gleich
   // dieser Liefertag offen. Ist er nicht in der Auswahl (zu weit weg), bleibt es beim nächsten.
@@ -57,10 +83,21 @@ export function Bestellungen({ b }: { b: VerwalteteBaeckerei }) {
   const [eintragen, setEintragen] = useState(false)
   const [eingetragen, setEingetragen] = useState(false)
 
+  // Nur die Antwort der letzten Anfrage zählt: Klickt jemand schnell Freitag und dann Samstag an und kommt
+  // Freitag zuletzt zurück, stünden sonst Freitags Bestellungen unter Samstag – auf Backliste und Packzettel.
+  const anfrage = useRef(0)
   const laden = async (d: Date) => {
+    const nr = ++anfrage.current
     setListe(null)
     setFehler(null)
-    try { setListe((await ladeBestellungen(b.id, tagSchluessel(d))).sort(nachTour)) } catch (f) { setFehler(fehlerCode(f)); setListe([]) }
+    try {
+      const geladen = (await ladeBestellungen(b.id, tagSchluessel(d))).sort(nachTour)
+      if (nr === anfrage.current) setListe(geladen)
+    } catch (f) {
+      if (nr !== anfrage.current) return
+      setFehler(fehlerCode(f))
+      setListe([])
+    }
   }
 
   // Neu laden, wenn ein anderer Tag gewählt wird; `laden` selbst ändert sich dabei nicht.
@@ -99,7 +136,8 @@ export function Bestellungen({ b }: { b: VerwalteteBaeckerei }) {
     a.href = url
     a.download = `bestellungen-${b.slug}-${tagText}.csv`
     a.click()
-    URL.revokeObjectURL(url)
+    // Erst später freigeben: Firefox und Safari brechen den Download sonst ab.
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
   const nachEintrag = (tagText: string) => {
@@ -136,7 +174,7 @@ export function Bestellungen({ b }: { b: VerwalteteBaeckerei }) {
       </div>
 
       <h3 className="nur-drucken">{datumLang(tag, loc)}</h3>
-      {liste === null ? <p className="hand kuli">…</p> : (
+      {liste === null ? <p className="hand kuli" role="status">{tc('laedt')}</p> : (
         <p className="bestellungen-summe">
           {t('bestellungen.summe', { count: offen.length, stueck, betrag: euro(summe, loc) })}
         </p>
@@ -169,10 +207,10 @@ export function Bestellungen({ b }: { b: VerwalteteBaeckerei }) {
               <p>{x.adresse.strasse} {x.adresse.hausnummer}{x.adresse.stock && `/${x.adresse.stock}`}, {x.adresse.plz}{x.kunde.telefon && ` · ${x.kunde.telefon}`}</p>
               <p>{x.positionen.map((p) => `${p.menge}× ${p.name}`).join(', ')}</p>
               <p className="feld-hilfe">
-                {euro(x.gesamt, loc)} · {t(`bestellungen.zahlung.${x.zahlung}`)}{x.hinweis && ` · „${x.hinweis}“`}
+                {euro(x.gesamt, loc)} · {t(`bestellungen.zahlung.${x.zahlung}`)}{x.hinweis && ` · ${tc('zitat', { text: x.hinweis })}`}
               </p>
               {x.status !== 'storniert' && (
-                <div className="knopf-reihe status-reihe">
+                <div className="knopf-reihe status-reihe" role="group" aria-label={t('bestellungen.statusVon', { nummer: x.nummer, name: x.kunde.name })}>
                   {STATUS.map((s) => (
                     <button key={s} type="button" className={`knopf klein ${x.status === s ? '' : 'leise'}`} aria-pressed={x.status === s} onClick={() => status(x, s)}>
                       {t(`bestellungen.status.${s}`)}
@@ -209,7 +247,7 @@ export function Bestellungen({ b }: { b: VerwalteteBaeckerei }) {
                   {halte.map((x) => (
                     <li key={x.id}>
                       <strong>{x.adresse.strasse} {x.adresse.hausnummer}{x.adresse.stock && `/${x.adresse.stock}`}</strong>, {x.adresse.plz} · {x.kunde.name}
-                      {x.hinweis && <em> · „{x.hinweis}“</em>}
+                      {x.hinweis && <em> · {tc('zitat', { text: x.hinweis })}</em>}
                       {' '}<a className="nicht-drucken" href={kartenLink(kartenAdresse(x, b.stammdaten.ort))} target="_blank" rel="noreferrer">{t('bestellungen.karte')}</a>
                     </li>
                   ))}
@@ -237,7 +275,7 @@ export function Bestellungen({ b }: { b: VerwalteteBaeckerei }) {
               <p>{x.adresse.strasse} {x.adresse.hausnummer}{x.adresse.stock && `/${x.adresse.stock}`}, {x.adresse.plz}</p>
               <ul>{x.positionen.map((p) => <li key={p.id}>{p.menge}× {p.name}</li>)}</ul>
               <p><strong>{euro(x.gesamt, loc)}</strong> · {t(`bestellungen.zahlung.${x.zahlung}`)}</p>
-              {x.hinweis && <p className="packzettel-hinweis">„{x.hinweis}“</p>}
+              {x.hinweis && <p className="packzettel-hinweis">{tc('zitat', { text: x.hinweis })}</p>}
             </article>
           ))}
         </div>

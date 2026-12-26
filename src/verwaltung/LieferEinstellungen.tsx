@@ -1,10 +1,11 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Haken } from '../components/Kreis'
-import { useLocale } from '../i18n/useFormat'
-import { Fehler } from '../konto/Fehler'
-import { datumKurz, uhr, wochentagKurz } from '../shared/format'
-import { fehlerCode } from '../services/konto'
+import { useLocale } from '../i18n/useLocale'
+import { Fehler } from '../components/Fehler'
+import { betragFeld, datumKurz, uhr, wochentagKurz } from '../shared/format'
+import { ladeAbos } from '../services/abos'
+import { fehlerCode } from '../services/fehlergrund'
 import type { VerwalteteBaeckerei } from '../services/pruefeBaeckerei'
 import { speichereEinstellungen } from '../services/sortiment'
 import { normalZeit } from '../shared/bereinigen'
@@ -27,7 +28,6 @@ const LAENGEN = [15, 20, 30, 45, 60]
 const zweistellig = (z: string) => z.padStart(5, '0')
 /** Ein Datum, dessen Wochentag `w` ist (für die Namen der Wochentage). */
 const tagMit = (w: number) => new Date(2026, 10, 1 + w)
-const betrag = (n: number) => n.toFixed(2).replace('.', ',')
 
 interface Entwurf {
   liefertage: Wochentag[]
@@ -50,7 +50,7 @@ interface Entwurf {
   geschlossen: Zeitraum[]
 }
 
-function entwurfAus(e: Einstellungen): Entwurf {
+function entwurfAus(e: Einstellungen, loc: string): Entwurf {
   return {
     liefertage: e.liefertage,
     tageVorher: e.bestellschluss.tageVorher,
@@ -59,8 +59,8 @@ function entwurfAus(e: Einstellungen): Entwurf {
     von: zweistellig(e.zeitfenster[0] ?? '6:30'),
     bis: zweistellig(e.zeitfenster[e.zeitfenster.length - 1] ?? '8:30'),
     laenge: e.fensterMinuten,
-    gebuehr: betrag(e.liefergebuehr),
-    gratisAb: e.gratisAb === null ? '' : betrag(e.gratisAb),
+    gebuehr: betragFeld(e.liefergebuehr, loc),
+    gratisAb: e.gratisAb === null ? '' : betragFeld(e.gratisAb, loc),
     begrenzt: e.kapazitaet > 0,
     kapazitaet: e.kapazitaet > 0 ? String(e.kapazitaet) : '30',
     plaetzeZeigen: e.plaetzeZeigen !== false,
@@ -98,11 +98,26 @@ function einstellungenAus(d: Entwurf): Einstellungen {
 export function LieferEinstellungen({ b, aendere }: Props) {
   const { t } = useTranslation('verwaltung')
   const loc = useLocale()
-  const [d, setD] = useState<Entwurf>(() => entwurfAus(b.einstellungen))
+  const [d, setD] = useState<Entwurf>(() => entwurfAus(b.einstellungen, loc))
   const [zeigeProblem, setZeigeProblem] = useState(false)
   const [fehler, setFehler] = useState<string | null>(null)
   const [stand, setStand] = useState<'bereit' | 'laeuft' | 'gespeichert'>('bereit')
   const setze = <K extends keyof Entwurf>(k: K, v: Entwurf[K]) => { setD((alt) => ({ ...alt, [k]: v })); setStand('bereit') }
+
+  // Abos je Wochentag: Wird ein Wochentag abgewählt, enden seine Abos (functions/src/abo.ts) – das soll
+  // vor dem Speichern dastehen. Darf das Konto keine Abos lesen, gibt es eben keinen Hinweis.
+  const [abosJeTag, setAbosJeTag] = useState<Map<number, number>>(() => new Map())
+  useEffect(() => {
+    let aktiv = true
+    ladeAbos(b.id).then((abos) => {
+      const m = new Map<number, number>()
+      for (const a of abos) m.set(a.wochentag, (m.get(a.wochentag) ?? 0) + 1)
+      if (aktiv) setAbosJeTag(m)
+    }).catch((f: unknown) => console.warn('Abos für den Hinweis nicht geladen', f))
+    return () => { aktiv = false }
+  }, [b.id])
+  const wegfallend = WOCHE.filter((w) => b.einstellungen.liefertage.includes(w) && !d.liefertage.includes(w) && (abosJeTag.get(w) ?? 0) > 0)
+  const wegfallendeAbos = wegfallend.reduce<number>((n, w) => n + (abosJeTag.get(w) ?? 0), 0)
 
   const e = useMemo(() => einstellungenAus(d), [d])
   const problem = pruefeEinstellungen(e)
@@ -139,6 +154,11 @@ export function LieferEinstellungen({ b, aendere }: Props) {
             </label>
           ))}
         </div>
+        {wegfallendeAbos > 0 && (
+          <p className="feld-hilfe" role="status">
+            {t('lieferung.abosEnden', { count: wegfallendeAbos, tage: wegfallend.map((w) => wochentagKurz(tagMit(w), loc)).join(', ') })}
+          </p>
+        )}
       </fieldset>
 
       <div className="feld-reihe zweispaltig">

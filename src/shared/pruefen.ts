@@ -59,19 +59,26 @@ export type EinstellungsFehler =
 const ganz = (v: number, min: number, max: number) => Number.isInteger(v) && v >= min && v <= max
 const zahl = (v: number, min: number, max: number) => Number.isFinite(v) && v >= min && v <= max
 
+/** Dieselben Grenzen prüft firestore.rules (gueltigeEinstellungen); tests/emulator/regeln.test.ts hält beide gleich. */
+export const GRENZEN_EINSTELLUNGEN = {
+  tageVorher: [0, 7], zeitfenster: [1, 24], fensterMinuten: [10, 240], liefergebuehr: [0, 50], gratisAb: [0, 500],
+  kapazitaet: [0, 500], plz: [0, 50], strassen: [0, 300], vorausTage: [1, 14],
+} as const
+const G = GRENZEN_EINSTELLUNGEN
+
 export function pruefeEinstellungen(e: Einstellungen): EinstellungsFehler | null {
   if (e.liefertage.length === 0 || !e.liefertage.every((t) => ganz(t, 0, 6)) || new Set(e.liefertage).size !== e.liefertage.length) return 'liefertage'
-  if (!ganz(e.bestellschluss.tageVorher, 0, 7) || !ZEIT_MUSTER.test(e.bestellschluss.uhrzeit)) return 'bestellschluss'
+  if (!ganz(e.bestellschluss.tageVorher, ...G.tageVorher) || !ZEIT_MUSTER.test(e.bestellschluss.uhrzeit)) return 'bestellschluss'
   if (!ZEIT_MUSTER.test(e.backbeginn)) return 'backbeginn'
-  if (e.zeitfenster.length < 1 || e.zeitfenster.length > 24 || !e.zeitfenster.every((z) => ZEIT_MUSTER.test(z))) return 'zeitfenster'
-  if (!ganz(e.fensterMinuten, 10, 240)) return 'fensterMinuten'
-  if (!zahl(e.liefergebuehr, 0, 50)) return 'liefergebuehr'
-  if (e.gratisAb !== null && !zahl(e.gratisAb, 0, 500)) return 'gratisAb'
-  if (!ganz(e.kapazitaet, 0, 500)) return 'kapazitaet'
+  if (e.zeitfenster.length < G.zeitfenster[0] || e.zeitfenster.length > G.zeitfenster[1] || !e.zeitfenster.every((z) => ZEIT_MUSTER.test(z))) return 'zeitfenster'
+  if (!ganz(e.fensterMinuten, ...G.fensterMinuten)) return 'fensterMinuten'
+  if (!zahl(e.liefergebuehr, ...G.liefergebuehr)) return 'liefergebuehr'
+  if (e.gratisAb !== null && !zahl(e.gratisAb, ...G.gratisAb)) return 'gratisAb'
+  if (!ganz(e.kapazitaet, ...G.kapazitaet)) return 'kapazitaet'
   if (e.plaetzeZeigen !== undefined && typeof e.plaetzeZeigen !== 'boolean') return 'kapazitaet'
-  if (e.liefergebiet.plz.length > 50 || e.liefergebiet.strassen.length > 300) return 'liefergebiet'
+  if (e.liefergebiet.plz.length > G.plz[1] || e.liefergebiet.strassen.length > G.strassen[1]) return 'liefergebiet'
   if (e.liefergebiet.plz.some((p) => !/^[0-9A-Za-z -]{3,10}$/.test(p)) || e.liefergebiet.strassen.some((s) => s.length < 2 || s.length > 80)) return 'liefergebiet'
-  if (!ganz(e.vorausTage, 1, 14)) return 'vorausTage'
+  if (!ganz(e.vorausTage, ...G.vorausTage)) return 'vorausTage'
   if (e.geschlossen.length > MAX_SCHLIESSZEITEN || !e.geschlossen.every((z) => ausSchluessel(z.von) && ausSchluessel(z.bis) && z.von <= z.bis)) return 'geschlossen'
   // Bestellschluss → Backstube → erstes Lieferfenster: sonst backt man vor dem Bestellschluss.
   const erstes = minuten(normalZeit(e.zeitfenster[0]))

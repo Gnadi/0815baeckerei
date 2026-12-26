@@ -20,15 +20,17 @@ service firebase.storage {
       allow read, write: if false;
     }
 
+    // Nur zwei feste Plätze (a und b, je Logo und Symbol): Neue Logos wechseln zwischen ihnen. Mit beliebigen
+    // Namen könnte jedes Konto beliebig viele öffentliche Dateien ablegen – Gratis-Hosting auf unsere Kosten.
+    // Überschreiben ist deshalb erlaubt; Löschen geht für jeden Namen, damit alte Logos weggeräumt werden können.
     match /logos/{baeckereiId}/{datei} {
       allow read: if true;
-      allow create: if request.auth != null
+      allow create, update: if request.auth != null
         && darfAuftritt(baeckereiId)
-        && datei.matches('^[A-Za-z0-9_-]{1,40}[.](webp|png|jpg)$')
+        && datei.matches('^logo-[ab](-symbol)?[.](webp|png|jpg)$')
         && request.resource.size < 1024 * 1024
         && request.resource.contentType.matches('^image/(webp|png|jpeg)$');
       allow delete: if request.auth != null && darfAuftritt(baeckereiId);
-      allow update: if false;
     }
 
     match /{alles=**} {

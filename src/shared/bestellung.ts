@@ -1,3 +1,4 @@
+import { EMAIL_MUSTER } from './email'
 import type { Einstellungen, Warenkorb, Zahlart } from './typen'
 
 // Was der Zettel an die Function `bestellen` schickt, und wie beide Seiten es prüfen.
@@ -26,16 +27,25 @@ export interface BestellEingabe {
   korb: Warenkorb
   daten: Lieferdaten
   sprache: 'de' | 'en'
+  /**
+   * Zufälliger Schlüssel dieses Absendens (32–64 Zeichen, im Browser erzeugt). Wird dieselbe Bestellung
+   * nach einem Funkloch noch einmal geschickt, legt der Server keine zweite an, sondern meldet die erste.
+   * Er wird zugleich der Schlüssel im Link der Bestellung – der Browser kennt ihn also auch dann, wenn
+   * die erste Antwort nie ankam.
+   */
+  anfrage?: string
 }
+
+export const ANFRAGE_MUSTER = /^[A-Za-z0-9_-]{32,64}$/
 
 export type BestellStatus = 'neu' | 'gepackt' | 'geliefert' | 'storniert'
 /** Was die Bäckerei selbst setzen darf; Stornieren geht über die Function (gibt Plätze frei). */
-export const STATUS_DER_BAECKEREI: BestellStatus[] = ['neu', 'gepackt', 'geliefert']
+export const STATUS_DER_BAECKEREI = ['neu', 'gepackt', 'geliefert'] as const satisfies readonly BestellStatus[]
 
 export type BestellAblehnung =
   | 'eingabe-ungueltig' | 'korb-leer' | 'baeckerei-fehlt' | 'tag-nicht-bestellbar' | 'zeit-ungueltig'
   | 'zahlung-ungueltig' | 'produkt-fehlt' | 'zu-wenig' | 'voll' | 'zu-viele-bestellungen' | 'gedrosselt'
-  | 'nicht-gefunden' | 'zu-spaet' | 'abo-schon-da' | 'nicht-erlaubt'
+  | 'nicht-gefunden' | 'zu-spaet' | 'abo-schon-da' | 'nicht-erlaubt' | 'nicht-bereit'
 
 /** Längen der Lieferdaten. Die Function prüft sie; firestore.rules schreibt Bestellungen nie selbst. */
 export const GRENZEN_LIEFERDATEN = {
@@ -65,7 +75,6 @@ export interface BestellAenderung {
   erinnern: boolean
 }
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /**
  * Was die Bäckerei für Kund:innen einträgt, die anrufen oder im Geschäft bestellen. Wie eine
@@ -91,8 +100,9 @@ export function pruefeBestellEingabe(roh: unknown, { emailPflicht = true } = {})
     if (!ohneEmail && (wert.length < min || wert.length > max)) return { ok: false, grund: 'eingabe-ungueltig' }
     daten[feld] = wert
   }
-  if ((emailPflicht || daten.email) && !EMAIL.test(daten.email)) return { ok: false, grund: 'eingabe-ungueltig' }
+  if ((emailPflicht || daten.email) && !EMAIL_MUSTER.test(daten.email)) return { ok: false, grund: 'eingabe-ungueltig' }
   if (typeof d.slug !== 'string' || typeof d.liefertag !== 'string' || typeof l.zeit !== 'string') return { ok: false, grund: 'eingabe-ungueltig' }
+  if (d.anfrage !== undefined && (typeof d.anfrage !== 'string' || !ANFRAGE_MUSTER.test(d.anfrage))) return { ok: false, grund: 'eingabe-ungueltig' }
   if (l.zahlung !== 'bar' && l.zahlung !== 'karte') return { ok: false, grund: 'zahlung-ungueltig' }
 
   const korb = pruefeKorb(korbRoh)
@@ -109,6 +119,7 @@ export function pruefeBestellEingabe(roh: unknown, { emailPflicht = true } = {})
       korb,
       daten: { ...daten, zeit: l.zeit, zahlung: l.zahlung, abo: l.abo === true, erinnern: l.erinnern !== false },
       sprache: d.sprache === 'en' ? 'en' : 'de',
+      ...(typeof d.anfrage === 'string' ? { anfrage: d.anfrage } : {}),
     },
   }
 }
@@ -124,6 +135,17 @@ export function imGebiet(d: Pick<Lieferdaten, 'strasse' | 'plz'>, gebiet: Einste
   if (gebiet.strassen.length === 0) return true
   const s = normal(d.strasse)
   return gebiet.strassen.some((r) => s.startsWith(normal(r)))
+}
+
+/**
+ * Das automatische Ausfüllen des Browsers schreibt „Hauptstraße 5“ oft ganz ins Straßenfeld. Steht am Ende eine
+ * Hausnummer und ist das Nummernfeld leer, wird sie dorthin verschoben; sonst bleibt alles, wie es ist.
+ */
+export function trenneHausnummer(strasse: string, hausnummer: string): { strasse: string; hausnummer: string } {
+  if (hausnummer.trim() !== '') return { strasse, hausnummer }
+  const treffer = /^(.*?\D)\s+(\d+[a-zA-Z]?(?:\s*[/-]\s*\d+[a-zA-Z]?)*)\s*$/.exec(strasse.trim())
+  if (!treffer || treffer[1].trim().length < 2) return { strasse, hausnummer }
+  return { strasse: treffer[1].trim(), hausnummer: treffer[2].replace(/\s+/g, '') }
 }
 
 /** Was für einen Liefertag schon vergeben ist: Bestellungen (Sackerl) und Stück pro Produkt. */
@@ -156,6 +178,8 @@ export interface BestellAnsicht {
   erinnern: boolean
   /** Gehört zu einem Abo (Phase 5) – dann gibt es dort auch einen Link. */
   abo: boolean
+  /** Länger als LINK_PERSONENDATEN_TAGE her: Name, Adresse und Hinweis sind leer. */
+  ohnePersonendaten?: boolean
 }
 
 /** Benachrichtigungen der Bäckerei (in `baeckereien/{id}`). */

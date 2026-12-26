@@ -40,6 +40,9 @@
     "zeile": "{{name}}, {{adresse}} – from {{zeit}}, {{betrag}} ({{art}})",
     "ausserhalb": "Note: the address is outside your delivery area.",
     "abo": "This order belongs to a repeat order.",
+    "aboAusgefallen": "Repeat order skipped: {{name}} on {{tag}}",
+    "aboAusgefallenText": "The repeat order of {{name}} ({{adresse}}) could not be placed for {{tag}}: sold out or the day is already full. Without an email address, {{name}} will only hear this from you.",
+    "aboTelefon": "Phone: {{telefon}}",
     "link": "All orders for this day:",
     "fuss": "You can switch off these notifications in management under “Overview”."
   },
@@ -56,7 +59,11 @@
     "pausiert": "your repeat order for every {{wochentag}} is paused until {{bis}}. It continues by itself afterwards.",
     "fortgesetzt": "your repeat order for every {{wochentag}} is running again.",
     "geaendert": "your repeat order for every {{wochentag}} has been changed. This applies from the next order that is placed.",
-    "gekuendigt": "your repeat order for every {{wochentag}} is cancelled. Open orders from it that could still be changed have been cancelled."
+    "gekuendigt": "your repeat order for every {{wochentag}} is cancelled. Open orders from it that could still be changed have been cancelled.",
+    "bitteBestaetigen": "Your subscription for every {{wochentag}} only starts once you confirm it – that way we know the email address is yours. Without confirmation it expires after 7 days; this one order still arrives. Confirm here:",
+    "bestaetigt": "your subscription for every {{wochentag}} is confirmed. From now on {{baeckerei}} brings you the same order every week.",
+    "eingestellt": "{{baeckerei}} no longer delivers on {{wochentag}}. Your subscription for that day has therefore ended; you pay nothing more. If you like, simply order again for another day.",
+    "beendet": "{{baeckerei}} no longer takes orders through Semmelpost. Your subscription for every {{wochentag}} has therefore ended, and open orders are cancelled. You pay nothing more."
   },
   "fragen": "Questions? {{kontakt}}",
   "einladung": {

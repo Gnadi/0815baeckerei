@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import { Anzeigeleiste } from '../components/Anzeigeleiste'
-import { Briefmarke } from '../components/Marke'
+import { Anzeigeleiste } from './Anzeigeleiste'
+import { Briefmarke } from './Marke'
 
 interface Props {
   children: ReactNode

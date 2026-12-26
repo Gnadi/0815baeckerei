@@ -1,182 +1,15 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BILDFORMATE, BILDGROESSE, ladeSchriften, zeichneBeitrag, type BildFormat, type Marke, type Mittel } from '../lib/bild'
+import { BILDFORMATE, BILDGROESSE, zeichneBeitrag, type BildFormat, type Marke, type Mittel } from '../lib/bild'
 import { BILD_AUSWAHL } from '../lib/bildLesen'
-import { HOECHSTENS, ladeBild, ladeTeamFotos, loescheTeamFoto, speichereTeamFoto, type Fortschritt } from '../services/fotos'
-import { BEITRAEGE, beitrag, EINGABE_ZU, liefertageDerWoche, saisonBeitrag, type Beitrag, type BeitragsArt, type BeitragsEingabe, type Motiv } from '../shared/beitraege'
+import { BEITRAEGE, beitrag, EINGABE_ZU, liefertageDerWoche, saisonBeitrag, type Beitrag, type BeitragsArt, type BeitragsEingabe } from '../shared/beitraege'
+import { FOTO_PLAETZE } from '../shared/bilder'
 import { FARB_MUSTER, lesbar } from '../shared/farbe'
 import { wochentag } from '../shared/format'
 import { SAISON, werbekalender } from '../shared/werbekalender'
 import { wandzeit } from '../shared/zeit'
+import { type Hochladen, useBeispielFotos, useLogo, useSchriften, useTeamFotos, useZuordnung, vorschauUrl } from './useBeitragsBilder'
 import type { WerbungsInhalt } from './Werbung'
-
-/** Schriften einmal laden; bis dahin zeichnet nichts, sonst stünde kurz die Ersatzschrift da. */
-function useSchriften() {
-  const [da, setDa] = useState(false)
-  useEffect(() => {
-    let aktiv = true
-    ladeSchriften()
-      .catch((f: unknown) => console.error('Schriften für Beiträge nicht geladen', f))
-      .finally(() => { if (aktiv) setDa(true) })
-    return () => { aktiv = false }
-  }, [])
-  return da
-}
-
-const beispielUrl = (m: Motiv) => `${import.meta.env.BASE_URL}beispielfotos/${m}.webp`
-
-/** Beispielfotos erst laden, wenn ein Beitrag auf der Seite sie braucht, und dann behalten. */
-function useBeispielFotos(motive: Motiv[]) {
-  const [bilder, setBilder] = useState<Partial<Record<Motiv, HTMLImageElement>>>({})
-  const angefragt = useRef(new Set<Motiv>())
-  const schluessel = [...new Set(motive)].sort().join(',')
-  // Ohne Abbruch beim Aufräumen: Jedes Foto wird nur einmal angefragt, und ein späteres setBilder nach dem
-  // Verlassen der Seite schadet nicht. Mit Abbruch ginge ein Foto verloren, wenn der Effekt neu läuft.
-  useEffect(() => {
-    for (const m of schluessel.split(',').filter(Boolean) as Motiv[]) {
-      if (angefragt.current.has(m)) continue
-      angefragt.current.add(m)
-      const bild = new Image()
-      bild.onload = () => setBilder((alt) => ({ ...alt, [m]: bild }))
-      bild.onerror = () => { angefragt.current.delete(m); console.warn('Beispielfoto fehlt', m) }
-      bild.src = beispielUrl(m)
-    }
-  }, [schluessel])
-  return bilder
-}
-
-interface Geladen { id: string; pfad: string; url: string; bild: HTMLImageElement }
-
-function alsBild(id: string, pfad: string, daten: Blob): Promise<Geladen> {
-  const url = URL.createObjectURL(daten)
-  const bild = new Image()
-  return new Promise((fertig, fehler) => {
-    bild.onload = () => fertig({ id, pfad, url, bild })
-    bild.onerror = () => { URL.revokeObjectURL(url); fehler(new Error('Foto nicht lesbar')) }
-    bild.src = url
-  })
-}
-
-type FotoFehler = { art: 'laden' | 'speichern' | 'unlesbar' | 'zu-gross' | 'voll' | 'nichtErlaubt' | 'verbindung'; code?: string } | null
-
-/**
- * Warum ein Foto nicht hochging, so genau es geht. Die Gründe kommen aus services/fotos.ts (Lesen, Verkleinern) und
- * aus der Function fotoHochladen; was keinen eigenen Text hat, zeigt wenigstens seinen Code – sonst sieht man in
- * Produktion nur „hat nicht geklappt“ und weiß nicht, woran.
- */
-function fehlerAus(f: unknown): NonNullable<FotoFehler> {
-  const grund = (f as Error | null)?.message ?? ''
-  const code = String((f as { code?: unknown } | null)?.code ?? '')
-  if (grund === 'unlesbar' || grund === 'kein-jpeg') return { art: 'unlesbar' }
-  if (grund === 'zu-gross') return { art: 'zu-gross' }
-  if (grund === 'voll') return { art: 'voll' }
-  if (grund === 'kein-mitglied' || code === 'functions/permission-denied' || code === 'functions/unauthenticated') return { art: 'nichtErlaubt' }
-  if (grund === 'keine-verbindung' || code === 'functions/unavailable') return { art: 'verbindung' }
-  return { art: 'speichern', code: code || grund || 'unbekannt' }
-}
-
-/** Was gerade hochgeht: das wievielte Foto von wie vielen, und für welchen Beitrag (oder für die Sammlung oben). */
-type Hochladen = Fortschritt & { nr: number; von: number; fuer: string | null }
-
-/** Die Fotos des Teams aus Storage (`services/fotos.ts`); als Blob geladen, damit das Canvas sie lesen darf. */
-function useTeamFotos(baeckereiId: string) {
-  const [fotos, setFotos] = useState<Geladen[]>([])
-  const [laedt, setLaedt] = useState(true)
-  const [fehler, setFehler] = useState<FotoFehler>(null)
-  const [hochladen, setHochladen] = useState<Hochladen | null>(null)
-  const offen = useRef<Geladen[]>([])
-  useEffect(() => { offen.current = fotos }, [fotos])
-  useEffect(() => {
-    let aktiv = true
-    setLaedt(true)
-    ladeTeamFotos(baeckereiId)
-      .then((alle) => Promise.all(alle.map((f) => alsBild(f.id, f.pfad, f.daten).catch(() => null))))
-      .then((geladen) => { if (aktiv) setFotos(geladen.filter((g): g is Geladen => g !== null)) })
-      .catch((f: unknown) => { console.warn('Fotos nicht geladen', f); if (aktiv) setFehler({ art: 'laden' }) })
-      .finally(() => { if (aktiv) setLaedt(false) })
-    return () => { aktiv = false }
-  }, [baeckereiId])
-  // Beim Verlassen der Seite die Fotos wieder freigeben.
-  useEffect(() => () => { for (const f of offen.current) URL.revokeObjectURL(f.url) }, [])
-
-  /** Lädt die Dateien hoch (höchstens bis zur Grenze) und gibt die Kennung des ersten neuen Fotos zurück. */
-  const hinzufuegen = useCallback(async (dateien: File[], fuer: string | null = null): Promise<string | null> => {
-    setFehler(null)
-    const neu: Geladen[] = []
-    const von = Math.min(dateien.length, HOECHSTENS - offen.current.length)
-    try {
-      for (const [i, datei] of dateien.slice(0, von).entries()) {
-        try {
-          const f = await speichereTeamFoto(baeckereiId, datei, (s) => setHochladen({ ...s, nr: i + 1, von, fuer }))
-          const geladen = await alsBild(f.id, f.pfad, f.daten)
-          neu.push(geladen)
-          // Gleich zeigen, nicht erst am Ende: Bei mehreren Fotos sieht man so, dass es vorangeht.
-          setFotos((alt) => [geladen, ...alt])
-        } catch (f) {
-          console.warn('Foto nicht gespeichert', f)
-          setFehler(fehlerAus(f))
-        }
-      }
-    } finally {
-      setHochladen(null)
-    }
-    return neu[0]?.id ?? null
-  }, [baeckereiId])
-  const loeschen = useCallback(async (foto: Geladen) => {
-    setFehler(null)
-    try {
-      await loescheTeamFoto(foto.pfad)
-    } catch (f) {
-      console.warn('Foto nicht gelöscht', f)
-      setFehler(fehlerAus(f))
-      return
-    }
-    URL.revokeObjectURL(foto.url)
-    setFotos((alt) => alt.filter((f) => f.id !== foto.id))
-  }, [])
-  return { fotos, laedt, fehler, hochladen, hinzufuegen, loeschen }
-}
-
-/** Welcher Beitrag welches Foto zeigt; gemerkt auf diesem Gerät – jede:r im Team stellt sich die Beiträge selbst zusammen. */
-function useZuordnung(baeckerei: string) {
-  const schluessel = `semmelpost-social-fotos-${baeckerei}`
-  const [zuordnung, setZuordnung] = useState<Record<string, string>>(() => {
-    try { return JSON.parse(localStorage.getItem(schluessel) ?? '{}') as Record<string, string> } catch { return {} }
-  })
-  const setze = useCallback((beitragId: string, fotoId: string | null) => setZuordnung((alt) => {
-    const neu = { ...alt }
-    if (fotoId) neu[beitragId] = fotoId
-    else delete neu[beitragId]
-    try { localStorage.setItem(schluessel, JSON.stringify(neu)) } catch { /* privates Fenster: gilt nur bis zum Neuladen */ }
-    return neu
-  }), [schluessel])
-  return [zuordnung, setze] as const
-}
-
-/**
- * Das Logo der Bäckerei fürs Canvas, über die Function bildLaden: Direkt aus Storage geladen dürfte das Canvas
- * es ohne CORS-Freigabe am Bucket nicht verwenden. Ohne Logo steht in der Fußzeile nur der Name.
- */
-function useLogo(pfad: string | null) {
-  const [logo, setLogo] = useState<HTMLImageElement | null>(null)
-  useEffect(() => {
-    setLogo(null)
-    if (!pfad) return
-    let aktiv = true
-    let url: string | null = null
-    ladeBild(pfad)
-      .then((daten) => {
-        if (!aktiv) return
-        url = URL.createObjectURL(daten)
-        const bild = new Image()
-        bild.onload = () => { if (aktiv) setLogo(bild) }
-        bild.src = url
-      })
-      .catch((f: unknown) => console.warn('Logo für Beiträge nicht geladen', f))
-    return () => { aktiv = false; if (url) URL.revokeObjectURL(url) }
-  }, [pfad])
-  return logo
-}
 
 /** Ohne eigene Farbe gilt auf dem Zettel Tusche – die Beiträge sehen dann genauso aus. */
 const TUSCHE = '#24211d'
@@ -288,7 +121,7 @@ export function Social({ w, ziel, baeckereiId, logoPfad }: { w: WerbungsInhalt; 
     const id = await hinzufuegen([...(dateien ?? [])], fuer ?? null)
     if (id && fuer) setzeFoto(fuer, id)
   }
-  const voll = fotos.length >= HOECHSTENS
+  const voll = fotos.length >= FOTO_PLAETZE
   // Während etwas hochgeht, keine zweite Auswahl: Beide würden sonst um dieselben freien Plätze laufen.
   const beschaeftigt = hochladen !== null
 
@@ -368,7 +201,7 @@ export function Social({ w, ziel, baeckereiId, logoPfad }: { w: WerbungsInhalt; 
         <div className="social-fotowahl" role="radiogroup" aria-label={t('social.foto.auswahl')}>
           <button type="button" role="radio" aria-checked={gewaehlt === null} className={gewaehlt === null ? 'aktiv' : ''}
             title={t('social.foto.beispiel')} onClick={() => setzeFoto(b.id, null)}>
-            <img src={beispielUrl(b.motiv)} alt={t('social.foto.beispiel')} loading="lazy" />
+            <img src={vorschauUrl(b.motiv)} alt={t('social.foto.beispiel')} loading="lazy" />
           </button>
           {fotos.map((x, i) => (
             <button key={x.id} type="button" role="radio" aria-checked={gewaehlt === x.id} className={gewaehlt === x.id ? 'aktiv' : ''}
@@ -434,12 +267,12 @@ export function Social({ w, ziel, baeckereiId, logoPfad }: { w: WerbungsInhalt; 
               <li key={x.id}>
                 <img src={x.url} alt={t('social.foto.eigenes', { nr: i + 1 })} />
                 <button type="button" className="social-eigene-weg" aria-label={`${t('social.foto.entfernen')}: ${t('social.foto.eigenes', { nr: i + 1 })}`}
-                  title={t('social.foto.entfernen')} onClick={() => { void loeschen(x) }}>×</button>
+                  title={t('social.foto.entfernen')} onClick={() => { if (window.confirm(t('social.foto.entfernenFrage'))) void loeschen(x) }}>×</button>
               </li>
             ))}
           </ul>
         ) : <p className="feld-hilfe">{laedt ? '…' : t('social.foto.keine')}</p>}
-        {voll ? <p className="feld-hilfe">{t('social.foto.voll', { anzahl: HOECHSTENS })}</p> : (
+        {voll ? <p className="feld-hilfe">{t('social.foto.voll', { anzahl: FOTO_PLAETZE })}</p> : (
           <label className={`knopf klein social-foto-knopf ${beschaeftigt ? 'gesperrt' : ''}`}>
             {t('social.foto.waehlen')}
             <input type="file" accept={BILD_AUSWAHL} multiple className="unsichtbar" disabled={beschaeftigt}
@@ -447,7 +280,7 @@ export function Social({ w, ziel, baeckereiId, logoPfad }: { w: WerbungsInhalt; 
           </label>
         )}
         {hochladen && fortschritt(hochladen)}
-        {fehler && <p className="fehlermeldung" role="alert">{fehler.art === 'voll' ? t('social.foto.voll', { anzahl: HOECHSTENS }) : t(`social.foto.fehler.${fehler.art}`, { code: fehler.code })}</p>}
+        {fehler && <p className="fehlermeldung" role="alert">{fehler.art === 'voll' ? t('social.foto.voll', { anzahl: FOTO_PLAETZE }) : t(`social.foto.fehler.${fehler.art}`, { code: fehler.code })}</p>}
       </div>
 
       {!schriften ? <p className="hand kuli">…</p> : (

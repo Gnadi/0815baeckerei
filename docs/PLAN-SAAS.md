@@ -1,7 +1,8 @@
 # Plan: Vom Radlbäckerin-Mockup zur Semmelpost
 
-> Stand: November 2026. Was und warum: [KONZEPT.md](KONZEPT.md). Vorbild für Architektur und Regeln ist
-> **0815memories (Kaydo)**. **Phase 0 bis 5 sind umgesetzt.** Offen sind die Punkte unter „später“ und die Vorbereitung des Starts (Abschnitt 6).
+> Stand: Dezember 2026. Was und warum: [KONZEPT.md](KONZEPT.md). Vorbild für Architektur und Regeln war
+> **0815memories (Kaydo)**. **Phase 0 bis 6 sind umgesetzt.** Offen ist die Vorbereitung des Starts (Abschnitt 6 und
+> [NAECHSTE-SCHRITTE.md](NAECHSTE-SCHRITTE.md)).
 
 ## 1. Ziel
 
@@ -22,7 +23,8 @@ Zahlung nur an der Tür (bar, Karte optional), kostenlos, Deutsch und Englisch.
 Browser (React + Vite + TS, PWA, i18next de/en)
  ├── Firebase Auth ───── nur Bäckereien: E-Mail/Passwort oder Google, bestätigte Adresse Pflicht
  ├── Firestore ──────── alle Daten; firestore.rules entscheiden jeden Zugriff
- ├── Cloud Functions ── baeckereiAnlegen, seiteSpiegeln(Produkt); später Bestellung, E-Mails
+ ├── Storage ────────── Logos (direkt, storage.rules) und Fotos des Teams (nur über Functions)
+ ├── Cloud Functions ── Anlegen, Spiegel, Bestellen, Abos, Team, Fotos, E-Mails, Löschen, geplante Arbeit
  │   (v2, europe-west3, functions/, mit esbuild gebündelt)
  └── Vercel ─────────── Wildcard-Domain *.semmelpost.at, Startseite vorgerendert
 ```
@@ -33,8 +35,9 @@ Browser (React + Vite + TS, PWA, i18next de/en)
 - **Subdomain-Erkennung** `src/lib/ziel.ts` mit Fallback `/b/<slug>`; `*.localhost` geht zum Entwickeln.
 - **Öffentlicher Spiegel** `baeckereiSeiten/{id}`: Name, Texte, Einstellungen, Sortiment. Lesbar nur per ID.
 - **Mitgliedschaft im Dokument** (`mitglieder: { uid: rolle }`) statt Custom Claims: die Regeln lesen sie direkt,
-  Änderungen gelten sofort. Claims kommen erst, wenn Abfragen sie brauchen (Bestellungen, Phase 3).
-  Einladungen für Mitarbeiter:innen folgen (Vorlage: `membership.js`).
+  Änderungen gelten sofort. Abfragen auf Bestellungen filtern nach `baeckereiId`, die Regeln prüfen dazu die
+  Mitgliedschaft im Bäckerei-Dokument – Custom Claims braucht es nicht. Das Team (Einladungen, Rollen, Rechte)
+  ändern nur Functions (`functions/src/team.ts`).
 - **Firestore nur über `src/services/`**, Regeltests am Emulator, Demo-Bäckerei im Seed,
   Firebase nicht im Start-Bundle (der Zettel nutzt Firestore Lite, die Verwaltung wird nachgeladen).
 
@@ -51,14 +54,18 @@ Bewusst **anders** als Kaydo:
 | Collection | Inhalt | Schreibt | Ab |
 |---|---|---|---|
 | `subdomains/{slug}` | `{ baeckereiId }` | Function `baeckereiAnlegen` | ✅ |
-| `konten/{uid}` | `{ baeckereiId, slug, rolle }` – ein Konto, eine Bäckerei | Function `baeckereiAnlegen` | ✅ |
+| `konten/{uid}` | `{ baeckereien: { [id]: { slug, rolle } } }` – ein Konto kann bei mehreren Bäckereien Mitglied sein, Inhaberin aber nur einer (das alte Format `{ baeckereiId, slug, rolle }` wird noch gelesen) | Functions `baeckereiAnlegen`, Team | ✅ |
 | `baeckereien/{id}` | Stammdaten, `mitglieder`, `inhaberUid`, Einstellungen – die Quelle für den Spiegel | Function (anlegen), Mitglieder (Stammdaten) | ✅ |
 | `baeckereiSeiten/{id}` | öffentlicher Teil (Typ `BaeckereiSeite`), Allowlist in `functions/src/spiegel.ts` | Function `seiteSpiegeln` | ✅ |
 | `baeckereien/{id}/produkte/{pid}` | Sortiment mit `reihenfolge`, `aktiv` | Mitglieder | ✅ |
+| `baeckereien/{id}/team/{uid}` | E-Mail, Rolle, Rechte, seit wann – für die Teamseite | Functions (Team) | ✅ |
+| `einladungen/{id}` | `baeckereiId`, E-Mail, Rolle, Rechte, Ablauf, Hash des Schlüssels; lesen nur Inhaber:innen | Functions (Team) | ✅ |
 | `bestellungen/{id}` | `baeckereiId`, Liefertag, Positionen mit Preis, Kunde, Adresse, Zeitfenster, Zahlart, Status, Hash des Zugangsschlüssels, `eingetragenVon` (uid, wenn die Bäckerei sie eingetragen hat) | Functions `bestellen`, `bestellungEintragen` / Mitglieder (Status bis „geliefert“) | ✅ |
 | `abos/{id}` | Korb, Wochentag, Kunde, Adresse, Fenster, Status, pausiert bis, zuletzt erledigter Liefertag, Hashes der letzten zehn Links | Functions `bestellen`, `bestellungEintragen`, `aboAendern`, `aboVerwalten`, `regelmaessig` | ✅ |
 | `belegung/{baeckereiId_datum}` | vergebene Sackerl und Stück pro Produkt, öffentlich lesbar | Functions `bestellen`, `bestellungStornieren` | ✅ |
 | `mail/{id}` | E-Mails; die Function `mailVersenden` verschickt sie | Functions | ✅ |
+| `drossel/{hmac}` | Zähler je IP-Adresse oder Konto mit `ablauf` (TTL), nur ein HMAC der IP | Functions | ✅ |
+| `intern/drossel` | geheimes Salz für den HMAC; für den Browser zu | Functions | ✅ |
 
 ## 5. Phasen
 
@@ -86,10 +93,11 @@ Jede Phase endet mit `npm test`, `npm run test:emulator` und `npm run build`.
 - **Eine Anmeldung pro Adresse:** Firebase merkt sich die Anmeldung pro Origin. Wer auf der Hauptdomain
   registriert, meldet sich unter der Adresse der Bäckerei noch einmal an. Ein Single Sign-on über Subdomains
   bräuchte eigene Session-Cookies – vorerst nicht.
-- Bäckerei und Konto löschen (DSGVO); Bestellungen nach einer Frist löschen (z. B. 90 Tage nach dem Liefertag).
-- **Missbrauch vor dem Start:** `bestellen` ist ohne Konto aufrufbar. Grenzen gibt es (Kapazität, Kontingente,
-  drei offene Bestellungen pro E-Mail und Tag); vor dem öffentlichen Start zusätzlich **Firebase App Check**
-  einschalten (`enforceAppCheck`), damit nur der echte Zettel bestellen kann.
+- ~~Bäckerei und Konto löschen; Bestellungen nach einer Frist löschen~~ – umgesetzt: `functions/src/loeschen.ts`
+  und `functions/src/aufraeumen.ts` (Fristen in `src/shared/fristen.ts`, siehe [RECHT.md](RECHT.md)).
+- **Missbrauch:** `bestellen` ist ohne Konto aufrufbar. Grenzen gibt es (Kapazität, Kontingente, drei offene
+  Bestellungen pro E-Mail und Tag, Drossel je IP). **Firebase App Check** verlangen die Functions standardmäßig
+  (`APP_CHECK_PFLICHT`, siehe README); vor dem Start in der Konsole reCAPTCHA Enterprise einrichten.
 - Zeitzone: alle Bäckereien rechnen in `Europe/Vienna` (`src/shared/zeit.ts`); pro Bäckerei einstellbar, wenn nötig.
 
 - Echte Domain registrieren und auf Vercel mit Wildcard (`*.semmelpost.at`) einrichten – braucht Vercel-Nameserver.

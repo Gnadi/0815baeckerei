@@ -1,15 +1,17 @@
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BETREIBER, betreiberVollstaendig } from '../config/betreiber'
-import { Seitenblatt } from '../konto/Seitenblatt'
-import { LOESCHFRISTEN } from '../shared/fristen'
+import { Seitenblatt } from '../components/Seitenblatt'
+import { LINK_PERSONENDATEN_TAGE, LOESCHFRISTEN } from '../shared/fristen'
+import { ausSchluessel } from '../shared/zeit'
+import { RECHTSTEXTE_VERSION } from '../shared/recht'
 
 // Impressum und Datenschutzerklärung von Semmelpost selbst. Die Bäckereien haben ihr eigenes
 // Impressum (src/shop/ImpressumSeite.tsx); die Datenschutzerklärung gilt für alle Zettel und
 // liegt deshalb auch unter jeder Bäckerei-Adresse (/datenschutz).
 
 /** Wann der Text zuletzt geändert wurde – bei jeder inhaltlichen Änderung anpassen. */
-const STAND = new Date(2026, 10, 29)
+const STAND = new Date(2026, 11, 22)
 
 function useTitel(titel: string) {
   useEffect(() => { document.title = `${titel} · Semmelpost` }, [titel])
@@ -51,6 +53,7 @@ export function Datenschutz({ zurueck = '/', zurueckText }: { zurueck?: string; 
     maildienst: BETREIBER.maildienst || '—',
     bestellungen: LOESCHFRISTEN.bestellungenMonate,
     abos: LOESCHFRISTEN.abosMonate,
+    linkTage: LINK_PERSONENDATEN_TAGE,
   }
   return (
     <Seitenblatt breit>
@@ -70,3 +73,37 @@ export function Datenschutz({ zurueck = '/', zurueckText }: { zurueck?: string; 
     </Seitenblatt>
   )
 }
+
+const NUTZUNG = ['geltung', 'leistung', 'pflichten', 'inhalte', 'melden', 'sperre', 'aenderungen', 'daten', 'haftung', 'recht'] as const
+const AVV = ['gegenstand', 'art', 'weisung', 'vertraulichkeit', 'sicherheit', 'unterauftrag', 'unterstuetzung', 'loeschung', 'nachweis', 'schluss'] as const
+
+/**
+ * Nutzungsbedingungen und Auftragsverarbeitungsvertrag für Bäckereien. Die Fassung steht in
+ * RECHTSTEXTE_VERSION; ihr stimmt man beim Anlegen einer Bäckerei zu.
+ */
+function Vertragstext({ bereich, abschnitte }: { bereich: 'nutzung' | 'avv'; abschnitte: readonly string[] }) {
+  const { t, i18n } = useTranslation('recht')
+  useTitel(t(`${bereich}.titel`))
+  const werte = { betreiber: BETREIBER.name || '—', email: BETREIBER.email || '—', maildienst: BETREIBER.maildienst || '—' }
+  const fassung = ausSchluessel(RECHTSTEXTE_VERSION) ?? new Date()
+  return (
+    <Seitenblatt breit>
+      <div className="formular-inhalt recht">
+        <h1>{t(`${bereich}.titel`)}</h1>
+        <p className="unterzeile">{t(`${bereich}.unterzeile`, werte)}</p>
+        {!betreiberVollstaendig() && <p className="fehlermeldung">{t('impressum.fehlt')}</p>}
+        {abschnitte.map((a) => (
+          <section key={a}>
+            <h2>{t(`${bereich}.abschnitte.${a}.titel`)}</h2>
+            <p>{t(`${bereich}.abschnitte.${a}.text`, werte)}</p>
+          </section>
+        ))}
+        <p className="feld-hilfe">{t('version', { datum: fassung.toLocaleDateString(i18n.language === 'en' ? 'en-GB' : 'de-AT', { dateStyle: 'long' }) })}</p>
+        <a className="link-knopf" href="/">{t('zurueck')}</a>
+      </div>
+    </Seitenblatt>
+  )
+}
+
+export const Nutzungsbedingungen = () => <Vertragstext bereich="nutzung" abschnitte={NUTZUNG} />
+export const Auftragsverarbeitung = () => <Vertragstext bereich="avv" abschnitte={AVV} />

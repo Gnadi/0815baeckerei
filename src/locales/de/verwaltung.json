@@ -204,7 +204,9 @@
       "mariaEmpfaengnis": "Mariä Empfängnis",
       "christtag": "Christtag",
       "stefanitag": "Stefanitag"
-    }
+    },
+    "abosEnden_one": "An {{tage}} läuft ein Abo. Es endet kurz nach dem Speichern, und die Kundschaft bekommt eine E-Mail. Schon angelegte Bestellungen bleiben.",
+    "abosEnden_other": "An {{tage}} laufen {{count}} Abos. Sie enden kurz nach dem Speichern, und die Kundschaft bekommt eine E-Mail. Schon angelegte Bestellungen bleiben."
   },
   "bestellungen": {
     "titel": "Bestellungen",
@@ -245,7 +247,8 @@
     "halt": "Halt {{n}}",
     "spalten": "Nummer;Status;Lieferfenster;Name;E-Mail;Telefon;Straße;Nr.;Stock/Tür;PLZ;Notiz;Bestellung;Summe;Zahlung;Außerhalb;Abo",
     "geschlossen": "geschlossen",
-    "eingetragen": "eingetragen"
+    "eingetragen": "eingetragen",
+    "statusVon": "Status von {{nummer}} ({{name}})"
   },
   "benachrichtigung": {
     "titel": "Benachrichtigungen",
@@ -263,6 +266,7 @@
     "pausiert": "pausiert",
     "pausiertBis": "pausiert bis {{bis}}",
     "ohneEmail": "ohne E-Mail",
+    "ausgefallen": "fällt aus am {{tag}}",
     "pausierenBis": "pausieren bis einschließlich",
     "pausieren": "Pausieren",
     "fortsetzen": "Fortsetzen",
@@ -363,7 +367,8 @@
       },
       "ungueltig": "Das ist kein passender Link. Er muss mit https:// beginnen und zu {{kanal}} gehören."
     },
-    "laedtHoch": "Logo wird hochgeladen …"
+    "laedtHoch": "Logo wird hochgeladen …",
+    "entfernenFrage": "Logo wirklich entfernen? Es wird gelöscht und muss neu hochgeladen werden."
   },
   "adresse": {
     "titel": "Adresse ändern",
@@ -384,7 +389,7 @@
     "nachSchluss": "Der Bestellschluss für diesen Tag ist vorbei – eintragen geht trotzdem, ändern kann die Kundschaft dann aber nichts mehr.",
     "gebaeck": "Gebäck",
     "rest": "noch {{n}}",
-    "summe": "{{stueck}} Stück · {{betrag}} mit Zustellung",
+    "summe": "{{count}} Stück · {{betrag}} mit Zustellung",
     "name": "Name",
     "telefon": "Telefon",
     "email": "E-Mail (optional)",
@@ -415,6 +420,8 @@
       "zu-wenig": "Von einem Gebäck ist nicht mehr genug da – die Restmengen sind aktualisiert.",
       "voll": "Für diesen Tag sind alle Plätze vergeben. Mehr Platz gibt es unter „Lieferung“.",
       "abo-schon-da": "Mit dieser E-Mail gibt es für diesen Wochentag schon ein Abo.",
+      "zu-viele-bestellungen": "Mit dieser E-Mail gibt es für diesen Tag schon drei Bestellungen.",
+      "gedrosselt": "Heute wurden von diesem Konto schon sehr viele Bestellungen mit E-Mail eingetragen. Morgen geht es wieder; ohne E-Mail jederzeit.",
       "nicht-erlaubt": "Dafür brauchst du das Recht „Bestellungen“.",
       "functions/unavailable": "Keine Verbindung. Bist du online?"
     }
@@ -642,7 +649,8 @@
       "beispielHinweis": "Beispielfoto – zeigt nicht euer Gebäck.",
       "eigenes": "Eigenes Foto {{nr}}",
       "vorbereiten": "Foto {{nr}} von {{von}} wird vorbereitet …",
-      "hochladen": "Foto {{nr}} von {{von}} wird hochgeladen … {{prozent}} %"
+      "hochladen": "Foto {{nr}} von {{von}} wird hochgeladen … {{prozent}} %",
+      "entfernenFrage": "Foto wirklich löschen? Das lässt sich nicht rückgängig machen."
     },
     "welcherTag": "Welcher Liefertag ist neu?",
     "herunterladen": "Herunterladen",
@@ -762,7 +770,6 @@
       "titel": "Feste und Saison",
       "text": "Beiträge zu den nächsten Festen – das Datum stimmt jeweils für das kommende Mal.",
       "andere": "Anderes Fest",
-      "name": "Saison",
       "schonOben": "Steht schon oben"
     }
   },
@@ -791,7 +798,9 @@
       "anrede": "Liebe Kundschaft,",
       "bestellen": "Hier bestellen: {{link}}",
       "gruss": "Herzliche Grüße",
-      "abmelden": "Sie möchten keine Nachrichten mehr von uns? Antworten Sie einfach kurz auf diese E-Mail, wir tragen Sie sofort aus."
+      "abmelden": "Sie möchten keine Nachrichten mehr von uns? Antworten Sie einfach kurz auf diese E-Mail, wir tragen Sie sofort aus.",
+      "tel": "Tel.",
+      "uid": "UID"
     }
   },
   "kalender": {
@@ -855,5 +864,25 @@
         "tipp": "Zwei Wochen vorher ankündigen, kurz davor noch einmal erinnern. Der Zeitraum kommt aus „Lieferung“."
       }
     }
+  },
+  "kundendaten": {
+    "titel": "Daten einer Kundin oder eines Kunden",
+    "text": "Fragt jemand, was ihr über sie oder ihn gespeichert habt, oder will gelöscht werden (DSGVO Art. 15 und 17), sucht ihr hier nach der E-Mail-Adresse. „Auskunft“ lädt alles als Datei herunter, die ihr weitergeben könnt. „Löschen“ leert Name, E-Mail, Telefon, Adresse und Hinweis; die Bestellungen bleiben ohne Namen für eure Auswertung. Offene Bestellungen und laufende Abos vorher stornieren bzw. kündigen.",
+    "email": "E-Mail-Adresse",
+    "auskunft": "Auskunft herunterladen",
+    "loeschen": "Daten löschen",
+    "loeschenFrage": "Alle Personendaten zu {{email}} löschen? Das lässt sich nicht rückgängig machen.",
+    "gefunden": "{{bestellungen}} Bestellungen und {{abos}} Abos gefunden.",
+    "geloescht": "Gelöscht: Personendaten aus {{bestellungen}} Bestellungen und {{abos}} Abos."
+  },
+  "loeschen": {
+    "titel": "Löschen",
+    "baeckereiText": "Löscht die Bäckerei mit Sortiment, Bestellungen, Abos, Team, Logo und Fotos. Kundschaft mit offenen Bestellungen oder Abos bekommt eine E-Mail. Die Adresse ist danach frei. Das lässt sich nicht rückgängig machen.",
+    "bestaetigen": "Zum Bestätigen die Adresse eintippen: {{slug}}",
+    "baeckerei": "Bäckerei endgültig löschen",
+    "kontoText": "Dein Konto löschen: Du verlässt dabei jede Bäckerei, und deine Anmeldung ist weg.",
+    "kontoTextInhaber": "Dein Konto löschen: Du verlässt dabei jede Bäckerei, und deine Anmeldung ist weg. Bist du die letzte Inhaberin oder der letzte Inhaber einer Bäckerei, lösch sie vorher oder mach jemanden zur Inhaberin.",
+    "konto": "Mein Konto löschen",
+    "kontoFrage": "Dein Konto wirklich löschen? Das lässt sich nicht rückgängig machen."
   }
 }
