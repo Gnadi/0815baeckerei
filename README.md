@@ -17,9 +17,9 @@ bestellt ohne Konto bis zum Bestellschluss am Vorabend und bezahlt an der Tür.
 ```bash
 npm install
 npm run dev            # Startseite und Demo-Bäckerei (/demo), ohne Firebase
-npm run dev:local      # Emulatoren (Auth, Firestore, Functions, Storage) + Demo-Daten + Dev-Server (braucht Java)
+npm run dev:local      # Emulatoren (Auth, Firestore, Functions, Storage) + Demo-Daten + Dev-Server (braucht Java ab 25)
 npm test               # Logik, Adressen, Übersetzungen
-npm run test:emulator  # firestore.rules und Function-Logik gegen den Emulator (braucht Java)
+npm run test:emulator  # firestore.rules und Function-Logik gegen den Emulator (braucht Java ab 25)
 npm run build          # Typecheck, Build, PWA, Vorrendern der Startseite
 npm --prefix functions run build   # Cloud Functions prüfen und bündeln
 ```

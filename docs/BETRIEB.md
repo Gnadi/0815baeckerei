@@ -75,5 +75,8 @@ den Emulator-Test laufen lassen.
 Die `overrides` in `package.json` heben drei transitive Pakete auf Fassungen mit Sicherheitskorrekturen:
 `@grpc/grpc-js` (über firebase-admin), `uuid` und `glob` in `workbox-build`. Sobald die direkten Abhängigkeiten
 selbst gepatchte Fassungen verlangen, können sie weg (`npm ls <paket>` zeigt es). Was `npm audit` danach noch
-meldet (Stand Dezember 2026: `tar`, `glob`, `minimatch`, `@opentelemetry/core`), steckt in `firebase-tools`, einem
-reinen Entwicklungswerkzeug, das weder in den Browser noch in die Functions kommt; behoben erst mit Version 16.
+meldet (Stand Dezember 2026, mit `firebase-tools` 16: `glob` und `minimatch`), steckt in `firebase-tools`, einem
+reinen Entwicklungswerkzeug, das weder in den Browser noch in die Functions kommt.
+
+`@types/node` bleibt auf der Hauptversion von Node, mit der Browser-Build und Functions laufen (`.nvmrc`, `engines`,
+derzeit 24); Dependabot schlägt dafür keine neuen Hauptversionen vor. Beim Wechsel der Node-Version von Hand mitziehen.

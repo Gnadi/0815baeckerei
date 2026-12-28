@@ -6,11 +6,21 @@ updates:
     schedule: { interval: weekly }
     groups:
       klein: { update-types: [minor, patch] }
+    # Die Typen folgen der Node-Version, die wirklich läuft (24). Neuere ließen APIs durch den Typecheck,
+    # die es dort nicht gibt. Beim Wechsel der Node-Version von Hand anheben.
+    ignore:
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: npm
     directory: /functions
     schedule: { interval: weekly }
     groups:
       klein: { update-types: [minor, patch] }
+    # Die Typen folgen der Node-Version, die wirklich läuft (24). Neuere ließen APIs durch den Typecheck,
+    # die es dort nicht gibt. Beim Wechsel der Node-Version von Hand anheben.
+    ignore:
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }

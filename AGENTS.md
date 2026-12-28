@@ -11,7 +11,7 @@ Konzept: `docs/KONZEPT.md`, Plan und Stand: `docs/PLAN-SAAS.md`.
 | `npm run dev` | Dev-Server, Demo-Bäckerei unter `/demo` ohne Firebase |
 | `npm run dev:local` | Functions bauen, Emulatoren + Seed + Dev-Server, Bäckerei unter `kornblume.localhost:5173` |
 | `npm test` | Vitest |
-| `npm run test:emulator` | `firestore.rules` und die Logik der Functions gegen den Emulator (braucht Java) |
+| `npm run test:emulator` | `firestore.rules` und die Logik der Functions gegen den Emulator (braucht Java ab 25) |
 | `npm run build` | Typecheck, Build, Vorrendern der Startseite |
 | `npm --prefix functions run build` | Functions typprüfen und bündeln |
 
