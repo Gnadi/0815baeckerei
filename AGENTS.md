@@ -68,10 +68,12 @@ Firestore-Abfragen oder an `functions/` zusätzlich `npm run test:emulator` und 
 - **Firmen (Hotels, Cafés, Büros) sind nie öffentlich:** Name, Preisliste, Orte und Mengen stehen nicht in `baeckereiSeiten/` und
   nicht in `belegung/` (beides liest jede:r). Ihre Bestellungen liegen mit `firmaId` in `bestellungen/`; wer dort Plätze, Kontingente,
   Grenzen je E-Mail oder Statistiken der Haushalte rechnet, lässt sie aus (`zaehltJeEmail`, `ohneFirmen`). Produktion, Tour und Packzettel nehmen sie mit.
+  Je Firma, Ort und Liefertag gibt es genau eine Bestellung mit fester ID.
 - **Produktion und Lieferscheine** (`src/lib/produktion.ts`, `src/verwaltung/Lieferscheine.tsx`) rechnen nur aus Bestellungen, Abos und Sortiment;
   nichts davon wird gespeichert. Fehlt eine Quelle, steht das sichtbar dabei: Eine Backmenge ohne Abos oder ein Lieferschein ohne
   Allergene darf nicht vollständig aussehen. Ein Lieferschein ist keine Rechnung und trägt die Nummer der Bestellung.
-  Je Firma, Ort und Liefertag gibt es genau eine Bestellung mit fester ID.
+- **Die Monatsaufstellung** (`src/lib/aufstellung.ts`) ist die Vorlage für die Rechnung, nicht die Rechnung: keine Rechnungsnummer, kein
+  Steuersatz. Sie zählt alles nicht Stornierte bis heute mit den Preisen, die in den Bestellungen stehen, nie mit der aktuellen Preisliste.
 - **Dauerbestellungen der Firmen** (`functions/src/dauer.ts`) legen echte Bestellungen mit `ausDauer: true` an, für alle Tage, die die Firma
   gerade bestellen könnte. Geändert wird immer über `gleicheDauerAb` (beliebig oft wiederholbar), nie an einzelnen Bestellungen vorbei. Wer eine
   solche Bestellung von Hand ändert oder storniert, setzt `ausDauer: false` oder den Status – dann fasst der Abgleich sie nicht mehr an.

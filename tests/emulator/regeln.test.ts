@@ -482,6 +482,7 @@ describe('Trennung der Bäckereien', () => {
     await assertFails(getDoc(doc(db, 'bestellungen/o1')))
     await assertFails(getDocs(query(collection(db, 'bestellungen'), where('baeckereiId', '==', 'b1'))))
     await assertFails(getDocs(query(collection(db, 'bestellungen'), where('baeckereiId', 'in', ['b1', 'b2']))))
+    await assertFails(getDocs(query(collection(db, 'bestellungen'), where('baeckereiId', '==', 'b1'), where('zahlung', '==', 'rechnung'), where('liefertag', '>=', '2026-11-01'))))
     await assertFails(getDocs(query(collection(db, 'bestellungen'), where('liefertag', '==', '2026-11-28'))))
     await assertFails(getDoc(doc(db, 'abos/a1')))
     await assertFails(getDoc(doc(db, 'firmen/f1')))

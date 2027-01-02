@@ -51,6 +51,9 @@ Stand: 2. Jänner 2027. Diese Zusammenstellung ist eine Recherche, keine Rechtsb
 - **Lieferschein:** Die Verwaltung druckt je Lieferort einen Lieferschein mit Stückzahlen, Allergenen laut Sortiment und einer Zeile für die
   Unterschrift, auf Wunsch mit Preisen. Er sagt ausdrücklich, dass er keine Rechnung ist. Ob die Allergene darauf als Information an
   Betriebe reichen, die das Gebäck weitergeben, bitte prüfen lassen.
+- **Monatsaufstellung:** Je Firma die Lieferungen eines Monats mit Summen, als Vorlage für die Rechnung. Sie hat keine Rechnungsnummer und
+  keinen Steuersatz und sagt ausdrücklich, dass sie keine Rechnung ist. Bestellungen bleiben 13 Monate (`src/shared/fristen.ts`);
+  die Aufbewahrungspflicht für Rechnungen und Belege (§ 132 BAO) erfüllt die Bäckerei in ihrer eigenen Buchhaltung.
 - **Dauerbestellung:** Die Firma bestellt damit verbindlich jede Woche, bis sie den Plan ändert, pausiert oder beendet; einzelne Tage
   storniert sie bis zum Bestellschluss. Den Plan bekommt sie per E-Mail, die einzelnen Lieferungen nicht mehr. Ändert die Bäckerei die
   Preisliste, gilt der neue Preis für alle Tage vor dem Bestellschluss: Die Bäckerei vereinbart ihn vorher mit der Firma. Bitte prüfen lassen.

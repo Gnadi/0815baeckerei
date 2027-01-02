@@ -12,6 +12,7 @@ import { STATUS_DER_BAECKEREI, type BestellStatus } from '../shared/bestellung'
 import { istGeschlossen } from '../shared/liefertage'
 import { tagSchluessel, wandzeit } from '../shared/zeit'
 import { Eintragen } from './Eintragen'
+import { herunterladen } from '../lib/herunterladen'
 import { lieferscheinBestellungen, produktion } from '../lib/produktion'
 import { ladeAbos, type VerwaltetesAbo } from '../services/abos'
 import { ladeProdukte, type GespeichertesProdukt } from '../services/sortiment'
@@ -166,13 +167,7 @@ export function Bestellungen({ b }: { b: VerwalteteBaeckerei }) {
 
   const csvSpeichern = (l: VerwalteteBestellung[], tagText: string) => {
     const csv = alsCsv(l, t('bestellungen.spalten'), (k) => t(`bestellungen.${k}`))
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `bestellungen-${b.slug}-${tagText}.csv`
-    a.click()
-    // Erst später freigeben: Firefox und Safari brechen den Download sonst ab.
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    herunterladen(`bestellungen-${b.slug}-${tagText}.csv`, csv)
   }
 
   const nachEintrag = (tagText: string) => {

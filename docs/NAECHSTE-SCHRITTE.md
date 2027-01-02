@@ -73,9 +73,9 @@ Wochenübersicht mit Abo-Vorschau für die Backmenge.
 - ✅ Übersicht und Auswertung für die Bäckerei – Konzept in [AUSWERTUNG.md](AUSWERTUNG.md).
 - ✅ „Wieder bestellen“ in der Bestätigungs-E-Mail (`?wieder=<id>&k=<schlüssel>`, der Zettel holt die Bestellung über `bestellungAnsehen`).
 - Vor dem Start: den Index `bestellungen (baeckereiId, liefertag)` aus `firestore.indexes.json` deployen, sonst schlagen Übersicht und Auswertung fehl.
-- Firmen (Phase 7), nächste Schritte:
-  Monatsaufstellung je Firma als CSV für die Rechnung; Gebäck, das nur Firmen bestellen können (heute geht nur, was auch am Zettel steht).
-- Vor dem nächsten Deploy den Index `bestellungen (firmaId, liefertag)` mit ausrollen, sonst öffnet sich kein Bestellblatt.
+- Firmen (Phase 7), nächster Schritt: Gebäck, das nur Firmen bestellen können (heute geht nur, was auch am Zettel steht).
+- Vor dem nächsten Deploy die Indizes `bestellungen (firmaId, liefertag)` und `bestellungen (baeckereiId, zahlung, liefertag)` mit ausrollen,
+  sonst öffnen sich weder Bestellblatt noch Monatsaufstellung.
 - Gutscheine oder Stammkunden-Rabatt – nur, wenn es ohne Online-Zahlung bleibt.
 - Mehrere Lieferrouten je Tag (Fahrer:innen) mit eigener Tourliste.
 

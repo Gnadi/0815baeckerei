@@ -25,6 +25,15 @@
       ]
     },
     {
+      "collectionGroup": "bestellungen",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "baeckereiId", "order": "ASCENDING" },
+        { "fieldPath": "zahlung", "order": "ASCENDING" },
+        { "fieldPath": "liefertag", "order": "ASCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "abos",
       "queryScope": "COLLECTION",
       "fields": [

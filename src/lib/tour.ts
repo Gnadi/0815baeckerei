@@ -31,22 +31,25 @@ export function routenLinks(adressen: string[]): string[] {
  * die mit = + - @ (oder Tab/Zeilenumbruch) beginnen, würde Excel als Formel ausführen
  * („CSV-Injection“) – ein vorangestelltes Hochkomma macht sie zu Text und bleibt unsichtbar.
  */
-const feld = (v: string | number) => {
+const csvFeld = (v: string | number) => {
   const s = typeof v === 'string' && /^[=+\-@\t\r]/.test(v) ? `'${v}` : String(v)
   return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
 }
 
+/** Eine ganze Datei: `kopf` ist die übersetzte Kopfzeile (Strichpunkte). Mit BOM, damit Excel die Umlaute richtig liest. */
+export const csvDatei = (kopf: string, zeilen: (string | number)[][]) =>
+  '\ufeff' + [kopf, ...zeilen.map((z) => z.map(csvFeld).join(';'))].join('\r\n') + '\r\n'
+
 /**
  * CSV der Bestellungen eines Tages. `kopf` ist die übersetzte Kopfzeile (Strichpunkte),
- * `text` übersetzt Status und Zahlart. Mit BOM, damit Excel die Umlaute richtig liest.
+ * `text` übersetzt Status und Zahlart.
  */
 export function alsCsv(liste: VerwalteteBestellung[], kopf: string, text: (schluessel: string) => string): string {
-  const zeilen = liste.map((b) => [
+  return csvDatei(kopf, liste.map((b) => [
     b.nummer, text(`status.${b.status}`), b.zeit, b.kunde.name, b.kunde.email, b.kunde.telefon,
     b.adresse.strasse, b.adresse.hausnummer, b.adresse.stock, b.adresse.plz, b.hinweis,
     b.positionen.map((p) => `${p.menge}× ${p.name}`).join(', '),
     betragFeld(b.gesamt, 'de-AT'), text(`zahlung.${b.zahlung}`),
     b.ausserhalbGebiet ? 'x' : '', b.abo ? 'x' : '',
-  ].map(feld).join(';'))
-  return '﻿' + [kopf, ...zeilen].join('\r\n') + '\r\n'
+  ]))
 }

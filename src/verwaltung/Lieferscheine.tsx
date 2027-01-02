@@ -7,6 +7,7 @@ import type { VerwalteteBestellung } from '../services/pruefeBestellung'
 import type { GespeichertesProdukt } from '../services/sortiment'
 import { datumKurz, euro, uhr } from '../shared/format'
 import { ausWandText } from '../shared/zeit'
+import { Briefkopf } from './Briefkopf'
 
 /**
  * Ein Lieferschein je Firma und Lieferort, gedruckt je eine Seite. Er begleitet die Ware und ist keine Rechnung;
@@ -22,8 +23,6 @@ export function Lieferscheine({ b, tag, stand, bestellungen, produkte }: {
   const [preise, setPreise] = useState(false)
   const [nur, setNur] = useState<string | null>(null)
   const allergene = new Map(produkte?.map((p) => [p.id, p.allergene]))
-  const k = b.kontakt
-  const anschrift = [k.strasse, [k.plz, k.ort].filter(Boolean).join(' ')].filter(Boolean).join(', ')
 
   // Erst wenn die anderen ausgeblendet sind, darf der Druck starten. Danach gilt wieder alles: Strg+P druckt den ganzen Tag.
   useEffect(() => {
@@ -52,19 +51,7 @@ export function Lieferscheine({ b, tag, stand, bestellungen, produkte }: {
         return (
           <article key={x.id} className={`lieferschein ${nur && nur !== x.id ? 'nicht-drucken' : ''}`}>
             {schluss && schluss > stand && <p className="produktion-offen nicht-drucken">{t('bestellungen.lieferschein.offen', { wann: `${datumKurz(schluss, loc)}, ${uhr(schluss, loc)}` })}</p>}
-            <header>
-              <div>
-                <strong>{b.stammdaten.name}</strong>
-                {k.firma && k.firma !== b.stammdaten.name && <span>{k.firma}</span>}
-                <span>{anschrift || b.stammdaten.ort}</span>
-                <span>{[k.telefon, k.email].filter(Boolean).join(' · ')}</span>
-                {k.uid && <span>{t('bestellungen.lieferschein.uid', { uid: k.uid })}</span>}
-              </div>
-              <div className="lieferschein-titel">
-                <h3>{t('bestellungen.lieferschein.titel')}</h3>
-                <span>{t('bestellungen.lieferschein.nummer', { nummer: x.nummer })}</span>
-              </div>
-            </header>
+            <Briefkopf b={b} titel={t('bestellungen.lieferschein.titel')} zusatz={t('bestellungen.lieferschein.nummer', { nummer: x.nummer })} />
             <dl>
               <div><dt>{t('bestellungen.lieferschein.kunde')}</dt><dd>{x.firma?.name}</dd></div>
               <div><dt>{t('bestellungen.lieferschein.lieferort')}</dt><dd>{x.firma?.ort && <>{x.firma.ort}<br /></>}{x.adresse.strasse} {x.adresse.hausnummer}{x.adresse.stock && `/${x.adresse.stock}`}, {x.adresse.plz}</dd></div>

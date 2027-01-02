@@ -11,7 +11,9 @@ import { hatPlan, produkteIm, WOCHE } from '../shared/dauer'
 import { MAX_ORTE, pruefeFirma, type FirmenDaten, type FirmenOrt } from '../shared/firma'
 import { betragFeld, datumKurz, euro, wochentagKurz } from '../shared/format'
 import { preisAus } from '../shared/pruefen'
+import { darf } from '../shared/rechte'
 import { KopierKnopf } from './KopierKnopf'
+import { Monatsaufstellung } from './Monatsaufstellung'
 
 const tagMit = (w: number) => new Date(2026, 10, 1 + w)
 /** "5:30" → "05:30" für <input type="time">. */
@@ -47,6 +49,7 @@ export function Firmen({ b }: { b: VerwalteteBaeckerei }) {
   const [offen, setOffen] = useState<string | null>(null)
   /** Die Firma, deren Wochenplan gerade offen ist. */
   const [dauerOffen, setDauerOffen] = useState<string | null>(null)
+  const [ansicht, setAnsicht] = useState<'firmen' | 'aufstellung'>('firmen')
   const [laeuft, setLaeuft] = useState(false)
   const linkKasten = useRef<HTMLDivElement>(null)
 
@@ -116,9 +119,27 @@ export function Firmen({ b }: { b: VerwalteteBaeckerei }) {
   const formular = (f: VerwalteteFirma | null) => (
     <FirmaFormular key={f?.id ?? 'neu'} b={b} sortiment={sortiment} firma={f} fertig={gespeichert} abbrechen={() => setOffen(null)} />
   )
+  // Die Aufstellung liest Bestellungen: Wer nur das Recht „firmen“ hat, bekäme von den Regeln eine Absage.
+  const wahl = darf(b.mitgliedschaft, 'bestellungen') && (
+    <div className="chips nicht-drucken" role="group" aria-label={t('firmen.aufstellung.ansicht')}>
+      {(['firmen', 'aufstellung'] as const).map((a) => (
+        <button key={a} type="button" className={ansicht === a ? 'aktiv' : ''} aria-pressed={ansicht === a} onClick={() => setAnsicht(a)}>{t(a === 'firmen' ? 'firmen.aufstellung.firmen' : 'firmen.aufstellung.titel')}</button>
+      ))}
+    </div>
+  )
+  if (ansicht === 'aufstellung') {
+    return (
+      <section className="verwaltung-abschnitt erster bestellungen">
+        <h2 className="nicht-drucken">{t('firmen.titel')}</h2>
+        {wahl}
+        <Monatsaufstellung b={b} firmen={firmen} />
+      </section>
+    )
+  }
   return (
     <section className="verwaltung-abschnitt erster">
       <h2>{t('firmen.titel')}</h2>
+      {wahl}
       <p className="feld-hilfe">{t('firmen.text')}</p>
       <FirmenFehler code={fehler} />
       {meldung && <p className="erfolg" role="status">{meldung}</p>}
