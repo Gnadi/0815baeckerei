@@ -45,6 +45,7 @@ export const BESTELL_CODES: Record<string, FunctionsErrorCode> = {
   pausiert: 'failed-precondition',
   'tag-storniert': 'failed-precondition',
   'nicht-bereit': 'failed-precondition',
+  'pause-ungueltig': 'invalid-argument',
   'nicht-erlaubt': 'permission-denied',
 }
 

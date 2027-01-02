@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
+import { mitTexten } from '../i18n'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router'
 import { Seitenblatt } from '../components/Seitenblatt'
@@ -18,7 +19,7 @@ import { bereitPunkte } from './bereit'
 // und werden seltener geöffnet als Bestellungen: eigene Chunks, erst beim ersten Aufruf geladen.
 const Auswertung = lazy(() => import('./Auswertung').then((m) => ({ default: m.Auswertung })))
 const Werbung = lazy(() => import('./Werbung').then((m) => ({ default: m.Werbung })))
-const Firmen = lazy(() => import('./Firmen').then((m) => ({ default: m.Firmen })))
+const Firmen = lazy(() => mitTexten(['firma'], () => import('./Firmen')).then((m) => ({ default: m.Firmen })))
 const laedt = <p className="hand kuli">…</p>
 
 // Welche Bereiche es gibt und welches Recht sie brauchen (src/shared/rechte.ts). Die Regeln

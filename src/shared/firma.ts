@@ -1,5 +1,6 @@
 import { minuten, normalZeit, ZEIT_MUSTER } from './bereinigen'
 import { pruefeKorb, type BestellStatus } from './bestellung'
+import type { Dauer } from './dauer'
 import { EMAIL_MUSTER } from './email'
 import { naechsteLiefertage } from './liefertage'
 import { MAX_PRODUKTE, GRENZEN_PRODUKT } from './pruefen'
@@ -212,6 +213,8 @@ export interface FirmenBestellung {
   positionen: { id: string; name: string; preis: number; menge: number }[]
   gesamt: number
   hinweis: string
+  /** Aus der Dauerbestellung, noch von niemandem geändert. */
+  ausDauer: boolean
 }
 
 /** Was die Firma hinter ihrem Link sieht (Function firmaAnsehen). */
@@ -224,6 +227,11 @@ export interface FirmenAnsicht {
   produkte: FirmenProdukt[]
   /** Bestellbare Liefertage mit ihrem Bestellschluss ("2026-11-28T12:00"). */
   tage: { tag: string; schluss: string }[]
+  /** An diesen Wochentagen wird die Firma beliefert – die Spalten des Wochenplans. */
+  liefertage: Wochentag[]
+  dauer: Dauer
+  /** Was im Wochenplan steht, aber gerade nicht zu haben ist. */
+  fehlend: { id: string; name: string }[]
   /** Alles ab heute, auch was sich nicht mehr ändern lässt. */
   bestellungen: FirmenBestellung[]
   kontakt: { telefon: string; email: string } | null

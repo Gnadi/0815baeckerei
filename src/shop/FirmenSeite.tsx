@@ -1,18 +1,23 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useParams } from 'react-router'
+import { DauerFormular, DauerPlanListe } from '../components/DauerFormular'
 import { Seitenblatt } from '../components/Seitenblatt'
 import { useLocale } from '../i18n/useLocale'
 import { gemerkterZugang, merkeZugang, vergissZugang } from '../lib/firmenZugang'
 import { linkSchluessel } from '../lib/linkSchluessel'
 import { ladeBaeckereiSeite } from '../services/baeckereien'
 import { fehlerCode } from '../services/fehlergrund'
-import { firmaAnsehen, firmaBestellen } from '../services/firmen'
+import { firmaAnsehen, firmaBestellen, firmaDauer } from '../services/firmen'
+import { hatPlan } from '../shared/dauer'
 import { MAX_MENGE_FIRMA, type FirmenAnsicht, type FirmenBestellung, type FirmenProdukt } from '../shared/firma'
 import { datumKurz, datumLang, euro, uhr } from '../shared/format'
 import type { BaeckereiSeite, Warenkorb } from '../shared/typen'
 import { ausSchluessel, ausWandText } from '../shared/zeit'
 import { istNichtGefunden, LadeFehler } from './LadeFehler'
+
+/** So viele Karten zeigt die Liste gleich; mit Dauerbestellung stehen dort schnell Dutzende. */
+const LISTE_KURZ = 6
 
 const schlussText = (s: string, loc: string) => { const d = ausWandText(s); return d ? `${datumKurz(d, loc)} ${uhr(d, loc)}` : '' }
 const tagText = (s: string, loc: string) => { const d = ausSchluessel(s); return d ? datumLang(d, loc) : s }
@@ -92,6 +97,9 @@ function Blatt({ slug, id }: { slug: string; id: string }) {
   const [ortId, setOrtId] = useState('')
   const [tag, setTag] = useState('')
   const [meldung, setMeldung] = useState<string | null>(null)
+  const [dauerOffen, setDauerOffen] = useState(false)
+  const [dauerMeldung, setDauerMeldung] = useState<string | null>(null)
+  const [alle, setAlle] = useState(false)
 
   const laden = async () => {
     setLadeFehler(false)
@@ -167,19 +175,48 @@ function Blatt({ slug, id }: { slug: string; id: string }) {
         )}
         {meldung && <p className="erfolg" role="status">{meldung}</p>}
 
+        {(hatPlan(a.dauer.plan) || (a.zustand === 'offen' && a.produkte.length > 0)) && (
+          <section>
+            <h2>{t('dauer.titel')}</h2>
+            {dauerOffen && a.zustand === 'offen' ? (
+              <DauerFormular
+                orte={a.orte} liefertage={a.liefertage} dauer={a.dauer}
+                produkte={[...a.produkte, ...a.fehlend.map((p) => ({ ...p, hoechstens: null, weg: true }))]}
+                speichern={async (plan, pause) => {
+                  const e = await firmaDauer(id, schluessel, { plan, pause })
+                  setDauerMeldung(t(`dauer.erfolg.${e.art}`))
+                  setMeldung(null)
+                  await laden()
+                  setDauerOffen(false)
+                }}
+                abbrechen={() => setDauerOffen(false)}
+              />
+            ) : (
+              <>
+                {hatPlan(a.dauer.plan) ? <><DauerPlanListe dauer={a.dauer} orte={a.orte} />{a.zustand === 'offen' && <p className="feld-hilfe">{t('dauer.regel')}</p>}</> : <p>{t('dauer.keine')}</p>}
+                {dauerMeldung && <p className="erfolg" role="status">{dauerMeldung}</p>}
+                {a.zustand === 'offen' && (
+                  <p><button type="button" className="knopf klein leise" onClick={() => { setDauerOffen(true); setDauerMeldung(null) }}>{t(hatPlan(a.dauer.plan) ? 'dauer.aendern' : 'dauer.anlegen')}</button></p>
+                )}
+              </>
+            )}
+          </section>
+        )}
+
         {a.bestellungen.length > 0 && (
           <section>
             <h2>{t('bestellungen')}</h2>
             <ol className="bestell-liste">
-              {a.bestellungen.map((b) => (
+              {(alle ? a.bestellungen : a.bestellungen.slice(0, LISTE_KURZ)).map((b) => (
                 <li key={b.nummer + b.liefertag} className={`bestell-karte status-${b.status}`}>
                   <div className="bestell-kopf"><strong>{tagText(b.liefertag, loc)}</strong> · {t('ab', { zeit: b.zeit })} <span className="bestell-nr">{b.nummer}</span> <span className="abzeichen">{t(`status.${b.status}`)}</span></div>
                   <p>{b.wohin}</p>
                   <p>{b.positionen.map((p) => `${p.menge}× ${p.name}`).join(', ')}</p>
-                  <p className="feld-hilfe">{euro(b.gesamt, loc)}{b.hinweis && ` · „${b.hinweis}“`}</p>
+                  <p className="feld-hilfe">{euro(b.gesamt, loc)}{b.hinweis && ` · „${b.hinweis}“`}{b.ausDauer && ` · ${t('dauer.daraus')}`}</p>
                 </li>
               ))}
             </ol>
+            {!alle && a.bestellungen.length > LISTE_KURZ && <p><button type="button" className="link-knopf" onClick={() => setAlle(true)}>{t('alleZeigen', { count: a.bestellungen.length })}</button></p>}
           </section>
         )}
 
@@ -252,6 +289,7 @@ function Mengen({ a, ort, liefertag, bisher, vorlage, absenden }: {
     <form className="eintragen firmen-mengen" onSubmit={senden}>
       <h2>{tag}</h2>
       <p className="feld-hilfe">{t('bis', { schluss: schlussText(liefertag.schluss, loc) })}</p>
+      {alt?.ausDauer && <p className="feld-hilfe">{t('dauer.tag')}</p>}
       {!alt && vorlage && stueck === 0 && (
         <p><button type="button" className="knopf klein leise" onClick={() => setKorb(Object.fromEntries(Object.entries(korbAus(vorlage)).filter(([pid]) => a.produkte.some((p) => p.id === pid))))}>
           {t('uebernehmen', { tag: tagText(vorlage.liefertag, loc) })}

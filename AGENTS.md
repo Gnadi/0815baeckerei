@@ -31,7 +31,7 @@ Firestore-Abfragen oder an `functions/` zusätzlich `npm run test:emulator` und 
   `regeln.test.ts` und `speicher.test.ts`, jeweils mit der Inhaberin einer *anderen* Bäckerei.
 - **Was nur eine Function schreiben darf, schreibt nur sie:** `subdomains/`, `konten/`, `baeckereiSeiten/`,
   das Anlegen von `baeckereien/` und deren `mitglieder`, `bestellungen/` (außer dem Status), `belegung/`, `abos/`, `firmen/`, `mail/`.
-  Die Logik liegt in eigenen Modulen (`functions/src/anlegen.ts`, `spiegel.ts`, `bestellung.ts`, `abo.ts`, `firmen.ts`), die Firestore
+  Die Logik liegt in eigenen Modulen (`functions/src/anlegen.ts`, `spiegel.ts`, `bestellung.ts`, `abo.ts`, `firmen.ts`, `dauer.ts`), die Firestore
   als Parameter bekommen und nichts aus firebase-admin zur Laufzeit importieren – so testet `tests/emulator/`
   sie mit seiner eigenen Kopie.
 - **Bestellungen prüft der Server gegen die veröffentlichte Seite** (`baeckereiSeiten/`), nie gegen Angaben aus
@@ -69,6 +69,10 @@ Firestore-Abfragen oder an `functions/` zusätzlich `npm run test:emulator` und 
   nicht in `belegung/` (beides liest jede:r). Ihre Bestellungen liegen mit `firmaId` in `bestellungen/`; wer dort Plätze, Kontingente,
   Grenzen je E-Mail oder Statistiken der Haushalte rechnet, lässt sie aus (`zaehltJeEmail`, `ohneFirmen`). Backliste, Tour und Packzettel nehmen sie mit.
   Je Firma, Ort und Liefertag gibt es genau eine Bestellung mit fester ID.
+- **Dauerbestellungen der Firmen** (`functions/src/dauer.ts`) legen echte Bestellungen mit `ausDauer: true` an, für alle Tage, die die Firma
+  gerade bestellen könnte. Geändert wird immer über `gleicheDauerAb` (beliebig oft wiederholbar), nie an einzelnen Bestellungen vorbei. Wer eine
+  solche Bestellung von Hand ändert oder storniert, setzt `ausDauer: false` oder den Status – dann fasst der Abgleich sie nicht mehr an.
+  Was eine Firma, ihre Preise oder Orte ändert, setzt `dauerAb: ''` und ruft danach `versucheAbgleich`.
 - **Grenzen gibt es zweimal:** Stammdaten in `GRENZEN` (`src/shared/neueBaeckerei.ts`), Produkte und Einstellungen
   in `src/shared/pruefen.ts` – und jeweils in `firestore.rules`. Beide gleich halten. Was Regeln nicht prüfen können
   (jedes Element einer Liste, Reihenfolge von Uhrzeiten), fängt `src/shared/bereinigen.ts` beim Veröffentlichen ab.

@@ -1,9 +1,12 @@
 import type { Firestore, Transaction, WriteBatch } from 'firebase-admin/firestore'
 import deTexte from '../../src/locales/de/mail.json'
 import enTexte from '../../src/locales/en/mail.json'
-import { datumKurz, datumLang, euro, locale, wochentag } from '../../src/shared/format'
+import { datumKurz, datumLang, euro, locale, wochentag, wochentagKurz } from '../../src/shared/format'
+import { planZeilen, type Dauer } from '../../src/shared/dauer'
 import type { FirmenDaten } from '../../src/shared/firma'
+import { tageKurz } from '../../src/shared/liefertage'
 import type { Zahlweise } from '../../src/shared/typen'
+import { ausSchluessel } from '../../src/shared/zeit'
 
 // E-Mails gehen über `mail/`: Ein Dokument dort verschickt die Function `mailVersenden`
 // (`versand.ts`, SMTP über Brevo). Absender und SMTP-Zugang stehen in ihrer Konfiguration, nicht
@@ -295,6 +298,78 @@ export function firmenStornoMail(b: Pick<MailBestellung, 'nummer' | 'baeckereiNa
     ...fragen(t, b.kontakt),
     ersetze(t.firma.fuss, w),
   ], b.marke), b.kontakt)
+}
+
+/** Der Wochenplan zum Lesen: je Ort ein Absatz, Tage mit gleichem Korb in einer Zeile. */
+function planText(f: Pick<FirmenDaten, 'orte'>, d: Dauer, t: Texte, loc: string): string[] {
+  const tag = (w: number) => wochentagKurz(new Date(2026, 10, 1 + w), loc)
+  const orte = f.orte.flatMap((o) => {
+    const zeilen = planZeilen(d.plan[o.id])
+    if (!zeilen.length) return []
+    return [[
+      `${o.name ? `${o.name}, ` : ''}${adresseText(o)}:`,
+      ...zeilen.map((z) => `${tageKurz(z.tage, tag)}: ${Object.entries(z.korb).map(([pid, n]) => `${n}× ${d.namen[pid] ?? pid}`).join(', ')}`),
+    ].join('\n')]
+  })
+  return [...orte, ...(d.pause ? [ersetze(t.firma.dauerPause, zeitraum(d.pause, loc))] : [])]
+}
+const zeitraum = (z: { von: string; bis: string }, loc: string) => ({ von: datumLang(ausSchluessel(z.von)!, loc), bis: datumLang(ausSchluessel(z.bis)!, loc) })
+
+/**
+ * An eine Firma: ihr Wochenplan ist gespeichert, beendet, von der Bäckerei angehalten oder läuft wieder. `link` gibt
+ * es nur, wenn sie ihn gerade selbst benutzt hat – gespeichert ist davon bloß der Hash.
+ */
+export function dauerMail(p: FirmenPost, art: 'neu' | 'geaendert' | 'beendet' | 'angehalten' | 'wieder', d: Dauer, link: string | null): Mail {
+  const t = TEXTE[p.firma.sprache]
+  const loc = locale(p.firma.sprache)
+  const w = { baeckerei: p.baeckereiName, name: p.firma.ansprechperson || p.firma.name }
+  const g = { neu: 'Neu', geaendert: 'Geaendert', beendet: 'Beendet', angehalten: 'Angehalten', wieder: 'Wieder' } as const
+  const laeuft = art !== 'beendet' && art !== 'angehalten'
+  return mitAntwort(zusammensetzen(p.firma.email, ersetze(t.firma[`dauer${g[art]}Betreff`], w), [
+    ersetze(t.bestaetigung.hallo, w),
+    ersetze(t.firma[`dauer${g[art]}`], w),
+    ...(laeuft ? [...planText(p.firma, d, t, loc), t.firma.dauerRegel, ersetze(t.firma.dauerZahlung, w)] : [t.firma.dauerRest]),
+    ...(link ? [t.firma.dauerLink, { link }] : laeuft ? [t.firma.dauerOhneLink] : []),
+    ...fragen(t, p.kontakt),
+    ersetze(t.firma.fuss, w),
+  ], p.marke), p.kontakt)
+}
+
+export type DauerAbweichung =
+  | { art: 'geschlossen'; von: string; bis: string }
+  | { art: 'fehlt'; tag: Date; name: string }
+  | { art: 'knapp'; tag: Date; name: string; menge: number; statt: number }
+
+/** An eine Firma: Aus dem Wochenplan kommt etwas nicht oder nicht ganz. */
+export function dauerAbweichungMail(p: FirmenPost, liste: DauerAbweichung[]): Mail {
+  const t = TEXTE[p.firma.sprache]
+  const loc = locale(p.firma.sprache)
+  const w = { baeckerei: p.baeckereiName, name: p.firma.ansprechperson || p.firma.name }
+  return mitAntwort(zusammensetzen(p.firma.email, ersetze(t.firma.dauerAbweichungBetreff, w), [
+    ersetze(t.bestaetigung.hallo, w),
+    ersetze(t.firma.dauerAbweichung, w),
+    liste.map((a) => {
+      if (a.art === 'geschlossen') return ersetze(a.von === a.bis ? t.firma.dauerZuTag : t.firma.dauerZu, { ...w, ...zeitraum(a, loc) })
+      const werte = { tag: datumLang(a.tag, loc), produkt: a.name }
+      return a.art === 'fehlt' ? ersetze(t.firma.dauerFehlt, werte) : ersetze(t.firma.dauerKnapp, { ...werte, menge: String(a.menge), statt: String(a.statt) })
+    }).join('\n'),
+    ...fragen(t, p.kontakt),
+    ersetze(t.firma.fuss, w),
+  ], p.marke), p.kontakt)
+}
+
+/** An die Bäckerei: Eine Firma hat ihren Wochenplan geändert. Die Bestellungen daraus melden sich nicht einzeln. */
+export function dauerBaeckereiMail(an: string, sprache: 'de' | 'en', f: FirmenDaten, art: 'neu' | 'geaendert' | 'beendet', d: Dauer, link: string): Mail {
+  const t = TEXTE[sprache]
+  const w = { name: f.name }
+  const betreff = { neu: t.baeckerei.dauerNeu, geaendert: t.baeckerei.dauerGeaendert, beendet: t.baeckerei.dauerBeendet }[art]
+  return zusammensetzen(an, ersetze(betreff, w), [
+    ersetze(art === 'beendet' ? t.baeckerei.dauerBeendetText : t.baeckerei.dauerText, w),
+    ...(art === 'beendet' ? [] : planText(f, d, t, locale(sprache))),
+    t.baeckerei.dauerLink,
+    { link },
+    t.baeckerei.fuss,
+  ])
 }
 
 /** Die Bäckerei hört bei Semmelpost auf: Der Link der Firma gilt nicht mehr. */

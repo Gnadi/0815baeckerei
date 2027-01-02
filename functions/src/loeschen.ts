@@ -82,7 +82,8 @@ export async function loescheBaeckerei(db: Firestore, ablage: Ablage, anrufer: {
     ...abos.docs.filter((a) => a.data().status === 'aktiv' || a.data().status === 'pausiert').map((a) => aboMail(kundeAus(a.data()), 'beendet', {})),
     ...offen.docs
       .map((b) => b.data())
-      .filter((b) => (b.status === 'neu' || b.status === 'gepackt') && ausSchluessel(b.liefertag))
+      // Was nur der Wochenplan einer Firma angelegt hat, deckt schon ihre eine E-Mail oben ab – sonst wären es hunderte.
+      .filter((b) => (b.status === 'neu' || b.status === 'gepackt') && b.ausDauer !== true && ausSchluessel(b.liefertag))
       .map((b) => {
         const post = {
           nummer: String(b.nummer), baeckereiName: String(b.baeckereiName ?? bd.name ?? ''), sprache: b.sprache === 'en' ? 'en' as const : 'de' as const,

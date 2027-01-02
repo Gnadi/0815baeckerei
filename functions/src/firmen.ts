@@ -1,17 +1,19 @@
 import type { DocumentData, Firestore, Transaction } from 'firebase-admin/firestore'
 import type { BestellAblehnung, BestellStatus } from '../../src/shared/bestellung'
+import { bereinigeDauer, hatPlan, produkteIm } from '../../src/shared/dauer'
 import {
-  bereinigeFirma, einstellungenFuer, firmenTage, lieferName, MAX_FIRMEN, pruefeFirma, pruefeFirmenBestellung,
-  type FirmenAnsicht, type FirmenDaten, type FirmenFehler,
+  bereinigeFirma, einstellungenFuer, firmenTage, MAX_FIRMEN, pruefeFirma, pruefeFirmenBestellung,
+  type FirmenAnsicht, type FirmenFehler,
 } from '../../src/shared/firma'
 import { datumKurz, locale, uhr } from '../../src/shared/format'
 import { bestellschluss, gleicherTag } from '../../src/shared/liefertage'
 import { bestellnummer } from '../../src/shared/preise'
-import { darf, mitgliedschaftAus } from '../../src/shared/rechte'
 import { ausSchluessel, tagSchluessel, wandText, wandzeit } from '../../src/shared/zeit'
-import { BAECKEREIEN, istBaeckereiId } from './anlegen'
+import { BAECKEREIEN } from './anlegen'
 import { BESTELLUNGEN, korbAus, mitSchluessel, positionenVon, seitenKontext, verwaltungsLink, type Umgebung } from './bestellung'
-import { baeckereiMail, firmenLinkMail, firmenMail, verschicke } from './mail'
+import { versucheAbgleich } from './dauer'
+import { anrede, darfFirmen, FIRMEN, firmenBestellId, firmenBestellung, firmenLink } from './firmenBestellung'
+import { baeckereiMail, dauerMail, firmenLinkMail, firmenMail, verschicke } from './mail'
 import { hash, istDokId, neuerSchluessel } from './schluessel'
 import { SEITEN } from './spiegel'
 
@@ -23,20 +25,12 @@ import { SEITEN } from './spiegel'
 // und nehmen den Haushalten nichts vom Kontingent weg.
 // Wie die anderen Module: Firestore kommt als Parameter (tests/emulator/).
 
-export const FIRMEN = 'firmen'
+export { FIRMEN }
 
 type Nein<G extends string> = { ok: false; grund: G; produkte?: string[] }
 export type FirmaErgebnis = { ok: true; id: string; link?: string } | Nein<FirmenFehler | 'nicht-erlaubt' | 'nicht-gefunden' | 'zu-viele-firmen'>
 
 const objekt = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {})
-const firmenLink = (u: Umgebung, slug: string, id: string, token: string) => `${u.url(slug)}/b2b/${id}?k=${token}`
-
-/** Die Bäckerei, wenn `uid` dort Firmen verwalten darf, sonst null. */
-async function erlaubt(tx: Transaction, db: Firestore, baeckereiId: unknown, uid: string): Promise<DocumentData | null> {
-  if (!istBaeckereiId(baeckereiId)) return null
-  const b = (await tx.get(db.collection(BAECKEREIEN).doc(baeckereiId))).data()
-  return b && !b.geloescht && darf(mitgliedschaftAus(b, uid), 'firmen') ? b : null
-}
 
 /** Kontakt und Aussehen der Bäckerei für die E-Mail; ohne veröffentlichte Seite nur der Name. */
 async function absender(tx: Transaction, db: Firestore, baeckereiId: string, b: DocumentData) {
@@ -59,15 +53,24 @@ export async function speichereFirma(db: Firestore, uid: string, roh: unknown, u
   const jetzt = u.jetzt ?? new Date()
   const token = (u.token ?? neuerSchluessel)()
 
-  return db.runTransaction(async (tx): Promise<FirmaErgebnis> => {
-    const b = await erlaubt(tx, db, d.baeckereiId, uid)
+  let mitPlan = false
+  const ergebnis = await db.runTransaction(async (tx): Promise<FirmaErgebnis> => {
+    const b = await darfFirmen(tx, db, d.baeckereiId, uid)
     if (!b) return { ok: false, grund: 'nicht-erlaubt' }
     const baeckereiId = d.baeckereiId as string
     if (alteId !== undefined) {
       const ref = db.collection(FIRMEN).doc(alteId)
       // Die Bäckerei-ID steht in der Firma und wird nie aus der Anfrage übernommen: Sonst ließe sich eine fremde Firma kapern.
-      if ((await tx.get(ref)).data()?.baeckereiId !== baeckereiId) return { ok: false, grund: 'nicht-gefunden' }
-      tx.update(ref, { ...firma, geaendertAm: jetzt })
+      const alt = (await tx.get(ref)).data()
+      if (alt?.baeckereiId !== baeckereiId) return { ok: false, grund: 'nicht-gefunden' }
+      const dauer = bereinigeDauer(alt.dauer)
+      mitPlan = hatPlan(dauer.plan)
+      const war = alt.aktiv !== false
+      const von = mitPlan && war !== firma.aktiv ? await absender(tx, db, baeckereiId, b) : null
+      // Andere Preise, Orte oder Tage gelten auch für die Dauerbestellung; '' merkt den Abgleich vor (dauer.ts).
+      tx.update(ref, { ...firma, geaendertAm: jetzt, ...(mitPlan ? { dauerAb: '' } : {}) })
+      // Angehalten heißt: Es kommt nichts mehr aus dem Plan. Das muss die Firma wissen, bevor morgen nichts dasteht.
+      if (von) verschicke(tx, db, dauerMail({ ...von, firma }, firma.aktiv ? 'wieder' : 'angehalten', dauer, null))
       return { ok: true, id: alteId }
     }
     const [anzahl, von] = await Promise.all([
@@ -81,6 +84,8 @@ export async function speichereFirma(db: Firestore, uid: string, roh: unknown, u
     if (d.senden === true) verschicke(tx, db, firmenLinkMail({ ...von, firma }, 'neu', link))
     return { ok: true, id: ref.id, link }
   })
+  if (ergebnis.ok && mitPlan) await versucheAbgleich(db, ergebnis.id, u)
+  return ergebnis
 }
 
 /** Ein neuer Link; der alte gilt sofort nicht mehr. Für „Link verloren“ und „die Person ist nicht mehr dort“. */
@@ -90,7 +95,7 @@ export async function erneuereFirmenLink(db: Firestore, uid: string, roh: unknow
   if (!istDokId(id)) return { ok: false, grund: 'nicht-gefunden' }
   const token = (u.token ?? neuerSchluessel)()
   return db.runTransaction(async (tx): Promise<FirmaErgebnis> => {
-    const b = await erlaubt(tx, db, d.baeckereiId, uid)
+    const b = await darfFirmen(tx, db, d.baeckereiId, uid)
     if (!b) return { ok: false, grund: 'nicht-erlaubt' }
     const ref = db.collection(FIRMEN).doc(id)
     const f = (await tx.get(ref)).data()
@@ -104,17 +109,30 @@ export async function erneuereFirmenLink(db: Firestore, uid: string, roh: unknow
 }
 
 /**
- * Löscht eine Firma samt Link. Ihre Bestellungen bleiben: Offene werden noch geliefert, und gelieferte braucht die
- * Bäckerei für die Rechnung. Sie verschwinden nach derselben Frist wie alle anderen (aufraeumen.ts).
+ * Löscht eine Firma samt Link und Dauerbestellung. Was sie selbst bestellt hat, bleibt: Offenes wird noch geliefert,
+ * Geliefertes braucht die Bäckerei für die Rechnung. Was nur der Wochenplan angelegt hat und noch zu stornieren wäre,
+ * geht mit ihm. Sie verschwinden nach derselben Frist wie alle anderen (aufraeumen.ts).
  */
-export async function loescheFirma(db: Firestore, uid: string, roh: unknown): Promise<FirmaErgebnis> {
+export async function loescheFirma(db: Firestore, uid: string, roh: unknown, jetzt = new Date()): Promise<FirmaErgebnis> {
   const d = objekt(roh)
   const id = d.id
   if (!istDokId(id)) return { ok: false, grund: 'nicht-gefunden' }
   return db.runTransaction(async (tx): Promise<FirmaErgebnis> => {
-    if (!(await erlaubt(tx, db, d.baeckereiId, uid))) return { ok: false, grund: 'nicht-erlaubt' }
+    const b = await darfFirmen(tx, db, d.baeckereiId, uid)
+    if (!b) return { ok: false, grund: 'nicht-erlaubt' }
     const ref = db.collection(FIRMEN).doc(id)
-    if ((await tx.get(ref)).data()?.baeckereiId !== d.baeckereiId) return { ok: false, grund: 'nicht-gefunden' }
+    const f = (await tx.get(ref)).data()
+    if (f?.baeckereiId !== d.baeckereiId) return { ok: false, grund: 'nicht-gefunden' }
+    const dauer = bereinigeDauer(f!.dauer)
+    if (hatPlan(dauer.plan)) {
+      const wand = wandzeit(jetzt)
+      const [von, offen] = await Promise.all([
+        absender(tx, db, f!.baeckereiId, b),
+        tx.get(db.collection(BESTELLUNGEN).where('firmaId', '==', id).where('liefertag', '>=', tagSchluessel(wand))),
+      ])
+      for (const x of offen.docs) if (x.data().ausDauer === true && x.data().status === 'neu' && x.data().bestellschluss > wandText(wand)) tx.delete(x.ref)
+      if (f!.aktiv !== false) verschicke(tx, db, dauerMail({ ...von, firma: bereinigeFirma(f) }, 'angehalten', dauer, null))
+    }
     tx.delete(ref)
     return { ok: true, id }
   })
@@ -137,6 +155,7 @@ export async function sieheFirma(db: Firestore, id: unknown, token: unknown, jet
   if (!k) return null
   const zustand = !f.aktiv ? 'pausiert' : k.impressum ? 'offen' : 'nicht-bereit'
   const e = einstellungenFuer(k.e, f)
+  const dauer = bereinigeDauer(roh.dauer)
   return {
     baeckereiName: k.name, name: f.name, zustand, kontakt: k.kontakt, sprache: f.sprache,
     orte: f.orte.map(({ hinweis: _h, ...ort }) => ort),
@@ -146,10 +165,14 @@ export async function sieheFirma(db: Firestore, id: unknown, token: unknown, jet
       return preis ? [{ id: p.id, name: p.name, notiz: p.notiz, allergene: p.allergene, preis: preis.preis, hoechstens: preis.hoechstens }] : []
     }),
     tage: zustand === 'offen' ? firmenTage(wand, k.e, f).map((t) => ({ tag: tagSchluessel(t), schluss: wandText(bestellschluss(t, e)) })) : [],
+    liefertage: f.liefertage,
+    dauer,
+    // Im Plan, aber gerade nicht zu haben: Ohne eigene Zeile verschwände es beim nächsten Speichern.
+    fehlend: [...produkteIm(dauer.plan)].filter((pid) => !k.produkte.has(pid) || !f.preise.some((p) => p.produktId === pid)).map((pid) => ({ id: pid, name: k.produkte.get(pid)?.name ?? dauer.namen[pid] ?? pid })),
     bestellungen: bestellungen.docs.map((x) => x.data()).map((b) => ({
       ort: String(b.firmaOrt ?? ''), wohin: `${b.firmaOrtName ? `${b.firmaOrtName}, ` : ''}${adresseText(b.adresse)}`,
       liefertag: String(b.liefertag), zeit: String(b.zeit ?? ''), nummer: String(b.nummer ?? ''), status: b.status as BestellStatus,
-      storniertVon: b.storniertVon ?? null, positionen: b.positionen ?? [], gesamt: Number(b.gesamt) || 0, hinweis: String(b.hinweis ?? ''),
+      storniertVon: b.storniertVon ?? null, positionen: b.positionen ?? [], gesamt: Number(b.gesamt) || 0, hinweis: String(b.hinweis ?? ''), ausDauer: b.ausDauer === true,
     })),
   }
 }
@@ -171,7 +194,7 @@ export async function bestelleAlsFirma(db: Firestore, id: unknown, token: unknow
   const tagText = tagSchluessel(tag)
   const jetzt = u.jetzt ?? new Date()
   const leer = Object.keys(korb).length === 0
-  const ref = db.collection(BESTELLUNGEN).doc(hash(`firma:${id}:${eingabe.ort}:${tagText}`).slice(0, 20))
+  const ref = db.collection(BESTELLUNGEN).doc(firmenBestellId(id, eingabe.ort, tagText))
 
   return db.runTransaction(async (tx): Promise<FirmenBestellErgebnis> => {
     const fRoh = (await tx.get(db.collection(FIRMEN).doc(id))).data()
@@ -207,7 +230,7 @@ export async function bestelleAlsFirma(db: Firestore, id: unknown, token: unknow
 
     if (leer) {
       if (!alt) return { ok: false, grund: 'korb-leer' }
-      tx.update(ref, { status: 'storniert', storniertVon: 'kunde', storniertAm: jetzt })
+      tx.update(ref, { status: 'storniert', storniertVon: 'kunde', storniertAm: jetzt, ausDauer: false })
       melde('storniert', alt)
       return { ok: true, art: 'storniert', nummer: String(alt.nummer) }
     }
@@ -241,26 +264,11 @@ export async function bestelleAlsFirma(db: Firestore, id: unknown, token: unknow
     })
     if (alt && alt.hinweis === hinweis && gleicheMengen(bisher, korb)) return { ok: true, art: 'gleich', nummer: String(alt.nummer) }
 
-    const gesamt = Math.round(positionen.reduce((s, p) => s + p.preis * p.menge, 0) * 100) / 100
     const bestellung = {
-      baeckereiId, baeckereiName: k.name, slug: k.slug,
-      firmaId: id, firmaName: f.name, firmaOrt: ort.id, firmaOrtName: ort.name,
-      liefertag: tagText, bestellschluss: wandText(schluss),
-      nummer: alt ? String(alt.nummer) : bestellnummer(), status: 'neu' as BestellStatus,
-      // Geliefert wird an Firmen ohne Zustellgebühr: Was die Fahrt kostet, steckt im vereinbarten Preis.
-      positionen, zwischensumme: gesamt, lieferung: 0, gesamt,
-      kunde: { name: lieferName(f.name, ort.name), email: f.email, telefon: f.telefon },
-      adresse: { strasse: ort.strasse, hausnummer: ort.hausnummer, stock: ort.stock, plz: ort.plz },
-      // Der feste Hinweis des Orts steht voran: Er gilt immer, der andere nur heute.
-      lieferhinweis: ort.hinweis, hinweis,
-      zeit: ort.zeit, zahlung: 'rechnung' as const,
-      abo: false, aboId: null, ausAbo: false,
-      // Keine Erinnerung am Vorabend: Die ist fürs Frühstück zu Hause gedacht.
-      erinnern: false, erinnert: true,
-      ausserhalbGebiet: false, kontakt: k.kontakt, marke: k.marke, sprache: f.sprache,
-      // Kein eigener Link: Geändert wird über den Link der Firma.
-      zugangHash: null,
-      erstelltAm: alt?.erstelltAm ?? jetzt, geaendertAm: alt ? jetzt : null, eingetragenVon: null, storniertVon: null,
+      // `ausDauer: false`: Ab jetzt gilt für diesen Tag, was hier steht, nicht mehr der Wochenplan.
+      ...firmenBestellung(k, id, f, ort, tag, schluss, { positionen, hinweis, ausDauer: false }),
+      nummer: alt ? String(alt.nummer) : bestellnummer(),
+      erstelltAm: alt?.erstelltAm ?? jetzt, geaendertAm: alt ? jetzt : null,
     }
     tx.set(ref, bestellung)
     const art = alt ? 'geaendert' : 'neu'
@@ -268,8 +276,6 @@ export async function bestelleAlsFirma(db: Firestore, id: unknown, token: unknow
     return { ok: true, art, nummer: bestellung.nummer }
   })
 }
-
-const anrede = (f: FirmenDaten) => f.ansprechperson || f.name
 
 function gleicheMengen(a: Record<string, number>, b: Record<string, number>): boolean {
   const ids = Object.keys(a)

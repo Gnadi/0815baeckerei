@@ -5,6 +5,7 @@ import { aendereAbo } from '../../functions/src/abo'
 import { legeBaeckereiAn } from '../../functions/src/anlegen'
 import { bestelle } from '../../functions/src/bestellung'
 import type { Ablage } from '../../functions/src/fotos'
+import { speichereDauer } from '../../functions/src/dauer'
 import { bestelleAlsFirma, speichereFirma } from '../../functions/src/firmen'
 import { loescheBaeckerei, loescheKonto } from '../../functions/src/loeschen'
 import { spiegeleSeite } from '../../functions/src/spiegel'
@@ -111,11 +112,15 @@ describe('Bäckerei löschen', () => {
     const schluessel = f.link.split('?k=')[1]
     const eingabe = { ort: 'kueche', liefertag: '2026-11-28', korb: { semmel: 40 }, hinweis: '' }
     expect(await bestelleAlsFirma(db, f.id, schluessel, eingabe, am)).toMatchObject({ ok: true })
+    expect(await speichereDauer(db, { schluessel }, { id: f.id, dauer: { plan: { kueche: { 6: { semmel: 10 } } }, pause: null } }, am)).toMatchObject({ ok: true })
+    expect(await anzahl('bestellungen')).toBeGreaterThan(5)
     expect(await loescheBaeckerei(db, ablage, { uid: 'inhaberin' }, { baeckereiId: id, slug: 'kornblume' }, FR_27)).toEqual({ ok: true })
     expect(await anzahl('firmen')).toBe(0)
     const anFirma = (await db.collection('mail').where('to', '==', 'hotel@beispiel.test').get()).docs.map((d) => d.data().message.text as string)
     expect(anFirma.some((t) => t.includes('Euer Bestell-Link funktioniert deshalb nicht mehr'))).toBe(true)
-    expect(anFirma.some((t) => t.includes('Sie kommt nicht auf die Rechnung'))).toBe(true)
+    // Ein Storno für das einzeln Bestellte, aber keines für jeden Samstag aus der Dauerbestellung.
+    expect(anFirma.filter((t) => t.includes('Sie kommt nicht auf die Rechnung'))).toHaveLength(1)
+    expect(await anzahl('bestellungen')).toBe(0)
     expect(await bestelleAlsFirma(db, f.id, schluessel, eingabe, am)).toEqual({ ok: false, grund: 'nicht-gefunden' })
   })
 

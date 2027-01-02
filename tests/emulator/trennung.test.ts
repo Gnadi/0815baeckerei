@@ -6,6 +6,7 @@ import { aendereAdresse } from '../../functions/src/adresse'
 import { legeBaeckereiAn } from '../../functions/src/anlegen'
 import { storniere } from '../../functions/src/bestellung'
 import { trageEin } from '../../functions/src/eintragen'
+import { speichereDauer } from '../../functions/src/dauer'
 import { bestelleAlsFirma, erneuereFirmenLink, loescheFirma, sieheFirma, speichereFirma } from '../../functions/src/firmen'
 import { spiegeleSeite } from '../../functions/src/spiegel'
 import { aendereMitglied, entferneMitglied, ladeEin, nimmAn, zieheEinladungZurueck } from '../../functions/src/team'
@@ -184,6 +185,7 @@ describe('Trennung der Bäckereien in den Functions', () => {
       expect(await speichereFirma(db, 'nachbar', { baeckereiId, id: firma, firma: FIRMA }, am)).toEqual(nein)
       expect(await erneuereFirmenLink(db, 'nachbar', { baeckereiId, id: firma }, am)).toEqual(nein)
       expect(await loescheFirma(db, 'nachbar', { baeckereiId, id: firma })).toEqual(nein)
+      expect(await speichereDauer(db, { uid: 'nachbar' }, { baeckereiId, id: firma, dauer: { plan: {}, pause: { von: '2026-12-01', bis: '2026-12-02' } } }, am)).toEqual(nein)
     }
     expect(await speichereFirma(db, 'nachbar', { baeckereiId: kornblume, firma: FIRMA }, am)).toEqual({ ok: false, grund: 'nicht-erlaubt' })
     expect(await speichereFirma(db, 'nachbar', { baeckereiId: `${nachbar}/../${kornblume}`, firma: FIRMA }, am)).toEqual({ ok: false, grund: 'nicht-erlaubt' })
@@ -193,6 +195,7 @@ describe('Trennung der Bäckereien in den Functions', () => {
     const fremd = e.link!.split('?k=')[1]
     expect(await sieheFirma(db, firma, fremd, FREITAG_ABEND)).toBeNull()
     expect(await sieheFirma(db, firma, firmenSchluessel, FREITAG_ABEND)).not.toBeNull()
+    expect(await speichereDauer(db, { schluessel: fremd }, { id: firma, dauer: { plan: { kueche: { 6: { semmel: 5 } } } } }, am)).toEqual({ ok: false, grund: 'nicht-gefunden' })
     expect(await bestelleAlsFirma(db, firma, fremd, { ort: 'kueche', liefertag: '2026-11-28', korb: { semmel: 5 }, hinweis: '' }, am)).toEqual({ ok: false, grund: 'nicht-gefunden' })
     expect(await stand()).toEqual(vorher)
   })

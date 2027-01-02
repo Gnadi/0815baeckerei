@@ -16,6 +16,7 @@ import { RECHTSTEXTE_VERSION } from '../../src/shared/recht'
 import { raeumeAuf } from './aufraeumen'
 import { LOESCHFRISTEN } from '../../src/shared/fristen'
 import { aendereAbo, aendereAboAlsBaeckerei, fuehreAbosAus, sieheAbo } from './abo'
+import { fuehreDauerAus, speichereDauer } from './dauer'
 import { trageEin } from './eintragen'
 import { bestelleAlsFirma, erneuereFirmenLink, loescheFirma, sieheFirma, speichereFirma, type FirmaErgebnis } from './firmen'
 import { aendere, bestelle, erinnere, sieheBestellung, storniere } from './bestellung'
@@ -244,6 +245,7 @@ export const regelmaessig = onSchedule({ schedule: 'every 15 minutes', timeZone:
   await schritt('Abos', () => fuehreAbosAus(db, { url: urlVon }), (abos) => {
     if (abos.angelegt || abos.gekuerzt || abos.ausgefallen || abos.beendet) logger.info('Abos', abos)
   })
+  await schritt('Dauerbestellungen', () => fuehreDauerAus(db, { url: urlVon }), (z) => { if (z.angelegt || z.geaendert || z.entfernt) logger.info('Dauerbestellungen', z) })
   await schritt('Erinnerungen', () => erinnere(db), (n) => { if (n) logger.info('Erinnerungen verschickt', { anzahl: n }) })
   await schritt('Weiterleitungen', () => raeumeWeiterleitungenAuf(db), (n) => { if (n) logger.info('Weiterleitungen abgelaufen', { anzahl: n }) })
   const post = postausgang()
@@ -331,6 +333,26 @@ export const firmaBestellen = onCall(async (anfrage) => {
   const e = await bestelleAlsFirma(db, anfrage.data?.id, anfrage.data?.schluessel, anfrage.data?.bestellung, { url: urlVon })
   if (!e.ok) throw new HttpsError(codeFuer(BESTELL_CODES, e.grund), e.grund, { produkte: e.produkte ?? [] })
   return { art: e.art, nummer: e.nummer }
+})
+
+/** Der Wochenplan einer Firma (dauer.ts): mit ihrem Schlüssel, oder angemeldet durch die Bäckerei, wenn jemand anruft. */
+export const firmaDauer = onCall(async (anfrage) => {
+  const d = anfrage.data ?? {}
+  let wer: Parameters<typeof speichereDauer>[1]
+  if (typeof d.schluessel === 'string') {
+    pruefeAppCheck(anfrage)
+    // Derselbe Topf wie beim Bestellen: Auch hier löst jeder Aufruf eine E-Mail aus.
+    if (!(await drossle(db, GRENZEN.firmaBestellenJeIp, ipVon(anfrage.rawRequest)))) throw new HttpsError('resource-exhausted', 'gedrosselt')
+    if (!(await drossle(db, GRENZEN.firmaBestellenJeFirma, `${d.id}:${d.schluessel}`))) throw new HttpsError('resource-exhausted', 'gedrosselt')
+    wer = { schluessel: d.schluessel }
+  } else {
+    const { uid } = anruferAus(anfrage.auth)
+    await drossleFirmen(uid)
+    wer = { uid }
+  }
+  const e = await speichereDauer(db, wer, d, { url: urlVon })
+  if (!e.ok) throw new HttpsError(codeFuer(BESTELL_CODES, e.grund), e.grund, { produkte: e.produkte ?? [] })
+  return { art: e.art }
 })
 
 export const einladen = onCall(async (anfrage) => {

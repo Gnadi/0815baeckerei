@@ -1,18 +1,18 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { DauerFormular, DauerPlanListe } from '../components/DauerFormular'
 import { Haken } from '../components/Kreis'
 import { useLocale } from '../i18n/useLocale'
 import { fehlerCode } from '../services/fehlergrund'
-import { firmaLinkErneuern, firmaLoeschen, firmaSpeichern, ladeFirmen, type VerwalteteFirma } from '../services/firmen'
+import { firmaDauerVerwalten, firmaLinkErneuern, firmaLoeschen, firmaSpeichern, ladeFirmen, type VerwalteteFirma } from '../services/firmen'
 import type { VerwalteteBaeckerei } from '../services/pruefeBaeckerei'
 import { ladeProdukte, type GespeichertesProdukt } from '../services/sortiment'
+import { hatPlan, produkteIm, WOCHE } from '../shared/dauer'
 import { MAX_ORTE, pruefeFirma, type FirmenDaten, type FirmenOrt } from '../shared/firma'
 import { betragFeld, datumKurz, euro, wochentagKurz } from '../shared/format'
 import { preisAus } from '../shared/pruefen'
-import type { Wochentag } from '../shared/typen'
 import { KopierKnopf } from './KopierKnopf'
 
-const WOCHE: Wochentag[] = [1, 2, 3, 4, 5, 6, 0]
 const tagMit = (w: number) => new Date(2026, 10, 1 + w)
 /** "5:30" → "05:30" für <input type="time">. */
 const zweistellig = (z: string) => z.padStart(5, '0')
@@ -45,6 +45,8 @@ export function Firmen({ b }: { b: VerwalteteBaeckerei }) {
   const [link, setLink] = useState<{ name: string; url: string; gesendet: boolean } | null>(null)
   /** Die ID der Firma im Formular, 'neu' oder null. */
   const [offen, setOffen] = useState<string | null>(null)
+  /** Die Firma, deren Wochenplan gerade offen ist. */
+  const [dauerOffen, setDauerOffen] = useState<string | null>(null)
   const [laeuft, setLaeuft] = useState(false)
   const linkKasten = useRef<HTMLDivElement>(null)
 
@@ -89,6 +91,26 @@ export function Firmen({ b }: { b: VerwalteteBaeckerei }) {
     try { setFirmen(await ladeFirmen(b.id)) } catch (f) { setFehler(fehlerCode(f)) }
   }
 
+  const dauerFormular = (f: VerwalteteFirma) => {
+    const mitPreis = new Map(f.preise.map((p) => [p.produktId, p]))
+    const imPlan = produkteIm(f.dauer.plan)
+    // Wie auf dem Bestellblatt: die Preisliste in der Reihenfolge des Sortiments, und was nur noch im Plan steht.
+    const zeilen = sortiment.filter((p) => mitPreis.has(p.id) && (p.aktiv || imPlan.has(p.id))).map((p) => ({ id: p.id, name: p.name, hoechstens: mitPreis.get(p.id)!.hoechstens, weg: !p.aktiv }))
+    const rest = [...imPlan].filter((pid) => !zeilen.some((z) => z.id === pid)).map((pid) => ({ id: pid, name: f.dauer.namen[pid] ?? pid, hoechstens: null, weg: true }))
+    return (
+      <DauerFormular
+        orte={f.orte} liefertage={f.liefertage} dauer={f.dauer} produkte={[...zeilen, ...rest]}
+        speichern={async (plan, pause) => {
+          await firmaDauerVerwalten({ baeckereiId: b.id, id: f.id, dauer: { plan, pause } })
+          setFirmen(await ladeFirmen(b.id))
+          setDauerOffen(null)
+          setMeldung(t('firmen.dauerGespeichert', { name: f.name }))
+        }}
+        abbrechen={() => setDauerOffen(null)}
+      />
+    )
+  }
+
   if (!firmen) return <section className="verwaltung-abschnitt erster"><h2>{t('firmen.titel')}</h2><p className="hand kuli">…</p></section>
 
   const formular = (f: VerwalteteFirma | null) => (
@@ -124,8 +146,12 @@ export function Firmen({ b }: { b: VerwalteteBaeckerei }) {
                   {WOCHE.filter((w) => f.liefertage.includes(w)).map((w) => wochentagKurz(tagMit(w), loc)).join(', ')} · {t('firmen.schlussKurz', { count: f.bestellschluss.tageVorher, uhr: f.bestellschluss.uhrzeit })} · {t('firmen.preiseZahl', { count: f.preise.length })}
                   {f.linkAm && ` · ${t('firmen.linkSeit', { datum: datumKurz(f.linkAm, loc) })}`}
                 </p>
+                {dauerOffen === f.id ? dauerFormular(f) : hatPlan(f.dauer.plan) && (
+                  <div className="dauer-kurz"><strong>{t('firmen.dauer')}</strong><DauerPlanListe dauer={f.dauer} orte={f.orte} /></div>
+                )}
                 <div className="knopf-reihe">
-                  <button type="button" className="knopf klein leise" disabled={laeuft} onClick={() => { setOffen(f.id); setMeldung(null); setLink(null) }}>{t('firmen.bearbeiten')}</button>
+                  <button type="button" className="knopf klein leise" disabled={laeuft} onClick={() => { setOffen(f.id); setDauerOffen(null); setMeldung(null); setLink(null) }}>{t('firmen.bearbeiten')}</button>
+                  {f.aktiv && dauerOffen !== f.id && <button type="button" className="knopf klein leise" disabled={laeuft} onClick={() => { setDauerOffen(f.id); setOffen(null); setMeldung(null); setLink(null) }}>{t('firmen.dauer')}</button>}
                   <button type="button" className="knopf klein leise" disabled={laeuft} onClick={() => erneuern(f, true)}>{t('firmen.linkSchicken')}</button>
                   <button type="button" className="link-knopf" disabled={laeuft} onClick={() => erneuern(f, false)}>{t('firmen.linkZeigen')}</button>
                   <button type="button" className="link-knopf gefahr" disabled={laeuft} onClick={() => loeschen(f)}>{t('firmen.loeschen')}</button>
@@ -150,7 +176,7 @@ function FirmaFormular({ b, sortiment, firma, fertig, abbrechen }: {
   const loc = useLocale()
   const [d, setD] = useState<FirmenDaten>(() => {
     if (!firma) return leereFirma(b.stammdaten.sprache)
-    const { id: _id, linkAm: _linkAm, ...daten } = firma
+    const { id: _id, linkAm: _linkAm, dauer: _dauer, ...daten } = firma
     return daten.orte.length ? daten : { ...daten, orte: [leererOrt()] }
   })
   const [preise, setPreise] = useState<PreisFelder>(() => Object.fromEntries((firma?.preise ?? []).map((p) => [p.produktId, { preis: betragFeld(p.preis, loc), hoechstens: p.hoechstens === null ? '' : String(p.hoechstens) }])))

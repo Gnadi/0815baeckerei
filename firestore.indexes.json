@@ -51,6 +51,8 @@
     { "collectionGroup": "firmen", "fieldPath": "orte", "indexes": [] },
     { "collectionGroup": "firmen", "fieldPath": "preise", "indexes": [] },
     { "collectionGroup": "firmen", "fieldPath": "rechnungsadresse", "indexes": [] },
-    { "collectionGroup": "firmen", "fieldPath": "zugangHash", "indexes": [] }
+    { "collectionGroup": "firmen", "fieldPath": "zugangHash", "indexes": [] },
+    { "collectionGroup": "firmen", "fieldPath": "dauer", "indexes": [] },
+    { "collectionGroup": "firmen", "fieldPath": "dauerGemeldet", "indexes": [] }
   ]
 }

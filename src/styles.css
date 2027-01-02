@@ -917,3 +917,22 @@ label.knopf:has(input:focus-visible) { outline: 2px dotted var(--kuli); outline-
 .firmen-mengen .eintragen-produkte small { display: block; }
 .firmen-mengen > p { margin: 0; }
 .firmen-summe { display: flex; justify-content: space-between; align-items: baseline; font-size: 1.15rem; }
+
+/* Der Wochenplan: eine Spalte je Liefertag. Am Handy scrollt die Tabelle seitlich, der Name bleibt stehen. */
+.dauer-rahmen { overflow-x: auto; }
+.dauer-tabelle { border-collapse: collapse; width: 100%; }
+.dauer-tabelle th, .dauer-tabelle td { padding: 4px 2px; border-bottom: 1px dashed var(--linie); text-align: center; vertical-align: middle; }
+.dauer-tabelle thead th { font-size: .85rem; font-weight: 600; }
+.dauer-tabelle abbr { text-decoration: none; }
+.dauer-tabelle tr > th:first-child { position: sticky; left: 0; background: var(--papier); text-align: left; font-weight: 400; padding-right: 8px; max-width: 11em; overflow-wrap: break-word; }
+.dauer-tabelle th small { display: block; }
+.dauer-tabelle input { width: 3.1em; min-height: 40px; padding: 4px 2px; text-align: center; appearance: textfield; }
+.dauer-tabelle input::-webkit-inner-spin-button, .dauer-tabelle input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.dauer-tabelle tfoot th, .dauer-tabelle tfoot td { border-bottom: 0; font-weight: 600; font-size: .9rem; }
+@media (max-width: 560px) {
+  .dauer-tabelle tr > th:first-child { font-size: .9rem; max-width: 7.5em; }
+  .dauer-tabelle input { width: 2.7em; font-size: 1rem; }
+}
+.dauer-formular > p { margin: 0; }
+.dauer-plan { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.dauer-kurz { border-left: 2px solid var(--linie); padding-left: 10px; margin: 6px 0; }

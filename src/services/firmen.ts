@@ -1,5 +1,6 @@
 import { collection, firestore, getDocs, query, where } from '../config/firestore'
 import { firebaseFunctions, httpsCallable, mitAppCheck } from '../config/functions'
+import { bereinigeDauer, type Dauer, type DauerPlan } from '../shared/dauer'
 import { bereinigeFirma, type FirmenAnsicht, type FirmenBestellEingabe, type FirmenDaten } from '../shared/firma'
 
 // Geschäftskund:innen. Die Bäckerei liest ihre Firmen direkt (Recht „firmen“), alles Ändernde und die Seite
@@ -9,6 +10,7 @@ export interface VerwalteteFirma extends FirmenDaten {
   id: string
   /** Seit wann der aktuelle Link gilt. */
   linkAm: Date | null
+  dauer: Dauer
 }
 
 export async function ladeFirmen(baeckereiId: string): Promise<VerwalteteFirma[]> {
@@ -16,7 +18,7 @@ export async function ladeFirmen(baeckereiId: string): Promise<VerwalteteFirma[]
   return liste.docs
     .map((d) => {
       const am = d.data().linkAm
-      return { id: d.id, ...bereinigeFirma(d.data()), linkAm: am && typeof am.toDate === 'function' ? am.toDate() as Date : null }
+      return { id: d.id, ...bereinigeFirma(d.data()), linkAm: am && typeof am.toDate === 'function' ? am.toDate() as Date : null, dauer: bereinigeDauer(d.data().dauer) }
     })
     .sort((a, b) => a.name.localeCompare(b.name, 'de'))
 }
@@ -33,3 +35,13 @@ export async function firmaBestellen(id: string, schluessel: string, bestellung:
   await mitAppCheck()
   return aufruf<{ id: string; schluessel: string; bestellung: FirmenBestellEingabe }, { art: 'neu' | 'geaendert' | 'storniert' | 'gleich'; nummer: string }>('firmaBestellen')({ id, schluessel, bestellung })
 }
+
+type DauerAntwort = { art: 'neu' | 'geaendert' | 'beendet' | 'gleich' }
+type DauerEingabe = { plan: DauerPlan; pause: Dauer['pause'] }
+/** Der Wochenplan: durch die Firma mit ihrem Schlüssel … */
+export async function firmaDauer(id: string, schluessel: string, dauer: DauerEingabe) {
+  await mitAppCheck()
+  return aufruf<{ id: string; schluessel: string; dauer: DauerEingabe }, DauerAntwort>('firmaDauer')({ id, schluessel, dauer })
+}
+/** … oder durch die Bäckerei, wenn jemand anruft. */
+export const firmaDauerVerwalten = aufruf<{ baeckereiId: string; id: string; dauer: DauerEingabe }, DauerAntwort>('firmaDauer')
