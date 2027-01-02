@@ -19,6 +19,7 @@ const quellen = ['functions/src', 'src/services'].flatMap((ordner) =>
 const ZUSAMMENGESETZT: { sammlung: string; felder: string[]; wo: string }[] = [
   { sammlung: 'bestellungen', felder: ['baeckereiId', 'liefertag'], wo: 'Übersicht, Auswertung (src/services/bestellungen.ts), Löschen' },
   { sammlung: 'bestellungen', felder: ['aboId', 'liefertag'], wo: 'kommende Bestellungen eines Abos (functions/src/abo.ts)' },
+  { sammlung: 'bestellungen', felder: ['firmaId', 'liefertag'], wo: 'offene Bestellungen einer Firma (functions/src/firmen.ts)' },
   { sammlung: 'abos', felder: ['status', 'pruefenAb'], wo: 'fällige Abos (functions/src/abo.ts)' },
 ]
 

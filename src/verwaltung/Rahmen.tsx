@@ -18,6 +18,7 @@ import { bereitPunkte } from './bereit'
 // und werden seltener geöffnet als Bestellungen: eigene Chunks, erst beim ersten Aufruf geladen.
 const Auswertung = lazy(() => import('./Auswertung').then((m) => ({ default: m.Auswertung })))
 const Werbung = lazy(() => import('./Werbung').then((m) => ({ default: m.Werbung })))
+const Firmen = lazy(() => import('./Firmen').then((m) => ({ default: m.Firmen })))
 const laedt = <p className="hand kuli">…</p>
 
 // Welche Bereiche es gibt und welches Recht sie brauchen (src/shared/rechte.ts). Die Regeln
@@ -26,6 +27,7 @@ const BEREICHE: { pfad: string; schluessel: string; recht: Recht | 'team' | null
   { pfad: '', schluessel: 'uebersicht', recht: null },
   { pfad: 'bestellungen', schluessel: 'bestellungen', recht: 'bestellungen' },
   { pfad: 'abos', schluessel: 'abos', recht: 'bestellungen' },
+  { pfad: 'firmen', schluessel: 'firmen', recht: 'firmen' },
   { pfad: 'auswertung', schluessel: 'auswertung', recht: 'bestellungen' },
   { pfad: 'sortiment', schluessel: 'sortiment', recht: 'sortiment' },
   { pfad: 'lieferung', schluessel: 'lieferung', recht: 'lieferung' },
@@ -98,6 +100,7 @@ export function Rahmen({ start, email, uid }: { start: VerwalteteBaeckerei; emai
         <Route path="auftritt" element={nur('auftritt', <Auftritt b={b} aendere={aendere} />)} />
         <Route path="bestellungen" element={nur('bestellungen', <Bestellungen b={b} />)} />
         <Route path="abos" element={nur('bestellungen', <Abos b={b} />)} />
+        <Route path="firmen" element={nur('firmen', <Suspense fallback={laedt}><Firmen b={b} /></Suspense>)} />
         <Route path="auswertung" element={nur('bestellungen', <Suspense fallback={laedt}><Auswertung b={b} /></Suspense>)} />
         <Route path="sortiment" element={nur('sortiment', <Sortiment b={b} aendere={aendere} />)} />
         <Route path="werbung" element={<Suspense fallback={laedt}><Werbung b={b} /></Suspense>} />

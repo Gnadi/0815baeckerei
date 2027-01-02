@@ -5,6 +5,7 @@ import { aendereAbo } from '../../functions/src/abo'
 import { legeBaeckereiAn } from '../../functions/src/anlegen'
 import { bestelle } from '../../functions/src/bestellung'
 import type { Ablage } from '../../functions/src/fotos'
+import { bestelleAlsFirma, speichereFirma } from '../../functions/src/firmen'
 import { loescheBaeckerei, loescheKonto } from '../../functions/src/loeschen'
 import { spiegeleSeite } from '../../functions/src/spiegel'
 import { ladeEin, nimmAn } from '../../functions/src/team'
@@ -98,6 +99,24 @@ describe('Bäckerei löschen', () => {
     expect(mails.some((m) => m.to === 'anna@beispiel.at' && m.message.text.includes('nimmt keine Bestellungen über Semmelpost mehr an'))).toBe(true)
     // Danach nimmt die Adresse keine Bestellung mehr an.
     expect(await bestelle(db, { slug: 'kornblume', liefertag: '2026-11-28', korb: { semmel: 1 }, daten: daten('c@beispiel.at', false), sprache: 'de' }, am)).toMatchObject({ ok: false })
+  })
+
+  it('löscht auch die Firmen und sagt ihnen Bescheid', async () => {
+    const f = await speichereFirma(db, 'inhaberin', { baeckereiId: id, firma: {
+      name: 'Hotel Probe', uid: '', ansprechperson: '', email: 'hotel@beispiel.test', telefon: '', rechnungsadresse: '',
+      orte: [{ id: 'kueche', name: 'Küche', strasse: 'Hauptplatz', hausnummer: '5', stock: '', plz: '4020', zeit: '5:30', hinweis: '' }],
+      preise: [{ produktId: 'semmel', preis: 0.4, hoechstens: null }], liefertage: [6], bestellschluss: { tageVorher: 1, uhrzeit: '18:00' }, sprache: 'de', aktiv: true,
+    } }, am)
+    if (!f.ok || !f.link) throw new Error('firma')
+    const schluessel = f.link.split('?k=')[1]
+    const eingabe = { ort: 'kueche', liefertag: '2026-11-28', korb: { semmel: 40 }, hinweis: '' }
+    expect(await bestelleAlsFirma(db, f.id, schluessel, eingabe, am)).toMatchObject({ ok: true })
+    expect(await loescheBaeckerei(db, ablage, { uid: 'inhaberin' }, { baeckereiId: id, slug: 'kornblume' }, FR_27)).toEqual({ ok: true })
+    expect(await anzahl('firmen')).toBe(0)
+    const anFirma = (await db.collection('mail').where('to', '==', 'hotel@beispiel.test').get()).docs.map((d) => d.data().message.text as string)
+    expect(anFirma.some((t) => t.includes('Euer Bestell-Link funktioniert deshalb nicht mehr'))).toBe(true)
+    expect(anFirma.some((t) => t.includes('Sie kommt nicht auf die Rechnung'))).toBe(true)
+    expect(await bestelleAlsFirma(db, f.id, schluessel, eingabe, am)).toEqual({ ok: false, grund: 'nicht-gefunden' })
   })
 
   it('eine markierte Bäckerei verliert ihre Seite auch über den Spiegel', async () => {

@@ -11,7 +11,7 @@ import { RECHTSTEXTE_VERSION } from '../shared/recht'
 // liegt deshalb auch unter jeder Bäckerei-Adresse (/datenschutz).
 
 /** Wann der Text zuletzt geändert wurde – bei jeder inhaltlichen Änderung anpassen. */
-const STAND = new Date(2026, 11, 22)
+const STAND = new Date(2027, 0, 2)
 
 function useTitel(titel: string) {
   useEffect(() => { document.title = `${titel} · Semmelpost` }, [titel])

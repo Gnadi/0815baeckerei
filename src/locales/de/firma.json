@@ -1,0 +1,71 @@
+{
+  "titel": "Bestellen für Firmen",
+  "laedt": "Das Bestellblatt wird geholt …",
+  "ueberschrift": "Euer Bestellblatt",
+  "ohne": {
+    "text": "Hier bestellen Hotels, Cafés und Büros, die regelmäßig beliefert werden. Jeder Betrieb hat dafür einen eigenen Link mit seinen Preisen und Lieferorten. Er steht in der E-Mail der Bäckerei und in jeder Bestellbestätigung.",
+    "neu": "Ihr habt noch keinen Link oder wollt beliefert werden? Meldet euch direkt bei der Bäckerei:",
+    "ungueltig": "Dieser Link gilt nicht mehr oder ist unvollständig. Nehmt am besten den aus der neuesten E-Mail der Bäckerei."
+  },
+  "zustand": {
+    "pausiert": "Die Bäckerei hat euer Bestellblatt gerade angehalten. Bei Fragen meldet euch bitte direkt bei ihr.",
+    "nicht-bereit": "Die Bäckerei nimmt im Moment keine Bestellungen an."
+  },
+  "keineProdukte": "Auf eurer Preisliste ist gerade nichts verfügbar. Bitte meldet euch bei der Bäckerei.",
+  "keineTage": "In nächster Zeit gibt es keinen Liefertag, den ihr bestellen könnt.",
+  "ort": "Wohin?",
+  "tag": "Für welchen Tag?",
+  "adresse": "Geliefert wird an {{adresse}}, ab {{zeit}} Uhr.",
+  "bestellt": "bestellt",
+  "bis": "Bestellen, ändern und stornieren bis {{schluss}}.",
+  "uebernehmen": "Mengen von {{tag}} übernehmen",
+  "preis": "{{preis}} pro Stück",
+  "hoechstens": "höchstens {{n}}",
+  "nichtMehr": "gerade nicht auf eurer Liste; die bisherige Menge bleibt möglich",
+  "notiz": "Notiz für diesen Tag",
+  "summe_one": "{{count}} Stück",
+  "summe_other": "{{count}} Stück",
+  "rechnung": "Ihr bestellt verbindlich bei {{baeckerei}} und zahlt auf Rechnung. Alle Preise inklusive USt.",
+  "bestellen": "Zahlungspflichtig bestellen",
+  "speichern": "Änderung speichern",
+  "stornieren": "Stornieren",
+  "stornierenFrage": "Die Bestellung für {{tag}} wirklich stornieren?",
+  "erfolg": {
+    "neu": "Bestellt für {{tag}}. Die Bestätigung kommt per E-Mail.",
+    "geaendert": "Geändert für {{tag}}. Die Bestätigung kommt per E-Mail.",
+    "storniert": "Storniert für {{tag}}.",
+    "gleich": "Für {{tag}} ist schon genau das bestellt."
+  },
+  "fix": "Diese Bestellung ist schon gepackt. Änderungen gehen nur noch direkt bei der Bäckerei.",
+  "abgesagt": "Die Bäckerei hat die Bestellung für diesen Tag storniert. Bitte klärt direkt mit ihr, ob doch geliefert werden kann.",
+  "bestellungen": "Bestellt ab heute",
+  "ab": "ab {{zeit}} Uhr",
+  "status": {
+    "neu": "angenommen",
+    "gepackt": "gepackt",
+    "geliefert": "geliefert",
+    "storniert": "storniert"
+  },
+  "fragen": "Fragen?",
+  "fragenText": "Preise, Lieferorte und Rechnungen regelt ihr direkt mit {{baeckerei}}.",
+  "gemerkt": "Dieses Gerät merkt sich euren Zugang, damit ihr ohne den Link wieder herkommt.",
+  "vergessen": "Auf diesem Gerät vergessen",
+  "fehler": {
+    "unbekannt": "Das hat nicht geklappt. Bitte versucht es gleich nochmal.",
+    "korb-leer": "Bitte mindestens eine Menge eintragen.",
+    "eingabe-ungueltig": "Da passt etwas nicht: Mengen bitte als ganze Zahlen bis 2000.",
+    "tag-nicht-bestellbar": "Für diesen Tag ist der Bestellschluss vorbei oder es wird nicht geliefert. Ladet die Seite bitte neu.",
+    "zu-spaet": "Diese Bestellung ist schon gepackt. Änderungen gehen nur noch direkt bei der Bäckerei.",
+    "tag-storniert": "Die Bäckerei hat diesen Tag storniert. Bitte meldet euch direkt bei ihr.",
+    "produkt-fehlt": "Das steht nicht mehr auf eurer Liste:",
+    "zu-wenig": "Das ist mehr, als die Bäckerei für diesen Tag annimmt (alle Lieferorte zusammen):",
+    "pausiert": "Die Bäckerei hat euer Bestellblatt gerade angehalten.",
+    "nicht-bereit": "Die Bäckerei nimmt im Moment keine Bestellungen an.",
+    "nicht-gefunden": "Euer Link gilt nicht mehr. Nehmt bitte den aus der neuesten E-Mail.",
+    "baeckerei-fehlt": "Diese Bäckerei nimmt gerade keine Bestellungen an.",
+    "gedrosselt": "Gerade kamen sehr viele Bestellungen. Bitte versucht es später nochmal.",
+    "app-check": "Die Seite konnte nicht bestätigen, dass hier ein Browser bestellt. Bitte ladet sie neu.",
+    "functions/unavailable": "Keine Verbindung. Seid ihr online?",
+    "functions/internal": "Das hat nicht geklappt. Bitte versucht es gleich nochmal."
+  }
+}

@@ -17,11 +17,12 @@ import { raeumeAuf } from './aufraeumen'
 import { LOESCHFRISTEN } from '../../src/shared/fristen'
 import { aendereAbo, aendereAboAlsBaeckerei, fuehreAbosAus, sieheAbo } from './abo'
 import { trageEin } from './eintragen'
+import { bestelleAlsFirma, erneuereFirmenLink, loescheFirma, sieheFirma, speichereFirma, type FirmaErgebnis } from './firmen'
 import { aendere, bestelle, erinnere, sieheBestellung, storniere } from './bestellung'
 import { aendereMitglied, entferneMitglied, ladeEin, nimmAn, sieheEinladung, zieheEinladungZurueck, type Anrufer, type TeamErgebnis } from './team'
 import { spiegeleSeite } from './spiegel'
 import { drossle, GRENZEN } from './drossel'
-import { AKTION_CODES, ANLEGEN_CODES, anruferAus as anruferAusToken, BESTELL_CODES, BILD_CODES, codeFuer, ipVon, TEAM_CODES } from './aufruf'
+import { AKTION_CODES, ANLEGEN_CODES, anruferAus as anruferAusToken, BESTELL_CODES, BILD_CODES, codeFuer, FIRMEN_CODES, ipVon, TEAM_CODES } from './aufruf'
 import { ladeBild, listeFotos, loescheFoto, speichereFoto, type BildFehler } from './fotos'
 import { ablageIn } from './ablage'
 import { kundendatenAuskunft, loescheKundendaten } from './kundendaten'
@@ -293,6 +294,44 @@ function teamAntwort<E extends TeamErgebnis | { ok: true } | { ok: false; grund:
   }
   return e
 }
+
+/** Geschäftskund:innen: anlegen, ändern, Link erneuern, löschen – nur mit dem Recht „firmen“ (firmen.ts). */
+function firmenAntwort(e: FirmaErgebnis) {
+  if (!e.ok) throw new HttpsError(codeFuer(FIRMEN_CODES, e.grund), e.grund)
+  return e
+}
+async function drossleFirmen(uid: string) {
+  if (!(await drossle(db, GRENZEN.firmenJeKonto, uid))) throw new HttpsError('resource-exhausted', 'gedrosselt')
+}
+export const firmaSpeichern = onCall(async (anfrage) => {
+  const { uid } = anruferAus(anfrage.auth)
+  await drossleFirmen(uid)
+  return firmenAntwort(await speichereFirma(db, uid, anfrage.data, { url: urlVon }))
+})
+export const firmaLinkErneuern = onCall(async (anfrage) => {
+  const { uid } = anruferAus(anfrage.auth)
+  await drossleFirmen(uid)
+  return firmenAntwort(await erneuereFirmenLink(db, uid, anfrage.data, { url: urlVon }))
+})
+export const firmaLoeschen = onCall(async (anfrage) => firmenAntwort(await loescheFirma(db, anruferAus(anfrage.auth).uid, anfrage.data)))
+
+/** Das Bestellblatt einer Firma, mit dem Schlüssel aus ihrem Link. */
+export const firmaAnsehen = onCall(async (anfrage) => {
+  const ansicht = await sieheFirma(db, anfrage.data?.id, anfrage.data?.schluessel)
+  if (!ansicht) throw new HttpsError('not-found', 'nicht-gefunden')
+  return ansicht
+})
+
+/** Eine Bestellung der Firma für einen Ort und Liefertag: neu, geändert oder (leerer Korb) storniert. */
+export const firmaBestellen = onCall(async (anfrage) => {
+  pruefeAppCheck(anfrage)
+  if (!(await drossle(db, GRENZEN.firmaBestellenJeIp, ipVon(anfrage.rawRequest)))) throw new HttpsError('resource-exhausted', 'gedrosselt')
+  // Gezählt wird je Firma samt Schlüssel: Wer nur die ID kennt, zählt in einem anderen Topf und sperrt die Firma nicht aus.
+  if (!(await drossle(db, GRENZEN.firmaBestellenJeFirma, `${anfrage.data?.id}:${anfrage.data?.schluessel}`))) throw new HttpsError('resource-exhausted', 'gedrosselt')
+  const e = await bestelleAlsFirma(db, anfrage.data?.id, anfrage.data?.schluessel, anfrage.data?.bestellung, { url: urlVon })
+  if (!e.ok) throw new HttpsError(codeFuer(BESTELL_CODES, e.grund), e.grund, { produkte: e.produkte ?? [] })
+  return { art: e.art, nummer: e.nummer }
+})
 
 export const einladen = onCall(async (anfrage) => {
   const anrufer = anruferAus(anfrage.auth)

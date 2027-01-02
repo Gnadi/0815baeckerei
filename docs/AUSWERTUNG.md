@@ -28,6 +28,10 @@ storniert hat, ob die Bestellung zu einem Abo gehört, ob die Bäckerei sie eing
 Aus `abos/`: Wochentag, Korb, Status. **Nicht** bekannt: Verkauf im Geschäft, Rohstoffkosten, tatsächlicher
 Abfall. Die Auswertung sagt deshalb „über Semmelpost“ und erfindet keine Marge.
 
+Geschäftskundschaft (Firmen) zählt in keiner dieser Zahlen mit: Ein Hotel mit 300 Semmeln würde Ø Bestellwert,
+Stammkundschaft und Auslastung unbrauchbar machen. Sie hat einen eigenen Abschnitt am Ende. In der Planung stehen ihre
+Stück bei den Mengen je Gebäck dabei (gebacken werden muss alles), aber nicht bei den Sackerln und Plätzen.
+
 Haushalte werden über die E-Mail erkannt, ohne E-Mail über Name und Adresse. Namen einzelner Kund:innen
 erscheinen in der Auswertung nicht – nur Summen.
 

@@ -17,6 +17,7 @@ und frühmorgens hängt das Frühstück an der Haustür.
 | Wer braucht ein Konto? | **Nur die Bäckerei** (Firebase Authentication). Kund:innen bestellen ohne Konto – auch ein Abo. |
 | Abo ohne Konto | Pausieren, ändern und kündigen über einen geheimen Link; jede Abo-E-Mail bringt einen frischen. Bestellungen aus dem Abo werden angelegt, sobald der Tag bestellbar ist. |
 | Bezahlen | **Nur an der Tür**: bar, und mit Karte, wenn die Bäckerei ein Terminal mitnimmt (Einstellung pro Bäckerei). Keine Online-Zahlung. |
+| Geschäftskundschaft | Hotels, Cafés und Büros legt die Bäckerei als **Firma** an: eigene Preisliste, Lieferorte, Liefertage und eigener Bestellschluss. Bestellt wird unter `/b2b` mit einem geheimen Link, ohne Konto. **Bezahlt wird auf Rechnung**, die die Bäckerei selbst ausstellt. Nichts davon ist öffentlich. Unter dem Pfad statt unter `b2b.kornblume.semmelpost.at`, weil das Zertifikat für `*.semmelpost.at` nur eine Ebene abdeckt. |
 | Kosten für Bäckereien | **Kostenlos**: keine Grundgebühr, keine Provision. |
 | Sprachen | **Deutsch und Englisch** von Anfang an (i18next). Die Oberfläche folgt dem Browser; die Texte der Bäckerei (Produkte, Gruß) bleiben in ihrer Sprache. |
 

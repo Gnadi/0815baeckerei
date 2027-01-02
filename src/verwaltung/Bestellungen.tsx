@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 import { useLocale } from '../i18n/useLocale'
 import { Fehler } from '../components/Fehler'
-import { bestellungStornieren, ladeBelegung, ladeBestellungen, setzeStatus } from '../services/bestellungen'
+import { bestellungStornieren, ladeBestellungen, setzeStatus } from '../services/bestellungen'
 import { fehlerCode } from '../services/fehlergrund'
 import type { VerwalteteBaeckerei } from '../services/pruefeBaeckerei'
 import { backliste, nachTour, type VerwalteteBestellung } from '../services/pruefeBestellung'
@@ -40,16 +40,18 @@ const tageZurAuswahl = (liefertage: number[]) => fenster(liefertage).filter((x) 
 /**
  * Tage, die kein Liefertag mehr sind, für die aber noch Bestellungen offen sind – etwa weil der Wochentag
  * gerade abgewählt wurde. Ohne sie würde die Bäckerei diese Bestellungen nirgends mehr sehen und
- * nicht ausliefern. Gelesen wird die Belegung (eine Zahl je Tag), nicht die Bestellungen selbst.
+ * nicht ausliefern. Dasselbe gilt für Firmen: Ein Hotel kann montags beliefert werden, obwohl der Zettel nur
+ * am Wochenende offen ist. Gelesen werden die Bestellungen selbst, weil die der Firmen nicht in der
+ * (öffentlichen) Belegung stehen; an solchen Tagen sind es wenige.
  */
 function useTageMitResten(baeckereiId: string, liefertage: number[]): Date[] {
   const [reste, setReste] = useState<Date[]>([])
   useEffect(() => {
     let aktiv = true
     const kandidaten = fenster(liefertage).filter((x) => !x.liefer).map((x) => x.d)
-    Promise.all(kandidaten.map(async (d) => ((await ladeBelegung(baeckereiId, tagSchluessel(d))).bestellungen > 0 ? d : null)))
+    Promise.all(kandidaten.map(async (d) => ((await ladeBestellungen(baeckereiId, tagSchluessel(d))).some((x) => x.status !== 'storniert') ? d : null)))
       .then((liste) => { if (aktiv) setReste(liste.filter((d): d is Date => d !== null)) })
-      .catch(() => { if (aktiv) setReste([]) })
+      .catch((f: unknown) => { console.warn('Weitere Tage mit Bestellungen nicht geladen', f); if (aktiv) setReste([]) })
     return () => { aktiv = false }
   }, [baeckereiId, liefertage.join(',')])
   return reste
@@ -72,11 +74,14 @@ export function Bestellungen({ b }: { b: VerwalteteBaeckerei }) {
   const [tag, setTag] = useState(() => (
     tage.find((d) => gewuenscht && tagSchluessel(d) === gewuenscht)
     ?? tage.find((d) => tagSchluessel(d) >= heute) ?? tage[0]) ?? null)
+  const selbstGewaehlt = useRef(false)
   // Auch wenn die Seite schon offen ist und ein weiterer Link aus einer E-Mail kommt.
   useEffect(() => {
     const d = gewuenscht ? tage.find((x) => tagSchluessel(x) === gewuenscht) : undefined
     if (d) setTag(d)
-  }, [gewuenscht, tage])
+    // Tage nur mit Firmen kommen nach: Ist einer davon der nächste, soll er auch offen sein – außer jemand hat schon gewählt.
+    else if (!selbstGewaehlt.current) setTag(tage.find((x) => tagSchluessel(x) >= heute) ?? tage[0] ?? null)
+  }, [gewuenscht, tage, heute])
   const [ansicht, setAnsicht] = useState<Ansicht>('liste')
   const [liste, setListe] = useState<VerwalteteBestellung[] | null>(null)
   const [fehler, setFehler] = useState<string | null>(null)
@@ -143,6 +148,7 @@ export function Bestellungen({ b }: { b: VerwalteteBaeckerei }) {
   const nachEintrag = (tagText: string) => {
     setEintragen(false)
     setEingetragen(true)
+    selbstGewaehlt.current = true
     const d = tage.find((x) => tagSchluessel(x) === tagText)
     if (!d) return
     if (tag && tagSchluessel(tag) === tagText) laden(d)
@@ -159,7 +165,7 @@ export function Bestellungen({ b }: { b: VerwalteteBaeckerei }) {
         {tage.map((d) => {
           const aktiv = tagSchluessel(d) === tagSchluessel(tag)
           return (
-            <button key={d.getTime()} type="button" className={aktiv ? 'aktiv' : ''} aria-pressed={aktiv} onClick={() => setTag(d)}>
+            <button key={d.getTime()} type="button" className={aktiv ? 'aktiv' : ''} aria-pressed={aktiv} onClick={() => { selbstGewaehlt.current = true; setTag(d) }}>
               {datumKurz(d, loc)}{tagSchluessel(d) === heute ? ` · ${t('bestellungen.heute')}` : ''}{zu(d) ? ` · ${t('bestellungen.geschlossen')}` : ''}
             </button>
           )
@@ -200,6 +206,7 @@ export function Bestellungen({ b }: { b: VerwalteteBaeckerei }) {
             <li key={x.id} className={`bestell-karte status-${x.status}`}>
               <div className="bestell-kopf">
                 <strong>{x.zeit}</strong> · {x.kunde.name} <span className="bestell-nr">{x.nummer}</span>
+                {x.firma && <span className="abzeichen">{t('bestellungen.firma')}</span>}
                 {x.ausserhalbGebiet && <span className="abzeichen">{t('bestellungen.ausserhalb')}</span>}
                 {x.eingetragen && <span className="abzeichen">{t('bestellungen.eingetragen')}</span>}
                 {x.status === 'storniert' && <span className="abzeichen">{t('bestellungen.status.storniert')}</span>}

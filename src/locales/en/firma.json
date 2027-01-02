@@ -1,0 +1,71 @@
+{
+  "titel": "Business orders",
+  "laedt": "Fetching your order sheet …",
+  "ueberschrift": "Your order sheet",
+  "ohne": {
+    "text": "This is where hotels, cafés and offices with regular deliveries place their orders. Each business has its own link with its prices and delivery locations. You will find it in the email from the bakery and in every order confirmation.",
+    "neu": "No link yet, or would you like deliveries? Please contact the bakery directly:",
+    "ungueltig": "This link is no longer valid or is incomplete. Please use the one from the latest email from the bakery."
+  },
+  "zustand": {
+    "pausiert": "The bakery has paused your order sheet. If you have questions, please contact them directly.",
+    "nicht-bereit": "The bakery is not taking orders at the moment."
+  },
+  "keineProdukte": "Nothing on your price list is available right now. Please contact the bakery.",
+  "keineTage": "There is no delivery day you can order for in the near future.",
+  "ort": "Where to?",
+  "tag": "For which day?",
+  "adresse": "Delivered to {{adresse}}, from {{zeit}}.",
+  "bestellt": "ordered",
+  "bis": "Order, change or cancel until {{schluss}}.",
+  "uebernehmen": "Copy quantities from {{tag}}",
+  "preis": "{{preis}} each",
+  "hoechstens": "max {{n}}",
+  "nichtMehr": "currently not on your list; you can keep the quantity you have",
+  "notiz": "Note for this day",
+  "summe_one": "{{count}} piece",
+  "summe_other": "{{count}} pieces",
+  "rechnung": "This is a binding order with {{baeckerei}}, payable by invoice. All prices include VAT.",
+  "bestellen": "Order with obligation to pay",
+  "speichern": "Save changes",
+  "stornieren": "Cancel order",
+  "stornierenFrage": "Really cancel the order for {{tag}}?",
+  "erfolg": {
+    "neu": "Ordered for {{tag}}. You will get a confirmation by email.",
+    "geaendert": "Changed for {{tag}}. You will get a confirmation by email.",
+    "storniert": "Cancelled for {{tag}}.",
+    "gleich": "This is exactly what you already ordered for {{tag}}."
+  },
+  "fix": "This order is already packed. For changes, please contact the bakery directly.",
+  "abgesagt": "The bakery has cancelled the order for this day. Please ask them directly whether a delivery is still possible.",
+  "bestellungen": "Ordered from today on",
+  "ab": "from {{zeit}}",
+  "status": {
+    "neu": "accepted",
+    "gepackt": "packed",
+    "geliefert": "delivered",
+    "storniert": "cancelled"
+  },
+  "fragen": "Questions?",
+  "fragenText": "Please sort out prices, delivery locations and invoices directly with {{baeckerei}}.",
+  "gemerkt": "This device remembers your access, so you can come back without the link.",
+  "vergessen": "Forget on this device",
+  "fehler": {
+    "unbekannt": "That did not work. Please try again in a moment.",
+    "korb-leer": "Please enter at least one quantity.",
+    "eingabe-ungueltig": "Something is not right: quantities must be whole numbers up to 2000.",
+    "tag-nicht-bestellbar": "The cutoff for this day has passed or there is no delivery. Please reload the page.",
+    "zu-spaet": "This order is already packed. For changes, please contact the bakery directly.",
+    "tag-storniert": "The bakery has cancelled this day. Please contact them directly.",
+    "produkt-fehlt": "No longer on your list:",
+    "zu-wenig": "That is more than the bakery accepts for this day (all locations together):",
+    "pausiert": "The bakery has paused your order sheet.",
+    "nicht-bereit": "The bakery is not taking orders at the moment.",
+    "nicht-gefunden": "Your link is no longer valid. Please use the one from the latest email.",
+    "baeckerei-fehlt": "This bakery is not taking orders at the moment.",
+    "gedrosselt": "There have been a lot of orders just now. Please try again later.",
+    "app-check": "The page could not confirm that a browser is ordering. Please reload it.",
+    "functions/unavailable": "No connection. Are you online?",
+    "functions/internal": "That did not work. Please try again in a moment."
+  }
+}

@@ -233,6 +233,13 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Geschäftskund:innen mit ihren Preisen und Lieferorten: nur für Mitglieder mit dem Recht „firmen“. Die Firma
+    // selbst hat kein Konto und kommt nur über die Function firmaAnsehen daran (Link mit Schlüssel).
+    match /firmen/{firmaId} {
+      allow read: if hatRecht(baeckerei(resource.data.baeckereiId), 'firmen');
+      allow write: if false;
+    }
+
     // Wie viel für einen Liefertag schon vergeben ist: Zahlen ohne Namen, für den Zettel.
     match /belegung/{belegungId} {
       allow get: if true;

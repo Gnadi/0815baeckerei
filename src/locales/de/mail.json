@@ -21,7 +21,8 @@
   },
   "zahlart": {
     "bar": "bar",
-    "karte": "mit Karte"
+    "karte": "mit Karte",
+    "rechnung": "auf Rechnung"
   },
   "fuss": "Diese E-Mail kommt von Semmelpost im Auftrag von {{baeckerei}}. Du hast kein Konto bei uns; deine Angaben bekommt nur die Bäckerei.",
   "aenderung": {
@@ -81,7 +82,27 @@
       "sortiment": "Sortiment",
       "lieferung": "Lieferung",
       "stammdaten": "Stammdaten und Impressum",
-      "auftritt": "Logo und Farbe"
+      "auftritt": "Logo und Farbe",
+      "firmen": "Geschäftskundschaft und ihre Preise"
     }
+  },
+  "firma": {
+    "linkBetreff": "Euer Bestell-Link bei {{baeckerei}}",
+    "linkNeu": "{{baeckerei}} hat für {{firma}} ein eigenes Bestellblatt angelegt, mit euren Preisen und Lieferorten. Hier bestellt ihr:",
+    "linkErneuert": "hier ist euer neuer Link zum Bestellen bei {{baeckerei}}. Der alte funktioniert nicht mehr:",
+    "linkHinweis": "Der Link gehört nur euch: Wer ihn hat, sieht eure Preise und kann für euch bestellen. Speichert ihn als Lesezeichen und gebt ihn nur im Betrieb weiter. Kommt er in falsche Hände, macht euch die Bäckerei einen neuen.",
+    "neuBetreff": "Eure Bestellung bei {{baeckerei}} für {{tag}}",
+    "geaendertBetreff": "Geändert: eure Bestellung bei {{baeckerei}} für {{tag}}",
+    "storniertBetreff": "Storniert: eure Bestellung bei {{baeckerei}} für {{tag}}",
+    "neu": "danke für eure Bestellung! {{baeckerei}} liefert am {{tag}} ab {{zeit}} Uhr.",
+    "geaendert": "eure Bestellung ist geändert. So liefert {{baeckerei}} am {{tag}} ab {{zeit}} Uhr:",
+    "storniert": "eure Bestellung {{nummer}} für {{tag}} ist storniert und kommt nicht auf die Rechnung.",
+    "abgesagt": "{{baeckerei}} hat eure Bestellung {{nummer}} für {{tag}} storniert. Sie kommt nicht auf die Rechnung. Bei Fragen meldet euch bitte direkt bei der Bäckerei.",
+    "positionen": "Bestellung {{nummer}}:",
+    "zahlung": "Bezahlt wird auf Rechnung von {{baeckerei}}. Diese E-Mail ist keine Rechnung.",
+    "hinweis": "Eure Notiz: {{hinweis}}",
+    "link": "Ansehen, ändern oder stornieren (bis {{schluss}}):",
+    "ende": "{{baeckerei}} nimmt keine Bestellungen über Semmelpost mehr an. Euer Bestell-Link funktioniert deshalb nicht mehr, und offene Bestellungen sind storniert.",
+    "fuss": "Diese E-Mail kommt von Semmelpost im Auftrag von {{baeckerei}}. Eure Angaben bekommt nur die Bäckerei."
   }
 }

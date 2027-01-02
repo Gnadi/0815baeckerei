@@ -9,7 +9,7 @@ bestellt ohne Konto bis zum Bestellschluss am Vorabend und bezahlt an der Tür.
   Bäckereien registrieren sich, pflegen Sortiment und Lieferung, ihre Kundschaft bestellt ohne Konto –
   auch als Abo –, ändert, storniert oder pausiert per Link und wird am Vorabend erinnert; die Bäckerei
   bekommt E-Mails zu Bestellungen und hat Bestellliste, Tour, Backliste, Packzettel, CSV-Export, Abos, Auswertung,
-  ein Team mit Rollen und Rechten, Logo und Farbe sowie Vorlagen für Flyer und Social-Media-Beiträge.
+  ein Team mit Rollen und Rechten, Firmenkundschaft mit eigener Preisliste unter `/b2b` (auf Rechnung), Logo und Farbe sowie Vorlagen für Flyer und Social-Media-Beiträge.
 - Hinweise für Coding-Agents: [AGENTS.md](AGENTS.md)
 
 ## Loslegen

@@ -54,6 +54,6 @@ export const baeckereiLoeschen = aufruf<{ baeckereiId: string; slug: string }, {
 export const kontoLoeschen = aufruf<Record<string, never>, { ok: true }>('kontoLoeschen')
 
 /** Auskunft zu einer E-Mail-Adresse in der eigenen Bäckerei (Art. 15 DSGVO), als Rohdaten zum Herunterladen. */
-export const kundendatenAnsehen = aufruf<{ baeckereiId: string; email: string }, { ok: true; bestellungen: unknown[]; abos: unknown[] }>('kundendatenAnsehen')
+export const kundendatenAnsehen = aufruf<{ baeckereiId: string; email: string }, { ok: true; bestellungen: unknown[]; abos: unknown[]; firmen: unknown[] }>('kundendatenAnsehen')
 /** Leert Name, E-Mail, Telefon, Adresse und Hinweis zu einer E-Mail-Adresse (Art. 17 DSGVO). */
 export const kundendatenLoeschen = aufruf<{ baeckereiId: string; email: string }, { ok: true; bestellungen: number; abos: number }>('kundendatenLoeschen')

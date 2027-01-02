@@ -2,6 +2,8 @@ import type { Firestore, Transaction, WriteBatch } from 'firebase-admin/firestor
 import deTexte from '../../src/locales/de/mail.json'
 import enTexte from '../../src/locales/en/mail.json'
 import { datumKurz, datumLang, euro, locale, wochentag } from '../../src/shared/format'
+import type { FirmenDaten } from '../../src/shared/firma'
+import type { Zahlweise } from '../../src/shared/typen'
 
 // E-Mails gehen über `mail/`: Ein Dokument dort verschickt die Function `mailVersenden`
 // (`versand.ts`, SMTP über Brevo). Absender und SMTP-Zugang stehen in ihrer Konfiguration, nicht
@@ -29,7 +31,7 @@ export interface MailBestellung {
   zwischensumme: number
   lieferung: number
   gesamt: number
-  zahlung: 'bar' | 'karte'
+  zahlung: Zahlweise
   ausserhalbGebiet: boolean
   kontakt?: MailKontakt | null
   marke?: MailMarke | null
@@ -235,6 +237,76 @@ export function aboAusfallMail(
     { link },
     t.baeckerei.fuss,
   ])
+}
+
+/** Name, Kontakt und Aussehen der Bäckerei in E-Mails an eine Firma. */
+interface FirmenPost { baeckereiName: string; kontakt: MailKontakt | null; marke: MailMarke | null; firma: FirmenDaten }
+
+/** Der geheime Bestell-Link für eine Firma: beim Anlegen oder nachdem die Bäckerei ihn erneuert hat. */
+export function firmenLinkMail(p: FirmenPost, art: 'neu' | 'erneuert', link: string): Mail {
+  const t = TEXTE[p.firma.sprache]
+  const w = { baeckerei: p.baeckereiName, name: p.firma.ansprechperson || p.firma.name, firma: p.firma.name }
+  return mitAntwort(zusammensetzen(p.firma.email, ersetze(t.firma.linkBetreff, w), [
+    ersetze(t.bestaetigung.hallo, w),
+    ersetze(art === 'neu' ? t.firma.linkNeu : t.firma.linkErneuert, w),
+    { link },
+    t.firma.linkHinweis,
+    ...fragen(t, p.kontakt),
+    ersetze(t.firma.fuss, w),
+  ], p.marke), p.kontakt)
+}
+
+/** An eine Firma: Bestellung für einen Ort und Tag neu, geändert oder von ihr selbst storniert. */
+export function firmenMail(
+  b: MailBestellung & { anrede: string; firmaOrtName?: string }, art: 'neu' | 'geaendert' | 'storniert', werte: { link: string; schluss: string },
+): Mail {
+  const t = TEXTE[b.sprache]
+  const loc = locale(b.sprache)
+  const w = { baeckerei: b.baeckereiName, tag: datumLang(b.liefertag, loc), zeit: b.zeit, nummer: b.nummer, name: b.anrede, schluss: werte.schluss }
+  const betreff = { neu: t.firma.neuBetreff, geaendert: t.firma.geaendertBetreff, storniert: t.firma.storniertBetreff }[art]
+  const details = art === 'storniert' ? [] : [
+    [
+      ersetze(t.firma.positionen, w),
+      ...b.positionen.map((p) => `${p.menge}× ${p.name} – ${euro(p.preis * p.menge, loc)}`),
+      `${t.bestaetigung.gesamt}: ${euro(b.gesamt, loc)}`,
+    ].join('\n'),
+    ersetze(t.firma.zahlung, w),
+    ersetze(t.bestaetigung.adresse, { adresse: `${b.firmaOrtName ? `${b.firmaOrtName}, ` : ''}${adresseText(b.adresse)}` }),
+    ...(b.hinweis ? [ersetze(t.firma.hinweis, { hinweis: b.hinweis })] : []),
+  ]
+  return mitAntwort(zusammensetzen(b.kunde.email, ersetze(betreff, w), [
+    ersetze(t.bestaetigung.hallo, w),
+    ersetze(t.firma[art], w),
+    ...details,
+    ersetze(t.firma.link, w),
+    { link: werte.link },
+    ...fragen(t, b.kontakt),
+    ersetze(t.firma.fuss, w),
+  ], b.marke), b.kontakt)
+}
+
+/** Die Bäckerei hat eine Bestellung der Firma storniert. */
+export function firmenStornoMail(b: Pick<MailBestellung, 'nummer' | 'baeckereiName' | 'sprache' | 'liefertag' | 'kunde' | 'kontakt' | 'marke'>): Mail {
+  const t = TEXTE[b.sprache]
+  const w = { baeckerei: b.baeckereiName, tag: datumLang(b.liefertag, locale(b.sprache)), nummer: b.nummer, name: b.kunde.name }
+  return mitAntwort(zusammensetzen(b.kunde.email, ersetze(t.firma.storniertBetreff, w), [
+    ersetze(t.bestaetigung.hallo, w),
+    ersetze(t.firma.abgesagt, w),
+    ...fragen(t, b.kontakt),
+    ersetze(t.firma.fuss, w),
+  ], b.marke), b.kontakt)
+}
+
+/** Die Bäckerei hört bei Semmelpost auf: Der Link der Firma gilt nicht mehr. */
+export function firmenEndeMail(p: FirmenPost): Mail {
+  const t = TEXTE[p.firma.sprache]
+  const w = { baeckerei: p.baeckereiName, name: p.firma.ansprechperson || p.firma.name }
+  return mitAntwort(zusammensetzen(p.firma.email, ersetze(t.firma.linkBetreff, w), [
+    ersetze(t.bestaetigung.hallo, w),
+    ersetze(t.firma.ende, w),
+    ...fragen(t, p.kontakt),
+    ersetze(t.firma.fuss, w),
+  ], p.marke), p.kontakt)
 }
 
 /** Einladung ins Team einer Bäckerei – in der Sprache der Bäckerei. */

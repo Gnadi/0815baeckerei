@@ -421,13 +421,13 @@ html[data-ziel] .vorab-zettel { display: block; max-width: 728px; height: 85vh; 
 .tisch > .reiter { max-width: 760px; margin: 0 auto; }
 .tisch > .reiter + .formular { margin-top: 0; }
 a.reiter-tab { text-decoration: none; }
-/* Die Verwaltung hat neun Reiter. Am Desktop passen sie knapp in die Breite des Blatts; mobil und bei großer
-   Schrift nicht, dann scrollen sie seitlich (Rahmen.tsx holt den aktiven in die Mitte), statt am Rand abgeschnitten
+/* Die Verwaltung hat zehn Reiter. Wo sie nicht in die Breite des Blatts passen (mobil, große Schrift), scrollen sie seitlich (Rahmen.tsx holt den aktiven in die Mitte), statt am Rand abgeschnitten
    zu werden (html clippt seitlich). Oben und unten etwas Luft, damit Schatten und überlappendes Papier des aktiven
    Reiters nicht im Scrollbereich verschwinden. */
 nav.reiter { overflow-x: auto; scrollbar-width: none; padding-top: 4px; padding-bottom: 2px; margin-bottom: -2px; }
 nav.reiter::-webkit-scrollbar { display: none; }
-nav.reiter .reiter-tab { min-width: max-content; padding-inline: 11px; }
+nav.reiter .reiter-tab { min-width: max-content; padding-inline: 6px; }
+nav.reiter .reiter-kw { font-size: 1rem; }
 .verwaltung-abschnitt.erster { margin-top: 8px; padding-top: 0; border-top: 0; }
 .verwaltung-abschnitt h3 { font-size: 1.1rem; margin: 0 0 6px; }
 .bereit-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
@@ -893,3 +893,27 @@ label.knopf:has(input:focus-visible) { outline: 2px dotted var(--kuli); outline-
 .absturz { max-width: 32rem; margin: 4rem auto; padding: 0 1.25rem; }
 .absturz h1 { font-size: 1.6rem; margin-bottom: .5rem; }
 .absturz p { margin-bottom: 1.25rem; }
+
+/* Geschäftskundschaft: Firmen in der Verwaltung und ihr Bestellblatt unter /b2b. */
+.nur-vorlesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.firmen-link { border: 1.5px solid var(--kuli); border-radius: 4px; padding: 12px 14px; margin: 12px 0; display: grid; gap: 8px; }
+.firmen-link code { overflow-wrap: anywhere; user-select: all; font-size: .9rem; }
+.firmen-link p { margin: 0; }
+.firmen-formular h4 { margin: 14px 0 0; font-size: 1rem; }
+.firmen-formular > p { margin: 0; }
+.firmen-ort { border: 1px solid var(--linie); border-radius: 4px; padding: 10px 12px 12px; margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.firmen-ort legend { padding: 0 6px; font-weight: 600; }
+.firmen-ort p { margin: 0; }
+.firmen-rabatt { align-items: flex-end; }
+.firmen-rabatt .feld { flex: 0 1 190px; }
+.firmen-preise { border-collapse: collapse; width: 100%; }
+.firmen-preise th, .firmen-preise td { text-align: left; padding: 6px 8px 6px 0; border-bottom: 1px dashed var(--linie); vertical-align: middle; }
+.firmen-preise th { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--grau); font-weight: 400; }
+.firmen-preise td small { display: block; }
+.firmen-preise input, .firmen-mengen .eintragen-produkte input { flex: none; width: 5.5em; min-height: 40px; }
+.firmen-blatt h2 { font-family: var(--titel); font-weight: 500; font-size: 1.35rem; margin: 0 0 8px; }
+.firmen-blatt h2.firmen-wahl { font-family: inherit; font-size: .78rem; text-transform: uppercase; letter-spacing: .1em; color: var(--grau); margin: 0 0 6px; }
+.firmen-mengen .eintragen-produkte li { padding: 4px 0; border-bottom: 1px dashed var(--linie); }
+.firmen-mengen .eintragen-produkte small { display: block; }
+.firmen-mengen > p { margin: 0; }
+.firmen-summe { display: flex; justify-content: space-between; align-items: baseline; font-size: 1.15rem; }

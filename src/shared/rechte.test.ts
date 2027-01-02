@@ -8,12 +8,12 @@ describe('Rechte', () => {
     expect(darf(inhaber, 'adresse')).toBe(true)
     expect(darf(mit, 'bestellungen')).toBe(true)
     expect(darf(mit, 'sortiment')).toBe(false)
-    expect(darf({ rolle: 'mitarbeit', rechte: ['bestellungen', 'sortiment', 'lieferung', 'stammdaten', 'auftritt'] }, 'team')).toBe(false)
+    expect(darf({ rolle: 'mitarbeit', rechte: ['bestellungen', 'sortiment', 'lieferung', 'stammdaten', 'auftritt', 'firmen'] }, 'team')).toBe(false)
     expect(darf(null, 'bestellungen')).toBe(false)
   })
   it('liest die Mitgliedschaft aus dem Bäckerei-Dokument', () => {
     const b = { mitglieder: { a: 'inhaber', b: 'mitarbeit', c: 'quatsch' }, rechte: { b: ['sortiment', 'gibtsnicht', 'sortiment'] } }
-    expect(mitgliedschaftAus(b, 'a')?.rechte).toHaveLength(5)
+    expect(mitgliedschaftAus(b, 'a')?.rechte).toHaveLength(6)
     expect(mitgliedschaftAus(b, 'b')).toEqual({ rolle: 'mitarbeit', rechte: ['sortiment'] })
     expect(mitgliedschaftAus(b, 'c')).toBeNull()
     expect(mitgliedschaftAus(b, 'd')).toBeNull()

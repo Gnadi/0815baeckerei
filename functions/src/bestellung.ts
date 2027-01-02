@@ -16,7 +16,7 @@ import type { Einstellungen, Produkt, Warenkorb } from '../../src/shared/typen'
 import { darf, mitgliedschaftAus } from '../../src/shared/rechte'
 import { ausSchluessel, tagSchluessel, wandText, wandzeit } from '../../src/shared/zeit'
 import { BAECKEREIEN, SUBDOMAINS } from './anlegen'
-import { baeckereiMail, bestaetigungsMail, erinnerungsMail, stornoMail, verschicke } from './mail'
+import { baeckereiMail, bestaetigungsMail, erinnerungsMail, firmenStornoMail, stornoMail, verschicke } from './mail'
 import { SEITEN } from './spiegel'
 
 // Bestellungen kommen ohne Konto. Deshalb prüft der Server alles selbst – gegen die
@@ -42,6 +42,12 @@ const belegungMit = (baeckereiId: string, liefertag: string, bestellungen: numbe
 /** Mehr offene Bestellungen pro E-Mail, Bäckerei und Liefertag sind eher Unfug als Hunger. */
 export const MAX_BESTELLUNGEN_PRO_EMAIL = 3
 
+/**
+ * Ob eine Bestellung bei dieser Grenze zählt. Bestellungen einer Firma (firmen.ts) nicht: Ein Hotel mit drei
+ * Lieferorten könnte sonst am selben Tag nicht mehr über den Zettel bestellen.
+ */
+export const zaehltJeEmail = (d: DocumentData) => d.status !== 'storniert' && !d.firmaId
+
 /** Ab dieser Uhrzeit am Vortag geht die Erinnerung raus – frühestens aber nach dem Bestellschluss. */
 const ERINNERUNG_AB = '17:00'
 
@@ -52,16 +58,13 @@ export interface Umgebung {
   token?: () => string
 }
 
-/** Alles, was eine Transaktion über eine Bäckerei und einen Liefertag wissen muss. */
-export interface Kontext {
+/** Was die veröffentlichte Seite einer Bäckerei für Bestellungen hergibt, unabhängig vom Liefertag. */
+export interface SeitenKontext {
   baeckereiId: string
   slug: string
   name: string
   e: Einstellungen
   produkte: Map<string, Produkt>
-  belegungRef: DocumentReference
-  bestellungenBisher: number
-  stueck: Record<string, number>
   /** Telefon und E-Mail aus dem Impressum – für Rückfragen in E-Mails. */
   kontakt: { telefon: string; email: string } | null
   /** Das Impressum ist vollständig: Ohne weiß die Kundschaft nicht, bei wem sie bestellt. */
@@ -72,24 +75,23 @@ export interface Kontext {
   melden: { an: string; sprache: 'de' | 'en' } | null
 }
 
+/** Alles, was eine Transaktion über eine Bäckerei und einen Liefertag wissen muss. */
+export interface Kontext extends SeitenKontext {
+  belegungRef: DocumentReference
+  bestellungenBisher: number
+  stueck: Record<string, number>
+}
+
 /** Nur Telefon und E-Mail; null, wenn beides fehlt. */
 function kontaktFuerMails(roh: unknown): { telefon: string; email: string } | null {
   const k = bereinigeKontakt(roh)
   return k && (k.telefon || k.email) ? { telefon: k.telefon, email: k.email } : null
 }
 
-/** Liest Seite, Belegung und Benachrichtigung – nur lesen, damit die Transaktion danach schreiben darf. */
-export async function ladeKontext(tx: Transaction, db: Firestore, baeckereiId: string, tagText: string): Promise<Kontext | null> {
-  const belegungRef = db.collection(BELEGUNG).doc(belegungsId(baeckereiId, tagText))
-  const [seiteDok, belegungDok, baeckereiDok] = await Promise.all([
-    tx.get(db.collection(SEITEN).doc(baeckereiId)),
-    tx.get(belegungRef),
-    tx.get(db.collection(BAECKEREIEN).doc(baeckereiId)),
-  ])
-  if (!seiteDok.exists) return null
-  const seite = seiteDok.data() ?? {}
-  const beleg = belegungDok.data() ?? {}
-  const b = baeckereiDok.data() ?? {}
+/** Aus den Dokumenten `baeckereiSeiten/{id}` und `baeckereien/{id}`; null ohne veröffentlichte Seite. */
+export function seitenKontext(baeckereiId: string, seite: DocumentData | undefined, baeckerei: DocumentData | undefined): SeitenKontext | null {
+  if (!seite) return null
+  const b = baeckerei ?? {}
   const n = b.benachrichtigung
   return {
     baeckereiId,
@@ -105,10 +107,26 @@ export async function ladeKontext(tx: Transaction, db: Firestore, baeckereiId: s
         .filter((p: Produkt | null): p is Produkt => p !== null)
         .map((p: Produkt) => [p.id, p]),
     ),
+    melden: n?.bestellungen === true && typeof n.email === 'string' && n.email ? { an: n.email, sprache: b.sprache === 'en' ? 'en' : 'de' } : null,
+  }
+}
+
+/** Liest Seite, Belegung und Benachrichtigung – nur lesen, damit die Transaktion danach schreiben darf. */
+export async function ladeKontext(tx: Transaction, db: Firestore, baeckereiId: string, tagText: string): Promise<Kontext | null> {
+  const belegungRef = db.collection(BELEGUNG).doc(belegungsId(baeckereiId, tagText))
+  const [seiteDok, belegungDok, baeckereiDok] = await Promise.all([
+    tx.get(db.collection(SEITEN).doc(baeckereiId)),
+    tx.get(belegungRef),
+    tx.get(db.collection(BAECKEREIEN).doc(baeckereiId)),
+  ])
+  const k = seitenKontext(baeckereiId, seiteDok.data(), baeckereiDok.data())
+  if (!k) return null
+  const beleg = belegungDok.data() ?? {}
+  return {
+    ...k,
     belegungRef,
     bestellungenBisher: typeof beleg.bestellungen === 'number' ? beleg.bestellungen : 0,
     stueck: typeof beleg.stueck === 'object' && beleg.stueck ? { ...beleg.stueck } : {},
-    melden: n?.bestellungen === true && typeof n.email === 'string' && n.email ? { an: n.email, sprache: b.sprache === 'en' ? 'en' : 'de' } : null,
   }
 }
 
@@ -134,13 +152,13 @@ const positionenAus = (k: Kontext, korb: Warenkorb) =>
   })
 
 /** Name und Preis je Produkt, wie sie in einer gespeicherten Bestellung stehen. */
-const positionenVon = (positionen: unknown) => new Map<string, { name: string; preis: number }>(
+export const positionenVon = (positionen: unknown) => new Map<string, { name: string; preis: number }>(
   (Array.isArray(positionen) ? positionen : [])
     .filter((p): p is { id: string; name: string; preis: number } => typeof p?.id === 'string' && typeof p?.preis === 'number')
     .map((p) => [p.id, { name: String(p.name ?? ''), preis: p.preis }]),
 )
 
-const korbAus = (positionen: unknown): Warenkorb =>
+export const korbAus = (positionen: unknown): Warenkorb =>
   Object.fromEntries((Array.isArray(positionen) ? positionen : []).map((p: { id: string; menge: number }) => [p.id, p.menge]))
 
 /** Öffnet die Bestellungen der Bäckerei gleich auf dem Liefertag der Bestellung (`tag` als „2026-12-15“). */
@@ -314,7 +332,7 @@ export async function bestelle(db: Firestore, roh: unknown, u: Umgebung): Promis
     if (fehlt?.grund === 'produkt-fehlt') return { ok: false, ...fehlt }
     if (k.e.kapazitaet > 0 && k.bestellungenBisher >= k.e.kapazitaet) return { ok: false, grund: 'voll' }
     if (fehlt) return { ok: false, ...fehlt }
-    if (gleicheEmail.docs.filter((d) => d.data().status !== 'storniert').length >= MAX_BESTELLUNGEN_PRO_EMAIL) {
+    if (gleicheEmail.docs.filter((d) => zaehltJeEmail(d.data())).length >= MAX_BESTELLUNGEN_PRO_EMAIL) {
       return { ok: false, grund: 'zu-viele-bestellungen' }
     }
 
@@ -332,7 +350,7 @@ function stornierbar(d: DocumentData, jetzt: Date): boolean {
   return d.status === 'neu' && wandText(wandzeit(jetzt)) < String(d.bestellschluss)
 }
 
-function mitSchluessel(d: DocumentData | undefined, token: unknown): boolean {
+export function mitSchluessel(d: DocumentData | undefined, token: unknown): boolean {
   return !!d && typeof token === 'string' && token.length <= 200 && typeof d.zugangHash === 'string' && gleich(d.zugangHash, hash(token))
 }
 
@@ -450,7 +468,8 @@ export async function storniere(
     if (d.status === 'geliefert') return { ok: false, grund: 'schon-geliefert' }
     if (von === 'kunde' && !stornierbar(d, jetzt)) return { ok: false, grund: 'zu-spaet' }
 
-    if (k) {
+    // Bestellungen einer Firma stehen nicht in der Belegung (firmen.ts), also ist dort auch nichts freizugeben.
+    if (k && !d.firmaId) {
       const stueck = { ...k.stueck }
       for (const [pid, n] of Object.entries(korbAus(d.positionen))) stueck[pid] = Math.max(0, (stueck[pid] ?? 0) - n)
       tx.set(k.belegungRef, belegungMit(k.baeckereiId, d.liefertag, Math.max(0, k.bestellungenBisher - 1), stueck))
@@ -460,7 +479,8 @@ export async function storniere(
     // `erinnert: true`: Sonst fände die Abfrage der Erinnerung die stornierte Bestellung bis Mitternacht alle 15 Minuten wieder.
     tx.update(ref, { status: 'storniert', storniertVon: von, storniertAm: jetzt, durchAbo: !!(wer.imAuftragDesAbos || wer.wegenAbo), erinnert: true })
     const tag = ausSchluessel(d.liefertag) ?? new Date()
-    verschicke(tx, db, stornoMail({ nummer: d.nummer, baeckereiName: d.baeckereiName, sprache: d.sprache === 'en' ? 'en' : 'de', liefertag: tag, kunde: d.kunde, kontakt: k?.kontakt ?? d.kontakt ?? null, marke: k?.marke ?? d.marke ?? null }, von))
+    const post = { nummer: d.nummer, baeckereiName: d.baeckereiName, sprache: d.sprache === 'en' ? 'en' as const : 'de' as const, liefertag: tag, kunde: d.kunde, kontakt: k?.kontakt ?? d.kontakt ?? null, marke: k?.marke ?? d.marke ?? null }
+    verschicke(tx, db, d.firmaId ? firmenStornoMail(post) : stornoMail(post, von))
     if (von === 'kunde' && k?.melden && u) {
       verschicke(tx, db, baeckereiMail(k.melden.an, k.melden.sprache, 'storniert', { ...d, liefertag: tag } as Parameters<typeof baeckereiMail>[3], verwaltungsLink(u, k.slug, d.liefertag)))
     }

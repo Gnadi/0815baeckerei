@@ -37,7 +37,8 @@
     "team": "Team",
     "auftritt": "Branding",
     "werbung": "Marketing",
-    "auswertung": "Insights"
+    "auswertung": "Insights",
+    "firmen": "Business"
   },
   "bereit": {
     "titel": "Ready for orders?",
@@ -233,7 +234,8 @@
     },
     "zahlung": {
       "bar": "cash",
-      "karte": "card"
+      "karte": "card",
+      "rechnung": "by invoice"
     },
     "stornieren": "Cancel",
     "stornierenFrage": "Cancel order {{nummer}} from {{name}}? The customer will get an email.",
@@ -248,7 +250,8 @@
     "spalten": "Number;Status;Time slot;Name;Email;Phone;Street;No.;Flat;Postcode;Note;Order;Total;Payment;Outside area;Repeat",
     "geschlossen": "closed",
     "eingetragen": "added by you",
-    "statusVon": "Status of {{nummer}} ({{name}})"
+    "statusVon": "Status of {{nummer}} ({{name}})",
+    "firma": "business"
   },
   "benachrichtigung": {
     "titel": "Notifications",
@@ -297,7 +300,8 @@
     "sortiment": "Products",
     "lieferung": "Delivery",
     "stammdaten": "Details, legal notice, notifications",
-    "auftritt": "Logo and colour"
+    "auftritt": "Logo and colour",
+    "firmen": "Business customers (prices, locations, links)"
   },
   "team": {
     "titel": "Team",
@@ -521,11 +525,16 @@
     "vsDavor": "vs. the 4 weeks before",
     "abos_one": "{{count}} running repeat order",
     "abos_other": "{{count}} running repeat orders",
-    "mehr": "All insights →"
+    "mehr": "All insights →",
+    "plusFirmen_one": "+ {{count}} business delivery ({{stueck}} pieces)",
+    "plusFirmen_other": "+ {{count}} business deliveries ({{stueck}} pieces)",
+    "nurFirmen_one": "Business only: {{count}} delivery · {{stueck}} pieces",
+    "nurFirmen_other": "Business only: {{count}} deliveries · {{stueck}} pieces",
+    "firmen": "On top of this, business customers had {{bestellungen}} deliveries worth {{betrag}}, not included in the figures above."
   },
   "auswertung": {
     "titel": "Insights",
-    "text": "Everything ordered through Semmelpost, in completed weeks or months – without cancellations, except where cancellations are the point. Semmelpost does not know your shop sales.",
+    "text": "Everything ordered through Semmelpost, in completed weeks or months – without cancellations, except where cancellations are the point. Business customers have their own section at the end and are not counted anywhere else. Semmelpost does not know your shop sales.",
     "zeitraum": "Period",
     "zeitraeume": {
       "4w": "4 weeks",
@@ -615,6 +624,12 @@
       "keine": "No cancellations in this period.",
       "kunde": "by customers",
       "baeckerei": "by you"
+    },
+    "firmen": {
+      "titel": "Business customers",
+      "unter": "Deliveries by invoice in the selected period, at the agreed prices.",
+      "name": "Business",
+      "zeile": "{{bestellungen}} deliveries, {{stueck}} pieces"
     }
   },
   "werbung": {
@@ -870,12 +885,12 @@
   },
   "kundendaten": {
     "titel": "A customer's data",
-    "text": "If someone asks what you have stored about them or wants it deleted (GDPR Art. 15 and 17), search for their email address here. “Information” downloads everything as a file you can pass on. “Delete” clears name, email, phone, address and note; the orders stay without a name for your statistics. Cancel open orders and running repeat orders first.",
+    "text": "If someone asks what you have stored about them or wants it deleted (GDPR Art. 15 and 17), search for their email address here. “Information” downloads everything as a file you can pass on. “Delete” clears name, email, phone, address and note; the orders stay without a name for your statistics. Cancel open orders and running repeat orders first; delete a business customer with this address first, or switch it to another email.",
     "email": "Email address",
     "auskunft": "Download information",
     "loeschen": "Delete data",
     "loeschenFrage": "Delete all personal data for {{email}}? This cannot be undone.",
-    "gefunden": "Found {{bestellungen}} orders and {{abos}} repeat orders.",
+    "gefunden": "Found {{bestellungen}} orders, {{abos}} subscriptions and {{firmen}} business customers.",
     "geloescht": "Deleted: personal data from {{bestellungen}} orders and {{abos}} repeat orders."
   },
   "loeschen": {
@@ -887,5 +902,88 @@
     "kontoTextInhaber": "Delete your account: you leave every bakery, and your login is gone. If you are the last owner of a bakery, delete it first or make someone else owner.",
     "konto": "Delete my account",
     "kontoFrage": "Really delete your account? This cannot be undone."
+  },
+  "firmen": {
+    "titel": "Business customers",
+    "text": "Hotels, cafés and offices you deliver to regularly, with their own prices, their own delivery locations and payment by invoice. Each one gets a secret link to its order sheet; no account needed. None of this shows on your public order page. You write the invoice yourself.",
+    "leer": "No business customers yet.",
+    "neu": "Add a business",
+    "neuTitel": "New business customer",
+    "bearbeiten": "Edit",
+    "bearbeitenTitel": "Edit {{name}}",
+    "name": "Business name",
+    "ansprechperson": "Contact person",
+    "telefon": "Phone",
+    "email": "Email",
+    "emailHilfe": "The link and every confirmation go here.",
+    "sprache": "Email language",
+    "rechnungsadresse": "Billing address",
+    "uid": "VAT number",
+    "orte": "Delivery locations",
+    "ort": "Delivery location",
+    "ortNr": "Delivery location {{n}}",
+    "ortName": "Name (e.g. kitchen, branch)",
+    "ortZeit": "Delivered from",
+    "ortHinweis": "Delivery note",
+    "ortDazu": "Add another location",
+    "ortWeg": "Remove this location",
+    "wann": "Delivery days and cutoff",
+    "liefertage": "Delivery days",
+    "schluss": "Order by",
+    "um": "at",
+    "tageVorher_zero": "the same day",
+    "tageVorher_one": "{{count}} day before",
+    "tageVorher_other": "{{count}} days before",
+    "wannHilfe": "Applies to this business only, even on days when your public page is closed for delivery. Nobody gets a delivery on days you have marked as closed.",
+    "preise": "Price list",
+    "preiseHilfe": "Prices per piece including VAT. Without a price, the business cannot order an item. “Max” applies per delivery day across all locations. Business orders do not count towards the limits on your public page, so plan for both together.",
+    "keinSortiment": "Your range is still empty. Add items there first.",
+    "rabatt": "Discount in %",
+    "fuellen": "Fill in all prices",
+    "preis": "Price",
+    "preisVon": "Price for {{name}}",
+    "hoechstens": "Max",
+    "hoechstensVon": "Maximum for {{name}}",
+    "zettelpreis": "public price {{preis}}",
+    "nichtAmZettel": "currently paused, cannot be ordered",
+    "aktiv": "This business can place orders",
+    "senden": "Email the link to the business right away",
+    "anlegen": "Add business",
+    "speichern": "Save",
+    "pausiert": "paused",
+    "abZeit": "from {{zeit}}",
+    "schlussKurz_zero": "by {{uhr}} the same day",
+    "schlussKurz_one": "by {{uhr}} the day before",
+    "schlussKurz_other": "by {{uhr}}, {{count}} days before",
+    "preiseZahl_one": "{{count}} item",
+    "preiseZahl_other": "{{count}} items",
+    "linkSeit": "link since {{datum}}",
+    "linkSchicken": "Send a new link",
+    "linkZeigen": "Show a new link",
+    "erneuernFrageMail": "Send a new link to {{email}}? The current link for {{name}} will stop working immediately.",
+    "erneuernFrage": "Create a new link for {{name}}? The current one will stop working immediately.",
+    "linkTitel": "The order link for {{name}}",
+    "linkText": "Copy it now: it is shown only this once. Anyone who has it can see the prices and order for the business.",
+    "linkGesendet": "It is on its way by email and is shown here only this once. Anyone who has it can see the prices and order for the business.",
+    "linkKopieren": "Copy link",
+    "loeschen": "Delete",
+    "loeschenFrage": "Delete {{name}}? Its link will stop working. Orders already placed stay and will be delivered unless you cancel them.",
+    "gespeichert": "{{name}} has been saved.",
+    "geloescht": "{{name}} has been deleted.",
+    "fehler": {
+      "firma-name": "The name needs 2 to 80 characters.",
+      "firma-email": "Please enter a valid email address.",
+      "firma-angaben": "One of the entries is too long.",
+      "firma-orte": "You need at least one delivery location and at most 20.",
+      "firma-ort": "Please enter street, number and postcode for every location.",
+      "firma-ortname": "With several locations, each one needs its own name.",
+      "firma-zeit": "Please enter a time for every location.",
+      "firma-preise": "Please enter at least one price. Prices look like 0.45, maximums are whole numbers from 1.",
+      "firma-tage": "Please choose at least one delivery day.",
+      "firma-schluss": "A same-day cutoff must be before the first delivery.",
+      "zu-viele-firmen": "You can have at most 100 business customers.",
+      "gedrosselt": "Too many businesses saved or links renewed today. Please try again tomorrow.",
+      "nicht-erlaubt": "You need the “Business customers” permission for this."
+    }
   }
 }

@@ -30,8 +30,8 @@ Firestore-Abfragen oder an `functions/` zusätzlich `npm run test:emulator` und 
   `tests/emulator/trennung.test.ts` (Functions) und im Abschnitt „Trennung der Bäckereien“ von
   `regeln.test.ts` und `speicher.test.ts`, jeweils mit der Inhaberin einer *anderen* Bäckerei.
 - **Was nur eine Function schreiben darf, schreibt nur sie:** `subdomains/`, `konten/`, `baeckereiSeiten/`,
-  das Anlegen von `baeckereien/` und deren `mitglieder`, `bestellungen/` (außer dem Status), `belegung/`, `abos/`, `mail/`.
-  Die Logik liegt in eigenen Modulen (`functions/src/anlegen.ts`, `spiegel.ts`, `bestellung.ts`, `abo.ts`), die Firestore
+  das Anlegen von `baeckereien/` und deren `mitglieder`, `bestellungen/` (außer dem Status), `belegung/`, `abos/`, `firmen/`, `mail/`.
+  Die Logik liegt in eigenen Modulen (`functions/src/anlegen.ts`, `spiegel.ts`, `bestellung.ts`, `abo.ts`, `firmen.ts`), die Firestore
   als Parameter bekommen und nichts aus firebase-admin zur Laufzeit importieren – so testet `tests/emulator/`
   sie mit seiner eigenen Kopie.
 - **Bestellungen prüft der Server gegen die veröffentlichte Seite** (`baeckereiSeiten/`), nie gegen Angaben aus
@@ -62,8 +62,13 @@ Firestore-Abfragen oder an `functions/` zusätzlich `npm run test:emulator` und 
   und der LCP kommt erst nach dem JavaScript.
 - **Die Adress- und die Spracherkennung gibt es zweimal**: `src/lib/ziel.ts` bzw. `browserSprache` (`src/i18n/index.ts`)
   und das Inline-Skript in `index.html`. Ändert sich eine, muss die andere mit (Tests vergleichen die Muster).
-- **Kein Kundenkonto.** Kund:innen bestellen und verwalten Abos ohne Anmeldung; nur Bäckereien haben Konten.
-- **Bezahlt wird nur an der Tür** (bar, Karte wenn die Bäckerei es eingestellt hat). Keine Online-Zahlung einbauen.
+- **Kein Kundenkonto.** Kund:innen bestellen und verwalten Abos ohne Anmeldung, Firmen über ihren geheimen Link; nur Bäckereien haben Konten.
+- **Bezahlt wird an der Tür** (bar, Karte wenn die Bäckerei es eingestellt hat), nur von Firmen auf Rechnung, die die
+  Bäckerei selbst ausstellt. Keine Online-Zahlung und keine Rechnungen einbauen; `zahlung: 'rechnung'` schreibt nur `functions/src/firmen.ts`.
+- **Firmen (Hotels, Cafés, Büros) sind nie öffentlich:** Name, Preisliste, Orte und Mengen stehen nicht in `baeckereiSeiten/` und
+  nicht in `belegung/` (beides liest jede:r). Ihre Bestellungen liegen mit `firmaId` in `bestellungen/`; wer dort Plätze, Kontingente,
+  Grenzen je E-Mail oder Statistiken der Haushalte rechnet, lässt sie aus (`zaehltJeEmail`, `ohneFirmen`). Backliste, Tour und Packzettel nehmen sie mit.
+  Je Firma, Ort und Liefertag gibt es genau eine Bestellung mit fester ID.
 - **Grenzen gibt es zweimal:** Stammdaten in `GRENZEN` (`src/shared/neueBaeckerei.ts`), Produkte und Einstellungen
   in `src/shared/pruefen.ts` – und jeweils in `firestore.rules`. Beide gleich halten. Was Regeln nicht prüfen können
   (jedes Element einer Liste, Reihenfolge von Uhrzeiten), fängt `src/shared/bereinigen.ts` beim Veröffentlichen ab.

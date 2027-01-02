@@ -21,7 +21,8 @@
   },
   "zahlart": {
     "bar": "in cash",
-    "karte": "by card"
+    "karte": "by card",
+    "rechnung": "by invoice"
   },
   "fuss": "This email comes from Semmelpost on behalf of {{baeckerei}}. You don't have an account with us; only the bakery receives your details.",
   "aenderung": {
@@ -81,7 +82,27 @@
       "sortiment": "products",
       "lieferung": "delivery",
       "stammdaten": "details and legal notice",
-      "auftritt": "logo and colour"
+      "auftritt": "logo and colour",
+      "firmen": "business customers and their prices"
     }
+  },
+  "firma": {
+    "linkBetreff": "Your order link for {{baeckerei}}",
+    "linkNeu": "{{baeckerei}} has set up an order sheet for {{firma}}, with your own prices and delivery locations. Order here:",
+    "linkErneuert": "here is your new link for ordering from {{baeckerei}}. The old one no longer works:",
+    "linkHinweis": "This link is yours alone: anyone who has it can see your prices and order on your behalf. Bookmark it and share it only within your business. If it ends up in the wrong hands, the bakery will give you a new one.",
+    "neuBetreff": "Your order from {{baeckerei}} for {{tag}}",
+    "geaendertBetreff": "Changed: your order from {{baeckerei}} for {{tag}}",
+    "storniertBetreff": "Cancelled: your order from {{baeckerei}} for {{tag}}",
+    "neu": "thanks for your order! {{baeckerei}} will deliver on {{tag}} from {{zeit}}.",
+    "geaendert": "your order has been changed. This is what {{baeckerei}} will deliver on {{tag}} from {{zeit}}:",
+    "storniert": "your order {{nummer}} for {{tag}} is cancelled and will not be invoiced.",
+    "abgesagt": "{{baeckerei}} has cancelled your order {{nummer}} for {{tag}}. It will not be invoiced. If you have questions, please contact the bakery directly.",
+    "positionen": "Order {{nummer}}:",
+    "zahlung": "You pay by invoice from {{baeckerei}}. This email is not an invoice.",
+    "hinweis": "Your note: {{hinweis}}",
+    "link": "View, change or cancel (until {{schluss}}):",
+    "ende": "{{baeckerei}} no longer takes orders through Semmelpost. Your order link has therefore stopped working, and open orders are cancelled.",
+    "fuss": "This email comes from Semmelpost on behalf of {{baeckerei}}. Only the bakery receives your details."
   }
 }

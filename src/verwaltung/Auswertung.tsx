@@ -4,7 +4,7 @@ import { Balkenliste, Diagrammabschnitt, FARBEN, Kachel, Meter, Saeulen, Segment
 import { useLocale } from '../i18n/useLocale'
 import { Fehler } from '../components/Fehler'
 import {
-  abErsterBestellung, eimerListe, fensterFuer, inSpanne, kennzahlen, liefertageIn, produkte, produktVerlauf, verlauf, veraenderung, wochentage, zaehle,
+  abErsterBestellung, eimerListe, fensterFuer, inSpanne, jeFirma, kennzahlen, liefertageIn, ohneFirmen, produkte, produktVerlauf, verlauf, veraenderung, wochentage, zaehle,
   type EimerWerte, type Fenster, type Zeitraum,
 } from '../lib/auswertung'
 import { ladeBaeckereiSeite } from '../services/baeckereien'
@@ -93,7 +93,8 @@ export function Auswertung({ b }: { b: VerwalteteBaeckerei }) {
       <Fehler code={fehler} />
       {daten === null ? <p className="hand kuli">…</p> : (
         <div className={laedt ? 'laedt' : ''} aria-busy={laedt}>
-          <Inhalt b={b} alle={daten} fenster={fenster} kontingente={kontingente} />
+          <Inhalt b={b} alle={ohneFirmen(daten)} fenster={fenster} kontingente={kontingente} />
+          <FirmenAbschnitt alle={daten} fenster={fenster} />
         </div>
       )}
     </section>
@@ -274,6 +275,27 @@ function Inhalt({ b, alle, fenster, kontingente }: { b: VerwalteteBaeckerei; all
         )}
       </Diagrammabschnitt>
     </>
+  )
+}
+
+/** Geschäftskund:innen getrennt von den Haushalten: was je Firma im Zeitraum zusammenkam. */
+function FirmenAbschnitt({ alle, fenster }: { alle: VerwalteteBestellung[]; fenster: Fenster }) {
+  const { t } = useTranslation('verwaltung')
+  const loc = useLocale()
+  const firmen = jeFirma(alle.filter((x) => inSpanne(x.liefertag, fenster.jetzt)))
+  if (firmen.length === 0) return null
+  const zahl = zahlFormat(loc)
+  const geld = (n: number) => euro(n, loc)
+  return (
+    <Diagrammabschnitt
+      titel={t('auswertung.firmen.titel')} unter={t('auswertung.firmen.unter')}
+      tabelle={{
+        kopf: [t('auswertung.firmen.name'), t('auswertung.mass.bestellungen'), t('auswertung.mass.stueck'), t('auswertung.mass.umsatz')],
+        zeilen: firmen.map((f) => [f.name || '–', zahl(f.bestellungen), zahl(f.stueck), geld(f.umsatz)]),
+      }}
+    >
+      <Balkenliste zeilen={firmen.map((f) => ({ id: f.id, name: f.name || '–', wert: f.umsatz, text: `${geld(f.umsatz)} · ${t('auswertung.firmen.zeile', { bestellungen: zahl(f.bestellungen), stueck: zahl(f.stueck) })}` }))} />
+    </Diagrammabschnitt>
   )
 }
 

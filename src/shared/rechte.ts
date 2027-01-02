@@ -3,7 +3,7 @@
 // immer den Inhaber:innen vorbehalten. firestore.rules und die Functions prüfen dieselben
 // Namen – wer hier einen Bereich ergänzt, ergänzt ihn dort mit.
 
-export const RECHTE = ['bestellungen', 'sortiment', 'lieferung', 'stammdaten', 'auftritt'] as const
+export const RECHTE = ['bestellungen', 'sortiment', 'lieferung', 'stammdaten', 'auftritt', 'firmen'] as const
 export type Recht = (typeof RECHTE)[number]
 
 export type Rolle = 'inhaber' | 'mitarbeit'
