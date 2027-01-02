@@ -1,7 +1,12 @@
 import type { Firestore, Transaction, WriteBatch } from 'firebase-admin/firestore'
 import deTexte from '../../src/locales/de/mail.json'
 import enTexte from '../../src/locales/en/mail.json'
-import { datumKurz, datumLang, euro, locale, wochentag } from '../../src/shared/format'
+import { datumKurz, datumLang, euro, locale, wochentag, wochentagKurz } from '../../src/shared/format'
+import { planZeilen, type Dauer } from '../../src/shared/dauer'
+import type { FirmenDaten } from '../../src/shared/firma'
+import { tageKurz } from '../../src/shared/liefertage'
+import type { Zahlweise } from '../../src/shared/typen'
+import { ausSchluessel } from '../../src/shared/zeit'
 
 // E-Mails gehen über `mail/`: Ein Dokument dort verschickt die Function `mailVersenden`
 // (`versand.ts`, SMTP über Brevo). Absender und SMTP-Zugang stehen in ihrer Konfiguration, nicht
@@ -29,7 +34,7 @@ export interface MailBestellung {
   zwischensumme: number
   lieferung: number
   gesamt: number
-  zahlung: 'bar' | 'karte'
+  zahlung: Zahlweise
   ausserhalbGebiet: boolean
   kontakt?: MailKontakt | null
   marke?: MailMarke | null
@@ -235,6 +240,148 @@ export function aboAusfallMail(
     { link },
     t.baeckerei.fuss,
   ])
+}
+
+/** Name, Kontakt und Aussehen der Bäckerei in E-Mails an eine Firma. */
+interface FirmenPost { baeckereiName: string; kontakt: MailKontakt | null; marke: MailMarke | null; firma: FirmenDaten }
+
+/** Der geheime Bestell-Link für eine Firma: beim Anlegen oder nachdem die Bäckerei ihn erneuert hat. */
+export function firmenLinkMail(p: FirmenPost, art: 'neu' | 'erneuert', link: string): Mail {
+  const t = TEXTE[p.firma.sprache]
+  const w = { baeckerei: p.baeckereiName, name: p.firma.ansprechperson || p.firma.name, firma: p.firma.name }
+  return mitAntwort(zusammensetzen(p.firma.email, ersetze(t.firma.linkBetreff, w), [
+    ersetze(t.bestaetigung.hallo, w),
+    ersetze(art === 'neu' ? t.firma.linkNeu : t.firma.linkErneuert, w),
+    { link },
+    t.firma.linkHinweis,
+    ...fragen(t, p.kontakt),
+    ersetze(t.firma.fuss, w),
+  ], p.marke), p.kontakt)
+}
+
+/** An eine Firma: Bestellung für einen Ort und Tag neu, geändert oder von ihr selbst storniert. */
+export function firmenMail(
+  b: MailBestellung & { anrede: string; firmaOrtName?: string }, art: 'neu' | 'geaendert' | 'storniert', werte: { link: string; schluss: string },
+): Mail {
+  const t = TEXTE[b.sprache]
+  const loc = locale(b.sprache)
+  const w = { baeckerei: b.baeckereiName, tag: datumLang(b.liefertag, loc), zeit: b.zeit, nummer: b.nummer, name: b.anrede, schluss: werte.schluss }
+  const betreff = { neu: t.firma.neuBetreff, geaendert: t.firma.geaendertBetreff, storniert: t.firma.storniertBetreff }[art]
+  const details = art === 'storniert' ? [] : [
+    [
+      ersetze(t.firma.positionen, w),
+      ...b.positionen.map((p) => `${p.menge}× ${p.name} – ${euro(p.preis * p.menge, loc)}`),
+      `${t.bestaetigung.gesamt}: ${euro(b.gesamt, loc)}`,
+    ].join('\n'),
+    ersetze(t.firma.zahlung, w),
+    ersetze(t.bestaetigung.adresse, { adresse: `${b.firmaOrtName ? `${b.firmaOrtName}, ` : ''}${adresseText(b.adresse)}` }),
+    ...(b.hinweis ? [ersetze(t.firma.hinweis, { hinweis: b.hinweis })] : []),
+  ]
+  return mitAntwort(zusammensetzen(b.kunde.email, ersetze(betreff, w), [
+    ersetze(t.bestaetigung.hallo, w),
+    ersetze(t.firma[art], w),
+    ...details,
+    ersetze(t.firma.link, w),
+    { link: werte.link },
+    ...fragen(t, b.kontakt),
+    ersetze(t.firma.fuss, w),
+  ], b.marke), b.kontakt)
+}
+
+/** Die Bäckerei hat eine Bestellung der Firma storniert. */
+export function firmenStornoMail(b: Pick<MailBestellung, 'nummer' | 'baeckereiName' | 'sprache' | 'liefertag' | 'kunde' | 'kontakt' | 'marke'>): Mail {
+  const t = TEXTE[b.sprache]
+  const w = { baeckerei: b.baeckereiName, tag: datumLang(b.liefertag, locale(b.sprache)), nummer: b.nummer, name: b.kunde.name }
+  return mitAntwort(zusammensetzen(b.kunde.email, ersetze(t.firma.storniertBetreff, w), [
+    ersetze(t.bestaetigung.hallo, w),
+    ersetze(t.firma.abgesagt, w),
+    ...fragen(t, b.kontakt),
+    ersetze(t.firma.fuss, w),
+  ], b.marke), b.kontakt)
+}
+
+/** Der Wochenplan zum Lesen: je Ort ein Absatz, Tage mit gleichem Korb in einer Zeile. */
+function planText(f: Pick<FirmenDaten, 'orte'>, d: Dauer, t: Texte, loc: string): string[] {
+  const tag = (w: number) => wochentagKurz(new Date(2026, 10, 1 + w), loc)
+  const orte = f.orte.flatMap((o) => {
+    const zeilen = planZeilen(d.plan[o.id])
+    if (!zeilen.length) return []
+    return [[
+      `${o.name ? `${o.name}, ` : ''}${adresseText(o)}:`,
+      ...zeilen.map((z) => `${tageKurz(z.tage, tag)}: ${Object.entries(z.korb).map(([pid, n]) => `${n}× ${d.namen[pid] ?? pid}`).join(', ')}`),
+    ].join('\n')]
+  })
+  return [...orte, ...(d.pause ? [ersetze(t.firma.dauerPause, zeitraum(d.pause, loc))] : [])]
+}
+const zeitraum = (z: { von: string; bis: string }, loc: string) => ({ von: datumLang(ausSchluessel(z.von)!, loc), bis: datumLang(ausSchluessel(z.bis)!, loc) })
+
+/**
+ * An eine Firma: ihr Wochenplan ist gespeichert, beendet, von der Bäckerei angehalten oder läuft wieder. `link` gibt
+ * es nur, wenn sie ihn gerade selbst benutzt hat – gespeichert ist davon bloß der Hash.
+ */
+export function dauerMail(p: FirmenPost, art: 'neu' | 'geaendert' | 'beendet' | 'angehalten' | 'wieder', d: Dauer, link: string | null): Mail {
+  const t = TEXTE[p.firma.sprache]
+  const loc = locale(p.firma.sprache)
+  const w = { baeckerei: p.baeckereiName, name: p.firma.ansprechperson || p.firma.name }
+  const g = { neu: 'Neu', geaendert: 'Geaendert', beendet: 'Beendet', angehalten: 'Angehalten', wieder: 'Wieder' } as const
+  const laeuft = art !== 'beendet' && art !== 'angehalten'
+  return mitAntwort(zusammensetzen(p.firma.email, ersetze(t.firma[`dauer${g[art]}Betreff`], w), [
+    ersetze(t.bestaetigung.hallo, w),
+    ersetze(t.firma[`dauer${g[art]}`], w),
+    ...(laeuft ? [...planText(p.firma, d, t, loc), t.firma.dauerRegel, ersetze(t.firma.dauerZahlung, w)] : [t.firma.dauerRest]),
+    ...(link ? [t.firma.dauerLink, { link }] : laeuft ? [t.firma.dauerOhneLink] : []),
+    ...fragen(t, p.kontakt),
+    ersetze(t.firma.fuss, w),
+  ], p.marke), p.kontakt)
+}
+
+export type DauerAbweichung =
+  | { art: 'geschlossen'; von: string; bis: string }
+  | { art: 'fehlt'; tag: Date; name: string }
+  | { art: 'knapp'; tag: Date; name: string; menge: number; statt: number }
+
+/** An eine Firma: Aus dem Wochenplan kommt etwas nicht oder nicht ganz. */
+export function dauerAbweichungMail(p: FirmenPost, liste: DauerAbweichung[]): Mail {
+  const t = TEXTE[p.firma.sprache]
+  const loc = locale(p.firma.sprache)
+  const w = { baeckerei: p.baeckereiName, name: p.firma.ansprechperson || p.firma.name }
+  return mitAntwort(zusammensetzen(p.firma.email, ersetze(t.firma.dauerAbweichungBetreff, w), [
+    ersetze(t.bestaetigung.hallo, w),
+    ersetze(t.firma.dauerAbweichung, w),
+    liste.map((a) => {
+      if (a.art === 'geschlossen') return ersetze(a.von === a.bis ? t.firma.dauerZuTag : t.firma.dauerZu, { ...w, ...zeitraum(a, loc) })
+      const werte = { tag: datumLang(a.tag, loc), produkt: a.name }
+      return a.art === 'fehlt' ? ersetze(t.firma.dauerFehlt, werte) : ersetze(t.firma.dauerKnapp, { ...werte, menge: String(a.menge), statt: String(a.statt) })
+    }).join('\n'),
+    ...fragen(t, p.kontakt),
+    ersetze(t.firma.fuss, w),
+  ], p.marke), p.kontakt)
+}
+
+/** An die Bäckerei: Eine Firma hat ihren Wochenplan geändert. Die Bestellungen daraus melden sich nicht einzeln. */
+export function dauerBaeckereiMail(an: string, sprache: 'de' | 'en', f: FirmenDaten, art: 'neu' | 'geaendert' | 'beendet', d: Dauer, link: string): Mail {
+  const t = TEXTE[sprache]
+  const w = { name: f.name }
+  const betreff = { neu: t.baeckerei.dauerNeu, geaendert: t.baeckerei.dauerGeaendert, beendet: t.baeckerei.dauerBeendet }[art]
+  return zusammensetzen(an, ersetze(betreff, w), [
+    ersetze(art === 'beendet' ? t.baeckerei.dauerBeendetText : t.baeckerei.dauerText, w),
+    ...(art === 'beendet' ? [] : planText(f, d, t, locale(sprache))),
+    t.baeckerei.dauerLink,
+    { link },
+    t.baeckerei.fuss,
+  ])
+}
+
+/** Die Bäckerei hört bei Semmelpost auf: Der Link der Firma gilt nicht mehr. */
+export function firmenEndeMail(p: FirmenPost): Mail {
+  const t = TEXTE[p.firma.sprache]
+  const w = { baeckerei: p.baeckereiName, name: p.firma.ansprechperson || p.firma.name }
+  return mitAntwort(zusammensetzen(p.firma.email, ersetze(t.firma.linkBetreff, w), [
+    ersetze(t.bestaetigung.hallo, w),
+    ersetze(t.firma.ende, w),
+    ...fragen(t, p.kontakt),
+    ersetze(t.firma.fuss, w),
+  ], p.marke), p.kontakt)
 }
 
 /** Einladung ins Team einer Bäckerei – in der Sprache der Bäckerei. */

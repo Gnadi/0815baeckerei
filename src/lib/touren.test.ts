@@ -73,4 +73,8 @@ describe('ladeliste', () => {
     expect(ladeliste([b('1', 'A', '1'), b('2', 'A', '2', { zahlung: 'karte', status: 'geliefert', gesamt: 10.1 }), b('3', 'A', '3', { status: 'storniert' })]))
       .toEqual({ sackerl: 2, geliefert: 1, gebaeck: [{ id: 's', name: 'Semmel', menge: 8 }], bar: 4.4, karte: 10.1 })
   })
+  it('fährt Firmen mit, kassiert an ihrer Tür aber nichts', () => {
+    const l = ladeliste([b('1', 'A', '1'), b('f', 'A', '2', { zahlung: 'rechnung', firmaId: 'hotel', gesamt: 79.2 })])
+    expect(l).toMatchObject({ sackerl: 2, gebaeck: [{ id: 's', menge: 8 }], bar: 4.4, karte: 0 })
+  })
 })

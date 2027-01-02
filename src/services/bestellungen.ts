@@ -78,6 +78,19 @@ export async function ladeBestellungenZeitraum(baeckereiId: string, von: string,
 }
 
 /**
+ * Was Firmen von `von` bis `bis` auf Rechnung bekommen haben, für die Monatsaufstellung. Über die Zahlweise und nicht
+ * je Firma: Eine Abfrage reicht für alle, ohne die Bestellungen der Haushalte zu lesen, und auch eine inzwischen
+ * gelöschte Firma ist dabei – ihre letzte Rechnung steht ja noch aus. Immer frisch, denn danach wird abgerechnet.
+ */
+export async function ladeFirmenBestellungen(baeckereiId: string, von: string, bis: string): Promise<VerwalteteBestellung[]> {
+  const q = query(
+    collection(firestore(), 'bestellungen'),
+    where('baeckereiId', '==', baeckereiId), where('zahlung', '==', 'rechnung'), where('liefertag', '>=', von), where('liefertag', '<=', bis), orderBy('liefertag'),
+  )
+  return (await getDocs(q)).docs.map((d) => pruefeBestellung(d.id, d.data())).filter((x) => x.firma)
+}
+
+/**
  * Übersicht und Auswertung lesen dieselben Bestellungen über Wochen und Monate – bei einer mittleren Bäckerei
  * Tausende Dokumente. Fünf Minuten lang bedient ein schon geladener, größerer Zeitraum jede Anfrage, die
  * hineinpasst: Reiter- und Zeitraumwechsel kosten dann keinen Lesezugriff. Die Bestellliste eines Tages

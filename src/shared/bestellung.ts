@@ -45,7 +45,7 @@ export const STATUS_DER_BAECKEREI = ['neu', 'gepackt', 'geliefert'] as const sat
 export type BestellAblehnung =
   | 'eingabe-ungueltig' | 'korb-leer' | 'baeckerei-fehlt' | 'tag-nicht-bestellbar' | 'zeit-ungueltig'
   | 'zahlung-ungueltig' | 'produkt-fehlt' | 'zu-wenig' | 'voll' | 'zu-viele-bestellungen' | 'gedrosselt'
-  | 'nicht-gefunden' | 'zu-spaet' | 'abo-schon-da' | 'nicht-erlaubt' | 'nicht-bereit'
+  | 'nicht-gefunden' | 'zu-spaet' | 'abo-schon-da' | 'nicht-erlaubt' | 'nicht-bereit' | 'pausiert' | 'tag-storniert'
 
 /** Längen der Lieferdaten. Die Function prüft sie; firestore.rules schreibt Bestellungen nie selbst. */
 export const GRENZEN_LIEFERDATEN = {
@@ -56,12 +56,12 @@ export const GRENZEN_LIEFERDATEN = {
 /** Höchstmenge eines Gebäcks pro Bestellung – darüber ruft man besser an. */
 export const MAX_MENGE = 100
 
-/** Ein Warenkorb aus dem Browser: nur ganze Mengen von 1 bis MAX_MENGE, Nullen fallen weg. */
-export function pruefeKorb(roh: unknown): Warenkorb | null {
+/** Ein Warenkorb aus dem Browser: nur ganze Mengen von 1 bis `max`, Nullen fallen weg. */
+export function pruefeKorb(roh: unknown, max = MAX_MENGE): Warenkorb | null {
   if (typeof roh !== 'object' || roh === null) return null
   const korb: Warenkorb = {}
   for (const [id, menge] of Object.entries(roh)) {
-    if (typeof menge !== 'number' || !Number.isInteger(menge) || menge < 0 || menge > MAX_MENGE || id.length > 100) return null
+    if (typeof menge !== 'number' || !Number.isInteger(menge) || menge < 0 || menge > max || id.length > 100) return null
     if (menge > 0) korb[id] = menge
   }
   return Object.keys(korb).length ? korb : null

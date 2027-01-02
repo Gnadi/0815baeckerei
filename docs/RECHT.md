@@ -1,6 +1,6 @@
 # Rechtliches: was Semmelpost umsetzt und warum
 
-Stand: 22. Dezember 2026. Diese Zusammenstellung ist eine Recherche, keine Rechtsberatung. Die Texte
+Stand: 2. Jänner 2027. Diese Zusammenstellung ist eine Recherche, keine Rechtsberatung. Die Texte
 (`src/locales/*/recht.json`) sind Entwürfe. Vor dem Start sollte eine Fachperson sie prüfen
 (siehe [ROLLOUT-REVIEW.md](ROLLOUT-REVIEW.md)).
 
@@ -30,6 +30,7 @@ Stand: 22. Dezember 2026. Diese Zusammenstellung ist eine Recherche, keine Recht
 | Nachweis der Zustimmung | Art. 5 Abs. 2, Art. 28 Abs. 9 DSGVO | `baeckereien/{id}.zustimmung { version, am, uid }`, schreibt nur `baeckereiAnlegen` |
 | Auskunft und Löschung für die Kundschaft | Art. 15, 17, 28 Abs. 3 lit. e DSGVO | Verwaltung → „Daten einer Kundin oder eines Kunden“ (`functions/src/kundendaten.ts`): Export als JSON, Löschen leert die Personendaten |
 | Speichern auf dem Gerät nur mit Zustimmung | § 165 Abs. 3 TKG 2021 | „Adresse merken“ ist nicht vorausgewählt, verfällt nach einem Jahr, lässt sich auf dem Zettel löschen (`src/lib/lieferdaten.ts`) |
+| Firmen: Schlüssel auf dem Gerät | § 165 Abs. 3 TKG 2021 (unbedingt erforderlich für den gewünschten Dienst) | Nach dem Öffnen des eigenen Links gespeichert, damit das Lesezeichen funktioniert (`src/lib/firmenZugang.ts`); Hinweis und „Auf diesem Gerät vergessen“ auf dem Bestellblatt. Bitte prüfen lassen, ob das ohne Zustimmung geht. |
 | Datenminimierung bei E-Mails und Links | Art. 5 Abs. 1 lit. c und e DSGVO | Inhalt der E-Mail nach dem Versand gelöscht (`versand.ts`), Adressen in Fehlertexten maskiert, Bestell-Link ohne Adresse nach 30 Tagen, Schlüssel nicht in der Adresszeile |
 | AGB klar und verfügbar, Änderungen 15 Tage vorher | Art. 3 P2B-VO | `/nutzungsbedingungen` (Abschnitt 7), `RECHTSTEXTE_VERSION` |
 | Sperre begründen, Beendigung 30 Tage vorher mit Begründung | Art. 4 P2B-VO | Nutzungsbedingungen, Abschnitt 6 |
@@ -40,6 +41,25 @@ Stand: 22. Dezember 2026. Diese Zusammenstellung ist eine Recherche, keine Recht
 | Begründung von Entscheidungen | Art. 17 DSA | Nutzungsbedingungen, Abschnitt 4 |
 | Löschen auf Wunsch | Art. 17 DSGVO | Bäckerei und Konto löschen in der Verwaltung (`functions/src/loeschen.ts`) |
 | Double-Opt-In für Abos | Nachweis der Einwilligung bzw. Schutz vor Missbrauch fremder Adressen | Abos vom Zettel starten erst nach Bestätigung, unbestätigte verfallen nach 7 Tagen |
+
+## Geschäftskundschaft (Firmen)
+
+- Hotels, Cafés und Büros bestellen als Unternehmen: Das FAGG gilt für sie nicht. Der Knopf heißt trotzdem
+  „Zahlungspflichtig bestellen“, und die Bestellung wird per E-Mail bestätigt.
+- **Die Rechnung stellt die Bäckerei aus** (§ 11 UStG). Semmelpost erzeugt keine Rechnungen und nimmt kein Geld an;
+  jede E-Mail an eine Firma sagt ausdrücklich, dass sie keine Rechnung ist.
+- **Lieferschein:** Die Verwaltung druckt je Lieferort einen Lieferschein mit Stückzahlen, Allergenen laut Sortiment und einer Zeile für die
+  Unterschrift, auf Wunsch mit Preisen. Er sagt ausdrücklich, dass er keine Rechnung ist. Ob die Allergene darauf als Information an
+  Betriebe reichen, die das Gebäck weitergeben, bitte prüfen lassen.
+- **Monatsaufstellung:** Je Firma die Lieferungen eines Monats mit Summen, als Vorlage für die Rechnung. Sie hat keine Rechnungsnummer und
+  keinen Steuersatz und sagt ausdrücklich, dass sie keine Rechnung ist. Bestellungen bleiben 13 Monate (`src/shared/fristen.ts`);
+  die Aufbewahrungspflicht für Rechnungen und Belege (§ 132 BAO) erfüllt die Bäckerei in ihrer eigenen Buchhaltung.
+- **Dauerbestellung:** Die Firma bestellt damit verbindlich jede Woche, bis sie den Plan ändert, pausiert oder beendet; einzelne Tage
+  storniert sie bis zum Bestellschluss. Den Plan bekommt sie per E-Mail, die einzelnen Lieferungen nicht mehr. Ändert die Bäckerei die
+  Preisliste, gilt der neue Preis für alle Tage vor dem Bestellschluss: Die Bäckerei vereinbart ihn vorher mit der Firma. Bitte prüfen lassen.
+- Preise sind brutto (inklusive USt.) wie überall in Semmelpost. Weist die Bäckerei netto aus, rechnet sie selbst um.
+- Ansprechpersonen sind natürliche Personen: Auskunft und Löschung laufen wie bei der übrigen Kundschaft
+  (`functions/src/kundendaten.ts`); eine Firma mit der gesuchten E-Mail-Adresse muss zuerst gelöscht werden.
 
 ## Was nicht gilt (oder nicht für uns)
 

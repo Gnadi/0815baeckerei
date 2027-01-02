@@ -1,11 +1,14 @@
 import type { DocumentData, Firestore, Query } from 'firebase-admin/firestore'
 import { kontoBaeckereien, mitgliedschaftAus } from '../../src/shared/rechte'
+import { bereinigeKontakt } from '../../src/shared/bereinigen'
+import { bereinigeFirma } from '../../src/shared/firma'
 import { tagSchluessel, wandzeit, ausSchluessel } from '../../src/shared/zeit'
 import { kundeAus } from './abo'
 import { BAECKEREIEN, istBaeckereiId, KONTEN, SUBDOMAINS } from './anlegen'
 import { ABOS, BELEGUNG, BESTELLUNGEN } from './bestellung'
 import type { Ablage } from './fotos'
-import { aboMail, stornoMail, verschicke } from './mail'
+import { FIRMEN } from './firmen'
+import { aboMail, firmenEndeMail, firmenStornoMail, stornoMail, verschicke } from './mail'
 import { SEITEN } from './spiegel'
 import { EINLADUNGEN, entferneMitglied, type Anrufer } from './team'
 
@@ -44,8 +47,8 @@ async function schreibeMails(db: Firestore, mails: Parameters<typeof verschicke>
 /**
  * Löscht eine Bäckerei. Nur Inhaber:innen, und nur mit ihrer Adresse (`slug`) als Bestätigung – so
  * löscht kein falscher Klick und kein vertauschter Tab. Die Kundschaft offener Bestellungen und
- * laufender Abos bekommt Bescheid; dann gehen Bestellungen, Abos, Belegung, Einladungen, Team,
- * Sortiment, Adressen, öffentliche Seite, Logos und Fotos.
+ * laufender Abos und die Firmen bekommen Bescheid; dann gehen Bestellungen, Abos, Firmen, Belegung,
+ * Einladungen, Team, Sortiment, Adressen, öffentliche Seite, Logos und Fotos.
  */
 export async function loescheBaeckerei(db: Firestore, ablage: Ablage, anrufer: { uid: string }, roh: unknown, jetzt = new Date()): Promise<LoeschErgebnis> {
   const d = (typeof roh === 'object' && roh !== null ? roh : {}) as Record<string, unknown>
@@ -71,19 +74,28 @@ export async function loescheBaeckerei(db: Firestore, ablage: Ablage, anrufer: {
   const heute = tagSchluessel(wandzeit(jetzt))
   const abos = await db.collection(ABOS).where('baeckereiId', '==', id).get()
   const offen = await db.collection(BESTELLUNGEN).where('baeckereiId', '==', id).where('liefertag', '>=', heute).get()
+  const firmen = await db.collection(FIRMEN).where('baeckereiId', '==', id).get()
+  const k = bereinigeKontakt(bd.kontakt)
+  const kontakt = k && { telefon: k.telefon, email: k.email }
   await schreibeMails(db, [
+    ...firmen.docs.map((f) => firmenEndeMail({ baeckereiName: String(bd.name ?? ''), kontakt, marke: null, firma: bereinigeFirma(f.data()) })),
     ...abos.docs.filter((a) => a.data().status === 'aktiv' || a.data().status === 'pausiert').map((a) => aboMail(kundeAus(a.data()), 'beendet', {})),
     ...offen.docs
       .map((b) => b.data())
-      .filter((b) => (b.status === 'neu' || b.status === 'gepackt') && ausSchluessel(b.liefertag))
-      .map((b) => stornoMail({
-        nummer: String(b.nummer), baeckereiName: String(b.baeckereiName ?? bd.name ?? ''), sprache: b.sprache === 'en' ? 'en' : 'de',
-        liefertag: ausSchluessel(b.liefertag)!, kunde: b.kunde, kontakt: b.kontakt ?? null, marke: b.marke ?? null,
-      }, 'baeckerei')),
+      // Was nur der Wochenplan einer Firma angelegt hat, deckt schon ihre eine E-Mail oben ab – sonst wären es hunderte.
+      .filter((b) => (b.status === 'neu' || b.status === 'gepackt') && b.ausDauer !== true && ausSchluessel(b.liefertag))
+      .map((b) => {
+        const post = {
+          nummer: String(b.nummer), baeckereiName: String(b.baeckereiName ?? bd.name ?? ''), sprache: b.sprache === 'en' ? 'en' as const : 'de' as const,
+          liefertag: ausSchluessel(b.liefertag)!, kunde: b.kunde, kontakt: b.kontakt ?? null, marke: b.marke ?? null,
+        }
+        return b.firmaId ? firmenStornoMail(post) : stornoMail(post, 'baeckerei')
+      }),
   ])
 
   await loescheAlle(db, db.collection(BESTELLUNGEN).where('baeckereiId', '==', id))
   await loescheAlle(db, db.collection(ABOS).where('baeckereiId', '==', id))
+  await loescheAlle(db, db.collection(FIRMEN).where('baeckereiId', '==', id))
   await loescheAlle(db, db.collection(BELEGUNG).where('baeckereiId', '==', id))
   await loescheAlle(db, db.collection(EINLADUNGEN).where('baeckereiId', '==', id))
   await loescheAlle(db, db.collection(SUBDOMAINS).where('baeckereiId', '==', id))

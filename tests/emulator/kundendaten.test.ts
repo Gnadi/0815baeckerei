@@ -51,6 +51,19 @@ describe('Kundendaten', () => {
     expect((await db.doc('bestellungen/andere').get()).data()?.kunde.name).toBe('Anna Probe')
   })
 
+  it('eine Firma mit dieser Adresse steht in der Auskunft (ohne Preise) und muss zuerst gelöscht werden', async () => {
+    await db.doc('firmen/hotel').set({ baeckereiId: id, name: 'Hotel Probe', email: 'anna@beispiel.at', ansprechperson: 'Anna Probe', preise: [{ produktId: 'semmel', preis: 0.4321 }], zugangHash: 'geheim' })
+    await db.doc('bestellungen/alt').update({ firmaId: 'hotel', firmaName: 'Hotel Probe', firmaOrtName: 'Küche', lieferhinweis: 'hinten' })
+    const e = await kundendatenAuskunft(db, { uid: 'inhaber' }, { baeckereiId: id, email: 'anna@beispiel.at' })
+    if (!e.ok) throw new Error(e.grund)
+    expect(e.firmen).toMatchObject([{ id: 'hotel', name: 'Hotel Probe', ansprechperson: 'Anna Probe' }])
+    expect(JSON.stringify(e)).not.toMatch(/geheim|0\.4321/)
+    expect(await loescheKundendaten(db, { uid: 'inhaber' }, { baeckereiId: id, email: 'anna@beispiel.at' }, JETZT)).toEqual({ ok: false, grund: 'noch-offen' })
+    await db.doc('firmen/hotel').delete()
+    expect(await loescheKundendaten(db, { uid: 'inhaber' }, { baeckereiId: id, email: 'anna@beispiel.at' }, JETZT)).toMatchObject({ ok: true })
+    expect((await db.doc('bestellungen/alt').get()).data()).toMatchObject({ firmaId: 'hotel', firmaName: '', firmaOrtName: '', lieferhinweis: '' })
+  })
+
   it('nicht, solange etwas offen ist', async () => {
     await db.doc('bestellungen/offen').set(bestellung('2026-12-12', 'neu'))
     expect(await loescheKundendaten(db, { uid: 'inhaber' }, { baeckereiId: id, email: 'anna@beispiel.at' }, JETZT)).toEqual({ ok: false, grund: 'noch-offen' })

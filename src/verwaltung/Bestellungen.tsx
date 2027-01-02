@@ -3,21 +3,27 @@ import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 import { useLocale } from '../i18n/useLocale'
 import { Fehler } from '../components/Fehler'
-import { bestellungStornieren, ladeBelegung, ladeBestellungen, setzeStatus } from '../services/bestellungen'
+import { bestellungStornieren, ladeBestellungen, setzeStatus } from '../services/bestellungen'
 import { fehlerCode } from '../services/fehlergrund'
 import type { VerwalteteBaeckerei } from '../services/pruefeBaeckerei'
-import { backliste, nachTour, type VerwalteteBestellung } from '../services/pruefeBestellung'
+import { nachTour, type VerwalteteBestellung } from '../services/pruefeBestellung'
 import { datumKurz, datumLang, euro } from '../shared/format'
 import { STATUS_DER_BAECKEREI, type BestellStatus } from '../shared/bestellung'
 import { istGeschlossen } from '../shared/liefertage'
 import { tagSchluessel, wandzeit } from '../shared/zeit'
 import { Eintragen } from './Eintragen'
+import { herunterladen } from '../lib/herunterladen'
+import { lieferscheinBestellungen, produktion } from '../lib/produktion'
+import { ladeAbos, type VerwaltetesAbo } from '../services/abos'
+import { ladeProdukte, type GespeichertesProdukt } from '../services/sortiment'
+import { Lieferscheine } from './Lieferscheine'
+import { Produktionsliste } from './Produktionsliste'
 import { alsCsv } from '../lib/tour'
 import { teileAuf } from '../lib/touren'
 import { TourAnsicht, useTourName } from './TourAnsicht'
 import { useLagen } from './useLagen'
 
-type Ansicht = 'liste' | 'tour' | 'backliste' | 'packzettel'
+type Ansicht = 'liste' | 'produktion' | 'tour' | 'packzettel' | 'lieferscheine'
 const STATUS = STATUS_DER_BAECKEREI
 
 /**
@@ -43,19 +49,38 @@ const tageZurAuswahl = (liefertage: number[]) => fenster(liefertage).filter((x) 
 /**
  * Tage, die kein Liefertag mehr sind, für die aber noch Bestellungen offen sind – etwa weil der Wochentag
  * gerade abgewählt wurde. Ohne sie würde die Bäckerei diese Bestellungen nirgends mehr sehen und
- * nicht ausliefern. Gelesen wird die Belegung (eine Zahl je Tag), nicht die Bestellungen selbst.
+ * nicht ausliefern. Dasselbe gilt für Firmen: Ein Hotel kann montags beliefert werden, obwohl der Zettel nur
+ * am Wochenende offen ist. Gelesen werden die Bestellungen selbst, weil die der Firmen nicht in der
+ * (öffentlichen) Belegung stehen; an solchen Tagen sind es wenige.
  */
 function useTageMitResten(baeckereiId: string, liefertage: number[]): Date[] {
   const [reste, setReste] = useState<Date[]>([])
   useEffect(() => {
     let aktiv = true
     const kandidaten = fenster(liefertage).filter((x) => !x.liefer).map((x) => x.d)
-    Promise.all(kandidaten.map(async (d) => ((await ladeBelegung(baeckereiId, tagSchluessel(d))).bestellungen > 0 ? d : null)))
+    Promise.all(kandidaten.map(async (d) => ((await ladeBestellungen(baeckereiId, tagSchluessel(d))).some((x) => x.status !== 'storniert') ? d : null)))
       .then((liste) => { if (aktiv) setReste(liste.filter((d): d is Date => d !== null)) })
-      .catch(() => { if (aktiv) setReste([]) })
+      .catch((f: unknown) => { console.warn('Weitere Tage mit Bestellungen nicht geladen', f); if (aktiv) setReste([]) })
     return () => { aktiv = false }
   }, [baeckereiId, liefertage.join(',')])
   return reste
+}
+
+/**
+ * Was Produktion und Lieferscheine über die Bestellungen hinaus brauchen: das Sortiment (Reihenfolge, Allergene) und
+ * die Abos. Geladen erst, wenn eine der beiden Ansichten offen ist. `null` heißt: nicht da – das steht dann dort
+ * auch, denn eine Backmenge ohne Abos oder ein Lieferschein ohne Allergene sähe sonst vollständig aus.
+ */
+function useZutaten(baeckereiId: string, gebraucht: boolean, runde: number) {
+  const [zutaten, setZutaten] = useState<{ produkte: GespeichertesProdukt[] | null; abos: VerwaltetesAbo[] | null } | null>(null)
+  useEffect(() => {
+    if (!gebraucht) return
+    let aktiv = true
+    const oderNull = <T,>(p: Promise<T>) => p.catch((f: unknown) => { console.warn('Sortiment oder Abos nicht geladen', f); return null })
+    Promise.all([oderNull(ladeProdukte(baeckereiId)), oderNull(ladeAbos(baeckereiId))]).then(([produkte, abos]) => { if (aktiv) setZutaten({ produkte, abos }) })
+    return () => { aktiv = false }
+  }, [baeckereiId, gebraucht, runde])
+  return zutaten
 }
 
 /** So oft holt die Tour-Ansicht von heute den Stand der Zustellung. */
@@ -79,19 +104,26 @@ export function Bestellungen({ b, aendere }: { b: VerwalteteBaeckerei; aendere: 
   const [tag, setTag] = useState(() => (
     tage.find((d) => gewuenscht && tagSchluessel(d) === gewuenscht)
     ?? tage.find((d) => tagSchluessel(d) >= heute) ?? tage[0]) ?? null)
+  const selbstGewaehlt = useRef(false)
   // Auch wenn die Seite schon offen ist und ein weiterer Link aus einer E-Mail kommt.
   useEffect(() => {
     const d = gewuenscht ? tage.find((x) => tagSchluessel(x) === gewuenscht) : undefined
     if (d) setTag(d)
-  }, [gewuenscht, tage])
+    // Tage nur mit Firmen kommen nach: Ist einer davon der nächste, soll er auch offen sein – außer jemand hat schon gewählt.
+    else if (!selbstGewaehlt.current) setTag(tage.find((x) => tagSchluessel(x) >= heute) ?? tage[0] ?? null)
+  }, [gewuenscht, tage, heute])
   const [ansicht, setAnsicht] = useState<Ansicht>('liste')
   const [liste, setListe] = useState<VerwalteteBestellung[] | null>(null)
+  const [stand, setStand] = useState<Date | null>(null)
+  /** Zählt „Neu laden“ mit: Dann kommen auch Sortiment und Abos frisch, nicht nur die Bestellungen. */
+  const [runde, setRunde] = useState(0)
+  const zutaten = useZutaten(b.id, ansicht === 'produktion' || ansicht === 'lieferscheine', runde)
   const [fehler, setFehler] = useState<string | null>(null)
   const [eintragen, setEintragen] = useState(false)
   const [eingetragen, setEingetragen] = useState(false)
 
   // Nur die Antwort der letzten Anfrage zählt: Klickt jemand schnell Freitag und dann Samstag an und kommt
-  // Freitag zuletzt zurück, stünden sonst Freitags Bestellungen unter Samstag – auf Backliste und Packzettel.
+  // Freitag zuletzt zurück, stünden sonst Freitags Bestellungen unter Samstag – in der Produktion und auf dem Lieferschein.
   const anfrage = useRef(0)
   const laden = async (d: Date) => {
     const nr = ++anfrage.current
@@ -99,7 +131,7 @@ export function Bestellungen({ b, aendere }: { b: VerwalteteBaeckerei; aendere: 
     setFehler(null)
     try {
       const geladen = (await ladeBestellungen(b.id, tagSchluessel(d))).sort(nachTour)
-      if (nr === anfrage.current) setListe(geladen)
+      if (nr === anfrage.current) { setListe(geladen); setStand(wandzeit(new Date())) }
     } catch (f) {
       if (nr !== anfrage.current) return
       setFehler(fehlerCode(f))
@@ -120,7 +152,10 @@ export function Bestellungen({ b, aendere }: { b: VerwalteteBaeckerei; aendere: 
       const nr = anfrage.current
       try {
         const neu = (await ladeBestellungen(b.id, heute)).sort(nachTour)
-        if (nr === anfrage.current) setListe((alt) => alt && neu)
+        if (nr !== anfrage.current) return
+        setListe((alt) => alt && neu)
+        // Die Produktion rechnet mit derselben Liste und zeigt, von wann sie ist.
+        setStand(wandzeit(new Date()))
       } catch (f) { console.warn('Stand der Tour nicht geladen', f) }
     }
     const takt = setInterval(nachladen, TOUR_TAKT_MS)
@@ -141,6 +176,10 @@ export function Bestellungen({ b, aendere }: { b: VerwalteteBaeckerei; aendere: 
   const summe = offen.reduce((s, x) => s + x.gesamt, 0)
   const stueck = offen.reduce((s, x) => s + x.positionen.reduce((n, p) => n + p.menge, 0), 0)
 
+  const scheine = lieferscheinBestellungen(liste ?? [])
+  // Wer keine Firmen beliefert, braucht die Ansicht nicht; wer sie offen hat und den Tag wechselt, soll sie behalten.
+  const ansichten: Ansicht[] = ['liste', 'produktion', 'tour', 'packzettel', ...(scheine.length || ansicht === 'lieferscheine' ? ['lieferscheine' as const] : [])]
+
   const status = async (x: VerwalteteBestellung, neu: Exclude<BestellStatus, 'storniert'>) => {
     setFehler(null)
     try {
@@ -160,18 +199,13 @@ export function Bestellungen({ b, aendere }: { b: VerwalteteBaeckerei; aendere: 
 
   const csvSpeichern = (l: VerwalteteBestellung[], tagText: string) => {
     const csv = alsCsv(l, t('bestellungen.spalten'), (k) => t(`bestellungen.${k}`))
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `bestellungen-${b.slug}-${tagText}.csv`
-    a.click()
-    // Erst später freigeben: Firefox und Safari brechen den Download sonst ab.
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    herunterladen(`bestellungen-${b.slug}-${tagText}.csv`, csv)
   }
 
   const nachEintrag = (tagText: string) => {
     setEintragen(false)
     setEingetragen(true)
+    selbstGewaehlt.current = true
     const d = tage.find((x) => tagSchluessel(x) === tagText)
     if (!d) return
     if (tag && tagSchluessel(tag) === tagText) laden(d)
@@ -183,12 +217,12 @@ export function Bestellungen({ b, aendere }: { b: VerwalteteBaeckerei; aendere: 
 
   return (
     <section className="verwaltung-abschnitt erster bestellungen">
-      <h2>{t('bestellungen.titel')}</h2>
+      <h2 className="nicht-drucken">{t('bestellungen.titel')}</h2>
       <div className="chips tage-leiste nicht-drucken" role="group" aria-label={t('bestellungen.tag')}>
         {tage.map((d) => {
           const aktiv = tagSchluessel(d) === tagSchluessel(tag)
           return (
-            <button key={d.getTime()} type="button" className={aktiv ? 'aktiv' : ''} aria-pressed={aktiv} onClick={() => setTag(d)}>
+            <button key={d.getTime()} type="button" className={aktiv ? 'aktiv' : ''} aria-pressed={aktiv} onClick={() => { selbstGewaehlt.current = true; setTag(d) }}>
               {datumKurz(d, loc)}{tagSchluessel(d) === heute ? ` · ${t('bestellungen.heute')}` : ''}{zu(d) ? ` · ${t('bestellungen.geschlossen')}` : ''}
             </button>
           )
@@ -202,15 +236,15 @@ export function Bestellungen({ b, aendere }: { b: VerwalteteBaeckerei; aendere: 
         {eingetragen && !eintragen && <p className="erfolg" role="status">{t('eintragen.erfolg')}</p>}
       </div>
 
-      <h3 className="nur-drucken">{datumLang(tag, loc)}</h3>
+      {ansicht !== 'lieferscheine' && <h3 className="nur-drucken">{t(`bestellungen.ansichten.${ansicht}`)} · {datumLang(tag, loc)}</h3>}
       {liste === null ? <p className="hand kuli" role="status">{tc('laedt')}</p> : (
-        <p className="bestellungen-summe">
+        <p className={`bestellungen-summe ${ansicht === 'lieferscheine' || ansicht === 'produktion' ? 'nicht-drucken' : ''}`}>
           {t('bestellungen.summe', { count: offen.length, stueck, betrag: euro(summe, loc) })}
         </p>
       )}
 
       <div className="chips nicht-drucken" role="group" aria-label={t('bestellungen.ansicht')}>
-        {(['liste', 'tour', 'backliste', 'packzettel'] as Ansicht[]).map((a) => (
+        {ansichten.map((a) => (
           <button key={a} type="button" className={ansicht === a ? 'aktiv' : ''} aria-pressed={ansicht === a} onClick={() => setAnsicht(a)}>
             {t(`bestellungen.ansichten.${a}`)}
           </button>
@@ -221,7 +255,7 @@ export function Bestellungen({ b, aendere }: { b: VerwalteteBaeckerei; aendere: 
 
       <Fehler code={fehler} />
 
-      {liste && liste.length === 0 && <p className="feld-hilfe">{t('bestellungen.leer')}</p>}
+      {liste && liste.length === 0 && ansicht !== 'produktion' && ansicht !== 'lieferscheine' && <p className="feld-hilfe">{t('bestellungen.leer')}</p>}
 
       {liste && liste.length > 0 && ansicht === 'liste' && (
         <ol className="bestell-liste">
@@ -229,6 +263,7 @@ export function Bestellungen({ b, aendere }: { b: VerwalteteBaeckerei; aendere: 
             <li key={x.id} className={`bestell-karte status-${x.status}`}>
               <div className="bestell-kopf">
                 <strong>{x.zeit}</strong> · {x.kunde.name} <span className="bestell-nr">{x.nummer}</span>
+                {x.firma && <span className="abzeichen">{t('bestellungen.firma')}</span>}
                 {x.ausserhalbGebiet && <span className="abzeichen">{t('bestellungen.ausserhalb')}</span>}
                 {x.eingetragen && <span className="abzeichen">{t('bestellungen.eingetragen')}</span>}
                 {x.status === 'storniert' && <span className="abzeichen">{t('bestellungen.status.storniert')}</span>}
@@ -255,15 +290,16 @@ export function Bestellungen({ b, aendere }: { b: VerwalteteBaeckerei; aendere: 
         </ol>
       )}
 
-      {liste && offen.length > 0 && ansicht === 'backliste' && (
-        <table className="backliste">
-          <thead><tr><th>{t('bestellungen.gebaeck')}</th><th>{t('bestellungen.menge')}</th></tr></thead>
-          <tbody>
-            {backliste(offen).map((p) => <tr key={p.id}><td>{p.name}</td><td>{p.menge}</td></tr>)}
-          </tbody>
-          <tfoot><tr><td>{t('bestellungen.zusammen')}</td><td>{stueck}</td></tr></tfoot>
-        </table>
-      )}
+      {liste && !fehler && ansicht === 'produktion' && (zutaten && stand ? (
+        <Produktionsliste
+          p={produktion(tag, stand, b.einstellungen, liste, zutaten.abos ?? [], (zutaten.produkte ?? []).map((p) => p.id))}
+          stand={stand} ohneAbos={zutaten.abos === null} neuLaden={() => { setRunde((n) => n + 1); laden(tag) }}
+        />
+      ) : <p className="hand kuli" role="status">{tc('laedt')}</p>)}
+
+      {liste && !fehler && ansicht === 'lieferscheine' && (zutaten && stand
+        ? <Lieferscheine b={b} tag={tag} stand={stand} bestellungen={scheine} produkte={zutaten.produkte} />
+        : <p className="hand kuli" role="status">{tc('laedt')}</p>)}
 
       {liste && offen.length > 0 && ansicht === 'tour' && <TourAnsicht b={b} aendere={aendere} tag={tag} offen={offen} lagen={lagen} />}
 

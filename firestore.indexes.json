@@ -17,6 +17,23 @@
       ]
     },
     {
+      "collectionGroup": "bestellungen",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "firmaId", "order": "ASCENDING" },
+        { "fieldPath": "liefertag", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "bestellungen",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "baeckereiId", "order": "ASCENDING" },
+        { "fieldPath": "zahlung", "order": "ASCENDING" },
+        { "fieldPath": "liefertag", "order": "ASCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "abos",
       "queryScope": "COLLECTION",
       "fields": [
@@ -39,6 +56,12 @@
     { "collectionGroup": "abos", "fieldPath": "zugangHashes", "indexes": [] },
     { "collectionGroup": "abos", "fieldPath": "korb", "indexes": [] },
     { "collectionGroup": "abos", "fieldPath": "adresse", "indexes": [] },
-    { "collectionGroup": "abos", "fieldPath": "hinweis", "indexes": [] }
+    { "collectionGroup": "abos", "fieldPath": "hinweis", "indexes": [] },
+    { "collectionGroup": "firmen", "fieldPath": "orte", "indexes": [] },
+    { "collectionGroup": "firmen", "fieldPath": "preise", "indexes": [] },
+    { "collectionGroup": "firmen", "fieldPath": "rechnungsadresse", "indexes": [] },
+    { "collectionGroup": "firmen", "fieldPath": "zugangHash", "indexes": [] },
+    { "collectionGroup": "firmen", "fieldPath": "dauer", "indexes": [] },
+    { "collectionGroup": "firmen", "fieldPath": "dauerGemeldet", "indexes": [] }
   ]
 }

@@ -2,9 +2,10 @@
 // er im Verlauf, in geteilten Links und in den Zugriffsprotokollen des Hostings. Die Seite nimmt ihn beim
 // ersten Laden heraus und merkt ihn sich für diesen Tab, damit Neuladen weiter funktioniert.
 
-const name = (art: 'bestellung' | 'abo', id: string) => `semmelpost:schluessel:${art}:${id}`
+type LinkArt = 'bestellung' | 'abo' | 'firma'
+const name = (art: LinkArt, id: string) => `semmelpost:schluessel:${art}:${id}`
 
-export function linkSchluessel(art: 'bestellung' | 'abo', id: string): string {
+export function linkSchluessel(art: LinkArt, id: string): string {
   const q = new URLSearchParams(window.location.search)
   const k = q.get('k')
   try {
@@ -19,4 +20,9 @@ export function linkSchluessel(art: 'bestellung' | 'abo', id: string): string {
     // Ohne sessionStorage (privater Modus mancher Browser) bleibt der Schlüssel eben in der Adresse.
     return k ?? ''
   }
+}
+
+/** Vergisst den Schlüssel in diesem Tab wieder, etwa bei „Auf diesem Gerät vergessen“. */
+export function vergissSchluessel(art: LinkArt, id: string) {
+  try { window.sessionStorage.removeItem(name(art, id)) } catch { /* Ohne sessionStorage ist auch nichts gemerkt. */ }
 }

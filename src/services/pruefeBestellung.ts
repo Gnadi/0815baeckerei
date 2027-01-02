@@ -1,6 +1,6 @@
 import { minuten } from '../shared/bereinigen'
 import type { BestellStatus } from '../shared/bestellung'
-import type { Zahlart } from '../shared/typen'
+import type { Zahlweise } from '../shared/typen'
 
 // Eine Bestellung, wie die Verwaltung sie zeigt. Geschrieben hat sie die Function, aber wie
 // überall gilt: Was aus Firestore kommt, wird erst geprüft.
@@ -16,7 +16,7 @@ export interface VerwalteteBestellung {
   zwischensumme: number
   lieferung: number
   gesamt: number
-  zahlung: Zahlart
+  zahlung: Zahlweise
   kunde: { name: string; email: string; telefon: string }
   adresse: { strasse: string; hausnummer: string; stock: string; plz: string }
   hinweis: string
@@ -28,6 +28,10 @@ export interface VerwalteteBestellung {
   storniertVon: 'kunde' | 'baeckerei' | null
   /** Das Abo, zu dem die Bestellung gehört, oder null. */
   aboId: string | null
+  /** Von einer Geschäftskundin (src/shared/firma.ts) – in der Auswertung getrennt von den Haushalten. */
+  firma: { id: string; name: string; ort: string } | null
+  /** Bis wann die Kundschaft noch ändern oder stornieren kann („2026-11-27T18:00“), oder ''. */
+  bestellschluss: string
 }
 
 const text = (v: unknown) => (typeof v === 'string' ? v : '')
@@ -52,15 +56,18 @@ export function pruefeBestellung(id: string, roh: unknown): VerwalteteBestellung
     zwischensumme: zahl(d.zwischensumme),
     lieferung: zahl(d.lieferung),
     gesamt: zahl(d.gesamt),
-    zahlung: d.zahlung === 'karte' ? 'karte' : 'bar',
+    zahlung: d.zahlung === 'karte' || d.zahlung === 'rechnung' ? d.zahlung : 'bar',
     kunde: { name: text(k.name), email: text(k.email), telefon: text(k.telefon) },
     adresse: { strasse: text(a.strasse), hausnummer: text(a.hausnummer), stock: text(a.stock), plz: text(a.plz) },
-    hinweis: text(d.hinweis),
+    // Bei Firmen der feste Hinweis des Lieferorts („Hintereingang“) und der für diesen Tag.
+    hinweis: [text(d.lieferhinweis), text(d.hinweis)].filter(Boolean).join(' · '),
     ausserhalbGebiet: d.ausserhalbGebiet === true,
     abo: d.abo === true,
     eingetragen: typeof d.eingetragenVon === 'string' && d.eingetragenVon !== '',
     storniertVon: d.storniertVon === 'kunde' || d.storniertVon === 'baeckerei' ? d.storniertVon : null,
     aboId: typeof d.aboId === 'string' && d.aboId ? d.aboId : null,
+    firma: typeof d.firmaId === 'string' && d.firmaId ? { id: d.firmaId, name: text(d.firmaName), ort: text(d.firmaOrtName) } : null,
+    bestellschluss: text(d.bestellschluss),
   }
 }
 
@@ -73,7 +80,7 @@ export function nachTour(a: VerwalteteBestellung, b: VerwalteteBestellung): numb
   return a.adresse.hausnummer.localeCompare(b.adresse.hausnummer, 'de', { numeric: true })
 }
 
-/** Summe pro Gebäck über alle nicht stornierten Bestellungen – die Backliste. */
+/** Summe pro Gebäck über alle nicht stornierten Bestellungen – was in ein Auto muss. */
 export function backliste(bestellungen: VerwalteteBestellung[]): { id: string; name: string; menge: number }[] {
   const summe = new Map<string, { id: string; name: string; menge: number }>()
   for (const b of bestellungen) {

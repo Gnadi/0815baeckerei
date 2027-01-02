@@ -21,7 +21,7 @@
       },
       "bestellen": {
         "titel": "When you order",
-        "text": "We store what you enter on the order sheet: name, email, phone (optional), delivery address, delivery note, delivery window, payment method and the order itself; for a subscription also the weekday. The bakery uses this to deliver, and you receive a confirmation, a reminder the evening before (optional) and the link to change or cancel. A subscription only starts once you confirm it with the link in the email; we delete unconfirmed subscriptions after 7 days. The legal basis is the performance of your contract with the bakery (Art. 6(1)(b) GDPR). There is no customer account."
+        "text": "We store what you enter on the order sheet: name, email, phone (optional), delivery address, delivery note, delivery window, payment method and the order itself; for a subscription also the weekday. The bakery uses this to deliver, and you receive a confirmation, a reminder the evening before (optional) and the link to change or cancel. A subscription only starts once you confirm it with the link in the email; we delete unconfirmed subscriptions after 7 days. The legal basis is the performance of your contract with the bakery (Art. 6(1)(b) GDPR). There is no customer account. If you order for a business the bakery has added, we also store what the bakery enters for it: business name, VAT number, contact person, email, phone, billing address, delivery locations and your prices, plus your standing order if you set one up. Orders are then placed through a secret link; for contact persons the legal basis is the bakery's legitimate interest in handling the delivery (Art. 6(1)(f) GDPR)."
       },
       "konto": {
         "titel": "When you set up a bakery",
@@ -37,11 +37,11 @@
       },
       "dauer": {
         "titel": "How long",
-        "text": "We delete orders {{bestellungen}} months after the delivery day, cancelled repeat orders {{abos}} months after cancellation, unconfirmed repeat orders after 7 days, team invitations 30 days after they expire. Of an email we keep only the time, the status and the domain of the recipient's address after sending, for 30 days; the content is deleted right away. The link to an order shows name and address only until {{linkTage}} days after the delivery day. Accounts and bakeries remain until you delete them in the dashboard; this also deletes all of the bakery's orders, repeat orders and photos."
+        "text": "We delete orders {{bestellungen}} months after the delivery day, cancelled repeat orders {{abos}} months after cancellation, unconfirmed repeat orders after 7 days, team invitations 30 days after they expire. Of an email we keep only the time, the status and the domain of the recipient's address after sending, for 30 days; the content is deleted right away. The link to an order shows name and address only until {{linkTage}} days after the delivery day. The details of a business remain until the bakery deletes them. Accounts and bakeries remain until you delete them in the dashboard; this also deletes all of the bakery's orders, repeat orders, business customers and photos."
       },
       "geraet": {
         "titel": "On your device",
-        "text": "No cookies from Semmelpost, no tracking, no advertising – we don't count opens or clicks in emails either (for reCAPTCHA see “Protection against abuse”). In your browser's storage the site remembers the chosen language and, until the tab is closed, the half-filled order sheet and the key from an email link. It remembers your last order on this device so that “same as last time” works; name and address only if you tick “remember address”, and for at most one year after the last order. You can delete the saved address on the order sheet, or in your browser settings. Signed-in bakeries stay signed in via Firebase Authentication."
+        "text": "No cookies from Semmelpost, no tracking, no advertising – we don't count opens or clicks in emails either (for reCAPTCHA see “Protection against abuse”). In your browser's storage the site remembers the chosen language and, until the tab is closed, the half-filled order sheet and the key from an email link. It remembers your last order on this device so that “same as last time” works; name and address only if you tick “remember address”, and for at most one year after the last order. You can delete the saved address on the order sheet, or in your browser settings. If you order as a business, the site remembers the key from your link on this device so that you can return to your order sheet without the email; “Forget on this device” deletes it. Signed-in bakeries stay signed in via Firebase Authentication."
       },
       "rechte": {
         "titel": "Your rights",
@@ -60,7 +60,7 @@
       },
       "leistung": {
         "titel": "2. What Semmelpost provides",
-        "text": "Semmelpost gives you an order page at your address, an admin area for range, delivery days, orders and subscriptions, and sends the related emails. Purchase contracts are concluded only between you and your customers; payment happens at the door. We strive for uninterrupted operation but cannot guarantee it – maintenance and outages are possible. There is no search and no ranking between bakeries; all are treated equally."
+        "text": "Semmelpost gives you an order page at your address, an admin area for range, delivery days, orders and subscriptions, and sends the related emails. Purchase contracts are concluded only between you and your customers; payment happens at the door, or by invoice for business customers you add yourselves (hotels, cafés, offices). You issue those invoices; Semmelpost only shows you the underlying orders and takes no part in the payment. Your business customers' price lists are visible to team members who have the permission or who handle their orders, and to anyone holding the link of the business in question; they do not appear on your public order page. We strive for uninterrupted operation but cannot guarantee it – maintenance and outages are possible. There is no search and no ranking between bakeries; all are treated equally."
       },
       "pflichten": {
         "titel": "3. Your obligations",
@@ -106,7 +106,7 @@
       },
       "art": {
         "titel": "2. Nature, purpose, data, data subjects",
-        "text": "Purpose: accepting, storing and showing orders and subscriptions in your admin area; sending confirmations, reminders and messages by email; preventing abuse. Data: name, email address, phone number (optional), delivery address, delivery note, ordered goods, delivery day and window, payment method, weekday for subscriptions; a hash of the IP address to prevent abuse. Data subjects are your customers and your team members."
+        "text": "Purpose: accepting, storing and showing orders and subscriptions in your admin area; sending confirmations, reminders and messages by email; preventing abuse. Data: name, email address, phone number (optional), delivery address, delivery note, ordered goods, delivery day and window, payment method, weekday for subscriptions; for business customers also business name, VAT number, contact person, billing address, delivery locations, agreed prices, delivery days, cutoff and standing order; a hash of the IP address to prevent abuse. Data subjects are your customers, the contact persons of your business customers and your team members."
       },
       "weisung": {
         "titel": "3. Instructions",

@@ -104,4 +104,7 @@ export interface BaeckereiSeite {
 
 export type Warenkorb = Record<string, number>
 
+/** Wie am Zettel bezahlt wird: an der Tür. */
 export type Zahlart = 'bar' | 'karte'
+/** Wie eine gespeicherte Bestellung bezahlt wird. Auf Rechnung nur Geschäftskund:innen (firma.ts), nie vom Zettel. */
+export type Zahlweise = Zahlart | 'rechnung'

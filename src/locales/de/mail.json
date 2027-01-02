@@ -21,7 +21,8 @@
   },
   "zahlart": {
     "bar": "bar",
-    "karte": "mit Karte"
+    "karte": "mit Karte",
+    "rechnung": "auf Rechnung"
   },
   "fuss": "Diese E-Mail kommt von Semmelpost im Auftrag von {{baeckerei}}. Du hast kein Konto bei uns; deine Angaben bekommt nur die Bäckerei.",
   "aenderung": {
@@ -44,6 +45,12 @@
     "aboAusgefallenText": "Das Abo von {{name}} ({{adresse}}) konnte für {{tag}} nicht angelegt werden: ausverkauft oder der Tag ist schon voll. Ohne E-Mail-Adresse erfährt {{name}} das nur von euch.",
     "aboTelefon": "Telefon: {{telefon}}",
     "link": "Alle Bestellungen für diesen Tag:",
+    "dauerNeu": "Neue Dauerbestellung: {{name}}",
+    "dauerGeaendert": "Geändert: Dauerbestellung von {{name}}",
+    "dauerBeendet": "Beendet: Dauerbestellung von {{name}}",
+    "dauerText": "Das bekommt {{name}} ab jetzt jede Woche. Die Bestellungen daraus stehen von selbst in eurer Liste und kommen nicht einzeln per E-Mail.",
+    "dauerBeendetText": "{{name}} bestellt nicht mehr regelmäßig. Tage nach dem Bestellschluss und einzeln bestellte Tage bleiben in eurer Liste.",
+    "dauerLink": "Alle Firmen und ihre Dauerbestellungen:",
     "fuss": "Diese Benachrichtigung schaltet ihr in der Verwaltung unter „Übersicht“ ab."
   },
   "abo": {
@@ -81,7 +88,49 @@
       "sortiment": "Sortiment",
       "lieferung": "Lieferung",
       "stammdaten": "Stammdaten und Impressum",
-      "auftritt": "Logo und Farbe"
+      "auftritt": "Logo und Farbe",
+      "firmen": "Geschäftskundschaft und ihre Preise"
     }
+  },
+  "firma": {
+    "linkBetreff": "Euer Bestell-Link bei {{baeckerei}}",
+    "linkNeu": "{{baeckerei}} hat für {{firma}} ein eigenes Bestellblatt angelegt, mit euren Preisen und Lieferorten. Hier bestellt ihr:",
+    "linkErneuert": "hier ist euer neuer Link zum Bestellen bei {{baeckerei}}. Der alte funktioniert nicht mehr:",
+    "linkHinweis": "Der Link gehört nur euch: Wer ihn hat, sieht eure Preise und kann für euch bestellen. Speichert ihn als Lesezeichen und gebt ihn nur im Betrieb weiter. Kommt er in falsche Hände, macht euch die Bäckerei einen neuen.",
+    "neuBetreff": "Eure Bestellung bei {{baeckerei}} für {{tag}}",
+    "geaendertBetreff": "Geändert: eure Bestellung bei {{baeckerei}} für {{tag}}",
+    "storniertBetreff": "Storniert: eure Bestellung bei {{baeckerei}} für {{tag}}",
+    "neu": "danke für eure Bestellung! {{baeckerei}} liefert am {{tag}} ab {{zeit}} Uhr.",
+    "geaendert": "eure Bestellung ist geändert. So liefert {{baeckerei}} am {{tag}} ab {{zeit}} Uhr:",
+    "storniert": "eure Bestellung {{nummer}} für {{tag}} ist storniert und kommt nicht auf die Rechnung.",
+    "abgesagt": "{{baeckerei}} hat eure Bestellung {{nummer}} für {{tag}} storniert. Sie kommt nicht auf die Rechnung. Bei Fragen meldet euch bitte direkt bei der Bäckerei.",
+    "positionen": "Bestellung {{nummer}}:",
+    "zahlung": "Bezahlt wird auf Rechnung von {{baeckerei}}. Diese E-Mail ist keine Rechnung.",
+    "hinweis": "Eure Notiz: {{hinweis}}",
+    "link": "Ansehen, ändern oder stornieren (bis {{schluss}}):",
+    "ende": "{{baeckerei}} nimmt keine Bestellungen über Semmelpost mehr an. Euer Bestell-Link funktioniert deshalb nicht mehr, und offene Bestellungen sind storniert.",
+    "dauerNeuBetreff": "Eure Dauerbestellung bei {{baeckerei}}",
+    "dauerGeaendertBetreff": "Geändert: eure Dauerbestellung bei {{baeckerei}}",
+    "dauerBeendetBetreff": "Beendet: eure Dauerbestellung bei {{baeckerei}}",
+    "dauerAngehaltenBetreff": "Angehalten: eure Dauerbestellung bei {{baeckerei}}",
+    "dauerWiederBetreff": "Läuft wieder: eure Dauerbestellung bei {{baeckerei}}",
+    "dauerNeu": "eure Dauerbestellung ist gespeichert. Das liefert {{baeckerei}} ab jetzt jede Woche:",
+    "dauerGeaendert": "eure Dauerbestellung ist geändert. Das liefert {{baeckerei}} ab jetzt jede Woche:",
+    "dauerBeendet": "eure Dauerbestellung bei {{baeckerei}} ist beendet.",
+    "dauerAngehalten": "{{baeckerei}} hat eure Dauerbestellung angehalten. Bei Fragen meldet euch bitte direkt bei der Bäckerei.",
+    "dauerWieder": "eure Dauerbestellung läuft wieder. Das liefert {{baeckerei}} jede Woche:",
+    "dauerPause": "Pause von {{von}} bis {{bis}}: In dieser Zeit kommt nichts aus der Dauerbestellung.",
+    "dauerRegel": "Einzelne Tage könnt ihr bis zum Bestellschluss auf eurem Bestellblatt ändern oder stornieren. Was ihr für einen Tag selbst bestellt, geändert oder storniert habt, bleibt so. Für die einzelnen Lieferungen kommt keine eigene E-Mail mehr.",
+    "dauerRest": "Tage, deren Bestellschluss schon vorbei ist, und alles, was ihr selbst einzeln bestellt habt, wird noch geliefert.",
+    "dauerZahlung": "Es gelten eure vereinbarten Preise. Bezahlt wird auf Rechnung von {{baeckerei}}. Diese E-Mail ist keine Rechnung.",
+    "dauerLink": "Zu eurem Bestellblatt:",
+    "dauerOhneLink": "Euer Bestellblatt öffnet ihr wie gewohnt mit eurem Link.",
+    "dauerAbweichungBetreff": "Eure Dauerbestellung bei {{baeckerei}}: Etwas kommt anders",
+    "dauerAbweichung": "bei eurer Dauerbestellung weicht etwas ab:",
+    "dauerZu": "{{baeckerei}} hat von {{von}} bis {{bis}} geschlossen. In dieser Zeit kommt nichts aus der Dauerbestellung.",
+    "dauerZuTag": "{{baeckerei}} hat am {{von}} geschlossen. An diesem Tag kommt nichts aus der Dauerbestellung.",
+    "dauerFehlt": "{{produkt}} gibt es gerade nicht. Es fehlt ab {{tag}}, bis es wieder erhältlich ist.",
+    "dauerKnapp": "{{tag}}: {{menge}} statt {{statt}} Stück {{produkt}}, mehr nimmt die Bäckerei für diesen Tag nicht an.",
+    "fuss": "Diese E-Mail kommt von Semmelpost im Auftrag von {{baeckerei}}. Eure Angaben bekommt nur die Bäckerei."
   }
 }

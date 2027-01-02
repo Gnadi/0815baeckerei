@@ -73,6 +73,7 @@ Wochenübersicht mit Abo-Vorschau für die Backmenge.
 - ✅ Übersicht und Auswertung für die Bäckerei – Konzept in [AUSWERTUNG.md](AUSWERTUNG.md).
 - ✅ „Wieder bestellen“ in der Bestätigungs-E-Mail (`?wieder=<id>&k=<schlüssel>`, der Zettel holt die Bestellung über `bestellungAnsehen`).
 - Vor dem Start: den Index `bestellungen (baeckereiId, liefertag)` aus `firestore.indexes.json` deployen, sonst schlagen Übersicht und Auswertung fehl.
+- Der nächste Deploy braucht eine bestimmte Reihenfolge: Checkliste in [BETRIEB.md](BETRIEB.md).
 - Gutscheine oder Stammkunden-Rabatt – nur, wenn es ohne Online-Zahlung bleibt.
 - ✅ Mehrere Touren je Tag mit eigener Ladeliste, fester Straßenreihenfolge und einer Fahransicht fürs Handy
   (`src/lib/touren.ts`, `src/verwaltung/Fahrt.tsx`).

@@ -3,7 +3,7 @@ import { pruefeAbo } from '../services/abos'
 import { pruefeBestellung } from '../services/pruefeBestellung'
 import { STANDARD_EINSTELLUNGEN } from '../shared/neueBaeckerei'
 import {
-  abErsterBestellung, eimerListe, eimerVon, fensterFuer, haushalt, kennzahlen, liefertageIn, planung, produkte, produktVerlauf,
+  abErsterBestellung, eimerListe, eimerVon, fensterFuer, haushalt, jeFirma, kennzahlen, liefertageIn, ohneFirmen, planung, produkte, produktVerlauf,
   verlauf, veraenderung, wochentage, zaehle,
 } from './auswertung'
 
@@ -121,5 +121,31 @@ describe('Planung', () => {
     expect(plan.find((p) => p.tag === '2026-12-05')?.ausAbos.sackerl).toBe(1)
     const zu = plan.find((p) => p.tag === '2026-12-06')!
     expect(zu).toMatchObject({ geschlossen: true, ausAbos: { sackerl: 0, stueck: 0 } })
+  })
+})
+
+describe('Firmen', () => {
+  const hotel = (tag: string, mehr: Record<string, unknown> = {}) => b(tag, {
+    firmaId: 'f1', firmaName: 'Hotel Probe', zahlung: 'rechnung', gesamt: 50, lieferhinweis: 'hinten', hinweis: 'Brunch',
+    positionen: [{ id: 'semmel', name: 'Semmel', preis: 0.5, menge: 100 }], ...mehr,
+  })
+  it('zählen nicht bei den Haushalten und stehen für sich', () => {
+    const alle = [b('2026-11-28'), hotel('2026-11-28'), hotel('2026-11-30', { firmaName: 'Hotel Neu' }), hotel('2026-11-29', { status: 'storniert' })]
+    expect(kennzahlen(ohneFirmen(alle))).toMatchObject({ bestellungen: 1, stueck: 5, umsatz: 5 })
+    expect(jeFirma(alle)).toEqual([{ id: 'f1', name: 'Hotel Neu', bestellungen: 2, stueck: 200, umsatz: 100 }])
+  })
+  it('Zahlart und beide Hinweise kommen in der Bestellliste an', () => {
+    expect(hotel('2026-11-28')).toMatchObject({ zahlung: 'rechnung', hinweis: 'hinten · Brunch', firma: { id: 'f1' } })
+  })
+  it('Planung: in der Backmenge dabei, bei den Plätzen nicht, und Tage nur mit Firmen fehlen nicht', () => {
+    // Der Zettel liefert nur am Wochenende; der Montag kommt durch das Hotel dazu.
+    const e = { ...STANDARD_EINSTELLUNGEN, liefertage: [6, 0] as (0 | 6)[], geschlossen: [] }
+    const plan = planung(new Date(2026, 10, 28), e, [b('2026-11-28'), hotel('2026-11-28'), hotel('2026-11-30')], [], 3)
+    expect(plan.map((p) => [p.tag, p.nurFirmen, p.sackerl, p.stueck, p.firmen])).toEqual([
+      ['2026-11-28', false, 1, 5, { bestellungen: 1, stueck: 100 }],
+      ['2026-11-29', false, 0, 0, { bestellungen: 0, stueck: 0 }],
+      ['2026-11-30', true, 0, 0, { bestellungen: 1, stueck: 100 }],
+    ])
+    expect(plan[0].gebaeck[0]).toEqual({ id: 'semmel', name: 'Semmel', menge: 104 })
   })
 })

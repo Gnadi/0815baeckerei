@@ -2,6 +2,7 @@
 // (oder http://localhost:5173/b/kornblume), Verwaltung unter /verwaltung mit dem Konto unten.
 // Schreibt über die REST-Schnittstellen der Emulatoren mit „Bearer owner“; das umgeht die
 // Regeln – nur ein Emulator nimmt das an, ein echtes Projekt nie.
+import { createHash } from 'node:crypto'
 import { DEMO_BAECKEREI } from '../src/demo/demoDaten.ts'
 
 const PROJEKT = process.env.GCLOUD_PROJECT || 'demo-semmelpost'
@@ -15,6 +16,9 @@ if (!PROJEKT.startsWith('demo-')) {
 export const DEMO_KONTO = { email: 'backstube@kornblume.test', passwort: 'kornblume123' }
 /** Ein Teammitglied, das nur Bestellungen bearbeiten darf. */
 export const DEMO_MITARBEIT = { email: 'mitarbeit@kornblume.test', passwort: 'kornblume123' }
+
+/** Der Link einer erfundenen Firma; im Emulator darf der Schlüssel bekannt sein. */
+const DEMO_FIRMA = { id: 'demo-hotel', schluessel: 'hotel-demo-schluessel' }
 
 type Wert = Record<string, unknown>
 
@@ -79,7 +83,13 @@ await schreibe(`baeckereien/${ID}`, {
   ],
   benachrichtigung: { email: DEMO_KONTO.email, bestellungen: true }, erstelltAm: new Date(),
 })
-for (const [i, { id, ...p }] of produkte.entries()) await schreibe(`baeckereien/${ID}/produkte/${id}`, { ...p, reihenfolge: i + 1, aktiv: true })
+for (const [i, { id, ...p }] of produkte.entries()) await schreibe(`baeckereien/${ID}/produkte/${id}`, { ...p, reihenfolge: i + 1, aktiv: true, nurFirmen: false })
+// Nur für Firmen: steht im Sortiment und in der Preisliste des Hotels, aber nie in `baeckereiSeiten/`.
+const NUR_FIRMEN = { id: 'semmelblech', name: 'Semmelblech (60 Stück)', notiz: 'fürs Frühstücksbuffet', preis: 24, form: 'semmel', kontingent: 50, allergene: ['A'] }
+{
+  const { id, ...p } = NUR_FIRMEN
+  await schreibe(`baeckereien/${ID}/produkte/${id}`, { ...p, reihenfolge: produkte.length + 1, aktiv: true, nurFirmen: true })
+}
 await schreibe(`subdomains/${SLUG}`, { baeckereiId: ID, vergebenAm: new Date() })
 await schreibe(`konten/${uid}`, { baeckereien: { [ID]: { slug: SLUG, rolle: 'inhaber' } } })
 await schreibe(`konten/${helfer}`, { baeckereien: { [ID]: { slug: SLUG, rolle: 'mitarbeit' } } })
@@ -165,6 +175,33 @@ for (const a of abos) {
     letzterTag: tagText(heute), zugangHashes: [], erstelltAm: new Date(),
   })
 }
+// Ein Hotel mit zwei Lieferorten, eigenen Preisen und ein paar gelieferten Bestellungen auf Rechnung.
+const firmenOrte = [
+  { id: 'kueche', name: 'Frühstücksküche', strasse: 'Hauptplatz', hausnummer: '12', stock: '', plz: '4020', zeit: '5:30', hinweis: 'Lieferanteneingang hinten' },
+  { id: 'seehaus', name: 'Seehaus', strasse: 'Uferweg', hausnummer: '3', stock: '', plz: '4040', zeit: '6:00', hinweis: '' },
+]
+const firmenPreise = produkte.slice(0, 5).map((p, i) => ({ produktId: p.id, preis: Math.round(p.preis * 80) / 100, hoechstens: i === 0 ? 300 : null }))
+  .concat({ produktId: NUR_FIRMEN.id, preis: 21.5, hoechstens: 5 })
+doku(`firmen/${DEMO_FIRMA.id}`, {
+  baeckereiId: ID, name: 'Hotel Probe', uid: '', ansprechperson: 'Kim Probe', email: 'kueche@hotel.test', telefon: '0732 000000',
+  rechnungsadresse: 'Hotel Probe\nHauptplatz 12\n4020 Linz', orte: firmenOrte, preise: firmenPreise, liefertage: [1, 2, 3, 4, 5, 6, 0],
+  bestellschluss: { tageVorher: 1, uhrzeit: '12:00' }, sprache: 'de', aktiv: true,
+  zugangHash: createHash('sha256').update(DEMO_FIRMA.schluessel).digest('hex'), linkAm: new Date(), erstelltAm: new Date(), erstelltVon: uid,
+})
+for (let i = -35; i < 0; i += 2) {
+  const d = new Date(heute.getFullYear(), heute.getMonth(), heute.getDate() + i)
+  const ort = firmenOrte[i % 3 === 0 ? 1 : 0]
+  const positionen = firmenPreise.slice(0, 2).map((p, j) => ({ id: p.produktId, name: preis.get(p.produktId)!.name, preis: p.preis, menge: j === 0 ? 120 : 30 }))
+  const gesamt = Math.round(positionen.reduce((s, p) => s + p.preis * p.menge, 0) * 100) / 100
+  doku(`bestellungen/demo-firma${i}`, {
+    baeckereiId: ID, baeckereiName: seite.name, slug: SLUG, firmaId: DEMO_FIRMA.id, firmaName: 'Hotel Probe', firmaOrt: ort.id, firmaOrtName: ort.name,
+    liefertag: tagText(d), bestellschluss: `${tagText(new Date(d.getTime() - 86_400_000))}T12:00`, nummer: `F-${-i}`, status: 'geliefert', positionen,
+    zwischensumme: gesamt, lieferung: 0, gesamt, kunde: { name: `Hotel Probe – ${ort.name}`, email: 'kueche@hotel.test', telefon: '' },
+    adresse: { strasse: ort.strasse, hausnummer: ort.hausnummer, stock: '', plz: ort.plz }, lieferhinweis: ort.hinweis, hinweis: '', zeit: ort.zeit,
+    zahlung: 'rechnung', abo: false, aboId: null, ausAbo: false, erinnern: false, erinnert: true, ausserhalbGebiet: false, eingetragenVon: null,
+    storniertVon: null, sprache: 'de', zugangHash: null, erstelltAm: new Date(d.getTime() - 86_400_000 * 2),
+  })
+}
 for (let i = 0; i < schreibvorgaenge.length; i += 400) {
   const r = await anfrage(`http://${FIRESTORE}/v1/projects/${PROJEKT}/databases/(default)/documents:commit`, { writes: schreibvorgaenge.slice(i, i + 400) })
   if (!r.ok) throw new Error(`Demo-Bestellungen: ${JSON.stringify(r.daten)}`)
@@ -173,3 +210,4 @@ for (let i = 0; i < schreibvorgaenge.length; i += 400) {
 console.log(`Seed: ${SLUG} → ${ID} (${PROJEKT}), ${nr} erfundene Bestellungen`)
 console.log(`      Verwaltung: ${DEMO_KONTO.email} / ${DEMO_KONTO.passwort} (Inhaberin)`)
 console.log(`                  ${DEMO_MITARBEIT.email} / ${DEMO_MITARBEIT.passwort} (Mitarbeit, nur Bestellungen)`)
+console.log(`      Firma:      http://${SLUG}.localhost:5173/b2b/${DEMO_FIRMA.id}?k=${DEMO_FIRMA.schluessel}`)

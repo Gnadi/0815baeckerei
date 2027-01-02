@@ -8,8 +8,8 @@ bestellt ohne Konto bis zum Bestellschluss am Vorabend und bezahlt an der Tür.
 - Umsetzungsplan und Stand: [docs/PLAN-SAAS.md](docs/PLAN-SAAS.md) – **Phase 0 bis 6 sind fertig**:
   Bäckereien registrieren sich, pflegen Sortiment und Lieferung, ihre Kundschaft bestellt ohne Konto –
   auch als Abo –, ändert, storniert oder pausiert per Link und wird am Vorabend erinnert; die Bäckerei
-  bekommt E-Mails zu Bestellungen und hat Bestellliste, Tour, Backliste, Packzettel, CSV-Export, Abos, Auswertung,
-  ein Team mit Rollen und Rechten, Logo und Farbe sowie Vorlagen für Flyer und Social-Media-Beiträge.
+  bekommt E-Mails zu Bestellungen und hat Bestellliste, Produktion, Tour, Packzettel, Lieferscheine, CSV-Export, Abos, Auswertung,
+  ein Team mit Rollen und Rechten, Firmenkundschaft mit eigener Preisliste, eigenem Gebäck und Dauerbestellung unter `/b2b` (auf Rechnung, mit Monatsaufstellung), Logo und Farbe sowie Vorlagen für Flyer und Social-Media-Beiträge.
 - Hinweise für Coding-Agents: [AGENTS.md](AGENTS.md)
 
 ## Loslegen
@@ -44,7 +44,7 @@ den Bestätigungslink findest du in der Emulator-Oberfläche (http://localhost:4
 | `<slug>.semmelpost.at/abo/<id>?k=…` | Abo ansehen, pausieren, fortsetzen, ändern, kündigen (Link aus jeder Abo-E-Mail) |
 | `<slug>.semmelpost.at/verwaltung` | Anmeldung, Übersicht, Benachrichtigungen und Stammdaten der Bäckerei |
 | `<slug>.semmelpost.at/verwaltung/abos` | laufende und pausierte Abos mit Summen pro Wochentag |
-| `<slug>.semmelpost.at/verwaltung/bestellungen` | Bestellungen pro Liefertag: Liste, Touren mit Ladeliste, Backliste, Packzettel, Drucken, CSV |
+| `<slug>.semmelpost.at/verwaltung/bestellungen` | Bestellungen pro Liefertag: Liste, Produktion, Touren mit Ladeliste, Packzettel, Lieferscheine für Firmen, Drucken, CSV |
 | `<slug>.semmelpost.at/verwaltung/fahrt` | Fahransicht fürs Handy: ein Halt nach dem anderen mit Navigation, Anruf und „Geliefert“ |
 | `<slug>.semmelpost.at/verwaltung/auswertung` | Bestellungen, Umsatz und Auslastung über Wochen |
 | `<slug>.semmelpost.at/verwaltung/sortiment` | Sortiment |

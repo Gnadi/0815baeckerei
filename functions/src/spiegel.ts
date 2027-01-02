@@ -36,7 +36,8 @@ export function seiteAus(baeckerei: DocumentData, produkte: { id: string; daten:
     symbolUrl: typeof symbol === 'string' && symbol ? logoUrl(symbol) : null,
     farbe: lesbar(baeckerei.auftritt?.farbe),
     produkte: produkte
-      .filter((p) => p.daten.aktiv !== false)
+      // Was nur Firmen bestellen können, geht niemanden sonst etwas an; sie bekommen es über firmenKontext.
+      .filter((p) => p.daten.aktiv !== false && p.daten.nurFirmen !== true)
       .map((p) => bereinigeProdukt(p.id, p.daten))
       .filter((p): p is Produkt => p !== null)
       .slice(0, MAX_PRODUKTE),

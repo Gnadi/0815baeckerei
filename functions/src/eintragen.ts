@@ -5,7 +5,7 @@ import { darf, mitgliedschaftAus } from '../../src/shared/rechte'
 import { ausSchluessel, tagSchluessel, wandzeit } from '../../src/shared/zeit'
 import { BAECKEREIEN, istBaeckereiId } from './anlegen'
 import {
-  aboZaehlt, ABOS, BESTELLUNGEN, ladeKontext, legeAboAn, MAX_BESTELLUNGEN_PRO_EMAIL, pruefeVerfuegbar, schreibeBestellung,
+  aboZaehlt, ABOS, BESTELLUNGEN, ladeKontext, legeAboAn, MAX_BESTELLUNGEN_PRO_EMAIL, pruefeVerfuegbar, schreibeBestellung, zaehltJeEmail,
   type BestellErgebnis, type Umgebung,
 } from './bestellung'
 import { neuerSchluessel } from './schluessel'
@@ -54,7 +54,7 @@ export async function trageEin(db: Firestore, uid: string, roh: unknown, u: Umge
     if (k.e.kapazitaet > 0 && k.bestellungenBisher >= k.e.kapazitaet) return { ok: false, grund: 'voll' }
     if (fehlt) return { ok: false, ...fehlt }
     // Dieselbe Grenze wie auf dem Zettel: Jede Bestellung mit E-Mail verschickt eine Bestätigung.
-    if (gleicheEmail && gleicheEmail.docs.filter((x) => x.data().status !== 'storniert').length >= MAX_BESTELLUNGEN_PRO_EMAIL) {
+    if (gleicheEmail && gleicheEmail.docs.filter((x) => zaehltJeEmail(x.data())).length >= MAX_BESTELLUNGEN_PRO_EMAIL) {
       return { ok: false, grund: 'zu-viele-bestellungen' }
     }
     if (gleichesAbo?.docs.some((x) => aboZaehlt(x.data().status))) return { ok: false, grund: 'abo-schon-da' }

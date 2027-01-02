@@ -20,6 +20,8 @@ export const RESSOURCEN = {
 const NACHGELADEN = {
   konto: { de: () => import('../locales/de/konto.json'), en: () => import('../locales/en/konto.json') },
   verwaltung: { de: () => import('../locales/de/verwaltung.json'), en: () => import('../locales/en/verwaltung.json') },
+  // Das Bestellblatt für Geschäftskundschaft (/b2b): Haushalte laden es nie.
+  firma: { de: () => import('../locales/de/firma.json'), en: () => import('../locales/en/firma.json') },
   recht: { de: () => import('../locales/de/recht.json'), en: () => import('../locales/en/recht.json') },
 }
 export type NachgeladenerBereich = keyof typeof NACHGELADEN

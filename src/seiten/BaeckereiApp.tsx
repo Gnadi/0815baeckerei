@@ -13,6 +13,9 @@ const BestellungSeite = lazy(() => import('../shop/BestellungSeite'))
 // Die Seite hinter dem Abo-Link.
 const AboSeite = lazy(() => import('../shop/AboSeite'))
 const ImpressumSeite = lazy(() => import('../shop/ImpressumSeite'))
+// Das Bestellblatt für Geschäftskundschaft, hinter ihrem geheimen Link.
+const FirmenSeite = lazy(() => mitTexten(['firma'], () => import('../shop/FirmenSeite')))
+const FirmenEingang = lazy(() => mitTexten(['firma'], () => import('../shop/FirmenSeite').then((m) => ({ default: m.FirmenEingang }))))
 // Die Seite hinter dem Einladungslink ins Team.
 // Die Datenschutzerklärung der Plattform, auch unter jeder Bäckerei-Adresse.
 const Datenschutz = lazy(() => mitTexten(['recht'], () => import('./Recht').then((m) => ({ default: () => <m.Datenschutz zurueck="/" /> }))))
@@ -28,6 +31,8 @@ export default function BaeckereiApp({ ziel }: { ziel: Extract<Ziel, { art: 'bae
       <Route path="/verwaltung/*" element={ziel.demo ? <Navigate to="/" replace /> : <Suspense fallback={null}><Verwaltung slug={ziel.slug} /></Suspense>} />
       <Route path="/bestellung/:id" element={ziel.demo ? <Navigate to="/" replace /> : <Suspense fallback={null}><BestellungSeite slug={ziel.slug} /></Suspense>} />
       <Route path="/abo/:id" element={ziel.demo ? <Navigate to="/" replace /> : <Suspense fallback={null}><AboSeite slug={ziel.slug} /></Suspense>} />
+      <Route path="/b2b" element={ziel.demo ? <Navigate to="/" replace /> : <Suspense fallback={null}><FirmenEingang slug={ziel.slug} /></Suspense>} />
+      <Route path="/b2b/:id" element={ziel.demo ? <Navigate to="/" replace /> : <Suspense fallback={null}><FirmenSeite slug={ziel.slug} /></Suspense>} />
       <Route path="/einladung" element={ziel.demo ? <Navigate to="/" replace /> : <Suspense fallback={null}><EinladungSeite /></Suspense>} />
       <Route path="/datenschutz" element={<Suspense fallback={null}><Datenschutz /></Suspense>} />
       <Route path="/impressum" element={<Suspense fallback={null}><ImpressumSeite slug={ziel.slug} demo={ziel.demo} /></Suspense>} />

@@ -42,6 +42,10 @@ export const BESTELL_CODES: Record<string, FunctionsErrorCode> = {
   'zu-wenig': 'resource-exhausted',
   'zu-viele-bestellungen': 'resource-exhausted',
   gedrosselt: 'resource-exhausted',
+  pausiert: 'failed-precondition',
+  'tag-storniert': 'failed-precondition',
+  'nicht-bereit': 'failed-precondition',
+  'pause-ungueltig': 'invalid-argument',
   'nicht-erlaubt': 'permission-denied',
 }
 
@@ -62,6 +66,14 @@ export const TEAM_CODES: Record<string, FunctionsErrorCode> = {
   'gleiche-adresse': 'invalid-argument',
   'zu-oft': 'resource-exhausted',
   'noch-offen': 'failed-precondition',
+}
+
+/** Geschäftskund:innen verwalten (firmen.ts). Die Gründe „firma-…“ sind Angaben im Formular, also ungültige Eingaben. */
+export const FIRMEN_CODES: Record<string, FunctionsErrorCode> = {
+  'nicht-erlaubt': 'permission-denied',
+  'nicht-gefunden': 'not-found',
+  'zu-viele-firmen': 'resource-exhausted',
+  gedrosselt: 'resource-exhausted',
 }
 
 export const BILD_CODES: Record<BildFehler, FunctionsErrorCode> = {

@@ -32,7 +32,7 @@ export function Kundendaten({ b }: { b: VerwalteteBaeckerei }) {
         a.download = `auskunft-${b.slug}.json`
         a.click()
         setTimeout(() => URL.revokeObjectURL(url), 1000)
-        setMeldung(t('kundendaten.gefunden', { bestellungen: daten.bestellungen.length, abos: daten.abos.length }))
+        setMeldung(t('kundendaten.gefunden', { bestellungen: daten.bestellungen.length, abos: daten.abos.length, firmen: daten.firmen.length }))
       } else {
         const e = await kundendatenLoeschen({ baeckereiId: b.id, email: adresse })
         setMeldung(t('kundendaten.geloescht', { bestellungen: e.bestellungen, abos: e.abos }))

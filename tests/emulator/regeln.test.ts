@@ -193,6 +193,20 @@ describe('baeckereien', () => {
     ]
     for (const f of falsch) await assertFails(setDoc(doc(inhaber(), 'baeckereien/b1/produkte/p2'), { ...PRODUKT, ...f }))
   })
+  it('nur für Firmen: ein Ja oder Nein, und es geht nicht aus Versehen verloren', async () => {
+    const p = doc(inhaber(), 'baeckereien/b1/produkte/p1')
+    await assertFails(setDoc(p, { ...PRODUKT, nurFirmen: 'ja' }))
+    await assertSucceeds(setDoc(p, { ...PRODUKT, nurFirmen: true }))
+    // Eine ältere Fassung der Seite schreibt das Feld nicht mit; das Produkt stünde danach auf dem Zettel.
+    await assertFails(setDoc(p, { ...PRODUKT, aktiv: false }))
+    await assertSucceeds(setDoc(p, { ...PRODUKT, nurFirmen: false }))
+    await assertSucceeds(setDoc(p, PRODUKT))
+    // Das private Sortiment liest nur das Team – auch nicht gezielt nach diesem Feld.
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'baeckereien/b1/produkte/p1'), { ...PRODUKT, nurFirmen: true }))
+    for (const db of [fremd(), env.unauthenticatedContext().firestore()]) {
+      await assertFails(getDocs(query(collection(db, 'baeckereien/b1/produkte'), where('nurFirmen', '==', true))))
+    }
+  })
   it('Fremde sehen und ändern das Sortiment nicht', async () => {
     await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'baeckereien/b1/produkte/p1'), PRODUKT))
     await assertFails(getDoc(doc(fremd(), 'baeckereien/b1/produkte/p1')))
@@ -408,6 +422,22 @@ describe('bestellungen', () => {
     await assertFails(getDocs(collection(env.unauthenticatedContext().firestore(), 'belegung')))
     await assertFails(setDoc(doc(inhaber(), 'belegung/b1_2026-11-28'), { bestellungen: 0 }))
   })
+  it('Firmen liest nur, wer das Recht „firmen“ hat; schreiben darf niemand aus dem Browser', async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'firmen/f1'), { baeckereiId: 'b1', name: 'Hotel', preise: [], zugangHash: 'x' }))
+    await assertSucceeds(getDoc(doc(inhaber(), 'firmen/f1')))
+    await assertSucceeds(getDocs(query(collection(inhaber(), 'firmen'), where('baeckereiId', '==', 'b1'))))
+    // „helfer“ darf Bestellungen und Sortiment, aber die Preise der Firmen sieht nur, wer eigens darf.
+    const helfer = () => env.authenticatedContext('helfer').firestore()
+    await assertFails(getDoc(doc(helfer(), 'firmen/f1')))
+    await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), 'baeckereien/b1'), { 'rechte.helfer': ['firmen'] }))
+    await assertSucceeds(getDoc(doc(helfer(), 'firmen/f1')))
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'firmen/f1')))
+    await assertFails(getDocs(collection(inhaber(), 'firmen')))
+    await assertFails(updateDoc(doc(inhaber(), 'firmen/f1'), { name: 'X' }))
+    await assertFails(setDoc(doc(inhaber(), 'firmen/f2'), { baeckereiId: 'b1' }))
+    await assertFails(deleteDoc(doc(inhaber(), 'firmen/f1')))
+  })
+
   it('Abos lesen nur Mitglieder; schreiben nur Functions', async () => {
     await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'abos/a1'), { baeckereiId: 'b1', status: 'aktiv' }))
     await assertSucceeds(getDoc(doc(inhaber(), 'abos/a1')))
@@ -460,6 +490,7 @@ describe('Trennung der Bäckereien', () => {
       await setDoc(doc(db, 'bestellungen/o1'), { baeckereiId: 'b1', liefertag: '2026-11-28', status: 'neu', kunde: { name: 'Anna', email: 'a@x.at' } })
       await setDoc(doc(db, 'bestellungen/o2'), { baeckereiId: 'b2', liefertag: '2026-11-28', status: 'neu', kunde: { name: 'Bernd', email: 'b@x.at' } })
       await setDoc(doc(db, 'abos/a1'), { baeckereiId: 'b1', status: 'aktiv' })
+      await setDoc(doc(db, 'firmen/f1'), { baeckereiId: 'b1', name: 'Hotel' })
       await setDoc(doc(db, 'einladungen/e1'), { baeckereiId: 'b1', email: 'x@y.at', benutzt: false })
     })
   })
@@ -478,8 +509,11 @@ describe('Trennung der Bäckereien', () => {
     await assertFails(getDoc(doc(db, 'bestellungen/o1')))
     await assertFails(getDocs(query(collection(db, 'bestellungen'), where('baeckereiId', '==', 'b1'))))
     await assertFails(getDocs(query(collection(db, 'bestellungen'), where('baeckereiId', 'in', ['b1', 'b2']))))
+    await assertFails(getDocs(query(collection(db, 'bestellungen'), where('baeckereiId', '==', 'b1'), where('zahlung', '==', 'rechnung'), where('liefertag', '>=', '2026-11-01'))))
     await assertFails(getDocs(query(collection(db, 'bestellungen'), where('liefertag', '==', '2026-11-28'))))
     await assertFails(getDoc(doc(db, 'abos/a1')))
+    await assertFails(getDoc(doc(db, 'firmen/f1')))
+    await assertFails(getDocs(query(collection(db, 'firmen'), where('baeckereiId', '==', 'b1'))))
     await assertFails(getDocs(query(collection(db, 'abos'), where('baeckereiId', '==', 'b1'))))
     await assertFails(getDoc(doc(db, 'einladungen/e1')))
     await assertFails(getDocs(query(collection(db, 'einladungen'), where('baeckereiId', '==', 'b1'))))
@@ -498,6 +532,7 @@ describe('Trennung der Bäckereien', () => {
     await assertFails(setDoc(doc(db, 'baeckereien/b1/team/nachbar'), { rolle: 'inhaber' }))
     await assertFails(updateDoc(doc(db, 'bestellungen/o1'), { status: 'geliefert' }))
     await assertFails(updateDoc(doc(db, 'abos/a1'), { status: 'gekuendigt' }))
+    await assertFails(updateDoc(doc(db, 'firmen/f1'), { baeckereiId: 'b2' }))
     await assertFails(deleteDoc(doc(db, 'einladungen/e1')))
   })
   it('holt nichts herüber: keine fremde Bestellung, kein Mitglied, kein fremdes Logo', async () => {

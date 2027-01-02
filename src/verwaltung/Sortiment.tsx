@@ -18,7 +18,7 @@ interface Props {
   aendere: (teil: Partial<VerwalteteBaeckerei>) => void
 }
 
-const LEER: ProduktDaten = { name: '', notiz: '', preis: 0, form: 'semmel', kontingent: 50, allergene: ['A'], reihenfolge: 0, aktiv: true }
+const LEER: ProduktDaten = { name: '', notiz: '', preis: 0, form: 'semmel', kontingent: 50, allergene: ['A'], reihenfolge: 0, aktiv: true, nurFirmen: false }
 
 export function Sortiment({ b, aendere }: Props) {
   const { t } = useTranslation('verwaltung')
@@ -46,7 +46,8 @@ export function Sortiment({ b, aendere }: Props) {
     setListe(p)
     // Was es nicht mehr gibt, bleibt nicht angekreuzt.
     setAuswahl((alt) => new Set([...alt].filter((id) => p.some((x) => x.id === id))))
-    aendere({ produktAnzahl: p.filter((x) => x.aktiv).length })
+    // Gezählt wird, was auf dem Zettel steht: Mit Gebäck nur für Firmen allein wäre er leer.
+    aendere({ produktAnzahl: p.filter((x) => x.aktiv && !x.nurFirmen).length })
     return p
   }
 
@@ -129,9 +130,9 @@ export function Sortiment({ b, aendere }: Props) {
                 </label>
                 <Gebaeck form={p.form} className="zeile-bild" />
                 <div className="zeile-text">
-                  <span className="zeile-name">{p.name} {!p.aktiv && <span className="abzeichen">{t('sortiment.pausiert')}</span>}</span>
+                  <span className="zeile-name">{p.name} {p.nurFirmen && <span className="abzeichen firmen">{t('sortiment.nurFirmen')}</span>} {!p.aktiv && <span className="abzeichen">{t('sortiment.pausiert')}</span>}</span>
                   <span className="zeile-notiz">{p.notiz}</span>
-                  <span className="zeile-rest">{euro(p.preis, loc)} · {t('sortiment.proTag', { n: p.kontingent })} · {t('sortiment.allergeneKurz')} {p.allergene.join(' ')}</span>
+                  <span className="zeile-rest">{euro(p.preis, loc)} · {!p.nurFirmen && `${t('sortiment.proTag', { n: p.kontingent })} · `}{t('sortiment.allergeneKurz')} {p.allergene.join(' ')}</span>
                 </div>
                 <div className="sortiment-aktionen">
                   <button type="button" className="knopf klein leise" aria-label={t('sortiment.hoch', { name: p.name })} disabled={i === 0}
@@ -277,6 +278,7 @@ function ProduktEditor({ start, speichern, loeschen, abbrechen }: EditorProps) {
   const { t } = useTranslation('verwaltung')
   const { t: tc } = useTranslation('common')
   const loc = useLocale()
+  const neu = !loeschen
   const [d, setD] = useState<ProduktDaten>(start)
   // Preis und Menge als Text, damit „0,6“ beim Tippen nicht springt.
   const [preis, setPreis] = useState(start.name ? betragFeld(start.preis, loc) : '')
@@ -288,7 +290,7 @@ function ProduktEditor({ start, speichern, loeschen, abbrechen }: EditorProps) {
 
   const absenden = async (e: FormEvent) => {
     e.preventDefault()
-    const fertig: ProduktDaten = { ...d, name: d.name.trim(), notiz: d.notiz.trim(), preis: preisAus(preis), kontingent: Number(kontingent) }
+    const fertig: ProduktDaten = { ...d, name: d.name.trim(), notiz: d.notiz.trim(), preis: preisAus(preis), kontingent: d.nurFirmen && !kontingent.trim() ? start.kontingent : Number(kontingent) }
     const feld = pruefeProdukt(fertig)
     if (feld) return setFehler(t(`sortiment.fehler.${feld}`))
     setFehler(null)
@@ -308,15 +310,26 @@ function ProduktEditor({ start, speichern, loeschen, abbrechen }: EditorProps) {
           <input maxLength={120} value={d.notiz} onChange={(e) => setze('notiz', e.target.value)} placeholder={t('sortiment.notizBeispiel')} />
         </label>
       </div>
+      <div>
+        <label className="ankreuzen">
+          <input type="checkbox" checked={d.nurFirmen} onChange={(e) => setze('nurFirmen', e.target.checked)} />
+          <Haken an={d.nurFirmen} />
+          <span>{t('sortiment.nurFirmenFeld')}</span>
+        </label>
+        {d.nurFirmen && <p className="feld-hilfe">{t('sortiment.nurFirmenHilfe')}{!neu && !start.nurFirmen && ` ${t('sortiment.nurFirmenWechsel')}`}</p>}
+      </div>
       <div className="feld-reihe zweispaltig">
         <label className="feld">
-          <span>{t('sortiment.preis')}</span>
+          <span>{t(d.nurFirmen ? 'sortiment.listenpreis' : 'sortiment.preis')}</span>
           <input required inputMode="decimal" value={preis} onChange={(e) => setPreis(e.target.value)} placeholder={betragFeld(0.6, loc)} />
         </label>
-        <label className="feld">
-          <span>{t('sortiment.kontingent')}</span>
-          <input required type="number" min={0} max={10000} step={1} inputMode="numeric" value={kontingent} onChange={(e) => setKontingent(e.target.value)} />
-        </label>
+        {/* Das Kontingent gilt für den Zettel; für Firmen steht die Höchstmenge in ihrer Preisliste. */}
+        {!d.nurFirmen && (
+          <label className="feld">
+            <span>{t('sortiment.kontingent')}</span>
+            <input required type="number" min={0} max={10000} step={1} inputMode="numeric" value={kontingent} onChange={(e) => setKontingent(e.target.value)} />
+          </label>
+        )}
       </div>
 
       <fieldset className="kreis-gruppe">
@@ -348,7 +361,7 @@ function ProduktEditor({ start, speichern, loeschen, abbrechen }: EditorProps) {
       <label className="ankreuzen">
         <input type="checkbox" checked={d.aktiv} onChange={(e) => setze('aktiv', e.target.checked)} />
         <Haken an={d.aktiv} />
-        <span>{t('sortiment.aktiv')}</span>
+        <span>{t(d.nurFirmen ? 'sortiment.aktivFirmen' : 'sortiment.aktiv')}</span>
       </label>
 
       {fehler && <p className="fehlermeldung" role="alert">{fehler}</p>}

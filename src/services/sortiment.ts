@@ -22,6 +22,7 @@ function alsProdukt(id: string, roh: Record<string, unknown>): GespeichertesProd
     ...rest,
     reihenfolge: typeof roh.reihenfolge === 'number' ? roh.reihenfolge : 0,
     aktiv: roh.aktiv !== false,
+    nurFirmen: roh.nurFirmen === true,
   }
 }
 
@@ -32,7 +33,7 @@ export async function ladeProdukte(baeckereiId: string): Promise<GespeichertesPr
 
 const nurDaten = (p: ProduktDaten): ProduktDaten => ({
   name: p.name.trim(), notiz: p.notiz.trim(), preis: p.preis, form: p.form, kontingent: p.kontingent,
-  allergene: [...p.allergene].sort(), reihenfolge: p.reihenfolge, aktiv: p.aktiv,
+  allergene: [...p.allergene].sort(), reihenfolge: p.reihenfolge, aktiv: p.aktiv, nurFirmen: p.nurFirmen,
 })
 
 /** Legt ein Produkt an (ohne `id`) oder ersetzt es; gibt die ID zurück. */

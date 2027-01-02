@@ -32,7 +32,7 @@
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }]
     },
     {
-      "source": "/((?:b/[^/]+/)?(?:verwaltung|bestellung|abo|einladung)(?:/.*)?)",
+      "source": "/((?:b/[^/]+/)?(?:verwaltung|bestellung|abo|einladung|b2b)(?:/.*)?)",
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
     },
     {

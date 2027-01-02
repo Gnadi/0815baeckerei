@@ -254,39 +254,73 @@ export function zaehle(alle: VerwalteteBestellung[], merkmal: (b: VerwalteteBest
   return [...m.entries()].map(([name, anzahl]) => ({ name, anzahl })).sort((a, b) => b.anzahl - a.anzahl || a.name.localeCompare(b.name, 'de', { numeric: true }))
 }
 
+/** Nur die Bestellungen der Haushalte: Ein Hotel mit 300 Semmeln würde jeden Schnitt und jede Auslastung verzerren. */
+export const ohneFirmen = (alle: VerwalteteBestellung[]) => alle.filter((b) => !b.firma)
+
+export interface FirmenWerte { id: string; name: string; bestellungen: number; stueck: number; umsatz: number }
+
+/** Je Firma, was geliefert wurde und auf die Rechnung kommt; höchster Umsatz zuerst. Der Name ist der zuletzt verwendete. */
+export function jeFirma(alle: VerwalteteBestellung[]): FirmenWerte[] {
+  const m = new Map<string, FirmenWerte & { zuletzt: string }>()
+  for (const b of alle.filter(gueltig)) {
+    if (!b.firma) continue
+    const w = m.get(b.firma.id) ?? { id: b.firma.id, name: b.firma.name, bestellungen: 0, stueck: 0, umsatz: 0, zuletzt: '' }
+    w.bestellungen += 1
+    w.stueck += stueckVon(b)
+    w.umsatz = rund(w.umsatz + b.gesamt)
+    if (b.liefertag >= w.zuletzt) { w.name = b.firma.name; w.zuletzt = b.liefertag }
+    m.set(b.firma.id, w)
+  }
+  return [...m.values()].map(({ zuletzt: _z, ...w }) => w).sort((a, b) => b.umsatz - a.umsatz || a.name.localeCompare(b.name))
+}
+
 export interface PlanTag {
   tag: string
   geschlossen: boolean
-  /** Schon bestellt (ohne Stornos). */
+  /** Kein Liefertag des Zettels, aber Firmen werden beliefert. */
+  nurFirmen: boolean
+  /** Schon bestellt, ohne Stornos und ohne Firmen: Nur die Haushalte zählen gegen die Plätze. */
   sackerl: number
   stueck: number
   /** Noch aus laufenden Abos zu erwarten, deren Bestellung für den Tag noch nicht angelegt ist. */
   ausAbos: { sackerl: number; stueck: number }
+  firmen: { bestellungen: number; stueck: number }
   kapazitaet: number
-  /** Stück je Gebäck, bestellt und aus Abos erwartet zusammen. */
+  /** Stück je Gebäck für die Backstube: bestellt (auch von Firmen) und aus Abos erwartet zusammen. */
   gebaeck: { id: string; name: string; menge: number }[]
 }
 
 /**
- * Die nächsten Liefertage zum Planen: was schon bestellt ist und was die Abos noch bringen.
+ * Abos, die an einem Liefertag noch etwas bringen.
  * Ein Abo zählt für einen Tag, wenn sein Wochentag passt, es an dem Tag nicht pausiert ist,
  * für diesen Tag noch keine Bestellung aus ihm existiert und es den Tag nicht schon erledigt hat
  * (ausgefallen oder übersprungen: dann gibt es keine Bestellung, aber `letzterTag` steht dahinter). Ob dann genug da ist, entscheidet erst
  * die regelmäßige Function – die Vorschau ist eine Obergrenze.
  */
+export function erwarteteAbos(d: Date, e: Pick<Einstellungen, 'liefertage' | 'geschlossen'>, bestellungen: VerwalteteBestellung[], abos: VerwaltetesAbo[]): VerwaltetesAbo[] {
+  if (!istLiefertag(d, e)) return []
+  const tag = tagSchluessel(d)
+  const mitBestellung = new Set(bestellungen.filter((b) => b.liefertag === tag && b.aboId).map((b) => b.aboId))
+  return abos.filter((a) => a.wochentag === d.getDay() && !mitBestellung.has(a.id) && a.letzterTag < tag
+    && (a.status === 'aktiv' || (a.status === 'pausiert' && !!a.pausiertBis && a.pausiertBis < tag)))
+}
+
+/** Die nächsten Liefertage zum Planen: was schon bestellt ist und was die Abos noch bringen. */
 export function planung(heute: Date, e: Einstellungen, bestellungen: VerwalteteBestellung[], abos: VerwaltetesAbo[], anzahl = 5): PlanTag[] {
+  const firmenTage = new Set(bestellungen.filter((b) => b.firma && gueltig(b)).map((b) => b.liefertag))
   const tage: Date[] = []
   for (let i = 0; i <= 62 && tage.length < anzahl; i++) {
     const d = plusTage(new Date(heute.getFullYear(), heute.getMonth(), heute.getDate()), i)
-    if (e.liefertage.includes(d.getDay() as Einstellungen['liefertage'][number])) tage.push(d)
+    if (e.liefertage.includes(d.getDay() as Einstellungen['liefertage'][number]) || firmenTage.has(tagSchluessel(d))) tage.push(d)
   }
   return tage.map((d) => {
     const tag = tagSchluessel(d)
     const geschlossen = istGeschlossen(d, e)
+    const nurFirmen = !e.liefertage.includes(d.getDay() as Einstellungen['liefertage'][number])
     const amTag = bestellungen.filter((b) => b.liefertag === tag && gueltig(b))
-    const mitBestellung = new Set(bestellungen.filter((b) => b.liefertag === tag && b.aboId).map((b) => b.aboId))
-    const offen = geschlossen ? [] : abos.filter((a) => a.wochentag === d.getDay() && !mitBestellung.has(a.id) && a.letzterTag < tag
-      && (a.status === 'aktiv' || (a.status === 'pausiert' && !!a.pausiertBis && a.pausiertBis < tag)))
+    const haushalte = ohneFirmen(amTag)
+    const firmen = amTag.filter((b) => b.firma)
+    const offen = erwarteteAbos(d, e, bestellungen, abos)
     const gebaeck = new Map<string, { id: string; name: string; menge: number }>()
     const dazu = (p: { id: string; name: string; menge: number }) => {
       const alt = gebaeck.get(p.id)
@@ -295,9 +329,10 @@ export function planung(heute: Date, e: Einstellungen, bestellungen: VerwalteteB
     amTag.forEach((b) => b.positionen.forEach(dazu))
     offen.forEach((a) => a.positionen.forEach(dazu))
     return {
-      tag, geschlossen,
-      sackerl: amTag.length,
-      stueck: amTag.reduce((n, b) => n + stueckVon(b), 0),
+      tag, geschlossen, nurFirmen,
+      sackerl: haushalte.length,
+      stueck: haushalte.reduce((n, b) => n + stueckVon(b), 0),
+      firmen: { bestellungen: firmen.length, stueck: firmen.reduce((n, b) => n + stueckVon(b), 0) },
       ausAbos: { sackerl: offen.length, stueck: offen.reduce((n, a) => n + a.positionen.reduce((m, p) => m + p.menge, 0), 0) },
       kapazitaet: e.kapazitaet,
       gebaeck: [...gebaeck.values()].sort((a, b) => b.menge - a.menge),

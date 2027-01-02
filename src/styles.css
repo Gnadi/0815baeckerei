@@ -421,13 +421,13 @@ html[data-ziel] .vorab-zettel { display: block; max-width: 728px; height: 85vh; 
 .tisch > .reiter { max-width: 760px; margin: 0 auto; }
 .tisch > .reiter + .formular { margin-top: 0; }
 a.reiter-tab { text-decoration: none; }
-/* Die Verwaltung hat neun Reiter. Am Desktop passen sie knapp in die Breite des Blatts; mobil und bei großer
-   Schrift nicht, dann scrollen sie seitlich (Rahmen.tsx holt den aktiven in die Mitte), statt am Rand abgeschnitten
+/* Die Verwaltung hat zehn Reiter. Wo sie nicht in die Breite des Blatts passen (mobil, große Schrift), scrollen sie seitlich (Rahmen.tsx holt den aktiven in die Mitte), statt am Rand abgeschnitten
    zu werden (html clippt seitlich). Oben und unten etwas Luft, damit Schatten und überlappendes Papier des aktiven
    Reiters nicht im Scrollbereich verschwinden. */
 nav.reiter { overflow-x: auto; scrollbar-width: none; padding-top: 4px; padding-bottom: 2px; margin-bottom: -2px; }
 nav.reiter::-webkit-scrollbar { display: none; }
-nav.reiter .reiter-tab { min-width: max-content; padding-inline: 11px; }
+nav.reiter .reiter-tab { min-width: max-content; padding-inline: 6px; }
+nav.reiter .reiter-kw { font-size: 1rem; }
 .verwaltung-abschnitt.erster { margin-top: 8px; padding-top: 0; border-top: 0; }
 .verwaltung-abschnitt h3 { font-size: 1.1rem; margin: 0 0 6px; }
 .bereit-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
@@ -447,6 +447,7 @@ nav.reiter .reiter-tab { min-width: max-content; padding-inline: 11px; }
 .sortiment-aktionen { display: flex; gap: 6px; }
 .knopf.klein { padding: 6px 12px; font-size: .9rem; min-height: 36px; }
 .abzeichen { display: inline-block; font-size: .7rem; text-transform: uppercase; letter-spacing: .1em; color: var(--stempel); border: 1px solid var(--stempel); border-radius: 3px; padding: 0 5px; vertical-align: middle; }
+.abzeichen.firmen { color: var(--kuli); border-color: var(--kuli); }
 .produkt-editor { display: flex; flex-direction: column; gap: 18px; padding: 16px; margin: 4px -16px; background: rgba(45,71,168,.04); border-left: 3px solid var(--kuli); }
 .form-auswahl { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
 .form-option { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; border: 1.5px dashed transparent; border-radius: 6px; cursor: pointer; font-size: .8rem; color: var(--grau); }
@@ -505,10 +506,51 @@ nav.reiter .reiter-tab { min-width: max-content; padding-inline: 11px; }
 .bestell-karte.status-storniert { border-left-color: var(--stempel); opacity: .55; }
 .bestell-kopf { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 8px; }
 .bestell-nr { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--grau); font-size: .85rem; }
-.backliste { border-collapse: collapse; width: 100%; max-width: 420px; }
-.backliste th, .backliste td { text-align: left; padding: 6px 8px; border-bottom: 1px dashed var(--linie); }
-.backliste td:last-child, .backliste th:last-child { text-align: right; font-variant-numeric: tabular-nums; }
-.backliste tfoot td { font-weight: 600; border-top: 1.5px solid var(--tusche); border-bottom: 0; }
+.produktion-tabelle { border-collapse: collapse; width: 100%; max-width: 620px; }
+.produktion-tabelle th, .produktion-tabelle td { padding: 6px 8px; border-bottom: 1px dashed var(--linie); text-align: right; font-weight: 400; font-variant-numeric: tabular-nums; }
+.produktion-tabelle th:first-child { text-align: left; overflow-wrap: break-word; }
+.produktion-tabelle thead th { font-size: .85rem; font-weight: 600; vertical-align: bottom; }
+.produktion-tabelle .backen { font-size: 1.2rem; }
+.produktion-tabelle tfoot th, .produktion-tabelle tfoot td { font-weight: 600; border-top: 1.5px solid var(--tusche); border-bottom: 0; }
+.produktion, .lieferscheine { display: flex; flex-direction: column; gap: 12px; }
+.produktion h3 { margin: 10px 0 0; }
+.produktion-offen { margin: 0; padding: 8px 12px; background: #fff7c9; border-left: 3px solid var(--stempel); }
+.produktion-zeiten { margin: 0; display: grid; gap: 6px; }
+.produktion-zeiten div { display: grid; grid-template-columns: 5.5em 1fr; gap: 8px; break-inside: avoid; }
+.produktion-zeiten dt { font-weight: 600; }
+.produktion-zeiten dd { margin: 0; }
+.lieferscheine-wahl { display: flex; flex-direction: column; gap: 8px; }
+.lieferschein { border: 1px solid var(--linie); background: rgba(255, 255, 255, .5); padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+.lieferschein p { margin: 0; }
+.lieferschein header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; border-bottom: 1.5px solid var(--tusche); padding-bottom: 10px; }
+.lieferschein header div { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.lieferschein header span { font-size: .9rem; }
+.lieferschein-titel h3 { margin: 0; font-size: 1.5rem; }
+.lieferschein dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 20px; }
+.lieferschein dt { font-size: .8rem; color: var(--grau); }
+.lieferschein dd { margin: 0; overflow-wrap: break-word; }
+.lieferschein table { border-collapse: collapse; width: 100%; }
+.lieferschein th, .lieferschein td { text-align: left; padding: 6px 8px 6px 0; border-bottom: 1px dashed var(--linie); vertical-align: top; }
+.lieferschein thead th { font-size: .85rem; }
+.lieferschein .zahl { text-align: right; padding-right: 0; padding-left: 8px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media screen and (max-width: 560px) {
+  .produktion-tabelle th, .produktion-tabelle td { padding-left: 3px; padding-right: 3px; }
+  .produktion-tabelle thead th { font-size: .72rem; }
+  .lieferschein { padding: 14px 12px; }
+  .lieferschein th, .lieferschein td { font-size: .85rem; padding-right: 5px; }
+  .lieferschein .zahl { padding-left: 3px; }
+  .lieferschein td:not(.zahl) { overflow-wrap: anywhere; }
+  .aufstellung td.fest { white-space: nowrap; overflow-wrap: normal; }
+}
+.aufstellung h4 { margin: 6px 0 -8px; }
+.aufstellung tfoot th, .aufstellung tfoot td { border-top: 1.5px solid var(--tusche); border-bottom: 0; font-weight: 600; }
+.aufstellung .mehrzeilig { white-space: pre-line; }
+.aufstellung-karte { display: flex; flex-direction: column; gap: 8px; }
+.aufstellung-karte + .aufstellung { margin-top: 12px; }
+.monats-wahl { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 18px; }
+.lieferschein-summe { display: flex; justify-content: space-between; gap: 12px; }
+/* Platz für die Unterschrift über der Linie. */
+.lieferschein-unterschrift { margin-top: 46px !important; border-top: 1px solid var(--tusche); padding-top: 4px; max-width: 360px; font-size: .85rem; }
 .packzettel-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
 .packzettel { border: 1.5px dashed var(--tusche); padding: 10px 12px; break-inside: avoid; page-break-inside: avoid; }
 .packzettel header { display: flex; justify-content: space-between; font-size: 1.1rem; }
@@ -525,6 +567,18 @@ nav.reiter .reiter-tab { min-width: max-content; padding-inline: 11px; }
   .nur-drucken { display: block; }
   .zettel, .zettel.formular.breit { box-shadow: none; background: #fff; padding: 0; max-width: none; transform: none !important; }
   .tisch { padding: 0; max-width: none; }
+  /* Je Lieferschein eine Seite, ohne leere am Ende. Abstand und Flexbox weg: Darin brechen Browser keine Seiten um. */
+  .bestellungen, .lieferscheine { display: block; }
+  .lieferschein { border: 0; background: none; padding: 0; }
+  .lieferschein ~ .lieferschein { break-before: page; }
+  .lieferschein tr { break-inside: avoid; }
+  /* Die Aufstellung steckt am Bildschirm in einer Karte; auf Papier steht sie allein und dichter, damit ein Monat auf eine Seite passt. */
+  .bestell-liste, .bestell-karte:has(.aufstellung) { display: block; border: 0; background: none; padding: 0; margin: 0; }
+  .bestell-karte:has(.aufstellung) { break-inside: auto; }
+  .aufstellung-karte + .aufstellung { margin: 0; }
+  .aufstellung h4 { margin: 10px 0 2px; break-after: avoid; }
+  .aufstellung th, .aufstellung td { padding-top: 2px; padding-bottom: 2px; font-size: .9rem; }
+  .produktion-offen { background: none; }
 }
 
 /* Akzentfarbe der Bäckerei (BaeckereiApp setzt --akzent; ohne gilt Tusche bzw. Kuli) */
@@ -587,7 +641,7 @@ label.knopf:has(input:focus-visible) { outline: 2px dotted var(--kuli); outline-
 .flyer-klein { font-size: .8em; color: #5b5248; }
 
 /* Die Seitengröße (A4 ohne Seitenrand) setzt Flyer.tsx nur, solange die Seite offen ist –
-   sonst druckten auch Backliste und Packzettel randlos. Der Bogen selbst hält 4 mm Abstand
+   sonst druckten auch Produktion und Packzettel randlos. Der Bogen selbst hält 4 mm Abstand
    zum Papierrand, weil kaum ein Drucker bis an die Kante druckt, und lässt unten Luft, damit
    nichts auf eine zweite Seite rutscht. Geschnitten wird an den gestrichelten Linien. */
 @media print {
@@ -892,6 +946,49 @@ label.knopf:has(input:focus-visible) { outline: 2px dotted var(--kuli); outline-
 .absturz { max-width: 32rem; margin: 4rem auto; padding: 0 1.25rem; }
 .absturz h1 { font-size: 1.6rem; margin-bottom: .5rem; }
 .absturz p { margin-bottom: 1.25rem; }
+
+/* Geschäftskundschaft: Firmen in der Verwaltung und ihr Bestellblatt unter /b2b. */
+.nur-vorlesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.firmen-link { border: 1.5px solid var(--kuli); border-radius: 4px; padding: 12px 14px; margin: 12px 0; display: grid; gap: 8px; }
+.firmen-link code { overflow-wrap: anywhere; user-select: all; font-size: .9rem; }
+.firmen-link p { margin: 0; }
+.firmen-formular h4 { margin: 14px 0 0; font-size: 1rem; }
+.firmen-formular > p { margin: 0; }
+.firmen-ort { border: 1px solid var(--linie); border-radius: 4px; padding: 10px 12px 12px; margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.firmen-ort legend { padding: 0 6px; font-weight: 600; }
+.firmen-ort p { margin: 0; }
+.firmen-rabatt { align-items: flex-end; }
+.firmen-rabatt .feld { flex: 0 1 190px; }
+.firmen-preise { border-collapse: collapse; width: 100%; }
+.firmen-preise th, .firmen-preise td { text-align: left; padding: 6px 8px 6px 0; border-bottom: 1px dashed var(--linie); vertical-align: middle; }
+.firmen-preise th { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--grau); font-weight: 400; }
+.firmen-preise td small { display: block; }
+.firmen-preise input, .firmen-mengen .eintragen-produkte input { flex: none; width: 5.5em; min-height: 40px; }
+.firmen-blatt h2 { font-family: var(--titel); font-weight: 500; font-size: 1.35rem; margin: 0 0 8px; }
+.firmen-blatt h2.firmen-wahl { font-family: inherit; font-size: .78rem; text-transform: uppercase; letter-spacing: .1em; color: var(--grau); margin: 0 0 6px; }
+.firmen-mengen .eintragen-produkte li { padding: 4px 0; border-bottom: 1px dashed var(--linie); }
+.firmen-mengen .eintragen-produkte small { display: block; }
+.firmen-mengen > p { margin: 0; }
+.firmen-summe { display: flex; justify-content: space-between; align-items: baseline; font-size: 1.15rem; }
+
+/* Der Wochenplan: eine Spalte je Liefertag. Am Handy scrollt die Tabelle seitlich, der Name bleibt stehen. */
+.dauer-rahmen { overflow-x: auto; }
+.dauer-tabelle { border-collapse: collapse; width: 100%; }
+.dauer-tabelle th, .dauer-tabelle td { padding: 4px 2px; border-bottom: 1px dashed var(--linie); text-align: center; vertical-align: middle; }
+.dauer-tabelle thead th { font-size: .85rem; font-weight: 600; }
+.dauer-tabelle abbr { text-decoration: none; }
+.dauer-tabelle tr > th:first-child { position: sticky; left: 0; background: var(--papier); text-align: left; font-weight: 400; padding-right: 8px; max-width: 11em; overflow-wrap: break-word; }
+.dauer-tabelle th small { display: block; }
+.dauer-tabelle input { width: 3.1em; min-height: 40px; padding: 4px 2px; text-align: center; appearance: textfield; }
+.dauer-tabelle input::-webkit-inner-spin-button, .dauer-tabelle input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.dauer-tabelle tfoot th, .dauer-tabelle tfoot td { border-bottom: 0; font-weight: 600; font-size: .9rem; }
+@media (max-width: 560px) {
+  .dauer-tabelle tr > th:first-child { font-size: .9rem; max-width: 7.5em; }
+  .dauer-tabelle input { width: 2.7em; font-size: 1rem; }
+}
+.dauer-formular > p { margin: 0; }
+.dauer-plan { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.dauer-kurz { border-left: 2px solid var(--linie); padding-left: 10px; margin: 6px 0; }
 
 /* Touren: Ladeliste je Tour, Einteilen der Straßen und die Fahransicht fürs Handy (Fahrt.tsx). */
 .tour-teil { display: grid; gap: 10px; border-top: 1.5px solid var(--tusche); padding-top: 12px; }

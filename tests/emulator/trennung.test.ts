@@ -6,6 +6,8 @@ import { aendereAdresse } from '../../functions/src/adresse'
 import { legeBaeckereiAn } from '../../functions/src/anlegen'
 import { storniere } from '../../functions/src/bestellung'
 import { trageEin } from '../../functions/src/eintragen'
+import { speichereDauer } from '../../functions/src/dauer'
+import { bestelleAlsFirma, erneuereFirmenLink, loescheFirma, sieheFirma, speichereFirma } from '../../functions/src/firmen'
 import { spiegeleSeite } from '../../functions/src/spiegel'
 import { aendereMitglied, entferneMitglied, ladeEin, nimmAn, zieheEinladungZurueck } from '../../functions/src/team'
 import { loescheBaeckerei } from '../../functions/src/loeschen'
@@ -29,6 +31,8 @@ let nachbar: string
 let bestellung: string
 let abo: string
 let einladung: string
+let firma: string
+let firmenSchluessel: string
 
 const EINSTELLUNGEN = {
   liefertage: [0, 1, 2, 3, 4, 5, 6], bestellschluss: { tageVorher: 1, uhrzeit: '18:00' }, backbeginn: '3:00',
@@ -39,6 +43,11 @@ const seite = (name: string, slug: string) => ({
   name, slug, einstellungen: EINSTELLUNGEN, kontakt: IMPRESSUM,
   produkte: [{ id: 'semmel', name: 'Kaisersemmel', notiz: '', preis: 0.6, form: 'semmel', kontingent: 50, allergene: ['A'] }],
 })
+const FIRMA = {
+  name: 'Hotel Probe', uid: '', ansprechperson: '', email: 'hotel@beispiel.test', telefon: '', rechnungsadresse: '',
+  orte: [{ id: 'kueche', name: '', strasse: 'Hauptplatz', hausnummer: '5', stock: '', plz: '4020', zeit: '5:30', hinweis: '' }],
+  preise: [{ produktId: 'semmel', preis: 0.4, hoechstens: null }], liefertage: [0, 1, 2, 3, 4, 5, 6], bestellschluss: { tageVorher: 0, uhrzeit: '3:00' }, sprache: 'de', aktiv: true,
+}
 const eintrag = (baeckereiId: string, mehr: Record<string, unknown> = {}) => ({
   baeckereiId, liefertag: '2026-11-28', korb: { semmel: 4 }, sprache: 'de',
   daten: {
@@ -51,7 +60,7 @@ const ich = (uid: string) => ({ uid, email: `${uid}@beispiel.test`, bestaetigt: 
 
 /** Alles, was zu „kornblume“ gehört, als Schnappschuss – nach jedem Versuch muss er gleich sein. */
 async function stand() {
-  const [b, team, best, a, e, sub, konto] = await Promise.all([
+  const [b, team, best, a, e, sub, konto, f] = await Promise.all([
     db.doc(`baeckereien/${kornblume}`).get(),
     db.collection(`baeckereien/${kornblume}/team`).get(),
     db.doc(`bestellungen/${bestellung}`).get(),
@@ -59,10 +68,11 @@ async function stand() {
     db.doc(`einladungen/${einladung}`).get(),
     db.doc('subdomains/kornblume').get(),
     db.doc('konten/inhaber').get(),
+    db.doc(`firmen/${firma}`).get(),
   ])
   return {
     baeckerei: b.data(), team: team.docs.map((d) => [d.id, d.data()]), bestellung: best.data(), abo: a.data(),
-    einladung: e.data(), adresse: sub.data(), konto: konto.data(),
+    einladung: e.data(), adresse: sub.data(), konto: konto.data(), firma: f.data(),
   }
 }
 
@@ -90,6 +100,10 @@ beforeEach(async () => {
   const l = await ladeEin(db, ich('inhaber'), { baeckereiId: kornblume, email: 'neu@beispiel.test', rolle: 'mitarbeit', rechte: ['bestellungen'] }, { url: URL, token: () => 'schluessel-kornblume' })
   if (!l.ok) throw new Error('einladen')
   einladung = l.id
+  const f = await speichereFirma(db, 'inhaber', { baeckereiId: kornblume, firma: FIRMA }, am)
+  if (!f.ok || !f.link) throw new Error('firma')
+  firma = f.id
+  firmenSchluessel = f.link.split('?k=')[1]
 })
 
 describe('Trennung der Bäckereien in den Functions', () => {
@@ -158,8 +172,43 @@ describe('Trennung der Bäckereien in den Functions', () => {
     expect(await kundendatenAuskunft(db, { uid: 'nachbar' }, frage)).toEqual({ ok: false, grund: 'nicht-erlaubt' })
     expect(await loescheKundendaten(db, { uid: 'nachbar' }, frage, FREITAG_ABEND)).toEqual({ ok: false, grund: 'nicht-erlaubt' })
     // In der eigenen Bäckerei findet sie die fremde Kundin nicht.
-    expect(await kundendatenAuskunft(db, { uid: 'nachbar' }, { ...frage, baeckereiId: nachbar })).toEqual({ ok: true, bestellungen: [], abos: [] })
+    expect(await kundendatenAuskunft(db, { uid: 'nachbar' }, { ...frage, baeckereiId: nachbar })).toEqual({ ok: true, bestellungen: [], abos: [], firmen: [] })
     expect(await kundendatenAuskunft(db, { uid: 'nachbar' }, { ...frage, baeckereiId: `${nachbar}/../${kornblume}` })).toEqual({ ok: false, grund: 'eingabe-ungueltig' })
+    expect(await stand()).toEqual(vorher)
+  })
+
+  it('Gebäck nur für Firmen bleibt bei der Bäckerei, der es gehört', async () => {
+    await db.doc(`baeckereien/${kornblume}/produkte/blech`).set({ name: 'Semmelblech', notiz: '', preis: 24, form: 'semmel', kontingent: 50, allergene: ['A'], reihenfolge: 9, aktiv: true, nurFirmen: true })
+    // Die Nachbarin trägt die fremde ID in die Preisliste ihrer eigenen Firma ein.
+    const f = await speichereFirma(db, 'nachbar', { baeckereiId: nachbar, firma: { ...FIRMA, preise: [...FIRMA.preise, { produktId: 'blech', preis: 1, hoechstens: null }] } }, am)
+    if (!f.ok || !f.link) throw new Error('firma')
+    const k = f.link.split('?k=')[1]
+    const blatt = await sieheFirma(db, f.id, k, FREITAG_ABEND)
+    expect(blatt!.produkte.map((p) => p.id)).not.toContain('blech')
+    expect(JSON.stringify(blatt)).not.toContain('Semmelblech')
+    expect(await bestelleAlsFirma(db, f.id, k, { ort: FIRMA.orte[0].id, liefertag: blatt!.tage[0].tag, korb: { blech: 1 }, hinweis: '' }, am)).toMatchObject({ ok: false, grund: 'produkt-fehlt' })
+  })
+
+  it('Firmen der anderen weder ändern noch übernehmen, keinen neuen Link holen, nicht löschen', async () => {
+    const vorher = await stand()
+    for (const baeckereiId of [kornblume, nachbar]) {
+      // Über die fremde Bäckerei fehlt das Recht, über die eigene gehört die Firma nicht dazu.
+      const nein = { ok: false, grund: baeckereiId === kornblume ? 'nicht-erlaubt' : 'nicht-gefunden' }
+      expect(await speichereFirma(db, 'nachbar', { baeckereiId, id: firma, firma: FIRMA }, am)).toEqual(nein)
+      expect(await erneuereFirmenLink(db, 'nachbar', { baeckereiId, id: firma }, am)).toEqual(nein)
+      expect(await loescheFirma(db, 'nachbar', { baeckereiId, id: firma })).toEqual(nein)
+      expect(await speichereDauer(db, { uid: 'nachbar' }, { baeckereiId, id: firma, dauer: { plan: {}, pause: { von: '2026-12-01', bis: '2026-12-02' } } }, am)).toEqual(nein)
+    }
+    expect(await speichereFirma(db, 'nachbar', { baeckereiId: kornblume, firma: FIRMA }, am)).toEqual({ ok: false, grund: 'nicht-erlaubt' })
+    expect(await speichereFirma(db, 'nachbar', { baeckereiId: `${nachbar}/../${kornblume}`, firma: FIRMA }, am)).toEqual({ ok: false, grund: 'nicht-erlaubt' })
+    // Mit dem Schlüssel der eigenen Firma kommt niemand an die der anderen.
+    const e = await speichereFirma(db, 'nachbar', { baeckereiId: nachbar, firma: FIRMA }, am)
+    if (!e.ok) throw new Error(e.grund)
+    const fremd = e.link!.split('?k=')[1]
+    expect(await sieheFirma(db, firma, fremd, FREITAG_ABEND)).toBeNull()
+    expect(await sieheFirma(db, firma, firmenSchluessel, FREITAG_ABEND)).not.toBeNull()
+    expect(await speichereDauer(db, { schluessel: fremd }, { id: firma, dauer: { plan: { kueche: { 6: { semmel: 5 } } } } }, am)).toEqual({ ok: false, grund: 'nicht-gefunden' })
+    expect(await bestelleAlsFirma(db, firma, fremd, { ort: 'kueche', liefertag: '2026-11-28', korb: { semmel: 5 }, hinweis: '' }, am)).toEqual({ ok: false, grund: 'nicht-gefunden' })
     expect(await stand()).toEqual(vorher)
   })
 

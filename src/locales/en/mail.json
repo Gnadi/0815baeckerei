@@ -21,7 +21,8 @@
   },
   "zahlart": {
     "bar": "in cash",
-    "karte": "by card"
+    "karte": "by card",
+    "rechnung": "by invoice"
   },
   "fuss": "This email comes from Semmelpost on behalf of {{baeckerei}}. You don't have an account with us; only the bakery receives your details.",
   "aenderung": {
@@ -44,6 +45,12 @@
     "aboAusgefallenText": "The repeat order of {{name}} ({{adresse}}) could not be placed for {{tag}}: sold out or the day is already full. Without an email address, {{name}} will only hear this from you.",
     "aboTelefon": "Phone: {{telefon}}",
     "link": "All orders for this day:",
+    "dauerNeu": "New standing order: {{name}}",
+    "dauerGeaendert": "Changed: standing order from {{name}}",
+    "dauerBeendet": "Ended: standing order from {{name}}",
+    "dauerText": "This is what {{name}} will get every week from now on. The orders appear in your list automatically and are not emailed one by one.",
+    "dauerBeendetText": "{{name}} no longer orders regularly. Days past the cutoff and days ordered individually stay in your list.",
+    "dauerLink": "All businesses and their standing orders:",
     "fuss": "You can switch off these notifications in management under “Overview”."
   },
   "abo": {
@@ -81,7 +88,49 @@
       "sortiment": "products",
       "lieferung": "delivery",
       "stammdaten": "details and legal notice",
-      "auftritt": "logo and colour"
+      "auftritt": "logo and colour",
+      "firmen": "business customers and their prices"
     }
+  },
+  "firma": {
+    "linkBetreff": "Your order link for {{baeckerei}}",
+    "linkNeu": "{{baeckerei}} has set up an order sheet for {{firma}}, with your own prices and delivery locations. Order here:",
+    "linkErneuert": "here is your new link for ordering from {{baeckerei}}. The old one no longer works:",
+    "linkHinweis": "This link is yours alone: anyone who has it can see your prices and order on your behalf. Bookmark it and share it only within your business. If it ends up in the wrong hands, the bakery will give you a new one.",
+    "neuBetreff": "Your order from {{baeckerei}} for {{tag}}",
+    "geaendertBetreff": "Changed: your order from {{baeckerei}} for {{tag}}",
+    "storniertBetreff": "Cancelled: your order from {{baeckerei}} for {{tag}}",
+    "neu": "thanks for your order! {{baeckerei}} will deliver on {{tag}} from {{zeit}}.",
+    "geaendert": "your order has been changed. This is what {{baeckerei}} will deliver on {{tag}} from {{zeit}}:",
+    "storniert": "your order {{nummer}} for {{tag}} is cancelled and will not be invoiced.",
+    "abgesagt": "{{baeckerei}} has cancelled your order {{nummer}} for {{tag}}. It will not be invoiced. If you have questions, please contact the bakery directly.",
+    "positionen": "Order {{nummer}}:",
+    "zahlung": "You pay by invoice from {{baeckerei}}. This email is not an invoice.",
+    "hinweis": "Your note: {{hinweis}}",
+    "link": "View, change or cancel (until {{schluss}}):",
+    "ende": "{{baeckerei}} no longer takes orders through Semmelpost. Your order link has therefore stopped working, and open orders are cancelled.",
+    "dauerNeuBetreff": "Your standing order with {{baeckerei}}",
+    "dauerGeaendertBetreff": "Changed: your standing order with {{baeckerei}}",
+    "dauerBeendetBetreff": "Ended: your standing order with {{baeckerei}}",
+    "dauerAngehaltenBetreff": "On hold: your standing order with {{baeckerei}}",
+    "dauerWiederBetreff": "Running again: your standing order with {{baeckerei}}",
+    "dauerNeu": "your standing order is saved. This is what {{baeckerei}} will deliver every week from now on:",
+    "dauerGeaendert": "your standing order has been changed. This is what {{baeckerei}} will deliver every week from now on:",
+    "dauerBeendet": "your standing order with {{baeckerei}} has ended.",
+    "dauerAngehalten": "{{baeckerei}} has put your standing order on hold. If you have questions, please contact the bakery directly.",
+    "dauerWieder": "your standing order is running again. This is what {{baeckerei}} will deliver every week:",
+    "dauerPause": "Break from {{von}} to {{bis}}: nothing from the standing order will be delivered during this time.",
+    "dauerRegel": "You can change or cancel single days on your order sheet until the cutoff. Whatever you have ordered, changed or cancelled yourselves for a day stays that way. There will be no separate email for each delivery.",
+    "dauerRest": "Days whose cutoff has already passed, and anything you ordered individually, will still be delivered.",
+    "dauerZahlung": "Your agreed prices apply. You pay by invoice from {{baeckerei}}. This email is not an invoice.",
+    "dauerLink": "To your order sheet:",
+    "dauerOhneLink": "Open your order sheet with your link, as usual.",
+    "dauerAbweichungBetreff": "Your standing order with {{baeckerei}}: something will be different",
+    "dauerAbweichung": "something differs from your standing order:",
+    "dauerZu": "{{baeckerei}} is closed from {{von}} to {{bis}}. Nothing from the standing order will be delivered during this time.",
+    "dauerZuTag": "{{baeckerei}} is closed on {{von}}. Nothing from the standing order will be delivered that day.",
+    "dauerFehlt": "{{produkt}} is not available right now. It will be missing from {{tag}} until it is back.",
+    "dauerKnapp": "{{tag}}: {{menge}} instead of {{statt}} × {{produkt}}, which is the most the bakery accepts for that day.",
+    "fuss": "This email comes from Semmelpost on behalf of {{baeckerei}}. Only the bakery receives your details."
   }
 }

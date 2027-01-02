@@ -31,6 +31,15 @@ export const GRENZEN = {
   eintragenJeKonto: { art: 'eintragen', grenze: 60, fensterMs: 24 * 60 * 60_000 },
   /** Stornos durch die Bäckerei je Konto und Tag – auch jedes davon ist eine E-Mail an die Kundschaft. */
   stornierenJeKonto: { art: 'stornieren', grenze: 60, fensterMs: 24 * 60 * 60_000 },
+  /** Bestellen und Ändern hinter dem Link einer Firma, je IP-Adresse. Mehr als am Zettel: Ein Hotel füllt an einem Abend eine ganze Woche aus. */
+  firmaBestellenJeIp: { art: 'firma-bestellen-ip', grenze: 120, fensterMs: 60 * 60_000 },
+  /** Dasselbe je Firma und Tag: Jede Bestellung ist eine E-Mail an sie. Reicht für 20 Orte und zehn Tage auf einmal. */
+  firmaBestellenJeFirma: { art: 'firma-bestellen', grenze: 250, fensterMs: 24 * 60 * 60_000 },
+  /**
+   * Firmen anlegen, ändern und ihren Link erneuern, je Konto und Tag. Die E-Mail-Adresse einer Firma wählt die
+   * Bäckerei frei: Ohne Grenze ließen sich darüber beliebig viele Fremde anschreiben (wie bei eintragenJeKonto).
+   */
+  firmenJeKonto: { art: 'firmen', grenze: 100, fensterMs: 24 * 60 * 60_000 },
 } satisfies Record<string, Grenze>
 
 /**

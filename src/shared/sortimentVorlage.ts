@@ -36,7 +36,7 @@ export const SORTIMENT_VORLAGE: VorlagenGebaeck[] = [
 export function ausVorlage(v: VorlagenGebaeck, sprache: 'de' | 'en', reihenfolge: number) {
   return {
     name: v.name[sprache], notiz: v.notiz[sprache], preis: v.preis, form: v.form, kontingent: v.kontingent,
-    allergene: [...v.allergene], reihenfolge, aktiv: false,
+    allergene: [...v.allergene], reihenfolge, aktiv: false, nurFirmen: false,
   }
 }
 

@@ -20,6 +20,8 @@ export interface ProduktDaten {
   allergene: (typeof ALLERGENE)[number][]
   reihenfolge: number
   aktiv: boolean
+  /** Steht nicht auf dem Zettel; bestellen kann es nur eine Firma, in deren Preisliste es einen Preis hat. */
+  nurFirmen: boolean
 }
 
 export type ProduktFehler = 'name' | 'notiz' | 'preis' | 'form' | 'kontingent' | 'allergene'
