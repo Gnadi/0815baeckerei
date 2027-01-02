@@ -48,6 +48,7 @@ describe('legeBaeckereiAn', () => {
     expect(seiteAus(b, [])).not.toHaveProperty('zustimmung')
     // Ebenso die Touren: Sie verraten, in welchen Straßen die Kundschaft wohnt.
     expect(seiteAus({ ...b, touren: [{ id: 't', name: 'Nord', strassen: ['4020 Hauptstraße'] }] }, [])).not.toHaveProperty('touren')
+    expect(seiteAus({ ...b, routeBerechnen: false }, [])).not.toHaveProperty('routeBerechnen')
   })
 
   it('vergibt eine Adresse nur einmal', async () => {

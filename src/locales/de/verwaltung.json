@@ -915,7 +915,15 @@
     "loeschen": "Löschen",
     "loeschenFrage": "„{{name}}“ löschen? Ihre Straßen stehen dann in keiner Tour.",
     "speichern": "Touren speichern",
-    "abbrechen": "Abbrechen"
+    "abbrechen": "Abbrechen",
+    "berechnen": "Kürzeste Route automatisch berechnen",
+    "berechnenLaedt": "Die Route wird berechnet …",
+    "berechnenFehler": "Die Route ließ sich nicht berechnen. Die Halte stehen nach Straßen geordnet.",
+    "startUnbekannt": "Eure eigene Adresse steht nicht im Adressregister. Die Route beginnt deshalb irgendwo – prüft Straße und PLZ im Impressum.",
+    "unbekannt_one": "{{count}} Adresse steht nicht im Adressregister und kommt ans Ende ihres Lieferfensters:",
+    "unbekannt_other": "{{count}} Adressen stehen nicht im Adressregister und kommen ans Ende ihres Lieferfensters:",
+    "luftlinie": "Route nach Luftlinie berechnet, ohne Einbahnen und Brücken.",
+    "einteilenTextBerechnet": "Mit mehreren Touren bekommt jedes Auto oder Rad eine eigene Ladeliste. Teilt ihr die Straßen auf, berechnet die App je Tour den kürzesten Weg. Liegt ein Fluss oder die Bahn dazwischen, lohnen sich zwei Touren."
   },
   "fahrt": {
     "zurueck": "← Zu den Bestellungen",

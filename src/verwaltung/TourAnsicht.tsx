@@ -1,14 +1,19 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
+import { Fehler } from '../components/Fehler'
+import { Haken } from '../components/Kreis'
 import { useLocale } from '../i18n/useLocale'
 import { kartenAdresse, kartenLink, routenLinks } from '../lib/tour'
 import { ladeliste, offeneStrassen, OHNE_TOUR, teileAuf, type TourTeil } from '../lib/touren'
 import type { VerwalteteBaeckerei } from '../services/pruefeBaeckerei'
 import type { VerwalteteBestellung } from '../services/pruefeBestellung'
+import { speichereRouteBerechnen } from '../services/baeckereien'
+import { fehlerCode } from '../services/fehlergrund'
 import { datumLang, euro } from '../shared/format'
 import { tagSchluessel } from '../shared/zeit'
 import { TourenEinteilen } from './TourenEinteilen'
+import type { LagenStand } from './useLagen'
 
 /** Name einer Tour für die Oberfläche: eigener Name, „ohne Tour“ oder – wenn es keine Touren gibt – einfach „Tour“. */
 export function useTourName(b: VerwalteteBaeckerei) {
@@ -20,21 +25,48 @@ export function useTourName(b: VerwalteteBaeckerei) {
  * Die Halte eines Liefertags, je Tour eine Ladeliste: was ins Auto muss, was zu kassieren ist und je Haushalt alles,
  * was man an der Tür braucht. Gedruckt beginnt jede Tour auf einer neuen Seite.
  */
-export function TourAnsicht({ b, aendere, tag, offen }: {
+export function TourAnsicht({ b, aendere, tag, offen, lagen }: {
   b: VerwalteteBaeckerei
   aendere: (teil: Partial<VerwalteteBaeckerei>) => void
   tag: Date
   /** Alle nicht stornierten Bestellungen des Tages. */
   offen: VerwalteteBestellung[]
+  lagen: LagenStand
 }) {
   const { t } = useTranslation('verwaltung')
   const loc = useLocale()
   const name = useTourName(b)
   const [einteilen, setEinteilen] = useState(false)
+  const [fehler, setFehler] = useState<string | null>(null)
+  const umschalten = async (an: boolean) => {
+    setFehler(null)
+    aendere({ routeBerechnen: an })
+    try { await speichereRouteBerechnen(b.id, an) } catch (f) {
+      aendere({ routeBerechnen: !an })
+      setFehler(fehlerCode(f))
+    }
+  }
+  const teile = useMemo(() => teileAuf(offen, b.touren, lagen.lagen), [offen, b.touren, lagen])
   const fehlend = b.touren.length ? offeneStrassen(offen, b.touren) : []
 
   return (
     <div className="tour">
+      <div className="nicht-drucken route-wahl">
+        <label className="ankreuzen">
+          <input type="checkbox" checked={b.routeBerechnen} onChange={(e) => umschalten(e.target.checked)} />
+          <Haken an={b.routeBerechnen} />
+          <span>{t('tour.berechnen')}</span>
+        </label>
+        <Fehler code={fehler} />
+        {lagen.art === 'laden' && <p className="feld-hilfe" role="status">{t('tour.berechnenLaedt')}</p>}
+        {lagen.art === 'fehler' && <p className="tour-fehlend" role="status">{t('tour.berechnenFehler')}</p>}
+        {lagen.art === 'da' && !lagen.lagen.start && <p className="tour-fehlend" role="status">{t('tour.startUnbekannt')}</p>}
+        {lagen.art === 'da' && lagen.unbekannt.length > 0 && (
+          <p className="tour-fehlend" role="status">
+            {t('tour.unbekannt', { count: lagen.unbekannt.length })} {lagen.unbekannt.map((x) => `${x.adresse.strasse} ${x.adresse.hausnummer}, ${x.adresse.plz}`).join(' · ')}
+          </p>
+        )}
+      </div>
       {einteilen
         ? <TourenEinteilen b={b} aendere={aendere} bestellungen={offen} fertig={() => setEinteilen(false)} />
         : (
@@ -43,10 +75,14 @@ export function TourAnsicht({ b, aendere, tag, offen }: {
             {fehlend.length > 0 && <p className="tour-fehlend" role="status">{t('tour.fehlend', { count: fehlend.length })}</p>}
           </div>
         )}
-      {teileAuf(offen, b.touren).map((teil) => (
+      {teile.map((teil) => (
         <Ladeliste key={teil.tour?.id ?? OHNE_TOUR} b={b} teil={teil} titel={name(teil)} tag={tag} datum={datumLang(tag, loc)} />
       ))}
       <p className="feld-hilfe nicht-drucken">{t('bestellungen.tourHinweis')}</p>
+      {/* Die Quellenangabe schreibt das BEV in genau dieser Form vor. */}
+      {lagen.art === 'da' && lagen.stand && (
+        <p className="feld-hilfe">{t('tour.luftlinie')} © Österreichisches Adressregister, Stichtagsdaten vom {lagen.stand} (<a href="/adressen/LIZENZ.txt" target="_blank" rel="noreferrer">CC BY 4.0</a>)</p>
+      )}
     </div>
   )
 }

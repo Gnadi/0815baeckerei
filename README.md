@@ -201,3 +201,7 @@ oder (nach Wahl) jeder späteren Version (`AGPL-3.0-or-later`), siehe
 [LICENSE](LICENSE). Jede:r darf sie nutzen, untersuchen, ändern und weitergeben,
 auch geschäftlich. Wer eine geänderte Version weitergibt oder andere sie über ein
 Netzwerk nutzen lässt, muss ihnen deren Quellcode unter derselben Lizenz anbieten.
+
+Die Dateien in `public/adressen/` stammen aus dem Österreichischen Adressregister des BEV (Creative Commons
+Namensnennung 4.0) und stehen nicht unter der AGPL; Quelle und Stichtag in
+[public/adressen/LIZENZ.txt](public/adressen/LIZENZ.txt). Aktualisieren: `npm run adressregister`.

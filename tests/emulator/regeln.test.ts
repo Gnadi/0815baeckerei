@@ -306,6 +306,11 @@ describe('Rechte der Mitarbeit', () => {
     await assertFails(updateDoc(doc(helfer(), 'baeckereien/b1'), { touren: 'Nord' }))
     await assertFails(updateDoc(doc(leser(), 'baeckereien/b1'), { touren: touren(1) }))
   })
+  it('mit Recht „bestellungen“: die Berechnung der Route an- und abschalten; ohne: nicht', async () => {
+    await assertSucceeds(updateDoc(doc(helfer(), 'baeckereien/b1'), { routeBerechnen: false }))
+    await assertFails(updateDoc(doc(helfer(), 'baeckereien/b1'), { routeBerechnen: 'ja' }))
+    await assertFails(updateDoc(doc(leser(), 'baeckereien/b1'), { routeBerechnen: true }))
+  })
   it('mit Recht „sortiment“: Produkte schreiben; ohne: nicht', async () => {
     await assertSucceeds(setDoc(doc(helfer(), 'baeckereien/b1/produkte/p1'), PRODUKT))
     await assertFails(setDoc(doc(leser(), 'baeckereien/b1/produkte/p2'), PRODUKT))
@@ -486,6 +491,7 @@ describe('Trennung der Bäckereien', () => {
     await assertFails(updateDoc(doc(db, 'baeckereien/b1'), { mitglieder: { inhaber: 'inhaber', nachbar: 'inhaber' } }))
     await assertFails(updateDoc(doc(db, 'baeckereien/b1'), { einstellungen: { ...EINSTELLUNGEN, kapazitaet: 1 } }))
     await assertFails(updateDoc(doc(db, 'baeckereien/b1'), { touren: [] }))
+    await assertFails(updateDoc(doc(db, 'baeckereien/b1'), { routeBerechnen: false }))
     await assertFails(setDoc(doc(db, 'baeckereien/b1/produkte/p9'), PRODUKT))
     await assertFails(setDoc(doc(db, 'baeckereien/b1/produkte/p1'), { ...PRODUKT, preis: 99 }))
     await assertFails(deleteDoc(doc(db, 'baeckereien/b1/produkte/p1')))

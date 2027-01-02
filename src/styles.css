@@ -904,6 +904,7 @@ label.knopf:has(input:focus-visible) { outline: 2px dotted var(--kuli); outline-
 .tour-halte .erledigt, .fahrt-liste .erledigt strong { color: var(--grau); }
 .tour-halte .erledigt > strong, .fahrt-liste .erledigt strong { text-decoration: line-through; }
 .abzeichen.geliefert { color: #2f7a3b; border-color: #2f7a3b; margin-left: 6px; }
+.verwaltung-abschnitt .tour .knopf + .tour-fehlend { margin-top: 12px; }
 .ladeliste { border: 1px solid var(--linie); background: rgba(255,255,255,.4); padding: 10px 14px; }
 .ladeliste h4 { margin: 0; }
 .ladeliste summary { font-weight: 600; cursor: pointer; min-height: 32px; }

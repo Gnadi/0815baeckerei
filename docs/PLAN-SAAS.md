@@ -55,7 +55,7 @@ Bewusst **anders** als Kaydo:
 |---|---|---|---|
 | `subdomains/{slug}` | `{ baeckereiId }` | Function `baeckereiAnlegen` | ✅ |
 | `konten/{uid}` | `{ baeckereien: { [id]: { slug, rolle } } }` – ein Konto kann bei mehreren Bäckereien Mitglied sein, Inhaberin aber nur einer (das alte Format `{ baeckereiId, slug, rolle }` wird noch gelesen) | Functions `baeckereiAnlegen`, Team | ✅ |
-| `baeckereien/{id}` | Stammdaten, `mitglieder`, `inhaberUid`, Einstellungen – die Quelle für den Spiegel; dazu `touren` (Name, Straßen in Fahrtreihenfolge), die intern bleiben | Function (anlegen), Mitglieder (Stammdaten, Touren) | ✅ |
+| `baeckereien/{id}` | Stammdaten, `mitglieder`, `inhaberUid`, Einstellungen – die Quelle für den Spiegel; dazu `touren` (Name, Straßen in Fahrtreihenfolge) und `routeBerechnen`, die intern bleiben | Function (anlegen), Mitglieder (Stammdaten, Touren) | ✅ |
 | `baeckereiSeiten/{id}` | öffentlicher Teil (Typ `BaeckereiSeite`), Allowlist in `functions/src/spiegel.ts` | Function `seiteSpiegeln` | ✅ |
 | `baeckereien/{id}/produkte/{pid}` | Sortiment mit `reihenfolge`, `aktiv` | Mitglieder | ✅ |
 | `baeckereien/{id}/team/{uid}` | E-Mail, Rolle, Rechte, seit wann – für die Teamseite | Functions (Team) | ✅ |

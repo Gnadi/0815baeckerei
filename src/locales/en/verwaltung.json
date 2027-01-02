@@ -918,7 +918,15 @@
     "loeschen": "Delete",
     "loeschenFrage": "Delete “{{name}}”? Its streets will no longer be in any round.",
     "speichern": "Save rounds",
-    "abbrechen": "Cancel"
+    "abbrechen": "Cancel",
+    "berechnen": "Calculate the shortest route automatically",
+    "berechnenLaedt": "Calculating the route …",
+    "berechnenFehler": "The route couldn't be calculated. Stops are sorted by street.",
+    "startUnbekannt": "Your own address isn't in the address register, so the route starts anywhere – check street and postcode in your legal notice.",
+    "unbekannt_one": "{{count}} address isn't in the address register and comes at the end of its time slot:",
+    "unbekannt_other": "{{count}} addresses aren't in the address register and come at the end of their time slot:",
+    "luftlinie": "Route calculated as the crow flies, ignoring one-way streets and bridges.",
+    "einteilenTextBerechnet": "With several rounds, each car or bike gets its own load sheet. Split up the streets and the app calculates the shortest way for each round. If a river or railway runs in between, use two rounds."
   },
   "fahrt": {
     "zurueck": "← Back to orders",

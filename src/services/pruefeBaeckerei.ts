@@ -37,6 +37,8 @@ export interface VerwalteteBaeckerei {
   kanaele: Kanaele
   /** Feste Zustelltouren; leer, wenn alles eine Runde ist. */
   touren: Tour[]
+  /** Ob die App die Reihenfolge der Halte berechnet (Standard) oder die der Straßen in den Touren gilt. */
+  routeBerechnen: boolean
   /** Wie oft die Adresse in den letzten zwölf Monaten geändert wurde. */
   adressWechsel: number
   /** Rolle und Rechte des angemeldeten Kontos bei dieser Bäckerei. */

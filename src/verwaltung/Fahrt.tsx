@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
 import { Fehler } from '../components/Fehler'
@@ -13,6 +13,7 @@ import type { VerwalteteBestellung } from '../services/pruefeBestellung'
 import { datumLang, euro } from '../shared/format'
 import { ausSchluessel, tagSchluessel, wandzeit } from '../shared/zeit'
 import { useTourName } from './TourAnsicht'
+import { useLagen } from './useLagen'
 
 /** So oft werden ungesendete Zustellungen erneut versucht. */
 const NOCHMAL_MS = 20_000
@@ -128,7 +129,9 @@ export function Fahrt({ b }: { b: VerwalteteBaeckerei }) {
     setze(x, status)
   }
 
-  const teile = teileAuf((liste ?? []).filter((x) => x.status !== 'storniert'), b.touren)
+  const zuLiefern = useMemo(() => (liste ?? []).filter((x) => x.status !== 'storniert'), [liste])
+  const lagen = useLagen(b, zuLiefern)
+  const teile = useMemo(() => teileAuf(zuLiefern, b.touren, lagen.lagen), [zuLiefern, b.touren, lagen])
   const tourId = suche.get('tour')
   const teil = teile.find((x) => (x.tour?.id ?? OHNE_TOUR) === tourId) ?? teile[0]
   const halte = teil?.halte ?? []
@@ -162,10 +165,12 @@ export function Fahrt({ b }: { b: VerwalteteBaeckerei }) {
       {abgelehnt && <p className="fehlermeldung" role="alert">{t('fahrt.abgelehnt')}</p>}
       <Fehler code={fehler} />
       {fehler && <button type="button" className="knopf klein leise" onClick={laden}>{t('nochmal')}</button>}
-      {liste === null && !fehler && <p className="hand kuli" role="status">{tc('laedt')}</p>}
+      {((liste === null && !fehler) || (liste !== null && lagen.art === 'laden')) && <p className="hand kuli" role="status">{tc('laedt')}</p>}
       {liste !== null && halte.length === 0 && <p>{t('fahrt.leer')}</p>}
 
-      {halte.length > 0 && (
+      {lagen.art === 'fehler' && halte.length > 0 && <p className="fahrt-wartend" role="status">{t('tour.berechnenFehler')}</p>}
+      {/* Erst zeigen, wenn die Route steht: Sonst spränge der erste Halt beim Laden um. */}
+      {halte.length > 0 && lagen.art !== 'laden' && (
         <>
           <p className="fahrt-stand">
             <progress max={l.sackerl} value={l.geliefert} aria-label={t('tour.stand', { geliefert: l.geliefert, count: l.sackerl })} />

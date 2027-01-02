@@ -51,7 +51,7 @@ export function TourenEinteilen({ b, aendere, bestellungen, fertig }: {
   return (
     <section className="touren-einteilen nicht-drucken">
       <h3>{t('tour.einteilen')}</h3>
-      <p className="feld-hilfe">{t('tour.einteilenText')}</p>
+      <p className="feld-hilfe">{t(b.routeBerechnen ? 'tour.einteilenTextBerechnet' : 'tour.einteilenText')}</p>
 
       {offen.length > 0 && (
         <div className="tour-karte">
@@ -74,10 +74,10 @@ export function TourenEinteilen({ b, aendere, bestellungen, fertig }: {
             {tour.strassen.map((s, i) => (
               <li key={s}>
                 <span>{s}</span>
-                <span className="tour-pfeile">
+                {!b.routeBerechnen && <span className="tour-pfeile">
                   <button type="button" disabled={i === 0} aria-label={t('tour.hinauf', { strasse: s })} onClick={() => setTouren((alt) => verschiebeStrasse(alt, tour.id, i, -1))}>↑</button>
                   <button type="button" disabled={i === tour.strassen.length - 1} aria-label={t('tour.hinunter', { strasse: s })} onClick={() => setTouren((alt) => verschiebeStrasse(alt, tour.id, i, 1))}>↓</button>
-                </span>
+                </span>}
                 {wohin(s, tour.id)}
               </li>
             ))}

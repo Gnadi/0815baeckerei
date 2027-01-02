@@ -25,6 +25,13 @@ describe('teileAuf', () => {
     const teile = teileAuf([b('1', 'Hauptstr.', '1'), b('2', 'Mühlgasse', '1'), b('3', 'Hauptstraße', '1', { adresse: { strasse: 'Hauptstraße', hausnummer: '1', plz: '4600' } })], TOUREN)
     expect(teile.map((t) => [t.tour?.id ?? null, t.halte.map((x) => x.id)])).toEqual([['sued', ['1']], [null, ['3', '2']]])
   })
+  it('mit Lagen zählt der Weg statt der Straßenliste – je Lieferfenster, weiter vom letzten Halt', () => {
+    const halte = [b('weit', 'Lindenweg', '1'), b('nah', 'Am Hang', '1'), b('frueh', 'Am Hang', '9', { zeit: '6:30' }), b('fremd', 'Lindenweg', '2')]
+    const lagen = { start: [0, 0] as const, halte: new Map([['weit', [900, 0]], ['nah', [500, 0]], ['frueh', [1000, 0]]] as [string, [number, number]][]) }
+    // Um 6:30 geht es bis 1000 m hinaus; danach liegt „weit“ näher als „nah“. Ohne Lage kommt ein Halt zuletzt.
+    expect(teileAuf(halte, TOUREN, lagen)[0].halte.map((x) => x.id)).toEqual(['frueh', 'weit', 'nah', 'fremd'])
+    expect(teileAuf(halte, TOUREN, { ...lagen, start: null })[0].halte).toHaveLength(4)
+  })
   it('ohne Touren bleibt alles eine Runde', () => {
     expect(teileAuf([b('1', 'Mühlgasse', '1'), b('2', 'Am Hang', '1')], []).map((t) => t.halte.map((x) => x.id))).toEqual([['2', '1']])
     expect(teileAuf([], TOUREN)).toEqual([])

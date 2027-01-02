@@ -1,10 +1,11 @@
+import type { Punkt } from './adressregister'
+import { kurzerWeg } from './route'
 import { backliste, nachTour, type VerwalteteBestellung } from '../services/pruefeBestellung'
 import { minuten } from '../shared/bereinigen'
 import { normaleStrasse } from '../shared/bestellung'
 
-// Feste Touren: Eine Zustellrunde fährt jeden Tag dieselben Straßen in derselben Reihenfolge. Die Bäckerei ordnet
-// ihre Straßen einmal, danach sortiert sich jeder Liefertag von selbst. Eine automatische Berechnung bräuchte
-// Koordinaten, und dafür müssten alle Adressen der Kundschaft an einen Kartendienst – das tun wir nicht ungefragt.
+// Touren: Die Bäckerei teilt ihre Straßen auf Autos oder Räder auf. Die Reihenfolge der Halte berechnet die App aus
+// der Lage der Adressen (route.ts); wer lieber immer dieselbe Runde fährt, schaltet das ab und ordnet die Straßen selbst.
 // Reine Funktionen, damit sie testbar sind.
 
 export interface Tour {
@@ -55,11 +56,33 @@ export interface TourTeil {
   halte: VerwalteteBestellung[]
 }
 
+/** Wo die Bäckerei und die Halte (nach Bestell-ID) liegen; was das Adressregister nicht kennt, fehlt. */
+export interface Lagen {
+  start: Punkt | null
+  halte: Map<string, Punkt>
+}
+
+/**
+ * Der kürzeste Weg, Lieferfenster für Lieferfenster: Jedes beginnt dort, wo das vorige aufhört. Halte ohne bekannte
+ * Lage kommen ans Ende ihres Fensters, in der bisherigen Reihenfolge.
+ */
+function nachWeg(halte: VerwalteteBestellung[], lagen: Lagen): VerwalteteBestellung[] {
+  let hier = lagen.start
+  return [...new Set(halte.map((x) => x.zeit))].flatMap((zeit) => {
+    const fenster = halte.filter((x) => x.zeit === zeit)
+    const bekannt = fenster.filter((x) => lagen.halte.has(x.id))
+    const weg = kurzerWeg(bekannt.map((x) => lagen.halte.get(x.id)!), hier).map((i) => bekannt[i])
+    if (weg.length) hier = lagen.halte.get(weg[weg.length - 1].id)!
+    return [...weg, ...fenster.filter((x) => !lagen.halte.has(x.id))]
+  })
+}
+
 /**
  * Teilt die Bestellungen eines Tages auf die Touren auf. Innerhalb einer Tour zählt zuerst das Lieferfenster – das
- * ist der Kundschaft versprochen –, dann die Reihenfolge der Straßen, dann die Hausnummer. Touren ohne Halt fehlen.
+ * ist der Kundschaft versprochen –, dann mit `lagen` der kürzeste Weg, sonst die Reihenfolge der Straßen und die
+ * Hausnummer. Touren ohne Halt fehlen.
  */
-export function teileAuf(bestellungen: VerwalteteBestellung[], touren: Tour[]): TourTeil[] {
+export function teileAuf(bestellungen: VerwalteteBestellung[], touren: Tour[], lagen: Lagen | null = null): TourTeil[] {
   const platz = new Map<string, { tour: number; nr: number }>()
   touren.forEach((t, tour) => t.strassen.forEach((s, nr) => platz.set(strassenSchluessel(s), { tour, nr })))
   const teile: TourTeil[] = touren.map((tour) => ({ tour, halte: [] }))
@@ -73,6 +96,7 @@ export function teileAuf(bestellungen: VerwalteteBestellung[], touren: Tour[]): 
   const fenster = (b: VerwalteteBestellung) => minuten(b.zeit || '0:00') || 0
   for (const t of [...teile, ohne]) {
     t.halte.sort((a, b) => fenster(a) - fenster(b) || nr.get(a.id)! - nr.get(b.id)! || nachTour(a, b))
+    if (lagen) t.halte = nachWeg(t.halte, lagen)
   }
   return [...teile, ohne].filter((t) => t.halte.length > 0)
 }

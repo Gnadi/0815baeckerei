@@ -117,7 +117,7 @@ export async function ladeVerwaltung(slug: string, uid: string): Promise<Verwalt
     const produkte = seite.exists() && Array.isArray(seite.data().produkte) ? seite.data().produkte.length : 0
     const mitgliedschaft = mitgliedschaftAus(d, uid)
     if (!mitgliedschaft) return { art: 'fremd' }
-    return { art: 'da', baeckerei: { id, slug, stammdaten: pruefeStammdaten(d), einstellungen: bereinigeEinstellungen(d.einstellungen), benachrichtigung: pruefeBenachrichtigung(d.benachrichtigung), kontakt: bereinigeKontakt(d.kontakt) ?? LEERER_KONTAKT, auftritt: auftrittAus(d.auftritt), kanaele: bereinigeKanaele(d.kanaele), touren: bereinigeTouren(d.touren), adressWechsel: wechselImJahr(d.adressWechsel, new Date()).length, mitgliedschaft, produktAnzahl: produkte } }
+    return { art: 'da', baeckerei: { id, slug, stammdaten: pruefeStammdaten(d), einstellungen: bereinigeEinstellungen(d.einstellungen), benachrichtigung: pruefeBenachrichtigung(d.benachrichtigung), kontakt: bereinigeKontakt(d.kontakt) ?? LEERER_KONTAKT, auftritt: auftrittAus(d.auftritt), kanaele: bereinigeKanaele(d.kanaele), touren: bereinigeTouren(d.touren), routeBerechnen: d.routeBerechnen !== false, adressWechsel: wechselImJahr(d.adressWechsel, new Date()).length, mitgliedschaft, produktAnzahl: produkte } }
   } catch (fehler) {
     if ((fehler as { code?: string }).code === 'permission-denied') return { art: 'fremd' }
     throw fehler
@@ -142,6 +142,10 @@ export async function speichereTouren(id: string, touren: Tour[]): Promise<Tour[
   const sauber = bereinigeTouren(touren)
   await updateDoc(doc(firestore(), 'baeckereien', id), { touren: sauber })
   return sauber
+}
+
+export async function speichereRouteBerechnen(id: string, routeBerechnen: boolean): Promise<void> {
+  await updateDoc(doc(firestore(), 'baeckereien', id), { routeBerechnen })
 }
 
 /**

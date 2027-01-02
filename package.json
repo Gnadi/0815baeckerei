@@ -14,6 +14,7 @@
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "test": "vitest run",
+    "adressregister": "node scripts/adressregister.mjs",
     "emulatoren": "npm --prefix functions run build && firebase emulators:start --only auth,firestore,functions,storage --project demo-semmelpost",
     "seed": "node scripts/seed-emulator.ts",
     "deploy:backend": "node scripts/vor-deploy.mjs produktion && npm test && npm --prefix functions run build && npm run test:emulator && firebase deploy --only firestore:rules,firestore:indexes,storage,functions --project produktion",

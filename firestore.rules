@@ -182,7 +182,7 @@ service cloud.firestore {
       // ändert, braucht deshalb auch das Recht, Bestellungen zu sehen.
       allow update: if istMitglied(resource.data)
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['name', 'ort', 'sprache', 'gruss', 'unterschrift', 'ueberUns', 'einstellungen', 'benachrichtigung', 'kontakt', 'auftritt', 'kanaele', 'touren'])
+             .hasOnly(['name', 'ort', 'sprache', 'gruss', 'unterschrift', 'ueberUns', 'einstellungen', 'benachrichtigung', 'kontakt', 'auftritt', 'kanaele', 'touren', 'routeBerechnen'])
         && gueltigeStammdaten(request.resource.data)
         && (!geaendert(['name', 'ort', 'sprache', 'gruss', 'unterschrift', 'ueberUns', 'benachrichtigung', 'kontakt'])
             || hatRecht(resource.data, 'stammdaten'))
@@ -194,6 +194,8 @@ service cloud.firestore {
         // Touren ordnet, wer ausliefert: Dafür braucht es die Adressen, also das Recht „bestellungen“.
         && (!geaendert(['touren'])
             || (hatRecht(resource.data, 'bestellungen') && gueltigeTouren(request.resource.data.touren)))
+        && (!geaendert(['routeBerechnen'])
+            || (hatRecht(resource.data, 'bestellungen') && request.resource.data.routeBerechnen is bool))
         && (!geaendert(['benachrichtigung'])
             || (hatRecht(resource.data, 'stammdaten') && hatRecht(resource.data, 'bestellungen')
                 && gueltigeBenachrichtigung(request.resource.data.benachrichtigung)))

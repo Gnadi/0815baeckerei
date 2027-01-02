@@ -15,6 +15,7 @@ import { Eintragen } from './Eintragen'
 import { alsCsv } from '../lib/tour'
 import { teileAuf } from '../lib/touren'
 import { TourAnsicht, useTourName } from './TourAnsicht'
+import { useLagen } from './useLagen'
 
 type Ansicht = 'liste' | 'tour' | 'backliste' | 'packzettel'
 const STATUS = STATUS_DER_BAECKEREI
@@ -135,7 +136,8 @@ export function Bestellungen({ b, aendere }: { b: VerwalteteBaeckerei; aendere: 
     document.querySelector('.tage-leiste .aktiv')?.scrollIntoView({ inline: 'center', block: 'nearest' })
   }, [tag])
 
-  const offen = (liste ?? []).filter((x) => x.status !== 'storniert')
+  const offen = useMemo(() => (liste ?? []).filter((x) => x.status !== 'storniert'), [liste])
+  const lagen = useLagen(b, offen)
   const summe = offen.reduce((s, x) => s + x.gesamt, 0)
   const stueck = offen.reduce((s, x) => s + x.positionen.reduce((n, p) => n + p.menge, 0), 0)
 
@@ -263,12 +265,12 @@ export function Bestellungen({ b, aendere }: { b: VerwalteteBaeckerei; aendere: 
         </table>
       )}
 
-      {liste && offen.length > 0 && ansicht === 'tour' && <TourAnsicht b={b} aendere={aendere} tag={tag} offen={offen} />}
+      {liste && offen.length > 0 && ansicht === 'tour' && <TourAnsicht b={b} aendere={aendere} tag={tag} offen={offen} lagen={lagen} />}
 
       {liste && offen.length > 0 && ansicht === 'packzettel' && (
         <div className="packzettel-raster">
           {/* In Fahrtreihenfolge, damit die Sackerl gleich richtig ins Auto kommen. */}
-          {teileAuf(offen, b.touren).flatMap((teil) => teil.halte.map((x) => (
+          {teileAuf(offen, b.touren, lagen.lagen).flatMap((teil) => teil.halte.map((x) => (
             <article key={x.id} className="packzettel">
               <header><strong>{x.zeit}</strong><span>{x.nummer}</span></header>
               {b.touren.length > 0 && <p>{tourName(teil)}</p>}
