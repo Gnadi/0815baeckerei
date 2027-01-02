@@ -60,9 +60,9 @@
   "gespeichert": "Saved – the slip updates in a few seconds.",
   "sortiment": {
     "titel": "Products",
-    "text": "What appears on the slip, in this order. Paused items stay here but can’t be ordered.",
-    "pausiertHinweis_one": "{{count}} item is still paused and not on the slip. Tick it, check the allergens and release it below.",
-    "pausiertHinweis_other": "{{count}} items are still paused and not on the slip. Tick them, check the allergens and release them below.",
+    "text": "What appears on the slip, in this order. Paused items stay here but can’t be ordered. Items only for businesses are not on the slip.",
+    "pausiertHinweis_one": "{{count}} item is paused and can’t be ordered. Tick it, check the allergens and release it below.",
+    "pausiertHinweis_other": "{{count}} items are paused and can’t be ordered. Tick them, check the allergens and release them below.",
     "alleAuswaehlen": "Select all",
     "auswaehlen": "Select {{name}}",
     "allergeneKurz": "Allergens:",
@@ -71,7 +71,7 @@
       "gewaehlt_one": "{{count}} item selected",
       "gewaehlt_other": "{{count}} items selected",
       "geprueft": "I have checked the price and allergens of the selected items.",
-      "freigeben": "Put on the slip",
+      "freigeben": "Release",
       "pausieren": "Pause",
       "loeschen": "Delete",
       "loeschenFrage_one": "Really delete {{count}} item?",
@@ -80,7 +80,7 @@
     },
     "leer": "No items yet. Add the first one!",
     "neu": "+ Add an item",
-    "voll": "More than {{max}} items don’t fit on a slip.",
+    "voll": "You can’t have more than {{max}} items.",
     "proTag": "{{n}} per delivery day",
     "pausiert": "paused",
     "hoch": "Move {{name}} up",
@@ -93,7 +93,7 @@
     "kontingent": "At most per delivery day",
     "form": "Drawing",
     "allergene": "Allergens",
-    "allergeneHilfe": "Required – shown next to the item on the slip.",
+    "allergeneHilfe": "Required – shown next to the item when ordering.",
     "aktiv": "Show on the slip",
     "speichern": "Save",
     "abbrechen": "Cancel",
@@ -120,11 +120,17 @@
     "vorlage": {
       "oeffnen": "Start from a template",
       "titel": "Add a basic range",
-      "text": "Tick what you bake. Prices, quantities and allergens are only suggestions – allergens depend on your recipe. That is why everything is added paused: check the details in the list and then put the items on the slip together.",
+      "text": "Tick what you bake. Prices, quantities and allergens are only suggestions – allergens depend on your recipe. That is why everything is added paused: check the details in the list and then release the items together.",
       "schonDa": "already in your range",
       "uebernehmen_one": "Add {{count}} item",
       "uebernehmen_other": "Add {{count}} items"
-    }
+    },
+    "nurFirmen": "businesses only",
+    "nurFirmenFeld": "Only for businesses (not on the slip)",
+    "nurFirmenHilfe": "Only a business you enter a price for under “Businesses” can order it.",
+    "nurFirmenWechsel": "It disappears from the slip. Existing orders stay; subscriptions leave it out from the next delivery.",
+    "listenpreis": "List price in €",
+    "aktivFirmen": "Businesses can order it"
   },
   "lieferung": {
     "titel": "Delivery",
@@ -1067,6 +1073,9 @@
       "zu-viele-firmen": "You can have at most 100 business customers.",
       "gedrosselt": "Too many businesses saved or links renewed today. Please try again tomorrow.",
       "nicht-erlaubt": "You need the “Business customers” permission for this."
-    }
+    },
+    "listenpreis": "businesses only, list price {{preis}}",
+    "ohnePreis_one": "{{namen}} is only for businesses but has no price in any price list, so nobody can order it.",
+    "ohnePreis_other": "{{namen}} are only for businesses but have no price in any price list, so nobody can order them."
   }
 }

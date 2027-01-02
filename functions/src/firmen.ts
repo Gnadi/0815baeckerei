@@ -12,7 +12,7 @@ import { ausSchluessel, tagSchluessel, wandText, wandzeit } from '../../src/shar
 import { BAECKEREIEN } from './anlegen'
 import { BESTELLUNGEN, korbAus, mitSchluessel, positionenVon, seitenKontext, verwaltungsLink, type Umgebung } from './bestellung'
 import { versucheAbgleich } from './dauer'
-import { anrede, darfFirmen, FIRMEN, firmenBestellId, firmenBestellung, firmenLink } from './firmenBestellung'
+import { anrede, darfFirmen, FIRMEN, firmenBestellId, firmenBestellung, firmenKontext, firmenLink, nurFuerFirmen } from './firmenBestellung'
 import { baeckereiMail, dauerMail, firmenLinkMail, firmenMail, verschicke } from './mail'
 import { hash, istDokId, neuerSchluessel } from './schluessel'
 import { SEITEN } from './spiegel'
@@ -147,11 +147,12 @@ export async function sieheFirma(db: Firestore, id: unknown, token: unknown, jet
   if (!roh || !mitSchluessel(roh, token)) return null
   const f = bereinigeFirma(roh)
   const wand = wandzeit(jetzt)
-  const [seite, bestellungen] = await Promise.all([
+  const [seite, eigenes, bestellungen] = await Promise.all([
     db.collection(SEITEN).doc(String(roh.baeckereiId)).get(),
+    nurFuerFirmen(db, String(roh.baeckereiId)).get(),
     db.collection(BESTELLUNGEN).where('firmaId', '==', id).where('liefertag', '>=', tagSchluessel(wand)).orderBy('liefertag').get(),
   ])
-  const k = seitenKontext(String(roh.baeckereiId), seite.data(), undefined)
+  const k = firmenKontext(String(roh.baeckereiId), seite.data(), undefined, eigenes)
   if (!k) return null
   const zustand = !f.aktiv ? 'pausiert' : k.impressum ? 'offen' : 'nicht-bereit'
   const e = einstellungenFuer(k.e, f)
@@ -159,7 +160,7 @@ export async function sieheFirma(db: Firestore, id: unknown, token: unknown, jet
   return {
     baeckereiName: k.name, name: f.name, zustand, kontakt: k.kontakt, sprache: f.sprache,
     orte: f.orte.map(({ hinweis: _h, ...ort }) => ort),
-    // In der Reihenfolge des Zettels; was die Bäckerei gerade pausiert hat, fehlt.
+    // In der Reihenfolge des Zettels, danach das Gebäck nur für Firmen; was die Bäckerei gerade pausiert hat, fehlt.
     produkte: [...k.produkte.values()].flatMap((p) => {
       const preis = f.preise.find((x) => x.produktId === p.id)
       return preis ? [{ id: p.id, name: p.name, notiz: p.notiz, allergene: p.allergene, preis: preis.preis, hoechstens: preis.hoechstens }] : []
@@ -201,13 +202,14 @@ export async function bestelleAlsFirma(db: Firestore, id: unknown, token: unknow
     if (!fRoh || !mitSchluessel(fRoh, token)) return { ok: false, grund: 'nicht-gefunden' }
     const f = bereinigeFirma(fRoh)
     const baeckereiId = String(fRoh.baeckereiId)
-    const [seite, baeckerei, altDok, amTag] = await Promise.all([
+    const [seite, baeckerei, eigenes, altDok, amTag] = await Promise.all([
       tx.get(db.collection(SEITEN).doc(baeckereiId)),
       tx.get(db.collection(BAECKEREIEN).doc(baeckereiId)),
+      tx.get(nurFuerFirmen(db, baeckereiId)),
       tx.get(ref),
       tx.get(db.collection(BESTELLUNGEN).where('firmaId', '==', id).where('liefertag', '==', tagText)),
     ])
-    const k = seitenKontext(baeckereiId, seite.data(), baeckerei.data())
+    const k = firmenKontext(baeckereiId, seite.data(), baeckerei.data(), eigenes)
     if (!k) return { ok: false, grund: 'baeckerei-fehlt' }
     if (!k.impressum) return { ok: false, grund: 'nicht-bereit' }
     if (!f.aktiv) return { ok: false, grund: 'pausiert' }

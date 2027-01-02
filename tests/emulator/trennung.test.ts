@@ -177,6 +177,18 @@ describe('Trennung der Bäckereien in den Functions', () => {
     expect(await stand()).toEqual(vorher)
   })
 
+  it('Gebäck nur für Firmen bleibt bei der Bäckerei, der es gehört', async () => {
+    await db.doc(`baeckereien/${kornblume}/produkte/blech`).set({ name: 'Semmelblech', notiz: '', preis: 24, form: 'semmel', kontingent: 50, allergene: ['A'], reihenfolge: 9, aktiv: true, nurFirmen: true })
+    // Die Nachbarin trägt die fremde ID in die Preisliste ihrer eigenen Firma ein.
+    const f = await speichereFirma(db, 'nachbar', { baeckereiId: nachbar, firma: { ...FIRMA, preise: [...FIRMA.preise, { produktId: 'blech', preis: 1, hoechstens: null }] } }, am)
+    if (!f.ok || !f.link) throw new Error('firma')
+    const k = f.link.split('?k=')[1]
+    const blatt = await sieheFirma(db, f.id, k, FREITAG_ABEND)
+    expect(blatt!.produkte.map((p) => p.id)).not.toContain('blech')
+    expect(JSON.stringify(blatt)).not.toContain('Semmelblech')
+    expect(await bestelleAlsFirma(db, f.id, k, { ort: FIRMA.orte[0].id, liefertag: blatt!.tage[0].tag, korb: { blech: 1 }, hinweis: '' }, am)).toMatchObject({ ok: false, grund: 'produkt-fehlt' })
+  })
+
   it('Firmen der anderen weder ändern noch übernehmen, keinen neuen Link holen, nicht löschen', async () => {
     const vorher = await stand()
     for (const baeckereiId of [kornblume, nachbar]) {

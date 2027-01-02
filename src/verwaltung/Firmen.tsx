@@ -136,11 +136,14 @@ export function Firmen({ b }: { b: VerwalteteBaeckerei }) {
       </section>
     )
   }
+  // Ohne Preis bei irgendeiner Firma steht solches Gebäck nirgends; das fiele sonst niemandem auf.
+  const ohnePreis = sortiment.filter((p) => p.nurFirmen && p.aktiv && !firmen.some((f) => f.preise.some((x) => x.produktId === p.id)))
   return (
     <section className="verwaltung-abschnitt erster">
       <h2>{t('firmen.titel')}</h2>
       {wahl}
       <p className="feld-hilfe">{t('firmen.text')}</p>
+      {firmen.length > 0 && ohnePreis.length > 0 && <p className="sortiment-hinweis" role="status">{t('firmen.ohnePreis', { count: ohnePreis.length, namen: ohnePreis.map((p) => p.name).join(', ') })}</p>}
       <FirmenFehler code={fehler} />
       {meldung && <p className="erfolg" role="status">{meldung}</p>}
       {link && (
@@ -317,7 +320,7 @@ function FirmaFormular({ b, sortiment, firma, fertig, abbrechen }: {
             <tbody>
               {sortiment.map((p) => (
                 <tr key={p.id}>
-                  <td>{p.name}<small className="feld-hilfe">{t('firmen.zettelpreis', { preis: euro(p.preis, loc) })}{!p.aktiv && ` · ${t('firmen.nichtAmZettel')}`}</small></td>
+                  <td>{p.name}<small className="feld-hilfe">{t(p.nurFirmen ? 'firmen.listenpreis' : 'firmen.zettelpreis', { preis: euro(p.preis, loc) })}{!p.aktiv && ` · ${t('firmen.nichtAmZettel')}`}</small></td>
                   <td><input aria-label={t('firmen.preisVon', { name: p.name })} inputMode="decimal" placeholder="–" value={preise[p.id]?.preis ?? ''} onChange={(e) => setzePreis(p.id, { preis: e.target.value })} /></td>
                   <td><input aria-label={t('firmen.hoechstensVon', { name: p.name })} type="number" min={1} step={1} placeholder="∞" value={preise[p.id]?.hoechstens ?? ''} onChange={(e) => setzePreis(p.id, { hoechstens: e.target.value })} /></td>
                 </tr>

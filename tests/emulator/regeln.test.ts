@@ -192,6 +192,20 @@ describe('baeckereien', () => {
     ]
     for (const f of falsch) await assertFails(setDoc(doc(inhaber(), 'baeckereien/b1/produkte/p2'), { ...PRODUKT, ...f }))
   })
+  it('nur für Firmen: ein Ja oder Nein, und es geht nicht aus Versehen verloren', async () => {
+    const p = doc(inhaber(), 'baeckereien/b1/produkte/p1')
+    await assertFails(setDoc(p, { ...PRODUKT, nurFirmen: 'ja' }))
+    await assertSucceeds(setDoc(p, { ...PRODUKT, nurFirmen: true }))
+    // Eine ältere Fassung der Seite schreibt das Feld nicht mit; das Produkt stünde danach auf dem Zettel.
+    await assertFails(setDoc(p, { ...PRODUKT, aktiv: false }))
+    await assertSucceeds(setDoc(p, { ...PRODUKT, nurFirmen: false }))
+    await assertSucceeds(setDoc(p, PRODUKT))
+    // Das private Sortiment liest nur das Team – auch nicht gezielt nach diesem Feld.
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'baeckereien/b1/produkte/p1'), { ...PRODUKT, nurFirmen: true }))
+    for (const db of [fremd(), env.unauthenticatedContext().firestore()]) {
+      await assertFails(getDocs(query(collection(db, 'baeckereien/b1/produkte'), where('nurFirmen', '==', true))))
+    }
+  })
   it('Fremde sehen und ändern das Sortiment nicht', async () => {
     await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'baeckereien/b1/produkte/p1'), PRODUKT))
     await assertFails(getDoc(doc(fremd(), 'baeckereien/b1/produkte/p1')))

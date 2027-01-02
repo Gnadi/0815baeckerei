@@ -69,6 +69,8 @@ Firestore-Abfragen oder an `functions/` zusätzlich `npm run test:emulator` und 
   nicht in `belegung/` (beides liest jede:r). Ihre Bestellungen liegen mit `firmaId` in `bestellungen/`; wer dort Plätze, Kontingente,
   Grenzen je E-Mail oder Statistiken der Haushalte rechnet, lässt sie aus (`zaehltJeEmail`, `ohneFirmen`). Produktion, Tour und Packzettel nehmen sie mit.
   Je Firma, Ort und Liefertag gibt es genau eine Bestellung mit fester ID.
+- **Gebäck nur für Firmen** (`nurFirmen: true` am Produkt) steht nie in `baeckereiSeiten/`. Alles für Haushalte rechnet mit `seitenKontext` und kennt es
+  nicht; alles für Firmen nimmt `firmenKontext` (`functions/src/firmenBestellung.ts`). Ob eine Firma es sieht und bekommt, entscheidet ihre Preisliste.
 - **Produktion und Lieferscheine** (`src/lib/produktion.ts`, `src/verwaltung/Lieferscheine.tsx`) rechnen nur aus Bestellungen, Abos und Sortiment;
   nichts davon wird gespeichert. Fehlt eine Quelle, steht das sichtbar dabei: Eine Backmenge ohne Abos oder ein Lieferschein ohne
   Allergene darf nicht vollständig aussehen. Ein Lieferschein ist keine Rechnung und trägt die Nummer der Bestellung.

@@ -1,10 +1,12 @@
-import type { DocumentData, Firestore, Transaction } from 'firebase-admin/firestore'
+import type { DocumentData, Firestore, Query, QuerySnapshot, Transaction } from 'firebase-admin/firestore'
+import { bereinigeProdukt } from '../../src/shared/bereinigen'
 import type { BestellStatus } from '../../src/shared/bestellung'
+import { MAX_PRODUKTE } from '../../src/shared/pruefen'
 import { lieferName, type FirmenDaten, type FirmenOrt } from '../../src/shared/firma'
 import { darf, mitgliedschaftAus } from '../../src/shared/rechte'
 import { tagSchluessel, wandText } from '../../src/shared/zeit'
 import { BAECKEREIEN, istBaeckereiId } from './anlegen'
-import type { SeitenKontext, Umgebung } from './bestellung'
+import { seitenKontext, type SeitenKontext, type Umgebung } from './bestellung'
 import { hash } from './schluessel'
 
 // Was das Bestellblatt (firmen.ts) und die Dauerbestellung (dauer.ts) gemeinsam haben: wer eine Firma verwalten
@@ -23,6 +25,27 @@ export async function darfFirmen(tx: Transaction, db: Firestore, baeckereiId: un
   if (!istBaeckereiId(baeckereiId)) return null
   const b = (await tx.get(db.collection(BAECKEREIEN).doc(baeckereiId))).data()
   return b && !b.geloescht && darf(mitgliedschaftAus(b, uid), 'firmen') ? b : null
+}
+
+/** Was nur Firmen bestellen können. Es steht nicht in `baeckereiSeiten/`, also lesen wir es aus dem Sortiment. */
+export const nurFuerFirmen = (db: Firestore, baeckereiId: string): Query =>
+  db.collection(BAECKEREIEN).doc(baeckereiId).collection('produkte').where('nurFirmen', '==', true).limit(MAX_PRODUKTE)
+
+/**
+ * Wie `seitenKontext`, dazu das Gebäck nur für Firmen, nach dem vom Zettel. Nur für Bestellungen von Firmen: Alles
+ * für Haushalte nimmt `seitenKontext` und kennt dieses Gebäck gar nicht. Ob eine Firma es bekommt, entscheidet ihre
+ * Preisliste – wie bei allem anderen.
+ */
+export function firmenKontext(baeckereiId: string, seite: DocumentData | undefined, baeckerei: DocumentData | undefined, eigenes: QuerySnapshot): SeitenKontext | null {
+  const k = seitenKontext(baeckereiId, seite, baeckerei)
+  if (!k) return null
+  const produkte = new Map(k.produkte)
+  const sortiert = eigenes.docs.map((d) => ({ id: d.id, daten: d.data() })).sort((a, b) => (a.daten.reihenfolge ?? 0) - (b.daten.reihenfolge ?? 0))
+  for (const { id, daten } of sortiert) {
+    const p = daten.aktiv !== false ? bereinigeProdukt(id, daten) : null
+    if (p) produkte.set(id, p)
+  }
+  return { ...k, produkte }
 }
 
 /**

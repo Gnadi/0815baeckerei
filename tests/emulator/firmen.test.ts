@@ -220,3 +220,46 @@ describe('Als Firma bestellen', () => {
     expect(await bestelle(db, { slug: 'kornblume', liefertag: '2026-11-28', korb: { semmel: 2 }, daten: { ...daten, zahlung: 'rechnung' }, sprache: 'de' }, am)).toMatchObject({ ok: false })
   })
 })
+
+describe('Gebäck nur für Firmen', () => {
+  const blech = (mehr: Record<string, unknown> = {}) => db.doc(`baeckereien/${id}/produkte/blech`).set({
+    name: 'Semmelblech', notiz: '60 Stück', preis: 24, form: 'semmel', kontingent: 0, allergene: ['A', 'G'], reihenfolge: 9, aktiv: true, nurFirmen: true, ...mehr,
+  })
+  const MIT_BLECH = { preise: [...FIRMA.preise, { produktId: 'blech', preis: 21.5, hoechstens: 3 }] }
+
+  it('steht mit Allergenen am Bestellblatt, nach dem Gebäck vom Zettel, und ist zum Preis der Firma bestellbar', async () => {
+    await blech()
+    await speichere(MIT_BLECH)
+    const s = await sieheFirma(db, firmaId, schluessel, FR_27)
+    expect(s!.produkte.map((p) => p.id)).toEqual(['semmel', 'kipferl', 'blech'])
+    expect(s!.produkte[2]).toEqual({ id: 'blech', name: 'Semmelblech', notiz: '60 Stück', allergene: ['A', 'G'], preis: 21.5, hoechstens: 3 })
+    // Das Kontingent (hier 0) gilt nur am Zettel, die Höchstmenge der Firma schon.
+    expect(await will({ blech: 4 })).toEqual({ ok: false, grund: 'zu-wenig', produkte: ['blech'] })
+    expect(await will({ blech: 2 })).toMatchObject({ ok: true, art: 'neu' })
+    expect((await bestellungen())[0]).toMatchObject({ positionen: [{ id: 'blech', name: 'Semmelblech', preis: 21.5, menge: 2 }], gesamt: 43 })
+  })
+  it('ohne Preis bei dieser Firma sieht und bekommt sie es nicht', async () => {
+    await blech()
+    expect(JSON.stringify(await sieheFirma(db, firmaId, schluessel, FR_27))).not.toContain('Semmelblech')
+    expect(await will({ blech: 1 })).toEqual({ ok: false, grund: 'produkt-fehlt', produkte: ['blech'] })
+  })
+  it('pausiert ist es nicht bestellbar, Bestelltes bleibt', async () => {
+    await blech()
+    await speichere(MIT_BLECH)
+    await will({ blech: 2 })
+    await blech({ aktiv: false })
+    expect((await sieheFirma(db, firmaId, schluessel, FR_27))!.produkte.map((p) => p.id)).toEqual(['semmel', 'kipferl'])
+    expect(await will({ blech: 2, semmel: 5 })).toMatchObject({ ok: true, art: 'geaendert' })
+    expect(await will({ blech: 3 })).toMatchObject({ ok: false, grund: 'produkt-fehlt' })
+  })
+  it('ein Haushalt bekommt es auch mit der richtigen ID nicht', async () => {
+    await blech({ kontingent: 50 })
+    await speichere(MIT_BLECH)
+    const daten = {
+      name: 'Kim Probe', email: 'kim@haushalt.test', telefon: '', strasse: 'Hauptplatz', hausnummer: '5', stock: '', plz: '4020', hinweis: '', zeit: '7:00', zahlung: 'bar', abo: false, erinnern: false,
+    }
+    const korb = (k: Record<string, number>) => bestelle(db, { slug: 'kornblume', liefertag: '2026-11-28', korb: k, daten, sprache: 'de' }, am)
+    expect(await korb({ blech: 1 })).toMatchObject({ ok: false, grund: 'produkt-fehlt' })
+    expect(await korb({ semmel: 5 })).toMatchObject({ ok: true })
+  })
+})

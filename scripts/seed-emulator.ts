@@ -76,7 +76,13 @@ await schreibe(`baeckereien/${ID}`, {
   mitglieder: { [uid]: 'inhaber', [helfer]: 'mitarbeit' }, rechte: { [helfer]: ['bestellungen'] }, einladungsEpoche: 0,
   benachrichtigung: { email: DEMO_KONTO.email, bestellungen: true }, erstelltAm: new Date(),
 })
-for (const [i, { id, ...p }] of produkte.entries()) await schreibe(`baeckereien/${ID}/produkte/${id}`, { ...p, reihenfolge: i + 1, aktiv: true })
+for (const [i, { id, ...p }] of produkte.entries()) await schreibe(`baeckereien/${ID}/produkte/${id}`, { ...p, reihenfolge: i + 1, aktiv: true, nurFirmen: false })
+// Nur für Firmen: steht im Sortiment und in der Preisliste des Hotels, aber nie in `baeckereiSeiten/`.
+const NUR_FIRMEN = { id: 'semmelblech', name: 'Semmelblech (60 Stück)', notiz: 'fürs Frühstücksbuffet', preis: 24, form: 'semmel', kontingent: 50, allergene: ['A'] }
+{
+  const { id, ...p } = NUR_FIRMEN
+  await schreibe(`baeckereien/${ID}/produkte/${id}`, { ...p, reihenfolge: produkte.length + 1, aktiv: true, nurFirmen: true })
+}
 await schreibe(`subdomains/${SLUG}`, { baeckereiId: ID, vergebenAm: new Date() })
 await schreibe(`konten/${uid}`, { baeckereien: { [ID]: { slug: SLUG, rolle: 'inhaber' } } })
 await schreibe(`konten/${helfer}`, { baeckereien: { [ID]: { slug: SLUG, rolle: 'mitarbeit' } } })
@@ -158,6 +164,7 @@ const firmenOrte = [
   { id: 'seehaus', name: 'Seehaus', strasse: 'Uferweg', hausnummer: '3', stock: '', plz: '4040', zeit: '6:00', hinweis: '' },
 ]
 const firmenPreise = produkte.slice(0, 5).map((p, i) => ({ produktId: p.id, preis: Math.round(p.preis * 80) / 100, hoechstens: i === 0 ? 300 : null }))
+  .concat({ produktId: NUR_FIRMEN.id, preis: 21.5, hoechstens: 5 })
 doku(`firmen/${DEMO_FIRMA.id}`, {
   baeckereiId: ID, name: 'Hotel Probe', uid: '', ansprechperson: 'Kim Probe', email: 'kueche@hotel.test', telefon: '0732 000000',
   rechnungsadresse: 'Hotel Probe\nHauptplatz 12\n4020 Linz', orte: firmenOrte, preise: firmenPreise, liefertage: [1, 2, 3, 4, 5, 6, 0],

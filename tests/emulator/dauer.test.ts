@@ -227,6 +227,20 @@ describe('Änderungen der Bäckerei', () => {
   })
 })
 
+describe('Gebäck nur für Firmen', () => {
+  it('geht in den Wochenplan und bleibt beim nächsten Abgleich stehen', async () => {
+    const blech = db.doc(`baeckereien/${id}/produkte/blech`)
+    await blech.set({ name: 'Semmelblech', notiz: '', preis: 24, form: 'semmel', kontingent: 0, allergene: ['A'], reihenfolge: 9, aktiv: true, nurFirmen: true })
+    await speichere({ preise: [...FIRMA.preise, { produktId: 'blech', preis: 21.5, hoechstens: null }] })
+    expect(await plane({ kueche: { 6: { blech: 2, semmel: 10 } } })).toMatchObject({ ok: true, art: 'neu' })
+    expect((await am2('2026-11-28'))!.positionen).toEqual([
+      { id: 'semmel', name: 'Kaisersemmel', preis: 0.5, menge: 10 }, { id: 'blech', name: 'Semmelblech', preis: 21.5, menge: 2 },
+    ])
+    expect((await sieheFirma(db, firmaId, schluessel, FR_27))!.fehlend).toEqual([])
+    expect(await gleicheDauerAb(db, firmaId, am)).toEqual({ angelegt: 0, geaendert: 0, entfernt: 0 })
+  })
+})
+
 describe('Regelmäßiger Lauf', () => {
   it('liest nur fällige Firmen und rückt den nächsten Tag nach', async () => {
     await plane(PLAN)

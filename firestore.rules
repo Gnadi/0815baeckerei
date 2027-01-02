@@ -85,7 +85,9 @@ service cloud.firestore {
     // Wie pruefeProdukt in src/shared/pruefen.ts.
     function gueltigesProdukt(p) {
       let felder = ['name', 'notiz', 'preis', 'form', 'kontingent', 'allergene', 'reihenfolge', 'aktiv'];
-      return p.keys().hasOnly(felder) && p.keys().hasAll(felder)
+      // `nurFirmen` fehlt bei älteren Produkten; dann stehen sie auf dem Zettel.
+      return p.keys().hasOnly(felder.concat(['nurFirmen'])) && p.keys().hasAll(felder)
+        && p.get('nurFirmen', false) is bool
         && text(p, 'name', 1, 60)
         && text(p, 'notiz', 0, 120)
         && zahlZwischen(p.preis, 0, 500)
@@ -198,7 +200,10 @@ service cloud.firestore {
         allow read: if istMitglied(baeckerei(baeckereiId));
         allow delete: if hatRecht(baeckerei(baeckereiId), 'sortiment');
         allow create, update: if hatRecht(baeckerei(baeckereiId), 'sortiment')
-          && gueltigesProdukt(request.resource.data);
+          && gueltigesProdukt(request.resource.data)
+          // Ein noch offener Tab mit einer älteren Fassung schreibt Produkte ohne dieses Feld. Er soll
+          // nicht aus Versehen veröffentlichen, was nur für Firmen ist.
+          && (resource == null || !resource.data.get('nurFirmen', false) || 'nurFirmen' in request.resource.data);
       }
 
       // Wer zum Team gehört (E-Mail, Rolle, Rechte) – für die Team-Liste. Schreiben nur Functions.

@@ -6,8 +6,8 @@ import { bestellschluss, istGeschlossen, naechsteLiefertage } from '../../src/sh
 import { bestellnummer } from '../../src/shared/preise'
 import { tagSchluessel, wandText, wandzeit } from '../../src/shared/zeit'
 import { BAECKEREIEN } from './anlegen'
-import { BESTELLUNGEN, korbAus, mitSchluessel, positionenVon, seitenKontext, type Umgebung } from './bestellung'
-import { darfFirmen, FIRMEN, firmenBestellId, firmenBestellung, firmenLink } from './firmenBestellung'
+import { BESTELLUNGEN, korbAus, mitSchluessel, positionenVon, type Umgebung } from './bestellung'
+import { darfFirmen, FIRMEN, firmenBestellId, firmenBestellung, firmenKontext, firmenLink, nurFuerFirmen } from './firmenBestellung'
 import { dauerAbweichungMail, dauerBaeckereiMail, dauerMail, verschicke, type DauerAbweichung } from './mail'
 import { meldeFehler } from './protokoll'
 import { istDokId } from './schluessel'
@@ -34,12 +34,13 @@ export async function gleicheDauerAb(db: Firestore, id: string, u: Umgebung): Pr
     const roh = (await tx.get(ref)).data()
     if (!roh) return zaehler
     const baeckereiId = String(roh.baeckereiId)
-    const [seite, baeckerei, liste] = await Promise.all([
+    const [seite, baeckerei, eigenes, liste] = await Promise.all([
       tx.get(db.collection(SEITEN).doc(baeckereiId)),
       tx.get(db.collection(BAECKEREIEN).doc(baeckereiId)),
+      tx.get(nurFuerFirmen(db, baeckereiId)),
       tx.get(db.collection(BESTELLUNGEN).where('firmaId', '==', id).where('liefertag', '>=', tagSchluessel(wand))),
     ])
-    const k = seitenKontext(baeckereiId, seite.data(), baeckerei.data())
+    const k = firmenKontext(baeckereiId, seite.data(), baeckerei.data(), eigenes)
     // Ohne Seite oder Impressum nimmt die Bäckerei gerade nichts an; was schon dasteht, bleibt.
     if (!k?.impressum) return zaehler
     const f = bereinigeFirma(roh)
@@ -187,8 +188,10 @@ export async function speichereDauer(db: Firestore, wer: { schluessel: unknown }
     } else if (!mitSchluessel(roheFirma, wer.schluessel)) return { ok: false, grund: 'nicht-gefunden' }
     const f = bereinigeFirma(roheFirma)
     const baeckereiId = String(roheFirma!.baeckereiId)
-    const [seite, baeckerei] = await Promise.all([tx.get(db.collection(SEITEN).doc(baeckereiId)), tx.get(db.collection(BAECKEREIEN).doc(baeckereiId))])
-    const k = seitenKontext(baeckereiId, seite.data(), baeckerei.data())
+    const [seite, baeckerei, eigenes] = await Promise.all([
+      tx.get(db.collection(SEITEN).doc(baeckereiId)), tx.get(db.collection(BAECKEREIEN).doc(baeckereiId)), tx.get(nurFuerFirmen(db, baeckereiId)),
+    ])
+    const k = firmenKontext(baeckereiId, seite.data(), baeckerei.data(), eigenes)
     if (!k) return { ok: false, grund: 'baeckerei-fehlt' }
     if (!k.impressum) return { ok: false, grund: 'nicht-bereit' }
     if (!f.aktiv) return { ok: false, grund: 'pausiert' }

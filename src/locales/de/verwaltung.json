@@ -60,9 +60,9 @@
   "gespeichert": "Gespeichert – der Zettel ist in ein paar Sekunden aktuell.",
   "sortiment": {
     "titel": "Sortiment",
-    "text": "Was auf dem Zettel steht, in dieser Reihenfolge. Pausiertes bleibt hier, ist aber nicht bestellbar.",
-    "pausiertHinweis_one": "{{count}} Gebäck ist noch pausiert und steht nicht auf dem Zettel. Kreuz es an, prüf die Allergene und gib es unten frei.",
-    "pausiertHinweis_other": "{{count}} Gebäcke sind noch pausiert und stehen nicht auf dem Zettel. Kreuz sie an, prüf die Allergene und gib sie unten frei.",
+    "text": "Was auf dem Zettel steht, in dieser Reihenfolge. Pausiertes bleibt hier, ist aber nicht bestellbar. Gebäck nur für Firmen steht nicht auf dem Zettel.",
+    "pausiertHinweis_one": "{{count}} Gebäck ist pausiert und nicht bestellbar. Kreuz es an, prüf die Allergene und gib es unten frei.",
+    "pausiertHinweis_other": "{{count}} Gebäcke sind pausiert und nicht bestellbar. Kreuz sie an, prüf die Allergene und gib sie unten frei.",
     "alleAuswaehlen": "Alle auswählen",
     "auswaehlen": "{{name}} auswählen",
     "allergeneKurz": "Allergene:",
@@ -71,7 +71,7 @@
       "gewaehlt_one": "{{count}} Gebäck ausgewählt",
       "gewaehlt_other": "{{count}} Gebäcke ausgewählt",
       "geprueft": "Ich habe Preis und Allergene der ausgewählten Gebäcke geprüft.",
-      "freigeben": "Auf den Zettel stellen",
+      "freigeben": "Freigeben",
       "pausieren": "Pausieren",
       "loeschen": "Löschen",
       "loeschenFrage_one": "{{count}} Gebäck wirklich löschen?",
@@ -80,7 +80,7 @@
     },
     "leer": "Noch kein Gebäck. Leg das erste an!",
     "neu": "+ Gebäck hinzufügen",
-    "voll": "Mehr als {{max}} Gebäcke passen nicht auf einen Zettel.",
+    "voll": "Mehr als {{max}} Gebäcke gehen nicht.",
     "proTag": "{{n}} pro Liefertag",
     "pausiert": "pausiert",
     "hoch": "{{name}} nach oben",
@@ -93,7 +93,7 @@
     "kontingent": "Höchstens pro Liefertag",
     "form": "Zeichnung",
     "allergene": "Allergene",
-    "allergeneHilfe": "Pflichtangabe – wird auf dem Zettel neben dem Gebäck angezeigt.",
+    "allergeneHilfe": "Pflichtangabe – wird beim Bestellen neben dem Gebäck angezeigt.",
     "aktiv": "Auf dem Zettel zeigen",
     "speichern": "Speichern",
     "abbrechen": "Abbrechen",
@@ -120,11 +120,17 @@
     "vorlage": {
       "oeffnen": "Aus der Vorlage übernehmen",
       "titel": "Grundsortiment übernehmen",
-      "text": "Kreuz an, was ihr backt. Preise, Mengen und Allergene sind nur Vorschläge – die Allergene hängen an eurem Rezept. Deshalb kommt alles pausiert ins Sortiment: Prüf die Angaben in der Liste und stell die Gebäcke dann gemeinsam auf den Zettel.",
+      "text": "Kreuz an, was ihr backt. Preise, Mengen und Allergene sind nur Vorschläge – die Allergene hängen an eurem Rezept. Deshalb kommt alles pausiert ins Sortiment: Prüf die Angaben in der Liste und gib die Gebäcke dann gemeinsam frei.",
       "schonDa": "schon im Sortiment",
       "uebernehmen_one": "{{count}} Gebäck übernehmen",
       "uebernehmen_other": "{{count}} Gebäcke übernehmen"
-    }
+    },
+    "nurFirmen": "nur Firmen",
+    "nurFirmenFeld": "Nur für Firmen (steht nicht auf dem Zettel)",
+    "nurFirmenHilfe": "Bestellen kann es nur eine Firma, bei der du im Reiter „Firmen“ einen Preis dafür einträgst.",
+    "nurFirmenWechsel": "Vom Zettel verschwindet es. Bestehende Bestellungen bleiben, in Abos fällt es ab der nächsten Lieferung weg.",
+    "listenpreis": "Listenpreis in €",
+    "aktivFirmen": "Für Firmen bestellbar"
   },
   "lieferung": {
     "titel": "Lieferung",
@@ -1064,6 +1070,9 @@
       "zu-viele-firmen": "Mehr als 100 Firmen gehen nicht.",
       "gedrosselt": "Heute wurden schon sehr viele Firmen gespeichert oder Links erneuert. Morgen geht es wieder.",
       "nicht-erlaubt": "Dafür brauchst du das Recht „Firmen“."
-    }
+    },
+    "listenpreis": "nur für Firmen, Listenpreis {{preis}}",
+    "ohnePreis_one": "{{namen}} ist nur für Firmen, hat aber in keiner Preisliste einen Preis. So kann es niemand bestellen.",
+    "ohnePreis_other": "{{namen}} sind nur für Firmen, haben aber in keiner Preisliste einen Preis. So kann sie niemand bestellen."
   }
 }

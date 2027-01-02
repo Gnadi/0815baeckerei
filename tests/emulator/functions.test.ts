@@ -91,6 +91,7 @@ describe('spiegeleSeite', () => {
     await ref.collection('produkte').doc('b').set({ name: 'Brezel', preis: 1.2, reihenfolge: 2, form: 'brezel', kontingent: 10, allergene: ['A'], intern: 'geheim' })
     await ref.collection('produkte').doc('a').set({ name: 'Semmel', preis: 0.6, reihenfolge: 1, form: 'semmel', kontingent: 10, allergene: ['A'] })
     await ref.collection('produkte').doc('c').set({ name: 'Alt', preis: 1, reihenfolge: 3, aktiv: false })
+    await ref.collection('produkte').doc('d').set({ name: 'Hotelblech', preis: 20, reihenfolge: 4, aktiv: true, nurFirmen: true })
 
     expect(await spiegeleSeite(db, e.baeckereiId)).toBe('gespiegelt')
     // Ein zweiter Trigger ohne Änderung schreibt nichts; eine Änderung schon.
@@ -113,6 +114,7 @@ describe('spiegeleSeite', () => {
       'symbolUrl', 'ueberUns', 'unterschrift',
     ])
     expect(JSON.stringify(seite)).not.toContain('intern@kornblume.test')
+    expect(JSON.stringify(seite)).not.toContain('Hotelblech')
     expect(seite.produkte.map((p: { id: string }) => p.id)).toEqual(['a', 'b'])
     expect(seite.produkte[1]).not.toHaveProperty('intern')
   })

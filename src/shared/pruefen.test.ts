@@ -4,7 +4,7 @@ import { bereinigeEinstellungen, bereinigeProdukt, normalZeit } from './bereinig
 import { fensterAus, preisAus, pruefeEinstellungen, pruefeProdukt, type ProduktDaten } from './pruefen'
 
 const E = DEMO_BAECKEREI.einstellungen
-const P: ProduktDaten = { name: 'Semmel', notiz: '', preis: 0.6, form: 'semmel', kontingent: 100, allergene: ['A'], reihenfolge: 1, aktiv: true }
+const P: ProduktDaten = { name: 'Semmel', notiz: '', preis: 0.6, form: 'semmel', kontingent: 100, allergene: ['A'], reihenfolge: 1, aktiv: true, nurFirmen: false }
 
 describe('pruefeEinstellungen', () => {
   it('die Demo-Bäckerei ist gültig', () => expect(pruefeEinstellungen(E)).toBeNull())
