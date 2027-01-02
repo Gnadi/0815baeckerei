@@ -14,7 +14,7 @@ import { istDokId } from './schluessel'
 import { SEITEN } from './spiegel'
 
 // Dauerbestellungen der Firmen: ein Wochenplan je Lieferort. Daraus werden echte Bestellungen, damit Liste, Tour,
-// Backliste und Packzettel nichts davon wissen müssen. Statt „Bestellung X anlegen“ gibt es nur einen Schritt, den
+// Produktion und Packzettel nichts davon wissen müssen. Statt „Bestellung X anlegen“ gibt es nur einen Schritt, den
 // Abgleich: Er vergleicht, was für alle gerade bestellbaren Tage dastehen soll, mit dem, was dasteht. Er darf
 // beliebig oft laufen und fängt damit alles auf – neuer Plan, andere Preise, Pause, Schließzeit, weniger Orte.
 // Was jemand selbst bestellt, geändert oder storniert hat, fasst er nie an (`ausDauer` ist dann nicht mehr true).

@@ -20,7 +20,7 @@ import { SEITEN } from './spiegel'
 // Geschäftskund:innen: Hotels, Cafés, Büros mit eigener Preisliste, eigenen Lieferorten und Rechnung.
 // Die Bäckerei verwaltet sie (Recht „firmen“), die Firma bestellt unter /b2b mit einem geheimen Link.
 // `firmen/` schreibt nur dieses Modul. Die Bestellungen liegen bei allen anderen in `bestellungen/`, damit Liste,
-// Tour, Backliste und Packzettel sie ohne Zutun mitnehmen – aber nie in `belegung/`: Die ist öffentlich lesbar,
+// Tour, Produktion und Packzettel sie ohne Zutun mitnehmen – aber nie in `belegung/`: Die ist öffentlich lesbar,
 // und wie viel ein Hotel bestellt, geht niemanden etwas an. Deshalb haben Firmen auch ihre eigenen Höchstmengen
 // und nehmen den Haushalten nichts vom Kontingent weg.
 // Wie die anderen Module: Firestore kommt als Parameter (tests/emulator/).

@@ -48,6 +48,9 @@ Stand: 2. Jänner 2027. Diese Zusammenstellung ist eine Recherche, keine Rechtsb
   „Zahlungspflichtig bestellen“, und die Bestellung wird per E-Mail bestätigt.
 - **Die Rechnung stellt die Bäckerei aus** (§ 11 UStG). Semmelpost erzeugt keine Rechnungen und nimmt kein Geld an;
   jede E-Mail an eine Firma sagt ausdrücklich, dass sie keine Rechnung ist.
+- **Lieferschein:** Die Verwaltung druckt je Lieferort einen Lieferschein mit Stückzahlen, Allergenen laut Sortiment und einer Zeile für die
+  Unterschrift, auf Wunsch mit Preisen. Er sagt ausdrücklich, dass er keine Rechnung ist. Ob die Allergene darauf als Information an
+  Betriebe reichen, die das Gebäck weitergeben, bitte prüfen lassen.
 - **Dauerbestellung:** Die Firma bestellt damit verbindlich jede Woche, bis sie den Plan ändert, pausiert oder beendet; einzelne Tage
   storniert sie bis zum Bestellschluss. Den Plan bekommt sie per E-Mail, die einzelnen Lieferungen nicht mehr. Ändert die Bäckerei die
   Preisliste, gilt der neue Preis für alle Tage vor dem Bestellschluss: Die Bäckerei vereinbart ihn vorher mit der Firma. Bitte prüfen lassen.

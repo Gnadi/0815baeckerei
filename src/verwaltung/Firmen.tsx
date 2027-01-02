@@ -292,7 +292,7 @@ function FirmaFormular({ b, sortiment, firma, fertig, abbrechen }: {
             <button type="button" className="knopf klein leise" onClick={fuelle}>{t('firmen.fuellen')}</button>
           </div>
           <table className="firmen-preise">
-            <thead><tr><th>{t('bestellungen.gebaeck')}</th><th>{t('firmen.preis')}</th><th>{t('firmen.hoechstens')}</th></tr></thead>
+            <thead><tr><th>{t('bestellungen.produktion.gebaeck')}</th><th>{t('firmen.preis')}</th><th>{t('firmen.hoechstens')}</th></tr></thead>
             <tbody>
               {sortiment.map((p) => (
                 <tr key={p.id}>

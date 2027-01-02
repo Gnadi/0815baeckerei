@@ -506,10 +506,44 @@ nav.reiter .reiter-kw { font-size: 1rem; }
 .bestell-karte.status-storniert { border-left-color: var(--stempel); opacity: .55; }
 .bestell-kopf { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 8px; }
 .bestell-nr { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--grau); font-size: .85rem; }
-.backliste { border-collapse: collapse; width: 100%; max-width: 420px; }
-.backliste th, .backliste td { text-align: left; padding: 6px 8px; border-bottom: 1px dashed var(--linie); }
-.backliste td:last-child, .backliste th:last-child { text-align: right; font-variant-numeric: tabular-nums; }
-.backliste tfoot td { font-weight: 600; border-top: 1.5px solid var(--tusche); border-bottom: 0; }
+.produktion-tabelle { border-collapse: collapse; width: 100%; max-width: 620px; }
+.produktion-tabelle th, .produktion-tabelle td { padding: 6px 8px; border-bottom: 1px dashed var(--linie); text-align: right; font-weight: 400; font-variant-numeric: tabular-nums; }
+.produktion-tabelle th:first-child { text-align: left; overflow-wrap: break-word; }
+.produktion-tabelle thead th { font-size: .85rem; font-weight: 600; vertical-align: bottom; }
+.produktion-tabelle .backen { font-size: 1.2rem; }
+.produktion-tabelle tfoot th, .produktion-tabelle tfoot td { font-weight: 600; border-top: 1.5px solid var(--tusche); border-bottom: 0; }
+.produktion, .lieferscheine { display: flex; flex-direction: column; gap: 12px; }
+.produktion h3 { margin: 10px 0 0; }
+.produktion-offen { margin: 0; padding: 8px 12px; background: #fff7c9; border-left: 3px solid var(--stempel); }
+.produktion-zeiten { margin: 0; display: grid; gap: 6px; }
+.produktion-zeiten div { display: grid; grid-template-columns: 5.5em 1fr; gap: 8px; break-inside: avoid; }
+.produktion-zeiten dt { font-weight: 600; }
+.produktion-zeiten dd { margin: 0; }
+.lieferscheine-wahl { display: flex; flex-direction: column; gap: 8px; }
+.lieferschein { border: 1px solid var(--linie); background: rgba(255, 255, 255, .5); padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+.lieferschein p { margin: 0; }
+.lieferschein header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; border-bottom: 1.5px solid var(--tusche); padding-bottom: 10px; }
+.lieferschein header div { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.lieferschein header span { font-size: .9rem; }
+.lieferschein-titel h3 { margin: 0; font-size: 1.5rem; }
+.lieferschein dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 20px; }
+.lieferschein dt { font-size: .8rem; color: var(--grau); }
+.lieferschein dd { margin: 0; overflow-wrap: break-word; }
+.lieferschein table { border-collapse: collapse; width: 100%; }
+.lieferschein th, .lieferschein td { text-align: left; padding: 6px 8px 6px 0; border-bottom: 1px dashed var(--linie); vertical-align: top; }
+.lieferschein thead th { font-size: .85rem; }
+.lieferschein .zahl { text-align: right; padding-right: 0; padding-left: 8px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media screen and (max-width: 560px) {
+  .produktion-tabelle th, .produktion-tabelle td { padding-left: 3px; padding-right: 3px; }
+  .produktion-tabelle thead th { font-size: .72rem; }
+  .lieferschein { padding: 14px 12px; }
+  .lieferschein th, .lieferschein td { font-size: .85rem; padding-right: 5px; }
+  .lieferschein .zahl { padding-left: 3px; }
+  .lieferschein td:not(.zahl) { overflow-wrap: anywhere; }
+}
+.lieferschein-summe { display: flex; justify-content: space-between; gap: 12px; }
+/* Platz für die Unterschrift über der Linie. */
+.lieferschein-unterschrift { margin-top: 46px !important; border-top: 1px solid var(--tusche); padding-top: 4px; max-width: 360px; font-size: .85rem; }
 .packzettel-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
 .packzettel { border: 1.5px dashed var(--tusche); padding: 10px 12px; break-inside: avoid; page-break-inside: avoid; }
 .packzettel header { display: flex; justify-content: space-between; font-size: 1.1rem; }
@@ -526,6 +560,12 @@ nav.reiter .reiter-kw { font-size: 1rem; }
   .nur-drucken { display: block; }
   .zettel, .zettel.formular.breit { box-shadow: none; background: #fff; padding: 0; max-width: none; transform: none !important; }
   .tisch { padding: 0; max-width: none; }
+  /* Je Lieferschein eine Seite, ohne leere am Ende. Abstand und Flexbox weg: Darin brechen Browser keine Seiten um. */
+  .bestellungen, .lieferscheine { display: block; }
+  .lieferschein { border: 0; background: none; padding: 0; }
+  .lieferschein ~ .lieferschein { break-before: page; }
+  .lieferschein tr { break-inside: avoid; }
+  .produktion-offen { background: none; }
 }
 
 /* Akzentfarbe der Bäckerei (BaeckereiApp setzt --akzent; ohne gilt Tusche bzw. Kuli) */
@@ -588,7 +628,7 @@ label.knopf:has(input:focus-visible) { outline: 2px dotted var(--kuli); outline-
 .flyer-klein { font-size: .8em; color: #5b5248; }
 
 /* Die Seitengröße (A4 ohne Seitenrand) setzt Flyer.tsx nur, solange die Seite offen ist –
-   sonst druckten auch Backliste und Packzettel randlos. Der Bogen selbst hält 4 mm Abstand
+   sonst druckten auch Produktion und Packzettel randlos. Der Bogen selbst hält 4 mm Abstand
    zum Papierrand, weil kaum ein Drucker bis an die Kante druckt, und lässt unten Luft, damit
    nichts auf eine zweite Seite rutscht. Geschnitten wird an den gestrichelten Linien. */
 @media print {

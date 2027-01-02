@@ -291,12 +291,21 @@ export interface PlanTag {
 }
 
 /**
- * Die nächsten Liefertage zum Planen: was schon bestellt ist und was die Abos noch bringen.
+ * Abos, die an einem Liefertag noch etwas bringen.
  * Ein Abo zählt für einen Tag, wenn sein Wochentag passt, es an dem Tag nicht pausiert ist,
  * für diesen Tag noch keine Bestellung aus ihm existiert und es den Tag nicht schon erledigt hat
  * (ausgefallen oder übersprungen: dann gibt es keine Bestellung, aber `letzterTag` steht dahinter). Ob dann genug da ist, entscheidet erst
  * die regelmäßige Function – die Vorschau ist eine Obergrenze.
  */
+export function erwarteteAbos(d: Date, e: Pick<Einstellungen, 'liefertage' | 'geschlossen'>, bestellungen: VerwalteteBestellung[], abos: VerwaltetesAbo[]): VerwaltetesAbo[] {
+  if (!istLiefertag(d, e)) return []
+  const tag = tagSchluessel(d)
+  const mitBestellung = new Set(bestellungen.filter((b) => b.liefertag === tag && b.aboId).map((b) => b.aboId))
+  return abos.filter((a) => a.wochentag === d.getDay() && !mitBestellung.has(a.id) && a.letzterTag < tag
+    && (a.status === 'aktiv' || (a.status === 'pausiert' && !!a.pausiertBis && a.pausiertBis < tag)))
+}
+
+/** Die nächsten Liefertage zum Planen: was schon bestellt ist und was die Abos noch bringen. */
 export function planung(heute: Date, e: Einstellungen, bestellungen: VerwalteteBestellung[], abos: VerwaltetesAbo[], anzahl = 5): PlanTag[] {
   const firmenTage = new Set(bestellungen.filter((b) => b.firma && gueltig(b)).map((b) => b.liefertag))
   const tage: Date[] = []
@@ -311,9 +320,7 @@ export function planung(heute: Date, e: Einstellungen, bestellungen: VerwalteteB
     const amTag = bestellungen.filter((b) => b.liefertag === tag && gueltig(b))
     const haushalte = ohneFirmen(amTag)
     const firmen = amTag.filter((b) => b.firma)
-    const mitBestellung = new Set(bestellungen.filter((b) => b.liefertag === tag && b.aboId).map((b) => b.aboId))
-    const offen = geschlossen || nurFirmen ? [] : abos.filter((a) => a.wochentag === d.getDay() && !mitBestellung.has(a.id) && a.letzterTag < tag
-      && (a.status === 'aktiv' || (a.status === 'pausiert' && !!a.pausiertBis && a.pausiertBis < tag)))
+    const offen = erwarteteAbos(d, e, bestellungen, abos)
     const gebaeck = new Map<string, { id: string; name: string; menge: number }>()
     const dazu = (p: { id: string; name: string; menge: number }) => {
       const alt = gebaeck.get(p.id)

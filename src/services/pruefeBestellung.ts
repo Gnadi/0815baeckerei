@@ -29,7 +29,9 @@ export interface VerwalteteBestellung {
   /** Das Abo, zu dem die Bestellung gehört, oder null. */
   aboId: string | null
   /** Von einer Geschäftskundin (src/shared/firma.ts) – in der Auswertung getrennt von den Haushalten. */
-  firma: { id: string; name: string } | null
+  firma: { id: string; name: string; ort: string } | null
+  /** Bis wann die Kundschaft noch ändern oder stornieren kann („2026-11-27T18:00“), oder ''. */
+  bestellschluss: string
 }
 
 const text = (v: unknown) => (typeof v === 'string' ? v : '')
@@ -64,7 +66,8 @@ export function pruefeBestellung(id: string, roh: unknown): VerwalteteBestellung
     eingetragen: typeof d.eingetragenVon === 'string' && d.eingetragenVon !== '',
     storniertVon: d.storniertVon === 'kunde' || d.storniertVon === 'baeckerei' ? d.storniertVon : null,
     aboId: typeof d.aboId === 'string' && d.aboId ? d.aboId : null,
-    firma: typeof d.firmaId === 'string' && d.firmaId ? { id: d.firmaId, name: text(d.firmaName) } : null,
+    firma: typeof d.firmaId === 'string' && d.firmaId ? { id: d.firmaId, name: text(d.firmaName), ort: text(d.firmaOrtName) } : null,
+    bestellschluss: text(d.bestellschluss),
   }
 }
 
@@ -75,17 +78,4 @@ export function nachTour(a: VerwalteteBestellung, b: VerwalteteBestellung): numb
   const s = a.adresse.strasse.localeCompare(b.adresse.strasse, 'de')
   if (s !== 0) return s
   return a.adresse.hausnummer.localeCompare(b.adresse.hausnummer, 'de', { numeric: true })
-}
-
-/** Summe pro Gebäck über alle nicht stornierten Bestellungen – die Backliste. */
-export function backliste(bestellungen: VerwalteteBestellung[]): { id: string; name: string; menge: number }[] {
-  const summe = new Map<string, { id: string; name: string; menge: number }>()
-  for (const b of bestellungen) {
-    if (b.status === 'storniert') continue
-    for (const p of b.positionen) {
-      const alt = summe.get(p.id)
-      summe.set(p.id, { id: p.id, name: alt?.name ?? p.name, menge: (alt?.menge ?? 0) + p.menge })
-    }
-  }
-  return [...summe.values()]
 }

@@ -67,7 +67,10 @@ Firestore-Abfragen oder an `functions/` zusätzlich `npm run test:emulator` und 
   Bäckerei selbst ausstellt. Keine Online-Zahlung und keine Rechnungen einbauen; `zahlung: 'rechnung'` schreibt nur `functions/src/firmen.ts`.
 - **Firmen (Hotels, Cafés, Büros) sind nie öffentlich:** Name, Preisliste, Orte und Mengen stehen nicht in `baeckereiSeiten/` und
   nicht in `belegung/` (beides liest jede:r). Ihre Bestellungen liegen mit `firmaId` in `bestellungen/`; wer dort Plätze, Kontingente,
-  Grenzen je E-Mail oder Statistiken der Haushalte rechnet, lässt sie aus (`zaehltJeEmail`, `ohneFirmen`). Backliste, Tour und Packzettel nehmen sie mit.
+  Grenzen je E-Mail oder Statistiken der Haushalte rechnet, lässt sie aus (`zaehltJeEmail`, `ohneFirmen`). Produktion, Tour und Packzettel nehmen sie mit.
+- **Produktion und Lieferscheine** (`src/lib/produktion.ts`, `src/verwaltung/Lieferscheine.tsx`) rechnen nur aus Bestellungen, Abos und Sortiment;
+  nichts davon wird gespeichert. Fehlt eine Quelle, steht das sichtbar dabei: Eine Backmenge ohne Abos oder ein Lieferschein ohne
+  Allergene darf nicht vollständig aussehen. Ein Lieferschein ist keine Rechnung und trägt die Nummer der Bestellung.
   Je Firma, Ort und Liefertag gibt es genau eine Bestellung mit fester ID.
 - **Dauerbestellungen der Firmen** (`functions/src/dauer.ts`) legen echte Bestellungen mit `ausDauer: true` an, für alle Tage, die die Firma
   gerade bestellen könnte. Geändert wird immer über `gleicheDauerAb` (beliebig oft wiederholbar), nie an einzelnen Bestellungen vorbei. Wer eine
