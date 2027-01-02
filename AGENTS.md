@@ -83,6 +83,9 @@ Firestore-Abfragen oder an `functions/` zusätzlich `npm run test:emulator` und 
   (`src/shared/beitraege.ts`, ein Test prüft das). Nur frei lizenzierte Fotos; Quelle und Fotograf:in in
   `docs/BEISPIELFOTOS.md`. Eigene Fotos des Teams liegen in Storage (`fotos/`, höchstens 24 Plätze); der Browser greift darauf
   nie direkt zu – auflisten, lesen, hochladen und löschen nur über die Functions in `functions/src/fotos.ts`.
+- **Status unterwegs geht über den Puffer** (`src/lib/zustellPuffer.ts`), nie direkt: Firestore Lite verwirft Schreibvorgänge
+  ohne Netz. Im Puffer stehen nur Bestell-IDs und Status, keine Personendaten. Touren (`baeckereien/{id}.touren`) sind intern;
+  die Höchstzahl steht in `src/lib/touren.ts` und `firestore.rules`.
 - **Löschen nimmt alles mit:** `loescheBaeckerei` (`functions/src/loeschen.ts`) löscht jede Collection und jeden
   Storage-Ordner einer Bäckerei. Neue Daten mit `baeckereiId` oder unter `baeckereien/{id}/` dort ergänzen, mit Fall in
   `tests/emulator/loeschen.test.ts`.

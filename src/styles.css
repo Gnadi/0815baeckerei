@@ -488,7 +488,6 @@ nav.reiter .reiter-tab { min-width: max-content; padding-inline: 11px; }
 .abo-tag h3 { font-family: var(--hand); color: var(--kuli); font-size: 1.4rem; margin: 8px 0 4px; }
 .abo-tag > p { margin: 0 0 8px; }
 .tour { display: grid; gap: 18px; }
-.tour-fenster h3 { font-family: var(--hand); color: var(--kuli); font-size: 1.4rem; margin: 0 0 6px; }
 .tour-halte { margin: 0 0 8px; padding-left: 22px; display: grid; gap: 6px; }
 .tour-halte a { color: var(--kuli); font-size: .85rem; }
 .tour-fenster p { margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
@@ -893,3 +892,61 @@ label.knopf:has(input:focus-visible) { outline: 2px dotted var(--kuli); outline-
 .absturz { max-width: 32rem; margin: 4rem auto; padding: 0 1.25rem; }
 .absturz h1 { font-size: 1.6rem; margin-bottom: .5rem; }
 .absturz p { margin-bottom: 1.25rem; }
+
+/* Touren: Ladeliste je Tour, Einteilen der Straßen und die Fahransicht fürs Handy (Fahrt.tsx). */
+.tour-teil { display: grid; gap: 10px; border-top: 1.5px solid var(--tusche); padding-top: 12px; }
+.tour-kopf, .tour-karte-kopf { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.tour-teil h3, .touren-einteilen h3, .fahrt h3 { margin: 0; font-size: 1.3rem; }
+.tour-teil h4, .touren-einteilen h4, .fahrt h4 { margin: 6px 0 0; font-size: 1rem; }
+.tour-fenster h4 { font-family: var(--hand); color: var(--kuli); font-size: 1.3rem; margin: 0 0 6px; }
+.tour-stand, .tour-fehlend { margin: 0; font-size: .9rem; color: var(--grau); }
+.tour-fehlend { margin-top: 12px; color: var(--stempel); }
+.tour-halte .erledigt, .fahrt-liste .erledigt strong { color: var(--grau); }
+.tour-halte .erledigt > strong, .fahrt-liste .erledigt strong { text-decoration: line-through; }
+.abzeichen.geliefert { color: #2f7a3b; border-color: #2f7a3b; margin-left: 6px; }
+.ladeliste { border: 1px solid var(--linie); background: rgba(255,255,255,.4); padding: 10px 14px; }
+.ladeliste h4 { margin: 0; }
+.ladeliste summary { font-weight: 600; cursor: pointer; min-height: 32px; }
+.ladeliste ul { list-style: none; margin: 6px 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 18px; }
+.ladeliste p { margin: 0; }
+.touren-einteilen { display: grid; gap: 14px; justify-items: start; }
+.touren-einteilen > * { min-width: 0; }
+.tour-karte { border: 1px solid var(--linie); background: rgba(255,255,255,.4); padding: 10px 14px; width: 100%; }
+.tour-karte-kopf input { flex: 1; min-width: 0; min-height: 40px; border: 0; border-bottom: 1.5px solid var(--tusche); background: none; font-weight: 600; }
+.tour-karte ul, .tour-karte ol { margin: 8px 0 0; padding: 0; list-style: none; }
+.tour-karte li { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px dashed var(--linie); }
+.tour-karte li > span:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.tour-karte small { color: var(--grau); }
+.tour-pfeile { display: flex; gap: 4px; }
+.tour-pfeile button { width: 40px; height: 40px; border: 1px solid #b9ad99; border-radius: 4px; background: none; }
+.tour-pfeile button:disabled { opacity: .3; cursor: default; }
+.tour-wahl { max-width: 9.5rem; min-height: 40px; border: 1px solid #b9ad99; border-radius: 4px; padding: 0 8px; text-overflow: ellipsis; }
+
+.fahrt .nebenlink { margin: 0; text-align: left; }
+.fahrt-stand { display: grid; gap: 2px; margin: 0; font-size: .9rem; scroll-margin-top: 12px; }
+.fahrt-stand progress { width: 100%; height: 10px; accent-color: #2f7a3b; }
+.fahrt-wartend { margin: 0; padding: 8px 12px; border-left: 4px solid var(--kruste); background: var(--papier-dunkel); font-size: .9rem; }
+.fahrt-halt { border: 1.5px solid var(--tusche); background: #fff; padding: 14px 16px; display: grid; gap: 6px; }
+.fahrt-halt p, .fahrt-halt ul { margin: 0; }
+.fahrt-halt ul { padding-left: 20px; }
+.fahrt-halt h3 { font-size: 1.6rem; line-height: 1.15; overflow-wrap: anywhere; }
+.fahrt-zeile { display: flex; justify-content: space-between; gap: 12px; color: var(--grau); font-size: .9rem; }
+.fahrt-hinweis { padding: 8px 12px; background: #fdf0c8; border-left: 4px solid var(--kruste); font-weight: 600; overflow-wrap: anywhere; }
+.fahrt-betrag { font-size: 1.3rem; font-weight: 600; }
+.fahrt-knoepfe { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-top: 6px; }
+.fahrt-knoepfe .knopf { min-height: 52px; }
+.fahrt-knoepfe .haupt { grid-column: 1 / -1; min-height: 64px; font-size: 1.2rem; }
+.fahrt-knoepfe .link-knopf { grid-column: 1 / -1; justify-self: center; }
+.fahrt-rueck { margin: 0; }
+.fahrt-liste { margin: 0; padding-left: 26px; }
+.fahrt-liste li { padding: 6px 0; border-bottom: 1px dashed var(--linie); }
+.fahrt-liste li > span { display: inline-block; width: calc(100% - 8.5rem); vertical-align: middle; overflow-wrap: anywhere; }
+.fahrt-liste li > .link-knopf { float: right; }
+.fahrt-liste .aktiv { background: var(--papier-dunkel); }
+
+@media print {
+  .tour-teil + .tour-teil { break-before: page; }
+  .tour-halte li { break-inside: avoid; }
+  .tour-teil h3 .nur-drucken { display: inline; }
+  .haken.nur-drucken { display: inline-block; width: 12px; height: 12px; border: 1.5px solid var(--tusche); margin-right: 6px; }
+}

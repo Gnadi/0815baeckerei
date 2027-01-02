@@ -5,6 +5,7 @@ import { getFirestore as adminFirestore } from 'firebase-admin/firestore'
 import { readFileSync } from 'node:fs'
 import { legeBaeckereiAn } from '../../functions/src/anlegen'
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
+import { MAX_TOUREN } from '../../src/lib/touren'
 import { GRENZEN, GRENZEN_KONTAKT } from '../../src/shared/neueBaeckerei'
 import { GRENZEN_EINSTELLUNGEN, GRENZEN_PRODUKT } from '../../src/shared/pruefen'
 
@@ -298,6 +299,13 @@ describe('Rechte der Mitarbeit', () => {
     await assertFails(getDocs(zeitraum(leser())))
     await assertFails(updateDoc(doc(leser(), 'bestellungen/o1'), { status: 'geliefert' }))
   })
+  it('mit Recht „bestellungen“: Touren ordnen, höchstens MAX_TOUREN; ohne: nicht', async () => {
+    const touren = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `t${i}`, name: `Tour ${i}`, strassen: ['4020 Hauptstraße'] }))
+    await assertSucceeds(updateDoc(doc(helfer(), 'baeckereien/b1'), { touren: touren(MAX_TOUREN) }))
+    await assertFails(updateDoc(doc(helfer(), 'baeckereien/b1'), { touren: touren(MAX_TOUREN + 1) }))
+    await assertFails(updateDoc(doc(helfer(), 'baeckereien/b1'), { touren: 'Nord' }))
+    await assertFails(updateDoc(doc(leser(), 'baeckereien/b1'), { touren: touren(1) }))
+  })
   it('mit Recht „sortiment“: Produkte schreiben; ohne: nicht', async () => {
     await assertSucceeds(setDoc(doc(helfer(), 'baeckereien/b1/produkte/p1'), PRODUKT))
     await assertFails(setDoc(doc(leser(), 'baeckereien/b1/produkte/p2'), PRODUKT))
@@ -477,6 +485,7 @@ describe('Trennung der Bäckereien', () => {
     await assertFails(updateDoc(doc(db, 'baeckereien/b1'), { gruss: 'Übernommen' }))
     await assertFails(updateDoc(doc(db, 'baeckereien/b1'), { mitglieder: { inhaber: 'inhaber', nachbar: 'inhaber' } }))
     await assertFails(updateDoc(doc(db, 'baeckereien/b1'), { einstellungen: { ...EINSTELLUNGEN, kapazitaet: 1 } }))
+    await assertFails(updateDoc(doc(db, 'baeckereien/b1'), { touren: [] }))
     await assertFails(setDoc(doc(db, 'baeckereien/b1/produkte/p9'), PRODUKT))
     await assertFails(setDoc(doc(db, 'baeckereien/b1/produkte/p1'), { ...PRODUKT, preis: 99 }))
     await assertFails(deleteDoc(doc(db, 'baeckereien/b1/produkte/p1')))

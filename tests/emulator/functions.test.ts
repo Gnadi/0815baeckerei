@@ -46,6 +46,8 @@ describe('legeBaeckereiAn', () => {
     expect(b.zustimmung.uid).toBe('u1')
     // Die Zustimmung ist intern: Auf die öffentliche Seite kommt sie nicht.
     expect(seiteAus(b, [])).not.toHaveProperty('zustimmung')
+    // Ebenso die Touren: Sie verraten, in welchen Straßen die Kundschaft wohnt.
+    expect(seiteAus({ ...b, touren: [{ id: 't', name: 'Nord', strassen: ['4020 Hauptstraße'] }] }, [])).not.toHaveProperty('touren')
   })
 
   it('vergibt eine Adresse nur einmal', async () => {

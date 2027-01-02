@@ -70,6 +70,11 @@ await schreibe(`baeckereien/${ID}`, {
   // Die Farbe steht in der Bäckerei unter `auftritt`; der Spiegel liest sie nur dort.
   auftritt: { logo: null, symbol: null, farbe: seite.farbe },
   mitglieder: { [uid]: 'inhaber', [helfer]: 'mitarbeit' }, rechte: { [helfer]: ['bestellungen'] }, einladungsEpoche: 0,
+  // Zwei Touren; „Am Hang“ fehlt absichtlich, damit die Verwaltung auch eine noch nicht zugeteilte Straße zeigt.
+  touren: [
+    { id: 'mitte', name: 'Mitte', strassen: ['4020 Lindenweg', '4020 Hauptstraße', '4020 Mühlgasse', '4020 Kornblumengasse'] },
+    { id: 'urfahr', name: 'Urfahr', strassen: ['4040 Mühlgasse', '4040 Kornblumengasse', '4040 Lindenweg', '4040 Hauptstraße', '4030 Hauptstraße'] },
+  ],
   benachrichtigung: { email: DEMO_KONTO.email, bestellungen: true }, erstelltAm: new Date(),
 })
 for (const [i, { id, ...p }] of produkte.entries()) await schreibe(`baeckereien/${ID}/produkte/${id}`, { ...p, reihenfolge: i + 1, aktiv: true })
@@ -96,6 +101,9 @@ const haushalte = Array.from({ length: 48 }, (_, i) => ({
   strasse: wahl(['Kornblumengasse', 'Hauptstraße', 'Lindenweg', 'Mühlgasse', 'Am Hang']),
   hausnummer: String(1 + Math.floor(zufall() * 40)),
   treue: zufall(),
+  telefon: i % 3 === 0 ? `+43 660 555 01${zwei(i)}` : '',
+  stock: i % 4 === 1 ? String(1 + (i % 5)) : '',
+  hinweis: ['', 'Sackerl an die Türschnalle hängen', '', 'Hintereingang, der Hund bellt nur', ''][i % 5],
 }))
 const abos = haushalte.slice(0, 9).map((h, i) => ({ id: `demo-abo-${i}`, h, wochentag: wahl(e.liefertage), korb: { semmel: 2 + Math.floor(zufall() * 6), ...(zufall() < 0.5 ? { bauernbrot: 1 } : {}) } }))
 const preis = new Map(produkte.map((p) => [p.id, p]))
@@ -131,8 +139,8 @@ for (let i = -182; i <= 3; i++) {
       baeckereiId: ID, baeckereiName: seite.name, slug: SLUG, liefertag: tagText(d), bestellschluss: `${tagText(new Date(d.getTime() - 86_400_000))}T18:00`,
       nummer: `D${zwei(nr % 100)}-${nr}`, status: storniert ? 'storniert' : i < 0 ? 'geliefert' : 'neu', positionen,
       zwischensumme, lieferung, gesamt: Math.round((zwischensumme + lieferung) * 100) / 100,
-      kunde: { name: h.name, email: h.email, telefon: '' }, adresse: { strasse: h.strasse, hausnummer: h.hausnummer, stock: '', plz: h.plz },
-      hinweis: '', zeit: wahl(e.zeitfenster.slice(0, 4).concat(e.zeitfenster)), zahlung: e.kartenzahlung && zufall() < 0.3 ? 'karte' : 'bar',
+      kunde: { name: h.name, email: h.email, telefon: h.telefon }, adresse: { strasse: h.strasse, hausnummer: h.hausnummer, stock: h.stock, plz: h.plz },
+      hinweis: h.hinweis, zeit: wahl(e.zeitfenster.slice(0, 4).concat(e.zeitfenster)), zahlung: e.kartenzahlung && zufall() < 0.3 ? 'karte' : 'bar',
       abo: !!aboId, aboId, ausAbo: !!aboId, erinnern: false, erinnert: true, ausserhalbGebiet: h.plz === '4030',
       eingetragenVon: h.email ? null : uid, storniertVon: storniert ? wahl(['kunde', 'kunde', 'baeckerei']) : null,
       sprache: 'de', zugangHash: '', erstelltAm: new Date(d.getTime() - 86_400_000 * 2),

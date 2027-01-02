@@ -6,6 +6,7 @@ import { abmelden } from '../services/konto'
 import type { VerwalteteBaeckerei } from '../services/pruefeBaeckerei'
 import { darf, type Recht } from '../shared/rechte'
 import { Abos } from './Abos'
+import { Fahrt } from './Fahrt'
 import { Bestellungen } from './Bestellungen'
 import { LieferEinstellungen } from './LieferEinstellungen'
 import { Auftritt } from './Auftritt'
@@ -59,6 +60,9 @@ export function Rahmen({ start, email, uid }: { start: VerwalteteBaeckerei; emai
 
   const offen = bereitPunkte(b).filter((p) => !p.ok).length
 
+  // Unterwegs am Handy zählt der nächste Halt: ohne Reiter und Kontoleiste darüber.
+  const unterwegs = aktiv === 'fahrt'
+
   const reiter = (
     <nav className="reiter" aria-label={t('reiter.label')}>
       {sichtbar.map((r) => (
@@ -78,15 +82,15 @@ export function Rahmen({ start, email, uid }: { start: VerwalteteBaeckerei; emai
   return (
     <Seitenblatt
       breit
-      reiter={reiter}
-      kopf={
+      reiter={unterwegs ? undefined : reiter}
+      kopf={unterwegs ? undefined : (
         <div className="konto-leiste">
           <span className="konto-mail"><strong>{b.stammdaten.name}</strong> · {t(`rolle.${b.mitgliedschaft.rolle}`)}<br />{tk('angemeldetAls', { email })}</span>
           <button type="button" className="knopf klein leise" onClick={() => abmelden()}>{tk('abmelden')}</button>
         </div>
-      }
+      )}
     >
-      {offen > 0 && aktiv !== '' && (
+      {offen > 0 && !unterwegs && aktiv !== '' && (
         <div className="einrichtung-banner nicht-drucken" role="status">
           <span>{t('bereit.banner', { count: offen })}</span>
           <Link className="knopf klein" to="/verwaltung">{t('bereit.zurEinrichtung')}</Link>
@@ -96,7 +100,8 @@ export function Rahmen({ start, email, uid }: { start: VerwalteteBaeckerei; emai
         <Route index element={<Uebersicht b={b} aendere={aendere} uid={uid} />} />
         <Route path="team" element={nur('team', <Team b={b} uid={uid} />)} />
         <Route path="auftritt" element={nur('auftritt', <Auftritt b={b} aendere={aendere} />)} />
-        <Route path="bestellungen" element={nur('bestellungen', <Bestellungen b={b} />)} />
+        <Route path="bestellungen" element={nur('bestellungen', <Bestellungen b={b} aendere={aendere} />)} />
+        <Route path="fahrt" element={nur('bestellungen', <Fahrt b={b} />)} />
         <Route path="abos" element={nur('bestellungen', <Abos b={b} />)} />
         <Route path="auswertung" element={nur('bestellungen', <Suspense fallback={laedt}><Auswertung b={b} /></Suspense>)} />
         <Route path="sortiment" element={nur('sortiment', <Sortiment b={b} aendere={aendere} />)} />

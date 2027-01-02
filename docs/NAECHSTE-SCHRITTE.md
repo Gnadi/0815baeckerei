@@ -74,7 +74,11 @@ Wochenübersicht mit Abo-Vorschau für die Backmenge.
 - ✅ „Wieder bestellen“ in der Bestätigungs-E-Mail (`?wieder=<id>&k=<schlüssel>`, der Zettel holt die Bestellung über `bestellungAnsehen`).
 - Vor dem Start: den Index `bestellungen (baeckereiId, liefertag)` aus `firestore.indexes.json` deployen, sonst schlagen Übersicht und Auswertung fehl.
 - Gutscheine oder Stammkunden-Rabatt – nur, wenn es ohne Online-Zahlung bleibt.
-- Mehrere Lieferrouten je Tag (Fahrer:innen) mit eigener Tourliste.
+- ✅ Mehrere Touren je Tag mit eigener Ladeliste, fester Straßenreihenfolge und einer Fahransicht fürs Handy
+  (`src/lib/touren.ts`, `src/verwaltung/Fahrt.tsx`). Bewusst offen:
+  - **Foto als Zustellnachweis:** Bilder von Haustüren sind personenbezogene Daten – braucht Löschfrist, Auskunft und eine
+    neue Fassung von Datenschutzerklärung und AVV. Da an der Tür kassiert wird, trifft man die Kundschaft meist ohnehin an.
+  - **Automatisch berechnete Route:** braucht Koordinaten, also einen Geocoding-Dienst, der alle Adressen bekommt (Kosten, AVV).
 
 ## Quellen
 

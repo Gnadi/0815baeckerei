@@ -141,6 +141,12 @@ service cloud.firestore {
         && kanalLink(k.google, '^https://(g[.]page|maps[.]app[.]goo[.]gl)/' + pfad + '{1,150}$|^https://((www|search)[.])?google[.](com|at|de)/(maps|local)/' + pfad + '{1,150}$');
     }
 
+    // Zustelltouren: Höchstzahl wie MAX_TOUREN in src/lib/touren.ts. Namen und Straßen darin können Regeln nicht
+    // einzeln prüfen; das übernimmt bereinigeTouren beim Lesen. Öffentlich werden sie nie (functions/src/spiegel.ts).
+    function gueltigeTouren(t) {
+      return t is list && t.size() <= 10;
+    }
+
     // Dieselben Grenzen wie GRENZEN in src/shared/neueBaeckerei.ts.
     function gueltigeStammdaten(d) {
       return text(d, 'name', 2, 80)
@@ -176,7 +182,7 @@ service cloud.firestore {
       // ändert, braucht deshalb auch das Recht, Bestellungen zu sehen.
       allow update: if istMitglied(resource.data)
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['name', 'ort', 'sprache', 'gruss', 'unterschrift', 'ueberUns', 'einstellungen', 'benachrichtigung', 'kontakt', 'auftritt', 'kanaele'])
+             .hasOnly(['name', 'ort', 'sprache', 'gruss', 'unterschrift', 'ueberUns', 'einstellungen', 'benachrichtigung', 'kontakt', 'auftritt', 'kanaele', 'touren'])
         && gueltigeStammdaten(request.resource.data)
         && (!geaendert(['name', 'ort', 'sprache', 'gruss', 'unterschrift', 'ueberUns', 'benachrichtigung', 'kontakt'])
             || hatRecht(resource.data, 'stammdaten'))
@@ -185,6 +191,9 @@ service cloud.firestore {
             || (hatRecht(resource.data, 'auftritt') && gueltigerAuftritt(request.resource.data.auftritt, baeckereiId)))
         && (!geaendert(['kanaele'])
             || (hatRecht(resource.data, 'auftritt') && gueltigeKanaele(request.resource.data.kanaele)))
+        // Touren ordnet, wer ausliefert: Dafür braucht es die Adressen, also das Recht „bestellungen“.
+        && (!geaendert(['touren'])
+            || (hatRecht(resource.data, 'bestellungen') && gueltigeTouren(request.resource.data.touren)))
         && (!geaendert(['benachrichtigung'])
             || (hatRecht(resource.data, 'stammdaten') && hatRecht(resource.data, 'bestellungen')
                 && gueltigeBenachrichtigung(request.resource.data.benachrichtigung)))
