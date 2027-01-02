@@ -70,7 +70,9 @@ export function aufstellungen(bestellungen: VerwalteteBestellung[], heute: strin
     })
     const abgehakt = lieferungen.filter((b) => b.status === 'geliefert').length
     return {
-      firma: { id, name: sortiert[sortiert.length - 1].firma!.name },
+      // Der zuletzt verwendete Name. Hat die Bäckerei die Kundendaten gelöscht, ist er leer: Dann steht ein Strich da
+      // statt einer namenlosen Karte, abgerechnet werden kann trotzdem.
+      firma: { id, name: sortiert.filter((b) => b.firma?.name).at(-1)?.firma?.name ?? '–' },
       lieferungen, orte,
       zeilen: [...zeilen.values()].sort((a, b) => a.name.localeCompare(b.name, 'de') || a.preis - b.preis),
       stueck: lieferungen.flatMap((b) => b.positionen).reduce((s, p) => s + p.menge, 0),

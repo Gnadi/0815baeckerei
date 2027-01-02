@@ -18,7 +18,10 @@ import { ladeAbos, type VerwaltetesAbo } from '../services/abos'
 import { ladeProdukte, type GespeichertesProdukt } from '../services/sortiment'
 import { Lieferscheine } from './Lieferscheine'
 import { Produktionsliste } from './Produktionsliste'
-import { alsCsv, kartenAdresse, kartenLink, routenLinks } from '../lib/tour'
+import { alsCsv } from '../lib/tour'
+import { teileAuf } from '../lib/touren'
+import { TourAnsicht, useTourName } from './TourAnsicht'
+import { useLagen } from './useLagen'
 
 type Ansicht = 'liste' | 'produktion' | 'tour' | 'packzettel' | 'lieferscheine'
 const STATUS = STATUS_DER_BAECKEREI
@@ -80,10 +83,14 @@ function useZutaten(baeckereiId: string, gebraucht: boolean, runde: number) {
   return zutaten
 }
 
-export function Bestellungen({ b }: { b: VerwalteteBaeckerei }) {
+/** So oft holt die Tour-Ansicht von heute den Stand der Zustellung. */
+const TOUR_TAKT_MS = 60_000
+
+export function Bestellungen({ b, aendere }: { b: VerwalteteBaeckerei; aendere: (teil: Partial<VerwalteteBaeckerei>) => void }) {
   const { t } = useTranslation('verwaltung')
   const { t: tc } = useTranslation('common')
   const loc = useLocale()
+  const tourName = useTourName(b)
   const reste = useTageMitResten(b.id, b.einstellungen.liefertage)
   const tage = useMemo(
     () => [...tageZurAuswahl(b.einstellungen.liefertage), ...reste].sort((x, y) => x.getTime() - y.getTime()),
@@ -135,12 +142,37 @@ export function Bestellungen({ b }: { b: VerwalteteBaeckerei }) {
   // Neu laden, wenn ein anderer Tag gewählt wird; `laden` selbst ändert sich dabei nicht.
   useEffect(() => { if (tag) laden(tag) }, [tag?.getTime()])
 
+  // Ist die Tour von heute offen, kommt der Stand der Fahrer:innen (Fahrt.tsx) jede Minute nach, solange jemand
+  // hinsieht. Leise: Die Liste bleibt stehen, und ein Fehler wartet einfach auf den nächsten Takt.
+  const tourHeute = ansicht === 'tour' && tag !== null && tagSchluessel(tag) === heute
+  useEffect(() => {
+    if (!tourHeute) return
+    const nachladen = async () => {
+      if (document.visibilityState !== 'visible') return
+      const nr = anfrage.current
+      try {
+        const neu = (await ladeBestellungen(b.id, heute)).sort(nachTour)
+        if (nr !== anfrage.current) return
+        setListe((alt) => alt && neu)
+        // Die Produktion rechnet mit derselben Liste und zeigt, von wann sie ist.
+        setStand(wandzeit(new Date()))
+      } catch (f) { console.warn('Stand der Tour nicht geladen', f) }
+    }
+    const takt = setInterval(nachladen, TOUR_TAKT_MS)
+    document.addEventListener('visibilitychange', nachladen)
+    return () => {
+      clearInterval(takt)
+      document.removeEventListener('visibilitychange', nachladen)
+    }
+  }, [tourHeute, heute, b.id])
+
   // Die Tage laufen mobil in einer Zeile seitlich; der gewählte soll sichtbar sein.
   useEffect(() => {
     document.querySelector('.tage-leiste .aktiv')?.scrollIntoView({ inline: 'center', block: 'nearest' })
   }, [tag])
 
-  const offen = (liste ?? []).filter((x) => x.status !== 'storniert')
+  const offen = useMemo(() => (liste ?? []).filter((x) => x.status !== 'storniert'), [liste])
+  const lagen = useLagen(b, offen)
   const summe = offen.reduce((s, x) => s + x.gesamt, 0)
   const stueck = offen.reduce((s, x) => s + x.positionen.reduce((n, p) => n + p.menge, 0), 0)
 
@@ -269,48 +301,22 @@ export function Bestellungen({ b }: { b: VerwalteteBaeckerei }) {
         ? <Lieferscheine b={b} tag={tag} stand={stand} bestellungen={scheine} produkte={zutaten.produkte} />
         : <p className="hand kuli" role="status">{tc('laedt')}</p>)}
 
-      {liste && offen.length > 0 && ansicht === 'tour' && (
-        <div className="tour">
-          {[...new Set(offen.map((x) => x.zeit))].map((zeit) => {
-            const halte = offen.filter((x) => x.zeit === zeit)
-            return (
-              <section key={zeit} className="tour-fenster">
-                <h3>{zeit}</h3>
-                <ol className="tour-halte">
-                  {halte.map((x) => (
-                    <li key={x.id}>
-                      <strong>{x.adresse.strasse} {x.adresse.hausnummer}{x.adresse.stock && `/${x.adresse.stock}`}</strong>, {x.adresse.plz} · {x.kunde.name}
-                      {x.hinweis && <em> · {tc('zitat', { text: x.hinweis })}</em>}
-                      {' '}<a className="nicht-drucken" href={kartenLink(kartenAdresse(x, b.stammdaten.ort))} target="_blank" rel="noreferrer">{t('bestellungen.karte')}</a>
-                    </li>
-                  ))}
-                </ol>
-                <p className="nicht-drucken">
-                  {routenLinks(halte.map((x) => kartenAdresse(x, b.stammdaten.ort))).map((link, i, alle) => (
-                    <a key={link} className="knopf klein leise" href={link} target="_blank" rel="noreferrer">
-                      {t('bestellungen.route')}{alle.length > 1 ? ` (${i + 1}/${alle.length})` : ''}
-                    </a>
-                  ))}
-                </p>
-              </section>
-            )
-          })}
-          <p className="feld-hilfe nicht-drucken">{t('bestellungen.tourHinweis')}</p>
-        </div>
-      )}
+      {liste && offen.length > 0 && ansicht === 'tour' && <TourAnsicht b={b} aendere={aendere} tag={tag} offen={offen} lagen={lagen} />}
 
       {liste && offen.length > 0 && ansicht === 'packzettel' && (
         <div className="packzettel-raster">
-          {offen.map((x) => (
+          {/* In Fahrtreihenfolge, damit die Sackerl gleich richtig ins Auto kommen. */}
+          {teileAuf(offen, b.touren, lagen.lagen).flatMap((teil) => teil.halte.map((x) => (
             <article key={x.id} className="packzettel">
               <header><strong>{x.zeit}</strong><span>{x.nummer}</span></header>
+              {b.touren.length > 0 && <p>{tourName(teil)}</p>}
               <p className="packzettel-name">{x.kunde.name}</p>
               <p>{x.adresse.strasse} {x.adresse.hausnummer}{x.adresse.stock && `/${x.adresse.stock}`}, {x.adresse.plz}</p>
               <ul>{x.positionen.map((p) => <li key={p.id}>{p.menge}× {p.name}</li>)}</ul>
               <p><strong>{euro(x.gesamt, loc)}</strong> · {t(`bestellungen.zahlung.${x.zahlung}`)}</p>
               {x.hinweis && <p className="packzettel-hinweis">{tc('zitat', { text: x.hinweis })}</p>}
             </article>
-          ))}
+          )))}
         </div>
       )}
     </section>

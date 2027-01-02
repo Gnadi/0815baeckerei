@@ -1,4 +1,5 @@
 import type { Benachrichtigung } from '../shared/bestellung'
+import type { Tour } from '../lib/touren'
 import type { Mitgliedschaft } from '../shared/rechte'
 import type { Kanaele } from '../shared/kanaele'
 import type { Kontakt } from '../shared/neueBaeckerei'
@@ -34,6 +35,10 @@ export interface VerwalteteBaeckerei {
   auftritt: Auftritt
   /** Eigene Kanäle (Links); leer, wo es keinen gibt. */
   kanaele: Kanaele
+  /** Feste Zustelltouren; leer, wenn alles eine Runde ist. */
+  touren: Tour[]
+  /** Ob die App die Reihenfolge der Halte berechnet (Standard) oder die der Straßen in den Touren gilt. */
+  routeBerechnen: boolean
   /** Wie oft die Adresse in den letzten zwölf Monaten geändert wurde. */
   adressWechsel: number
   /** Rolle und Rechte des angemeldeten Kontos bei dieser Bäckerei. */

@@ -16,6 +16,11 @@ describe('Monatsaufstellung', () => {
     expect(spanneVon('2027-02')).toEqual({ von: '2027-02-01', bis: '2027-02-28' })
     expect(spanneVon('2026-12')).toEqual({ von: '2026-12-01', bis: '2026-12-31' })
   })
+  it('bleibt abrechenbar, wenn die Kundendaten gelöscht sind', () => {
+    const leer = b('2026-12-02', [p('semmel', 0.5, 10)], { firmaName: '' })
+    expect(aufstellungen([leer], '2027-01-02')[0]).toMatchObject({ firma: { name: '–' }, betrag: 5 })
+    expect(aufstellungen([b('2026-12-01', [p('semmel', 0.5, 10)]), leer], '2027-01-02')[0].firma.name).toBe('Hotel Probe')
+  })
   it('summiert je Gebäck und Preis; eine Preisänderung im Monat gibt zwei Zeilen', () => {
     const [a] = aufstellungen([b('2026-12-02', [p('semmel', 0.48, 100), p('brot', 3.9, 2)]), b('2026-12-01', [p('semmel', 0.48, 50)]), b('2026-12-20', [p('semmel', 0.5, 10)])], '2027-01-02')
     expect(a.zeilen).toEqual([

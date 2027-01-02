@@ -6,6 +6,7 @@ import { istSlug } from '../shared/subdomain'
 import { wechselImJahr } from '../shared/adresse'
 import { LEERER_KONTAKT, type Kontakt, type NeueBaeckerei } from '../shared/neueBaeckerei'
 import type { BaeckereiSeite } from '../shared/typen'
+import { bereinigeTouren, type Tour } from '../lib/touren'
 import { pruefeSeite } from './pruefeSeite'
 import type { Benachrichtigung } from '../shared/bestellung'
 import { pruefeBenachrichtigung, pruefeStammdaten, type Auftritt, type Stammdaten, type VerwalteteBaeckerei } from './pruefeBaeckerei'
@@ -116,7 +117,7 @@ export async function ladeVerwaltung(slug: string, uid: string): Promise<Verwalt
     const produkte = seite.exists() && Array.isArray(seite.data().produkte) ? seite.data().produkte.length : 0
     const mitgliedschaft = mitgliedschaftAus(d, uid)
     if (!mitgliedschaft) return { art: 'fremd' }
-    return { art: 'da', baeckerei: { id, slug, stammdaten: pruefeStammdaten(d), einstellungen: bereinigeEinstellungen(d.einstellungen), benachrichtigung: pruefeBenachrichtigung(d.benachrichtigung), kontakt: bereinigeKontakt(d.kontakt) ?? LEERER_KONTAKT, auftritt: auftrittAus(d.auftritt), kanaele: bereinigeKanaele(d.kanaele), adressWechsel: wechselImJahr(d.adressWechsel, new Date()).length, mitgliedschaft, produktAnzahl: produkte } }
+    return { art: 'da', baeckerei: { id, slug, stammdaten: pruefeStammdaten(d), einstellungen: bereinigeEinstellungen(d.einstellungen), benachrichtigung: pruefeBenachrichtigung(d.benachrichtigung), kontakt: bereinigeKontakt(d.kontakt) ?? LEERER_KONTAKT, auftritt: auftrittAus(d.auftritt), kanaele: bereinigeKanaele(d.kanaele), touren: bereinigeTouren(d.touren), routeBerechnen: d.routeBerechnen !== false, adressWechsel: wechselImJahr(d.adressWechsel, new Date()).length, mitgliedschaft, produktAnzahl: produkte } }
   } catch (fehler) {
     if ((fehler as { code?: string }).code === 'permission-denied') return { art: 'fremd' }
     throw fehler
@@ -134,6 +135,17 @@ export async function speichereBenachrichtigung(id: string, b: Benachrichtigung)
 export async function speichereKontakt(id: string, k: Kontakt): Promise<void> {
   const sauber = Object.fromEntries(Object.entries(k).map(([f, v]) => [f, v.trim()])) as Kontakt
   await updateDoc(doc(firestore(), 'baeckereien', id), { kontakt: sauber })
+}
+
+/** Speichert die Touren so, wie sie beim Laden gelesen würden, und gibt diesen Stand zurück. */
+export async function speichereTouren(id: string, touren: Tour[]): Promise<Tour[]> {
+  const sauber = bereinigeTouren(touren)
+  await updateDoc(doc(firestore(), 'baeckereien', id), { touren: sauber })
+  return sauber
+}
+
+export async function speichereRouteBerechnen(id: string, routeBerechnen: boolean): Promise<void> {
+  await updateDoc(doc(firestore(), 'baeckereien', id), { routeBerechnen })
 }
 
 /**

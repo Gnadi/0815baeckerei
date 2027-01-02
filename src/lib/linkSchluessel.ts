@@ -21,3 +21,8 @@ export function linkSchluessel(art: LinkArt, id: string): string {
     return k ?? ''
   }
 }
+
+/** Vergisst den Schlüssel in diesem Tab wieder, etwa bei „Auf diesem Gerät vergessen“. */
+export function vergissSchluessel(art: LinkArt, id: string) {
+  try { window.sessionStorage.removeItem(name(art, id)) } catch { /* Ohne sessionStorage ist auch nichts gemerkt. */ }
+}

@@ -21,6 +21,50 @@ auschecken und `npm run deploy:backend` – Regeln und Functions sind dann wiede
 eine neue Version schon geschrieben hat, bleiben; deshalb neue Felder immer so einführen, dass die alte Version
 sie ignoriert (siehe Migrationen).
 
+### Checkliste: Geschäftskundschaft und Touren (Jänner 2027)
+
+Die Reihenfolge zählt. Vercel baut `main` von selbst; **das Backend muss deshalb schon vor dem Merge live sein.**
+
+**Vorher**
+
+- [ ] Rechtstexte prüfen lassen (offene Fragen in [RECHT.md](RECHT.md), „Geschäftskundschaft“). Nutzungsbedingungen und AVV haben sich
+      geändert: Gibt es schon Bäckereien, sie **mindestens 15 Tage vorher per E-Mail** informieren. Einen Versand dafür gibt es nicht.
+- [ ] Brevo-Tarif prüfen: Jede Bestellung oder Änderung einer Firma ist eine E-Mail an sie und, wenn eingeschaltet, eine an die Bäckerei.
+      Lieferungen aus einer Dauerbestellung verschicken keine.
+- [ ] CI „pruefen“ am Pull Request ist grün, und der Branch enthält den aktuellen Stand von `main`.
+
+**Backend, aus dem Commit des Pull Requests**
+
+- [ ] Branch auschecken, `npm ci && npm ci --prefix functions`, dann `npm run deploy:backend`.
+- [ ] Warten, bis die Indexe fertig sind: `gcloud firestore indexes composite list` zeigt bei allen `READY`. Neu sind
+      `bestellungen (firmaId, liefertag)` und `bestellungen (baeckereiId, zahlung, liefertag)`; ohne sie öffnen sich Bestellblatt und
+      Monatsaufstellung nicht, und Dauerbestellungen werden nicht angelegt.
+- [ ] Kurz prüfen, dass der alte Zettel noch bestellt.
+
+**Frontend, gleich danach**
+
+- [ ] Pull Request mergen. Nicht liegen lassen: Bis das neue Frontend live ist, scheitert das **Anlegen neuer Bäckereien**, weil das Backend
+      schon die Zustimmung zur neuen Fassung der Rechtstexte verlangt. Alles andere läuft weiter.
+- [ ] Kam inzwischen etwas anderes nach `main`, das Backend aus dem gemergten Stand noch einmal deployen.
+
+**Ausprobieren, mit einer eigenen Test-Bäckerei und eigener E-Mail-Adresse**
+
+- [ ] Gebäck „nur für Firmen“ anlegen: Es steht **nicht** auf dem öffentlichen Zettel.
+- [ ] Firma mit zwei Lieferorten und einem Preis dafür anlegen; der Link kommt per E-Mail an und öffnet das Bestellblatt.
+- [ ] Einmal bestellen, ändern, stornieren; dann einen Wochenplan speichern: Die nächsten Liefertage stehen sofort als Bestellungen da.
+- [ ] Am Liefertag unter „Bestellungen“: Produktion, Lieferschein, Tour („auf Rechnung“, nichts zu kassieren).
+- [ ] Monatsaufstellung für den laufenden Monat öffnet sich ohne Fehler.
+- [ ] Firma löschen: Der Link gilt nicht mehr.
+- [ ] Am nächsten Tag: keine Fehler „Dauerbestellung …“ im Log der Functions, `semmelpost_mail_verloren` still.
+
+Danach den Bäckereien sagen: Mitarbeiter:innen sehen „Firmen“ erst, wenn die Inhaberin ihnen unter „Team“ das Recht gibt.
+
+**Zurückrollen:** Zuerst nur das Frontend (*Instant Rollback*); das neue Backend verträgt sich mit dem alten, bis auf das Anlegen neuer
+Bäckereien. Das Backend nur im Notfall: Die alte Fassung kennt `nurFirmen` nicht und stellt solches Gebäck bei der nächsten Änderung
+**öffentlich auf den Zettel**. Es deshalb vorher in der Verwaltung ausschalten. Außerdem gehen dann die Links der Firmen nicht, und
+Dauerbestellungen werden nicht mehr angelegt; schon angelegte Bestellungen bleiben stehen. Wer eine davon storniert, gibt in der alten
+Fassung einen Platz frei, den nie jemand belegt hat.
+
 ## Überwachung
 
 - Einmalig `scripts/projekt-einrichten.sh <projekt-id> <billing-konto> <kanal>`: Log-Metriken

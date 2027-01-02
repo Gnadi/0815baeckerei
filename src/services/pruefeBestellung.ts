@@ -79,3 +79,16 @@ export function nachTour(a: VerwalteteBestellung, b: VerwalteteBestellung): numb
   if (s !== 0) return s
   return a.adresse.hausnummer.localeCompare(b.adresse.hausnummer, 'de', { numeric: true })
 }
+
+/** Summe pro Gebäck über alle nicht stornierten Bestellungen – was in ein Auto muss. */
+export function backliste(bestellungen: VerwalteteBestellung[]): { id: string; name: string; menge: number }[] {
+  const summe = new Map<string, { id: string; name: string; menge: number }>()
+  for (const b of bestellungen) {
+    if (b.status === 'storniert') continue
+    for (const p of b.positionen) {
+      const alt = summe.get(p.id)
+      summe.set(p.id, { id: p.id, name: alt?.name ?? p.name, menge: (alt?.menge ?? 0) + p.menge })
+    }
+  }
+  return [...summe.values()]
+}

@@ -44,7 +44,8 @@ den Bestätigungslink findest du in der Emulator-Oberfläche (http://localhost:4
 | `<slug>.semmelpost.at/abo/<id>?k=…` | Abo ansehen, pausieren, fortsetzen, ändern, kündigen (Link aus jeder Abo-E-Mail) |
 | `<slug>.semmelpost.at/verwaltung` | Anmeldung, Übersicht, Benachrichtigungen und Stammdaten der Bäckerei |
 | `<slug>.semmelpost.at/verwaltung/abos` | laufende und pausierte Abos mit Summen pro Wochentag |
-| `<slug>.semmelpost.at/verwaltung/bestellungen` | Bestellungen pro Liefertag: Liste, Produktion, Tour, Packzettel, Lieferscheine für Firmen, Drucken, CSV |
+| `<slug>.semmelpost.at/verwaltung/bestellungen` | Bestellungen pro Liefertag: Liste, Produktion, Touren mit Ladeliste, Packzettel, Lieferscheine für Firmen, Drucken, CSV |
+| `<slug>.semmelpost.at/verwaltung/fahrt` | Fahransicht fürs Handy: ein Halt nach dem anderen mit Navigation, Anruf und „Geliefert“ |
 | `<slug>.semmelpost.at/verwaltung/auswertung` | Bestellungen, Umsatz und Auslastung über Wochen |
 | `<slug>.semmelpost.at/verwaltung/sortiment` | Sortiment |
 | `<slug>.semmelpost.at/verwaltung/lieferung` | Liefertage, Bestellschluss, Lieferfenster, Gebiet, Gebühren |
@@ -200,3 +201,7 @@ oder (nach Wahl) jeder späteren Version (`AGPL-3.0-or-later`), siehe
 [LICENSE](LICENSE). Jede:r darf sie nutzen, untersuchen, ändern und weitergeben,
 auch geschäftlich. Wer eine geänderte Version weitergibt oder andere sie über ein
 Netzwerk nutzen lässt, muss ihnen deren Quellcode unter derselben Lizenz anbieten.
+
+Die Dateien in `public/adressen/` stammen aus dem Österreichischen Adressregister des BEV (Creative Commons
+Namensnennung 4.0) und stehen nicht unter der AGPL; Quelle und Stichtag in
+[public/adressen/LIZENZ.txt](public/adressen/LIZENZ.txt). Aktualisieren: `npm run adressregister`.

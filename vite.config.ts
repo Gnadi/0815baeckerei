@@ -70,6 +70,11 @@ export default defineConfig(({ command, isSsrBuild, mode }) => {
             urlPattern: ({ url }) => url.pathname.startsWith('/assets/'),
             handler: 'CacheFirst',
             options: { cacheName: 'assets', expiration: { maxEntries: 80, maxAgeSeconds: 60 * 60 * 24 * 60 } },
+          }, {
+            // Adressregister für die Tour: auch im Funkloch da, im Hintergrund aufgefrischt (neuer Stichtag).
+            urlPattern: ({ url }) => url.pathname.startsWith('/adressen/'),
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'adressen', expiration: { maxEntries: 40 }, cacheableResponse: { statuses: [200] } },
           }],
           navigateFallback: '/index.html',
           // Dateien und Endpunkte, die Vercel selbst ausliefert, darf der Service Worker nicht durch die App ersetzen.

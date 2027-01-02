@@ -5,7 +5,7 @@ import { DauerFormular, DauerPlanListe } from '../components/DauerFormular'
 import { Seitenblatt } from '../components/Seitenblatt'
 import { useLocale } from '../i18n/useLocale'
 import { gemerkterZugang, merkeZugang, vergissZugang } from '../lib/firmenZugang'
-import { linkSchluessel } from '../lib/linkSchluessel'
+import { linkSchluessel, vergissSchluessel } from '../lib/linkSchluessel'
 import { ladeBaeckereiSeite } from '../services/baeckereien'
 import { fehlerCode } from '../services/fehlergrund'
 import { firmaAnsehen, firmaBestellen, firmaDauer } from '../services/firmen'
@@ -225,7 +225,7 @@ function Blatt({ slug, id }: { slug: string; id: string }) {
           <p>{t('fragenText', { baeckerei: a.baeckereiName })}</p>
           <Kontakt telefon={a.kontakt?.telefon} email={a.kontakt?.email} />
           <p className="feld-hilfe">{t('gemerkt')}{' '}
-            <button type="button" className="link-knopf" onClick={() => { vergissZugang(slug); window.sessionStorage.removeItem(`semmelpost:schluessel:firma:${id}`); setA(null) }}>{t('vergessen')}</button>
+            <button type="button" className="link-knopf" onClick={() => { vergissZugang(slug); vergissSchluessel('firma', id); setA(null) }}>{t('vergessen')}</button>
           </p>
           <Fuss />
         </section>

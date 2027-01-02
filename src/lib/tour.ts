@@ -9,6 +9,13 @@ export const kartenAdresse = (b: VerwalteteBestellung, ort: string) =>
 
 export const kartenLink = (adresse: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(adresse)}`
 
+/** Startet die Navigation zu einer Adresse vom eigenen Standort; am Handy öffnet sich die Google-Maps-App. */
+export const navigationsLink = (adresse: string) =>
+  `https://www.google.com/maps/dir/?${new URLSearchParams({ api: '1', destination: adresse, travelmode: 'driving', dir_action: 'navigate' })}`
+
+/** Für `tel:`-Links: nur Ziffern und ein führendes Plus. */
+export const telefonLink = (telefon: string) => `tel:${telefon.replace(/(?!^\+)\D/g, '')}`
+
 /** Google Maps nimmt höchstens neun Zwischenziele; längere Touren werden in Etappen geteilt. */
 export const HALTE_PRO_ROUTE = 10
 
