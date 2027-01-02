@@ -74,7 +74,12 @@ Wochenübersicht mit Abo-Vorschau für die Backmenge.
 - ✅ „Wieder bestellen“ in der Bestätigungs-E-Mail (`?wieder=<id>&k=<schlüssel>`, der Zettel holt die Bestellung über `bestellungAnsehen`).
 - Vor dem Start: den Index `bestellungen (baeckereiId, liefertag)` aus `firestore.indexes.json` deployen, sonst schlagen Übersicht und Auswertung fehl.
 - Gutscheine oder Stammkunden-Rabatt – nur, wenn es ohne Online-Zahlung bleibt.
-- Mehrere Lieferrouten je Tag (Fahrer:innen) mit eigener Tourliste.
+- ✅ Mehrere Touren je Tag mit eigener Ladeliste, fester Straßenreihenfolge und einer Fahransicht fürs Handy
+  (`src/lib/touren.ts`, `src/verwaltung/Fahrt.tsx`).
+- ✅ Route automatisch berechnet, kostenlos und ohne Kartendienst: Lage der Adressen aus dem Österreichischen Adressregister
+  (`public/adressen/`, `src/lib/adressregister.ts`), Reihenfolge in `src/lib/route.ts`. Gerechnet wird mit Luftlinie; Wege über
+  das echte Straßennetz bräuchten einen Routing-Dienst. Nur Österreich – für andere Länder bräuchte es deren Register.
+- Entschieden: **kein Foto als Zustellnachweis.** An der Tür wird kassiert, und Bilder von Haustüren wären personenbezogene Daten.
 
 ## Quellen
 

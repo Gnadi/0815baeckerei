@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { pruefeBestellung } from '../services/pruefeBestellung'
-import { alsCsv, kartenAdresse, routenLinks } from './tour'
+import { alsCsv, kartenAdresse, navigationsLink, routenLinks, telefonLink } from './tour'
 
 const b = (nr: string, strasse: string, hinweis = '') => pruefeBestellung(nr, {
   nummer: nr, status: 'neu', zeit: '7:00', kunde: { name: 'Anna', email: 'a@x.at' }, adresse: { strasse, hausnummer: '3', plz: '4020' },
@@ -9,6 +9,14 @@ const b = (nr: string, strasse: string, hinweis = '') => pruefeBestellung(nr, {
 
 describe('Tour', () => {
   it('Adresse mit Ort', () => expect(kartenAdresse(b('1', 'Hauptstraße'), 'Linz')).toBe('Hauptstraße 3, 4020 Linz'))
+  it('Navigation startet gleich zum Ziel', () => {
+    const q = new URL(navigationsLink('Hauptstraße 3, 4020 Linz')).searchParams
+    expect([q.get('destination'), q.get('dir_action')]).toEqual(['Hauptstraße 3, 4020 Linz', 'navigate'])
+  })
+  it('Telefonnummern ohne Leerzeichen und Schrägstriche', () => {
+    expect(telefonLink('+43 660/123 45-67')).toBe('tel:+436601234567')
+    expect(telefonLink('0732 12+34')).toBe('tel:07321234')
+  })
   it('teilt lange Touren in Etappen zu zehn Halten', () => {
     const links = routenLinks(Array.from({ length: 12 }, (_, i) => `Gasse ${i}`))
     expect(links).toHaveLength(2)

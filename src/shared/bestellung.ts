@@ -124,7 +124,8 @@ export function pruefeBestellEingabe(roh: unknown, { emailPflicht = true } = {})
   }
 }
 
-const normal = (s: string) => s.trim().toLowerCase().replace(/str\.?(?=\s|$)/, 'straße')
+/** „Hauptstr.“ und „hauptstraße“ sind dieselbe Straße. */
+export const normaleStrasse = (s: string) => s.trim().toLowerCase().replace(/str\.?(?=\s|$)/, 'straße')
 
 /**
  * Liegt die Adresse im Liefergebiet? Kein Grund zum Ablehnen: Die Bestellung wird markiert,
@@ -133,8 +134,8 @@ const normal = (s: string) => s.trim().toLowerCase().replace(/str\.?(?=\s|$)/, '
 export function imGebiet(d: Pick<Lieferdaten, 'strasse' | 'plz'>, gebiet: Einstellungen['liefergebiet']): boolean {
   if (gebiet.plz.length > 0 && d.plz && !gebiet.plz.includes(d.plz.trim())) return false
   if (gebiet.strassen.length === 0) return true
-  const s = normal(d.strasse)
-  return gebiet.strassen.some((r) => s.startsWith(normal(r)))
+  const s = normaleStrasse(d.strasse)
+  return gebiet.strassen.some((r) => s.startsWith(normaleStrasse(r)))
 }
 
 /**

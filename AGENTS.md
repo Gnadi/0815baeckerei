@@ -12,6 +12,7 @@ Konzept: `docs/KONZEPT.md`, Plan und Stand: `docs/PLAN-SAAS.md`.
 | `npm run dev:local` | Functions bauen, Emulatoren + Seed + Dev-Server, Bäckerei unter `kornblume.localhost:5173` |
 | `npm test` | Vitest |
 | `npm run test:emulator` | `firestore.rules` und die Logik der Functions gegen den Emulator (braucht Java ab 25) |
+| `npm run adressregister` | Adressregister des BEV neu laden und `public/adressen/` erzeugen (120 MB Download, einmal im Jahr) |
 | `npm run build` | Typecheck, Build, Vorrendern der Startseite |
 | `npm --prefix functions run build` | Functions typprüfen und bündeln |
 
@@ -83,6 +84,12 @@ Firestore-Abfragen oder an `functions/` zusätzlich `npm run test:emulator` und 
   (`src/shared/beitraege.ts`, ein Test prüft das). Nur frei lizenzierte Fotos; Quelle und Fotograf:in in
   `docs/BEISPIELFOTOS.md`. Eigene Fotos des Teams liegen in Storage (`fotos/`, höchstens 24 Plätze); der Browser greift darauf
   nie direkt zu – auflisten, lesen, hochladen und löschen nur über die Functions in `functions/src/fotos.ts`.
+- **Status unterwegs geht über den Puffer** (`src/lib/zustellPuffer.ts`), nie direkt: Firestore Lite verwirft Schreibvorgänge
+  ohne Netz. Im Puffer stehen nur Bestell-IDs und Status, keine Personendaten. Touren (`baeckereien/{id}.touren`) sind intern;
+  die Höchstzahl steht in `src/lib/touren.ts` und `firestore.rules`.
+- **Adressen der Kundschaft gehen an keinen Kartendienst**, außer jemand tippt auf einen Google-Maps-Link. Die Route rechnet der
+  Browser (`src/lib/route.ts`) mit `public/adressen/`; diese Dateien erzeugt nur `npm run adressregister`, nie von Hand ändern.
+  Die Quellenangabe mit Stichtag in der Tour-Ansicht schreibt die Lizenz vor.
 - **Löschen nimmt alles mit:** `loescheBaeckerei` (`functions/src/loeschen.ts`) löscht jede Collection und jeden
   Storage-Ordner einer Bäckerei. Neue Daten mit `baeckereiId` oder unter `baeckereien/{id}/` dort ergänzen, mit Fall in
   `tests/emulator/loeschen.test.ts`.

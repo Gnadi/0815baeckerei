@@ -8,7 +8,7 @@
     }
   ],
   "rewrites": [
-    { "source": "/((?!api/|assets/|sw\\.js|workbox-|manifest\\.webmanifest|robots\\.txt|sitemap\\.xml|llms\\.txt|semmelpost-icon|semmelpost-vorschau|screenshots/).*)", "destination": "/index.html" }
+    { "source": "/((?!api/|assets/|adressen/|sw\\.js|workbox-|manifest\\.webmanifest|robots\\.txt|sitemap\\.xml|llms\\.txt|semmelpost-icon|semmelpost-vorschau|screenshots/).*)", "destination": "/index.html" }
   ],
   "headers": [
     {
@@ -16,7 +16,7 @@
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
     },
     {
-      "source": "/(beispielfotos|screenshots)/(.*)",
+      "source": "/(beispielfotos|screenshots|adressen)/(.*)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }]
     },
     {

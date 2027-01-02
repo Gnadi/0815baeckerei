@@ -1,0 +1,6 @@
+© Österreichisches Adressregister, Stichtagsdaten vom 01.10.2026
+
+Quelle: BEV – Bundesamt für Eich- und Vermessungswesen, https://data.bev.gv.at/download/Adressregister/Adresse_Relationale_Tabellen_Stichtagsdaten.zip
+Lizenz: Creative Commons Namensnennung 4.0 (https://creativecommons.org/licenses/by/4.0/deed.de)
+Bearbeitet: nach Postleitzahl aufgeteilt, auf Straße, Hausnummer und Lage gekürzt, Lage auf 5 m gerundet.
+Erzeugt mit scripts/adressregister.mjs.

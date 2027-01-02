@@ -67,9 +67,16 @@ const gruss = 'Willkommen im Emulator! Diese Bäckerei kommt aus scripts/seed-em
 
 await schreibe(`baeckereien/${ID}`, {
   ...seite, gruss, slug: SLUG, inhaberUid: uid,
+  // Der Start der Tour. Die Hausnummer gibt es nicht; gerechnet wird ab dem nächsten Haus.
+  kontakt: { ...seite.kontakt, strasse: 'Goethestraße 199' },
   // Die Farbe steht in der Bäckerei unter `auftritt`; der Spiegel liest sie nur dort.
   auftritt: { logo: null, symbol: null, farbe: seite.farbe },
   mitglieder: { [uid]: 'inhaber', [helfer]: 'mitarbeit' }, rechte: { [helfer]: ['bestellungen'] }, einladungsEpoche: 0,
+  // Zwei Touren; die Garnisonstraße und 4030 fehlen absichtlich, damit die Verwaltung auch eine noch nicht zugeteilte Straße zeigt.
+  touren: [
+    { id: 'mitte', name: 'Mitte', strassen: ['4020 Goethestraße', '4020 Bürgerstraße', '4020 Herrenstraße', '4020 Dametzstraße'] },
+    { id: 'urfahr', name: 'Urfahr', strassen: ['4040 Hauptstraße', '4040 Ferihumerstraße', '4040 Blütenstraße', '4040 Gerstmayrweg', '4040 Erfundene Gasse'] },
+  ],
   benachrichtigung: { email: DEMO_KONTO.email, bestellungen: true }, erstelltAm: new Date(),
 })
 for (const [i, { id, ...p }] of produkte.entries()) await schreibe(`baeckereien/${ID}/produkte/${id}`, { ...p, reihenfolge: i + 1, aktiv: true })
@@ -89,13 +96,23 @@ const wahl = <T,>(l: T[]) => l[Math.floor(zufall() * l.length)]
 const zwei = (n: number) => String(n).padStart(2, '0')
 const tagText = (d: Date) => `${d.getFullYear()}-${zwei(d.getMonth() + 1)}-${zwei(d.getDate())}`
 const e = seite.einstellungen
+// Straßen, die es gibt, damit die Tour etwas zu berechnen hat (public/adressen/). Die Haushalte darin sind erfunden,
+// ebenso die „Erfundene Gasse“: Sie zeigt, was mit einer Adresse passiert, die das Register nicht kennt.
+const STRASSEN: Record<string, string[]> = {
+  4020: ['Goethestraße', 'Bürgerstraße', 'Herrenstraße', 'Dametzstraße', 'Garnisonstraße'],
+  4040: ['Hauptstraße', 'Ferihumerstraße', 'Blütenstraße', 'Gerstmayrweg', 'Erfundene Gasse'],
+  4030: ['Dauphinestraße', 'Denkstraße', 'Gutenbergstraße', 'Holzingerstraße', 'Lenkstraße'],
+}
 const haushalte = Array.from({ length: 48 }, (_, i) => ({
   name: `${wahl(['Anna', 'Bernd', 'Clara', 'David', 'Eva', 'Franz', 'Gabi', 'Hans', 'Iris', 'Jakob'])} ${wahl(['Huber', 'Gruber', 'Bauer', 'Wagner', 'Pichler', 'Moser'])}`,
   email: i % 7 === 6 ? '' : `kunde${i}@beispiel.test`,
   plz: wahl(['4020', '4020', '4020', '4040', '4040', '4030']),
-  strasse: wahl(['Kornblumengasse', 'Hauptstraße', 'Lindenweg', 'Mühlgasse', 'Am Hang']),
+  strasseNr: Math.floor(zufall() * 5),
   hausnummer: String(1 + Math.floor(zufall() * 40)),
   treue: zufall(),
+  telefon: i % 3 === 0 ? `+43 660 555 01${zwei(i)}` : '',
+  stock: i % 4 === 1 ? String(1 + (i % 5)) : '',
+  hinweis: ['', 'Sackerl an die Türschnalle hängen', '', 'Hintereingang, der Hund bellt nur', ''][i % 5],
 }))
 const abos = haushalte.slice(0, 9).map((h, i) => ({ id: `demo-abo-${i}`, h, wochentag: wahl(e.liefertage), korb: { semmel: 2 + Math.floor(zufall() * 6), ...(zufall() < 0.5 ? { bauernbrot: 1 } : {}) } }))
 const preis = new Map(produkte.map((p) => [p.id, p]))
@@ -131,8 +148,8 @@ for (let i = -182; i <= 3; i++) {
       baeckereiId: ID, baeckereiName: seite.name, slug: SLUG, liefertag: tagText(d), bestellschluss: `${tagText(new Date(d.getTime() - 86_400_000))}T18:00`,
       nummer: `D${zwei(nr % 100)}-${nr}`, status: storniert ? 'storniert' : i < 0 ? 'geliefert' : 'neu', positionen,
       zwischensumme, lieferung, gesamt: Math.round((zwischensumme + lieferung) * 100) / 100,
-      kunde: { name: h.name, email: h.email, telefon: '' }, adresse: { strasse: h.strasse, hausnummer: h.hausnummer, stock: '', plz: h.plz },
-      hinweis: '', zeit: wahl(e.zeitfenster.slice(0, 4).concat(e.zeitfenster)), zahlung: e.kartenzahlung && zufall() < 0.3 ? 'karte' : 'bar',
+      kunde: { name: h.name, email: h.email, telefon: h.telefon }, adresse: { strasse: STRASSEN[h.plz][h.strasseNr], hausnummer: h.hausnummer, stock: h.stock, plz: h.plz },
+      hinweis: h.hinweis, zeit: wahl(e.zeitfenster.slice(0, 4).concat(e.zeitfenster)), zahlung: e.kartenzahlung && zufall() < 0.3 ? 'karte' : 'bar',
       abo: !!aboId, aboId, ausAbo: !!aboId, erinnern: false, erinnert: true, ausserhalbGebiet: h.plz === '4030',
       eingetragenVon: h.email ? null : uid, storniertVon: storniert ? wahl(['kunde', 'kunde', 'baeckerei']) : null,
       sprache: 'de', zugangHash: '', erstelltAm: new Date(d.getTime() - 86_400_000 * 2),
@@ -143,7 +160,7 @@ for (const a of abos) {
   doku(`abos/${a.id}`, {
     baeckereiId: ID, slug: SLUG, baeckereiName: seite.name, wochentag: a.wochentag, korb: a.korb,
     positionen: Object.entries(a.korb).map(([id, menge]) => ({ id, name: preis.get(id)!.name, menge })),
-    kunde: { name: a.h.name, email: a.h.email, telefon: '' }, adresse: { strasse: a.h.strasse, hausnummer: a.h.hausnummer, stock: '', plz: a.h.plz },
+    kunde: { name: a.h.name, email: a.h.email, telefon: '' }, adresse: { strasse: STRASSEN[a.h.plz][a.h.strasseNr], hausnummer: a.h.hausnummer, stock: '', plz: a.h.plz },
     hinweis: '', zeit: '7:00', zahlung: 'bar', erinnern: true, sprache: 'de', status: 'aktiv', pausiertBis: null,
     letzterTag: tagText(heute), zugangHashes: [], erstelltAm: new Date(),
   })
